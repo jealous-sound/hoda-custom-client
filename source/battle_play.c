@@ -6,7 +6,6 @@
 #define BP_INTRO_DELAY 1.0f
 #define BP_FAST_SPEED 3.0f
 #define BP_BANNER_TIME 1.0f
-#define BP_RUNE_AURA_FX "fx_eff_initiative_charge_pre"
 #define BP_RUNE_AURA_COLOR ((Color){0, 255, 0, 255})
 #define BP_CRIT_TIMESCALE 0.65f
 #define BP_CRIT_GOLD_REWARD 10
@@ -203,14 +202,6 @@ static bool BpIsProjectile(const Character *ch, float *speed) {
     return false;
 }
 
-static int BpProjLook(const Battle *b, const char *ability) {
-    if (!ability) return PROJ_BALL;
-    if (strstr(ability, "bolter") || strstr(ability, "arrow") || strstr(ability, "pinningshot")) return PROJ_ARROW;
-    if (strstr(ability, "spiritball") || strstr(ability, "spirit")) return PROJ_SPIRIT;
-    if (strstr(ability, "desiccate")) return PROJ_DESICCATE;
-    return BattleFxFindPreset(b, ability) ? PROJ_NONE : PROJ_BALL;
-}
-
 static Vector3 BpChest(const BattlePlay *bp, const BpUnit *u, int idx) {
     const SimUnit *su = &bp->sim.units[idx];
     float h = su->present && su->ch->giant ? 1.8f : 0.9f;
@@ -333,7 +324,7 @@ static void BpTelegraphCrits(BattlePlay *bp, Battle *b) {
         done[a->actor] = true;
         BpUnit *u = BpUnitAt(bp, a->actor);
         if (u->dead || u->dying) continue;
-        BattleFxBurst(b, "vfx_crit_charge_pre", u->pos);
+        BattleFxBurst(b, BATTLE_FX[BATTLE_FX_CRIT_CHARGE], u->pos);
         any = true;
     }
     if (any) BattleAudioPlayGlobal(b, "gui_crit_charge");
@@ -384,7 +375,9 @@ static void BpStageAction(BattlePlay *bp, Battle *b, int action) {
         int side = targets[i] / SQUAD_SLOT_COUNT, slot = targets[i] % SQUAD_SLOT_COUNT;
         if (a->crit) b->punch[side][slot] = true;
         if (targets[i] != a->actor)
-            BattleFxStatusSet(b, FX_AURA_TARGET, "fx_eff_target_marker_pre", side, slot, (Vector3){0, 0.03f, 0});
+            BattleFxStatusSet(
+                b, FX_AURA_TARGET, BATTLE_FX[BATTLE_FX_TARGET_MARKER], side, slot, (Vector3){0, 0.03f, 0}
+            );
     }
 }
 
@@ -464,13 +457,13 @@ static void BpApplyAction(BattlePlay *bp, Battle *b, const BattleSimAction *a) {
                 a->crit ? 1.7f : 1.0f
             );
             if (a->crit) {
-                BattleFxBurst(b, "fx_crit_pre", u->pos);
+                BattleFxBurst(b, BATTLE_FX[BATTLE_FX_CRIT], u->pos);
             }
         } else if (hp > 0) {
             char text[32];
             snprintf(text, sizeof(text), "+%d", hp);
             BpQueueMessage(bp, BP_MSG_HEAL, msg_slot, GUI_MSG_HEAL, text, NULL, white, 1.0f);
-            BattleFxBurst(b, "fx_heal_pre", u->pos);
+            BattleFxBurst(b, BATTLE_FX[BATTLE_FX_HEAL], u->pos);
             BattleAudioPlayGlobal(b, "gui_fx_heal");
         }
         if (t->power_delta != 0) {
@@ -487,10 +480,10 @@ static void BpApplyAction(BattlePlay *bp, Battle *b, const BattleSimAction *a) {
                     1.0f
                 );
             if (power_fx == BP_STAT_FX_POWER_UP) {
-                BattleFxStatusSet(b, FX_AURA_POWER, "vfx_powerup_pre", side, slot, aura_lift);
+                BattleFxStatusSet(b, FX_AURA_POWER, BATTLE_FX[BATTLE_FX_STAT_UP], side, slot, aura_lift);
                 BattleAudioPlayGlobal(b, "gui_fx_power_up");
             } else if (power_fx == BP_STAT_FX_POWER_DOWN) {
-                BattleFxStatusSet(b, FX_AURA_POWER, "vfx_powerdown_pre", side, slot, aura_lift);
+                BattleFxStatusSet(b, FX_AURA_POWER, BATTLE_FX[BATTLE_FX_POWER_DOWN], side, slot, aura_lift);
                 BattleAudioPlayGlobal(b, "gui_fx_power_down");
                 u->damage_shake_left = BP_DAMAGE_SHAKE_TIME;
             }
@@ -509,27 +502,29 @@ static void BpApplyAction(BattlePlay *bp, Battle *b, const BattleSimAction *a) {
                     1.0f
                 );
             if (init_fx == BP_STAT_FX_INIT_UP) {
-                BattleFxStatusSet(b, FX_AURA_INITIATIVE, "vfx_powerup_pre", side, slot, aura_lift);
+                BattleFxStatusSet(b, FX_AURA_INITIATIVE, BATTLE_FX[BATTLE_FX_STAT_UP], side, slot, aura_lift);
             } else if (init_fx == BP_STAT_FX_INIT_DOWN) {
-                BattleFxStatusSet(b, FX_AURA_INITIATIVE, "eff_initiativedown_pre", side, slot, aura_lift);
+                BattleFxStatusSet(b, FX_AURA_INITIATIVE, BATTLE_FX[BATTLE_FX_INITIATIVE_DOWN], side, slot, aura_lift);
                 BattleAudioPlayGlobal(b, "gui_fx_init_down");
                 u->damage_shake_left = BP_DAMAGE_SHAKE_TIME;
             }
         }
         if (!beneficiary && u->health > 0 && (a->ailments & AIL_STUNNED)) {
             BpQueueMessage(bp, BP_MSG_STUN, msg_slot, GUI_MSG_STUN, LocGet("STUNNED_DEBUFF"), NULL, white, 1.0f);
-            BattleFxStatusSet(b, FX_AURA_STUN, "vfx_stunned_pre", side, slot, (Vector3){0, giant ? 1.0f : 0.0f, 0});
+            BattleFxStatusSet(
+                b, FX_AURA_STUN, BATTLE_FX[BATTLE_FX_STUNNED], side, slot, (Vector3){0, giant ? 1.0f : 0.0f, 0}
+            );
             BattleAudioPlayGlobal(b, "gui_fx_stun");
             u->damage_shake_left = BP_DAMAGE_SHAKE_TIME;
         }
         if (!beneficiary && u->health > 0 && (a->ailments & AIL_CURSE_POWER)) {
             BpQueueMessage(bp, BP_MSG_CURSE_POWER, msg_slot, GUI_MSG_CURSE_PWR, cursed, NULL, white, 1.0f);
-            BattleFxStatusSet(b, FX_AURA_CURSE_POWER, "fx_status_curse_power_pre", side, slot, (Vector3){0});
+            BattleFxStatusSet(b, FX_AURA_CURSE_POWER, BATTLE_FX[BATTLE_FX_CURSE_POWER], side, slot, (Vector3){0});
             u->damage_shake_left = BP_DAMAGE_SHAKE_TIME;
         }
         if (!beneficiary && u->health > 0 && (a->ailments & AIL_CURSE_HEALTH)) {
             BpQueueMessage(bp, BP_MSG_CURSE_HEALTH, msg_slot, GUI_MSG_CURSE_HP, cursed, NULL, white, 1.0f);
-            BattleFxStatusSet(b, FX_AURA_CURSE_HEALTH, "fx_status_curse_health_pre", side, slot, (Vector3){0});
+            BattleFxStatusSet(b, FX_AURA_CURSE_HEALTH, BATTLE_FX[BATTLE_FX_CURSE_HEALTH], side, slot, (Vector3){0});
             u->damage_shake_left = BP_DAMAGE_SHAKE_TIME;
         }
 
@@ -719,13 +714,13 @@ static void BpEnterAction(BattlePlay *bp, Battle *b) {
 static const char *BpFactionFx(unsigned faction) {
     switch (faction) {
         case 1u:
-            return "fx_eff_blackfaction_charge_pre";
+            return BATTLE_FX[BATTLE_FX_FACTION_BLACK];
         case 4u:
-            return "fx_eff_redfaction_charge_pre";
+            return BATTLE_FX[BATTLE_FX_FACTION_RED];
         case 8u:
-            return "fx_eff_bluefaction_charge_pre";
+            return BATTLE_FX[BATTLE_FX_FACTION_BLUE];
         default:
-            return "fx_eff_faction_charge_pre";
+            return BATTLE_FX[BATTLE_FX_FACTION_OTHER];
     }
 }
 
@@ -744,7 +739,7 @@ static void BpPlayIntroEvent(BattlePlay *bp, Battle *b, const BpIntroEvent *even
         for (int i = 0; i < SIM_UNIT_COUNT; i++) {
             if (bp->sim.units[i].present && bp->sim.units[i].game_changer_applied)
                 BattleFxUnitColorAura(
-                    b, BP_RUNE_AURA_FX, i / SQUAD_SLOT_COUNT, i % SQUAD_SLOT_COUNT, BP_RUNE_AURA_COLOR
+                    b, BATTLE_FX[BATTLE_FX_RUNE_AURA], i / SQUAD_SLOT_COUNT, i % SQUAD_SLOT_COUNT, BP_RUNE_AURA_COLOR
                 );
         }
         return;
@@ -754,7 +749,7 @@ static void BpPlayIntroEvent(BattlePlay *bp, Battle *b, const BpIntroEvent *even
         BattleAudioPlayGlobal(b, "gui_bonus_rune");
         for (int slot = 0; slot < SQUAD_SLOT_COUNT; slot++)
             if (bp->sim.units[side * SQUAD_SLOT_COUNT + slot].present)
-                BattleFxUnitColorAura(b, BP_RUNE_AURA_FX, side, slot, BP_RUNE_AURA_COLOR);
+                BattleFxUnitColorAura(b, BATTLE_FX[BATTLE_FX_RUNE_AURA], side, slot, BP_RUNE_AURA_COLOR);
         return;
     }
     BattleAudioPlayGlobal(b, "gui_bonus_faction");
@@ -812,7 +807,7 @@ static void BpFire(BattlePlay *bp, Battle *b) {
     float pspeed = 8.0f;
     bool projectile;
     if (w) {
-        projectile = w->vfx_type == 0;
+        projectile = w->vfx_type == BATTLE_VFX_TYPE_PROJECTILE;
         if (w->pspeed > 0) pspeed = w->pspeed;
     } else {
         projectile = BpIsProjectile(ch, &pspeed);
@@ -850,7 +845,7 @@ static void BpFire(BattlePlay *bp, Battle *b) {
             p->pos = (Vector3){actor->pos.x, actor->pos.y + 1.1f, actor->pos.z};
             p->target = aoe ? centroid : BpChest(bp, victim, targets[i]);
             p->speed = pspeed;
-            p->look = BpProjLook(b, ability);
+            p->look = BattleProjLookOf(b, ability);
             StrCopy(p->trail, sizeof(p->trail), ability);
             if (impact) StrCopy(p->impact, sizeof(p->impact), impact);
             if (sustained) StrCopy(p->sustained, sizeof(p->sustained), sustained);
@@ -863,7 +858,7 @@ static void BpFire(BattlePlay *bp, Battle *b) {
     BattleAudioPlayUnit(b, actor_side, actor_slot, UNIT_SFX_ATTACK);
     if (projectile && !ability) {
     } else if (w && w->vfx_type == 2) {
-        const char *cone = ability ? ability : "fx_atk_lineslash_pre";
+        const char *cone = ability ? ability : BATTLE_FX[BATTLE_FX_PLAIN_ATTACK];
         Vector3 mouth, mouth_aim;
         if (BpBreathMuzzle(bp, b, a->actor, &mouth, &mouth_aim)) {
             bp->breath_fx = BattleFxBurstSteered(b, cone, mouth, mouth_aim, &bp->breath_serial);
@@ -872,12 +867,12 @@ static void BpFire(BattlePlay *bp, Battle *b) {
             BattleFxBurstDirected(b, cone, attack_origin, attack_aim);
         }
     } else if (aoe && target_count > 0) {
-        BattleFxBurst(b, ability ? ability : "fx_atk_lineslash_pre", centroid);
+        BattleFxBurst(b, ability ? ability : BATTLE_FX[BATTLE_FX_PLAIN_ATTACK], centroid);
     } else {
         for (int i = 0; i < target_count; i++) {
             BpUnit *v = BpUnitAt(bp, targets[i]);
             Vector3 at = atype == 7 ? v->pos : BpChest(bp, v, targets[i]);
-            BattleFxBurst(b, ability ? ability : "fx_atk_lineslash_pre", at);
+            BattleFxBurst(b, ability ? ability : BATTLE_FX[BATTLE_FX_PLAIN_ATTACK], at);
         }
     }
     float cone_delay = BpConeImpactDelay(w);
@@ -1035,7 +1030,9 @@ void BattlePlayUpdate(BattlePlay *bp, Battle *b, float raw_dt) {
                     BattleSquadClip(&b->squads, a->actor / SQUAD_SLOT_COUNT, a->actor % SQUAD_SLOT_COUNT, "attack");
                 BpStartClip(u, atk, 1.0f, false);
                 u->fired = false;
-                BattleFxBurst(b, "fx_placeunit_noLoop_pre", (Vector3){BP_STAGE_X, BattleFeetY(1.0f), BP_STAGE_Z});
+                BattleFxBurst(
+                    b, BATTLE_FX[BATTLE_FX_UNIT_PLACED], (Vector3){BP_STAGE_X, BattleFeetY(1.0f), BP_STAGE_Z}
+                );
                 BattleAudioPlayUnit(b, a->actor / SQUAD_SLOT_COUNT, a->actor % SQUAD_SLOT_COUNT, UNIT_SFX_LAND);
                 BattleAudioPlayUnit(b, a->actor / SQUAD_SLOT_COUNT, a->actor % SQUAD_SLOT_COUNT, UNIT_SFX_VOCAL);
                 BattleAudioPlayUnit(b, a->actor / SQUAD_SLOT_COUNT, a->actor % SQUAD_SLOT_COUNT, UNIT_SFX_ANIMATION);

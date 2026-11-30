@@ -143,6 +143,50 @@ static float BattleEnvelope(const float keys[][2], int n, float t) {
 #define FX_MAX_INSTANCES 96
 #define FX_MAX_EMITTERS 24
 #define FX_MAX_CURVE_KEYS 16
+#define FX_TEXTURE_ID_CAP 96
+#define FX_PRELOAD_TEXTURES_MAX 192
+#define BATTLE_VFX_TYPE_PROJECTILE 0
+
+typedef enum {
+    BATTLE_FX_PLAIN_ATTACK,
+    BATTLE_FX_CRIT_CHARGE,
+    BATTLE_FX_CRIT,
+    BATTLE_FX_HEAL,
+    BATTLE_FX_UNIT_PLACED,
+    BATTLE_FX_TARGET_MARKER,
+    BATTLE_FX_STAT_UP,
+    BATTLE_FX_POWER_DOWN,
+    BATTLE_FX_INITIATIVE_DOWN,
+    BATTLE_FX_STUNNED,
+    BATTLE_FX_CURSE_POWER,
+    BATTLE_FX_CURSE_HEALTH,
+    BATTLE_FX_RUNE_AURA,
+    BATTLE_FX_FACTION_BLACK,
+    BATTLE_FX_FACTION_RED,
+    BATTLE_FX_FACTION_BLUE,
+    BATTLE_FX_FACTION_OTHER,
+    BATTLE_FX_COUNT
+} BattleFx;
+
+static const char *const BATTLE_FX[BATTLE_FX_COUNT] = {
+    [BATTLE_FX_PLAIN_ATTACK] = "fx_atk_lineslash_pre",
+    [BATTLE_FX_CRIT_CHARGE] = "vfx_crit_charge_pre",
+    [BATTLE_FX_CRIT] = "fx_crit_pre",
+    [BATTLE_FX_HEAL] = "fx_heal_pre",
+    [BATTLE_FX_UNIT_PLACED] = "fx_placeunit_noLoop_pre",
+    [BATTLE_FX_TARGET_MARKER] = "fx_eff_target_marker_pre",
+    [BATTLE_FX_STAT_UP] = "vfx_powerup_pre",
+    [BATTLE_FX_POWER_DOWN] = "vfx_powerdown_pre",
+    [BATTLE_FX_INITIATIVE_DOWN] = "eff_initiativedown_pre",
+    [BATTLE_FX_STUNNED] = "vfx_stunned_pre",
+    [BATTLE_FX_CURSE_POWER] = "fx_status_curse_power_pre",
+    [BATTLE_FX_CURSE_HEALTH] = "fx_status_curse_health_pre",
+    [BATTLE_FX_RUNE_AURA] = "fx_eff_initiative_charge_pre",
+    [BATTLE_FX_FACTION_BLACK] = "fx_eff_blackfaction_charge_pre",
+    [BATTLE_FX_FACTION_RED] = "fx_eff_redfaction_charge_pre",
+    [BATTLE_FX_FACTION_BLUE] = "fx_eff_bluefaction_charge_pre",
+    [BATTLE_FX_FACTION_OTHER] = "fx_eff_faction_charge_pre",
+};
 
 typedef enum {
     FX_AURA_GENERIC,
@@ -425,7 +469,7 @@ typedef struct {
     FxInstance fxi[FX_MAX_INSTANCES];
     unsigned fx_serial;
     struct FxTexEntry {
-        char name[96];
+        char name[FX_TEXTURE_ID_CAP];
         Texture2D tex;
     } fxtex[320];
     int fxtex_count;
@@ -680,6 +724,7 @@ static void BattleFxRegistryLoad(Battle *b, const char *path);
 static void BattleAudioManifestLoad(Battle *b, const char *path);
 static void BattleAudioCacheClear(Battle *b);
 static void BattleAudioBindSquads(Battle *b, const Player *player, const BattleRoster *enemy);
+static const char *BattleLevelUpFx(Rarity rarity);
 
 void BattleInitialize(Battle *b, const char *mesh_dir) {
     memset(b, 0, sizeof(*b));
@@ -2272,7 +2317,31 @@ static const FxPreset *BattleFxResolve(const Battle *b, const char *name) {
     if (name)
         for (int i = 0; i < (int)(sizeof(FAMILIES) / sizeof(FAMILIES[0])); i++)
             if (strstr(name, FAMILIES[i].needle) && (p = BattleFxFindPreset(b, FAMILIES[i].preset))) return p;
-    return BattleFxFindPreset(b, "fx_atk_lineslash_pre");
+    return BattleFxFindPreset(b, BATTLE_FX[BATTLE_FX_PLAIN_ATTACK]);
+}
+
+static BattleProjLook BattleProjLookOf(const Battle *b, const char *ability) {
+    if (!ability) return PROJ_BALL;
+    if (strstr(ability, "bolter") || strstr(ability, "arrow") || strstr(ability, "pinningshot")) return PROJ_ARROW;
+    if (strstr(ability, "spiritball") || strstr(ability, "spirit")) return PROJ_SPIRIT;
+    if (strstr(ability, "desiccate")) return PROJ_DESICCATE;
+    return BattleFxFindPreset(b, ability) ? PROJ_NONE : PROJ_BALL;
+}
+
+static const char *BattleProjTextureRef(BattleProjLook look) {
+    switch (look) {
+        case PROJ_ARROW:
+            return CACHE_BUNDLE_RESOURCE("vfx_bolter_pre", "arrowsinglewhite2_tex");
+        case PROJ_SPIRIT:
+            return CACHE_BUNDLE_RESOURCE("vfx_pro_spiritball_pre", "llblue_laser_texture");
+        case PROJ_DESICCATE:
+            return CACHE_BUNDLE_RESOURCE("fx_c_desiccate_pre", "chargegradient");
+        case PROJ_BALL:
+            return CACHE_BUNDLE_RESOURCE("fx_heal_pre", "Default-Particle");
+        case PROJ_NONE:
+            break;
+    }
+    return NULL;
 }
 
 static Color FxKeyoutPixel(Color c, int keyout) {
@@ -2283,33 +2352,82 @@ static Color FxKeyoutPixel(Color c, int keyout) {
     return keyout == 1 ? (Color){c.r, c.g, c.b, alpha} : (Color){255, 255, 255, alpha};
 }
 
-static Texture2D BattleFxTex(Battle *b, const char *name, int keyout) {
-    char id[96];
-    snprintf(id, sizeof(id), "%d|%s", keyout, name);
+typedef struct {
+    const char *refs[FX_PRELOAD_TEXTURES_MAX];
+    int keyouts[FX_PRELOAD_TEXTURES_MAX];
+    int count;
+} FxTexturePreload;
+
+static void BattleFxTexId(char *id, size_t capacity, const char *name, int keyout) {
+    snprintf(id, capacity, "%d|%s", keyout, name);
+}
+
+static const struct FxTexEntry *BattleFxTexFind(const Battle *b, const char *id) {
     for (int i = 0; i < b->fxtex_count; i++)
-        if (strcmp(b->fxtex[i].name, id) == 0) return b->fxtex[i].tex;
-    Texture2D tex = {0};
-    Image img = ResourceLoadImage(name);
-    if (img.data) {
-        if (keyout) {
-            ImageFormat(&img, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
-            Color *px = (Color *)img.data;
-            for (int i = 0; i < img.width * img.height; i++) px[i] = FxKeyoutPixel(px[i], keyout);
-        }
-        tex = LoadTextureFromImage(img);
-        UnloadImage(img);
-        SetTextureFilter(tex, TEXTURE_FILTER_BILINEAR);
-    } else {
-        TraceLog(LOG_WARNING, "Battle: fx texture %s missing", name);
+        if (strcmp(b->fxtex[i].name, id) == 0) return &b->fxtex[i];
+    return NULL;
+}
+
+static Texture2D BattleFxTexUpload(Image img, int keyout) {
+    if (keyout) {
+        ImageFormat(&img, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
+        Color *px = (Color *)img.data;
+        for (int i = 0; i < img.width * img.height; i++) px[i] = FxKeyoutPixel(px[i], keyout);
     }
+    Texture2D tex = LoadTextureFromImage(img);
+    UnloadImage(img);
+    SetTextureFilter(tex, TEXTURE_FILTER_BILINEAR);
+    return tex;
+}
+
+static Texture2D BattleFxTexKeep(Battle *b, const char *name, int keyout, Image img) {
+    Texture2D tex = {0};
+    if (img.data)
+        tex = BattleFxTexUpload(img, keyout);
+    else
+        TraceLog(LOG_WARNING, "Battle: fx texture %s missing", name);
     if (b->fxtex_count >= (int)(sizeof(b->fxtex) / sizeof(b->fxtex[0]))) {
         TraceLog(LOG_WARNING, "Battle: fx texture cache full, reusing a cached entry for %s", name);
         if (tex.id > 0) UnloadTexture(tex);
         return b->fxtex[0].tex;
     }
-    StrCopy(b->fxtex[b->fxtex_count].name, sizeof(b->fxtex[0].name), id);
+    BattleFxTexId(b->fxtex[b->fxtex_count].name, sizeof(b->fxtex[0].name), name, keyout);
     b->fxtex[b->fxtex_count++].tex = tex;
     return tex;
+}
+
+static Texture2D BattleFxTex(Battle *b, const char *name, int keyout) {
+    char id[FX_TEXTURE_ID_CAP];
+    BattleFxTexId(id, sizeof(id), name, keyout);
+    const struct FxTexEntry *loaded = BattleFxTexFind(b, id);
+    return loaded ? loaded->tex : BattleFxTexKeep(b, name, keyout, ResourceLoadImage(name));
+}
+
+static bool BattleFxPreloadWants(const FxTexturePreload *preload, const char *ref, int keyout) {
+    for (int i = 0; i < preload->count; i++)
+        if (preload->keyouts[i] == keyout && strcmp(preload->refs[i], ref) == 0) return true;
+    return false;
+}
+
+static void BattleFxPreloadWantTexture(const Battle *b, FxTexturePreload *preload, const char *ref, int keyout) {
+    if (!ref || !ref[0] || preload->count >= FX_PRELOAD_TEXTURES_MAX) return;
+    char id[FX_TEXTURE_ID_CAP];
+    BattleFxTexId(id, sizeof(id), ref, keyout);
+    if (BattleFxTexFind(b, id) || BattleFxPreloadWants(preload, ref, keyout)) return;
+    preload->refs[preload->count] = ref;
+    preload->keyouts[preload->count++] = keyout;
+}
+
+static void BattleFxPreloadWantPreset(const Battle *b, FxTexturePreload *preload, const FxPreset *pre) {
+    if (!pre) return;
+    for (int e = 0; e < pre->em_count; e++) BattleFxPreloadWantTexture(b, preload, pre->em[e].tex, pre->em[e].keyout);
+}
+
+static void BattleFxPreloadLoad(Battle *b, const FxTexturePreload *preload) {
+    if (preload->count == 0) return;
+    Image images[FX_PRELOAD_TEXTURES_MAX];
+    ResourceLoadImages(preload->refs, preload->count, images);
+    for (int i = 0; i < preload->count; i++) BattleFxTexKeep(b, preload->refs[i], preload->keyouts[i], images[i]);
 }
 
 static void BattleFxUpdate(Battle *b, float dt);
@@ -2824,12 +2942,7 @@ static void BattleProjDraw(Battle *b, Vector3 right, Vector3 up) {
             Vector3 axis = Vector3Length(pr->vel) > 0.01f ? Vector3Normalize(pr->vel) : right;
             Vector3 side = Vector3Normalize(Vector3CrossProduct(axis, up));
             bool arrow = pr->look == PROJ_ARROW;
-            Texture2D tex = BattleFxTex(
-                b,
-                arrow ? CACHE_BUNDLE_RESOURCE("vfx_bolter_pre", "arrowsinglewhite2_tex")
-                      : CACHE_BUNDLE_RESOURCE("vfx_pro_spiritball_pre", "llblue_laser_texture"),
-                0
-            );
+            Texture2D tex = BattleFxTex(b, BattleProjTextureRef(pr->look), 0);
             rlSetTexture(tex.id);
             rlBegin(RL_QUADS);
             if (arrow)
@@ -2839,12 +2952,7 @@ static void BattleProjDraw(Battle *b, Vector3 right, Vector3 up) {
             FxQuad(p, Vector3Scale(axis, arrow ? 0.9f : 0.6f), Vector3Scale(side, arrow ? 0.12f : 0.2f), 0, 0, 1, 1);
             rlEnd();
         } else {
-            Texture2D tex = BattleFxTex(
-                b,
-                pr->look == PROJ_DESICCATE ? CACHE_BUNDLE_RESOURCE("fx_c_desiccate_pre", "chargegradient")
-                                           : CACHE_BUNDLE_RESOURCE("fx_heal_pre", "Default-Particle"),
-                0
-            );
+            Texture2D tex = BattleFxTex(b, BattleProjTextureRef(pr->look), 0);
             rlSetTexture(tex.id);
             rlBegin(RL_QUADS);
             if (pr->look == PROJ_DESICCATE)
@@ -3565,9 +3673,43 @@ void BattleExitNode(Battle *b) {
     b->squads_loaded = false;
 }
 
-static void BattleEnterLoadedRoster(Battle *b, const Player *player) {
+static void BattleFxPreloadWantUnit(const Battle *b, FxTexturePreload *preload, const Character *ch) {
+    const BattleVfxWire *wire = BattleUnitWire(b, CharacterDataId(ch), ch->tier);
+    const char *ability = wire && wire->ability[0] ? wire->ability : BATTLE_FX[BATTLE_FX_PLAIN_ATTACK];
+    BattleFxPreloadWantPreset(b, preload, BattleFxResolve(b, ability));
+    if (!wire) return;
+    BattleFxPreloadWantPreset(b, preload, BattleFxResolve(b, wire->muzzle));
+    BattleFxPreloadWantPreset(b, preload, BattleFxResolve(b, wire->impact));
+    BattleFxPreloadWantPreset(b, preload, BattleFxResolve(b, wire->sustained));
+    if (wire->vfx_type == BATTLE_VFX_TYPE_PROJECTILE && wire->ability[0])
+        BattleFxPreloadWantTexture(b, preload, BattleProjTextureRef(BattleProjLookOf(b, wire->ability)), 0);
+}
+
+static void BattleFxPreloadSquads(Battle *b, const Player *player, const BattleRoster *enemy) {
+    FxTexturePreload preload = {0};
+    for (int i = 0; i < BATTLE_FX_COUNT; i++) BattleFxPreloadWantPreset(b, &preload, BattleFxResolve(b, BATTLE_FX[i]));
+    for (int side = 0; side < 2; side++) {
+        for (int slot = 0; slot < SQUAD_SLOT_COUNT; slot++) {
+            const Character *ch =
+                side == 0 ? PlayerSquadCharacter(player, slot) : (enemy->present[slot] ? &enemy->chars[slot] : NULL);
+            if (!ch) continue;
+            BattleFxPreloadWantUnit(b, &preload, ch);
+            if (side == 0)
+                BattleFxPreloadWantPreset(b, &preload, BattleFxResolve(b, BattleLevelUpFx(CharacterShownRarity(ch))));
+        }
+    }
+    BattleFxPreloadLoad(b, &preload);
+    TraceLog(LOG_INFO, "Battle: %d FX textures preloaded", preload.count);
+}
+
+static void BattleLoadSquads(Battle *b, const Player *player) {
     BattleAudioBindSquads(b, player, &b->enemy_roster);
+    BattleFxPreloadSquads(b, player, &b->enemy_roster);
     BattleSquadsLoad(&b->squads, player, &b->enemy_roster, HOD_CACHE "meshes", HOD_CACHE "char_pack");
+}
+
+static void BattleEnterLoadedRoster(Battle *b, const Player *player) {
+    BattleLoadSquads(b, player);
     b->squads_loaded = true;
     b->tactical = false;
     b->combat_camera = false;
@@ -3580,8 +3722,7 @@ void BattleSwapPlayerSquad(Battle *b, const Player *player) {
     if (!b->squads_loaded) return;
     BattleAudioCacheClear(b);
     BattleSquadsDestroy(&b->squads);
-    BattleAudioBindSquads(b, player, &b->enemy_roster);
-    BattleSquadsLoad(&b->squads, player, &b->enemy_roster, HOD_CACHE "meshes", HOD_CACHE "char_pack");
+    BattleLoadSquads(b, player);
 }
 
 void BattleEnterPvp(Battle *b, const Player *player, const PvpOpponent *opponent) {
