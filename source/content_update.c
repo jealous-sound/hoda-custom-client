@@ -46,6 +46,7 @@ typedef struct {
     ContentError error;
     long long total_bytes;
     long long received_bytes;
+    long long boot_bytes;
     int packs_total;
     int packs_done;
     bool first_install;
@@ -79,6 +80,8 @@ typedef struct {
     ContentProgress *progress;
     long long finished_bytes;
 } ContentTransfer;
+
+static const char *const content_boot_packs[] = {"apk", "core"};
 
 static const char *ContentBaseUrl(void) {
     const char *configured = getenv(CONTENT_URL_ENV);
@@ -510,6 +513,12 @@ static void ContentStateDropRetired(cJSON *state, const ContentManifest *manifes
     }
 }
 
+static bool ContentPackBoots(const ContentPack *pack) {
+    for (size_t i = 0; i < sizeof(content_boot_packs) / sizeof(content_boot_packs[0]); i++)
+        if (strcmp(pack->name, content_boot_packs[i]) == 0) return true;
+    return false;
+}
+
 static bool ContentPackCurrent(cJSON *state, const ContentPack *pack) {
     cJSON *installed = ContentStateFind(state, pack->name);
     return installed && strcmp(JsonStr(installed, "sha256"), pack->sha256) == 0 && ContentStatePackIntact(installed);
@@ -541,6 +550,7 @@ ContentApplyManifest(ContentUpdate *update, ContentProgress *progress, cJSON *st
         needed[i] = !ContentPackCurrent(state, &manifest->packs[i]);
         if (!needed[i]) continue;
         progress->total_bytes += manifest->packs[i].size;
+        if (ContentPackBoots(&manifest->packs[i])) progress->boot_bytes += manifest->packs[i].size;
         progress->packs_total++;
     }
     ContentError error = CONTENT_ERROR_NONE;

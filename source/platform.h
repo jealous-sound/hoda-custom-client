@@ -56,6 +56,7 @@ void PlatformJoinThread(pthread_t thread);
 bool PlatformHttpSend(const PlatformHttpRequest *request, PlatformHttpResponse *response);
 bool PlatformReadAt(FILE *file, long long offset, void *out, size_t size);
 bool PlatformReadFileRanges(const char *path, PlatformFileRange *ranges, int count);
+void PlatformExpectGameFile(const char *path);
 int PlatformCoalesceRanges(const PlatformFileRange *ranges, int count, long long gap, PlatformByteSpan *spans);
 bool PlatformReplaceFile(const char *source, const char *target);
 bool PlatformRemoveFile(const char *path);

@@ -19,7 +19,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; oversc
 canvas.emscripten { display: block; width: 100%; height: 100%; border: 0; background: #000; outline: none;
   touch-action: none; }
 #status { position: absolute; left: 0; right: 0; bottom: 24px; text-align: center; color: #ddd;
-  font: 15px/1.4 system-ui, sans-serif; pointer-events: none; }
+  font: 15px/1.4 system-ui, sans-serif; font-variant-numeric: tabular-nums; pointer-events: none; }
 #loader { position: absolute; left: 1%; top: 1.7%; height: 15%; aspect-ratio: 1; pointer-events: none;
   background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23fbefcc' stroke-width='11'%3E%3Ccircle cx='50' cy='50' r='35' stroke-dasharray='170 50'/%3E%3Ccircle cx='50' cy='50' r='35' stroke-opacity='.45' stroke-dasharray='0 176 38 6'/%3E%3C/g%3E%3C/svg%3E");
   animation: hod-loader-turn 1s linear infinite; will-change: transform; }
@@ -66,9 +66,14 @@ function hodStop(text) {
   hodLoader.hidden = true;
   hodStatus.textContent = text;
 }
+function hodMegabytes(bytes) {
+  return (bytes / HOD_BYTES_PER_MB).toFixed(1);
+}
 function hodLoadingText() {
-  var bytes = Module.hodDownloadedBytes ? Module.hodDownloadedBytes() : 0;
-  return bytes > 0 ? "Loading… " + Math.round(bytes / HOD_BYTES_PER_MB) + " MB" : "Loading…";
+  var downloaded = Module.hodDownloadedBytes ? Module.hodDownloadedBytes() : 0;
+  var expected = Module.hodExpectedBytes ? Module.hodExpectedBytes() : 0;
+  if (downloaded < expected) return "Loading… " + hodMegabytes(downloaded) + " of " + hodMegabytes(expected) + " MB";
+  return downloaded > 0 ? "Loading… " + hodMegabytes(downloaded) + " MB" : "Loading…";
 }
 function hodWatchLoader(now) {
   if (hodStopped) return;

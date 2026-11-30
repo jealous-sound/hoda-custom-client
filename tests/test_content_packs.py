@@ -4,6 +4,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import sys
 import tempfile
 import unittest
@@ -23,6 +24,7 @@ RULES_FILE = "data/gear.json"
 TEXT = b"heroes of dragon age " * 400
 RANDOM_BYTES = os.urandom(4096)
 FIXED_VERSION = "20260101T000000Z"
+CLIENT_BOOT_PACKS = re.compile(r"content_boot_packs\[\] = \{([^}]*)\}")
 
 
 class ContentPacksTest(unittest.TestCase):
@@ -64,6 +66,13 @@ class ContentPacksTest(unittest.TestCase):
         self.assertEqual(build_content_packs.pack_name(RULES_FILE), "rules")
         self.assertEqual(build_content_packs.pack_name(build_dist.ORIGINAL_APK), "apk")
         self.assertEqual(build_content_packs.pack_name(f"{build_dist.ASSETS}/characters.json"), "core")
+
+    def test_boot_packs_lead_the_manifest_under_the_names_the_client_measures(self) -> None:
+        manifest, _ = self.build("first")
+        boot = build_content_packs.BOOT_PACKS
+        self.assertEqual(tuple(pack["name"] for pack in manifest["packs"][: len(boot)]), boot)
+        client = CLIENT_BOOT_PACKS.search((ROOT / "source" / "content_update.c").read_text())
+        self.assertEqual(tuple(re.findall(r'"([^"]+)"', client.group(1))), boot)
 
     def test_buckets_stay_within_the_rule_count(self) -> None:
         names = {build_content_packs.pack_name(f"{HERO_DIR}{index}/a.png") for index in range(500)}

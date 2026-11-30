@@ -62,6 +62,8 @@ typedef struct {
     int order;
 } LocEntry;
 
+typedef bool (*LocLayerUse)(const char *path);
+
 typedef struct {
     char *layers[LOC_LAYER_CAP];
     int layer_count;
@@ -110,7 +112,13 @@ static bool LocAddLayer(const char *path) {
     return true;
 }
 
-static void LocAddProjectLayers(const char *file) {
+static bool LocExpectLayer(const char *path) {
+    if (!FileExists(path)) return false;
+    PlatformExpectGameFile(path);
+    return true;
+}
+
+static void LocUseProjectLayers(const char *file, LocLayerUse use) {
     if (!DirectoryExists(LOC_PROJECT_DIR)) return;
     FilePathList areas = LoadDirectoryFiles(LOC_PROJECT_DIR);
     qsort(areas.paths, areas.count, sizeof(*areas.paths), (int (*)(const void *, const void *))strcmp);
@@ -118,14 +126,19 @@ static void LocAddProjectLayers(const char *file) {
     for (unsigned int i = 0; i < areas.count; i++) {
         if (!DirectoryExists(areas.paths[i])) continue;
         snprintf(path, sizeof(path), "%s/%s", areas.paths[i], file);
-        LocAddLayer(path);
+        use(path);
     }
     UnloadDirectoryFiles(areas);
 }
 
+static bool LocUseLayers(const char *path, LocLayerUse use) {
+    if (!use(path)) return false;
+    LocUseProjectLayers(GetFileName(path), use);
+    return true;
+}
+
 void LocLoad(const char *path) {
-    if (!LocAddLayer(path)) TraceLog(LOG_FATAL, "Loc: failed to load %s", path);
-    LocAddProjectLayers(GetFileName(path));
+    if (!LocUseLayers(path, LocAddLayer)) TraceLog(LOG_FATAL, "Loc: failed to load %s", path);
     qsort(loc.entries, loc.count, sizeof(*loc.entries), LocEntryCompare);
 }
 
@@ -295,6 +308,13 @@ void LocLoadPreferred(void) {
     char path[LOC_PATH_CAP];
     LocLanguagePath(loc_language, path, sizeof(path));
     LocLoad(path);
+}
+
+void LocExpectPreferred(void) {
+    LocChooseLanguage();
+    char path[LOC_PATH_CAP];
+    LocLanguagePath(loc_language, path, sizeof(path));
+    LocUseLayers(path, LocExpectLayer);
 }
 
 const char *LocLanguageCode(void) {

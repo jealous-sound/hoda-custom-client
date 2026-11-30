@@ -39,6 +39,17 @@
 #define CONTENT_SCREEN_TEXT_CAP 512
 #define CONTENT_BLANK_BACKGROUND BLACK
 #define CONTENT_BLANK_RETRY_SECONDS 5.0
+#define CONTENT_BLANK_BAR_X 0.5f
+#define CONTENT_BLANK_BAR_Y 0.5f
+#define CONTENT_BLANK_BAR_WIDTH 0.25f
+#define CONTENT_BLANK_BAR_HEIGHT 4.0f
+#define CONTENT_BLANK_TRACK_COLOR ((Color){251, 239, 204, 48})
+#define CONTENT_BLANK_FILL_COLOR ((Color){251, 239, 204, 255})
+#define CONTENT_BLANK_SWEEP_SHARE 0.25f
+#define CONTENT_BLANK_SWEEPS_PER_SECOND 0.8
+#define CONTENT_BLANK_PERCENT_GAP 14.0f
+#define CONTENT_BLANK_PERCENT_FONT_SIZE 20.0f
+#define CONTENT_BLANK_PERCENT_SPACING 2.0f
 
 typedef enum {
     CONTENT_SCREEN_WAIT,
@@ -84,7 +95,27 @@ static int ContentPercent(const ContentProgress *progress) {
 }
 
 static bool ContentBarVisible(int percent) {
-    return percent > 0 && percent < CONTENT_PERCENT_MAX;
+    return percent < CONTENT_PERCENT_MAX;
+}
+
+static bool ContentFillVisible(int percent) {
+    return percent > 0;
+}
+
+static int ContentBootPercent(const ContentProgress *progress) {
+    if (progress->boot_bytes <= 0) return ContentPercent(progress);
+    ContentProgress boot = {.total_bytes = progress->boot_bytes, .received_bytes = progress->received_bytes};
+    return ContentPercent(&boot);
+}
+
+static Rectangle ContentBarShare(Rectangle track, float from, float to) {
+    float start = fminf(fmaxf(from, 0.0f), 1.0f), end = fminf(fmaxf(to, start), 1.0f);
+    return (Rectangle){track.x + track.width * start, track.y, track.width * (end - start), track.height};
+}
+
+static Rectangle ContentSweepSegment(Rectangle track, double seconds) {
+    float lead = (float)fmod(seconds * CONTENT_BLANK_SWEEPS_PER_SECOND, 1.0) * (1.0f + CONTENT_BLANK_SWEEP_SHARE);
+    return ContentBarShare(track, lead - CONTENT_BLANK_SWEEP_SHARE, lead);
 }
 
 static void ContentFormatMegabytes(long long bytes, const char *separator, char *out, size_t capacity) {
@@ -267,6 +298,7 @@ static void ContentDrawProgressBar(const ContentArt *art, Rectangle root, int pe
         CONTENT_BAR_CONTAINER_HEIGHT
     );
     ContentDrawHorizontalSlices(art->track, track, CONTENT_TRACK_BORDER_PIXELS);
+    if (!ContentFillVisible(percent)) return;
     Rectangle bar = UiRect(track, CONTENT_BAR_X, CONTENT_BAR_Y, CONTENT_BAR_WIDTH, CONTENT_BAR_HEIGHT);
     float filled = bar.width * (float)percent / (float)CONTENT_PERCENT_MAX;
     bar.width = fmaxf(filled, CONTENT_BAR_MINIMUM_FILL_PIXELS * ContentCanvasScale());
@@ -341,7 +373,32 @@ static ContentScreenChoice ContentDrawArt(ContentArt *art, const ContentProgress
     return IsKeyPressed(KEY_ESCAPE) ? CONTENT_SCREEN_QUIT : CONTENT_SCREEN_WAIT;
 }
 
+static void ContentDrawBootProgress(const ContentProgress *progress) {
+    Rectangle track =
+        UiRect(UiRoot(), CONTENT_BLANK_BAR_X, CONTENT_BLANK_BAR_Y, CONTENT_BLANK_BAR_WIDTH, CONTENT_BLANK_BAR_HEIGHT);
+    DrawRectangleRec(track, CONTENT_BLANK_TRACK_COLOR);
+    if (progress->phase == CONTENT_PHASE_FAILED) return;
+    if (progress->packs_total == 0) {
+        DrawRectangleRec(ContentSweepSegment(track, GetTime()), CONTENT_BLANK_FILL_COLOR);
+        return;
+    }
+    int percent = ContentBootPercent(progress);
+    DrawRectangleRec(
+        ContentBarShare(track, 0.0f, (float)percent / (float)CONTENT_PERCENT_MAX), CONTENT_BLANK_FILL_COLOR
+    );
+    char percent_text[CONTENT_LABEL_CAP];
+    snprintf(percent_text, sizeof(percent_text), "%d%%", percent);
+    Font font = GetFontDefault();
+    Vector2 measured =
+        MeasureTextEx(font, percent_text, CONTENT_BLANK_PERCENT_FONT_SIZE, CONTENT_BLANK_PERCENT_SPACING);
+    Vector2 at = {track.x + (track.width - measured.x) * 0.5f, track.y + track.height + CONTENT_BLANK_PERCENT_GAP};
+    DrawTextEx(
+        font, percent_text, at, CONTENT_BLANK_PERCENT_FONT_SIZE, CONTENT_BLANK_PERCENT_SPACING, CONTENT_BLANK_FILL_COLOR
+    );
+}
+
 static ContentScreenChoice ContentDrawBlank(ContentScreen *screen, const ContentProgress *progress) {
+    ContentDrawBootProgress(progress);
     if (IsKeyPressed(KEY_ESCAPE)) return CONTENT_SCREEN_QUIT;
     if (progress->phase != CONTENT_PHASE_FAILED) return CONTENT_SCREEN_WAIT;
     if (!screen->failure_seen) {
