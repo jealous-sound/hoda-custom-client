@@ -251,7 +251,7 @@ EVENTS = {
     "win_banners_decline_slowdown": 2,
     "win_banners_floor_pct": 60,
     "matchmaking_banner_window": 150,
-    "loss_banners": 5,
+    "loss_banners": 0,
     "top_bot_banners": 3000,
     "ladder_banners": LADDER_BANNERS,
     "catalog": [
