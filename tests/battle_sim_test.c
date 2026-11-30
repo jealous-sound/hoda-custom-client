@@ -8396,8 +8396,9 @@ static void TestPvpEventBannersMilestonesAndClaim(void) {
     assert(pvp->event.milestones_paid == 1);
     assert(player.gold >= gold + event->milestones[0].reward.gold);
     assert(pvp->history[0].banners == win.banner_delta);
+    int banners_before_loss = pvp->event.banners;
     BattleRewardResult loss = PvpResolveBattle(&player, &o, false, -1, 0, start + 20, true);
-    assert(loss.banner_delta == rules->loss_banners);
+    assert(loss.banner_delta == 0 && pvp->event.banners == banners_before_loss);
 
     int banners = pvp->event.banners;
     PvpEventSync(pvp, start + duration + 1);
