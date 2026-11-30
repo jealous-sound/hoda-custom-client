@@ -185,10 +185,56 @@ typedef struct {
     Shader unit_sh, mult_sh;
 } BattleSquads;
 
+typedef struct {
+    const char *prefab;
+    char path[RESOURCE_FILE_PATH_MAX];
+} BattleUnitModel;
+
+static const char *const BATTLE_RULE_TABLE_PATHS[] = {PASSIVE_MANIFEST_PATH, HERO_AURA_CATALOG_PATH};
+
+static const Character *BattleSquadCharacter(const Player *player, const BattleRoster *enemy, int side, int slot) {
+    if (side == 0) return PlayerSquadCharacter(player, slot);
+    return enemy->present[slot] ? &enemy->chars[slot] : NULL;
+}
+
+static void BattleUnitModelsResolve(
+    BattleUnitModel models[2][SQUAD_SLOT_COUNT], const Player *player, const BattleRoster *enemy, const char *char_dir
+) {
+    for (int side = 0; side < 2; side++) {
+        for (int s = 0; s < SQUAD_SLOT_COUNT; s++) {
+            BattleUnitModel *model = &models[side][s];
+            const Character *ch = BattleSquadCharacter(player, enemy, side, s);
+            model->prefab = HomeSquadResolvePrefab(char_dir, ch, model->path, sizeof(model->path));
+        }
+    }
+}
+
+static void BattleFilesFetch(const BattleUnitModel models[2][SQUAD_SLOT_COUNT]) {
+    ResourceFileBatch files = {0};
+    for (int side = 0; side < 2; side++) {
+        for (int s = 0; s < SQUAD_SLOT_COUNT; s++) {
+            const BattleUnitModel *model = &models[side][s];
+            if (model->prefab && !UnitPoolHolds(model->path)) ResourceFileBatchAdd(&files, model->path);
+        }
+    }
+    int model_count = files.count;
+    for (int i = 0; i < (int)(sizeof(BATTLE_RULE_TABLE_PATHS) / sizeof(BATTLE_RULE_TABLE_PATHS[0])); i++)
+        ResourceFileBatchAdd(&files, BATTLE_RULE_TABLE_PATHS[i]);
+    ResourceFileBatchFetch(&files);
+
+    ResourceFileBatch textures = {0};
+    for (int i = 0; i < model_count; i++) GlbAddImageFiles(&textures, files.paths[i]);
+    ResourceFileBatchFetch(&textures);
+}
+
 static void BattleSquadsLoad(
     BattleSquads *sq, const Player *player, const BattleRoster *enemy, const char *mesh_dir, const char *char_dir
 ) {
     memset(sq, 0, sizeof(*sq));
+
+    BattleUnitModel models[2][SQUAD_SLOT_COUNT] = {0};
+    BattleUnitModelsResolve(models, player, enemy, char_dir);
+    BattleFilesFetch(models);
 
     sq->unit_sh = LoadShaderFromMemory(VS_UNLIT, FS_PLAIN);
     float bright = 1.0f;
@@ -205,8 +251,7 @@ static void BattleSquadsLoad(
 
     for (int side = 0; side < 2; side++) {
         for (int s = 0; s < SQUAD_SLOT_COUNT; s++) {
-            const Character *ch =
-                side == 0 ? PlayerSquadCharacter(player, s) : (enemy->present[s] ? &enemy->chars[s] : NULL);
+            const Character *ch = BattleSquadCharacter(player, enemy, side, s);
             if (!ch) continue;
             if (!ch->model_prefab[ch->tier][0]) {
                 TraceLog(LOG_WARNING, "Battle: %s has no tier-%s model prefab", ch->id, TIER_NAMES[ch->tier]);
@@ -217,8 +262,8 @@ static void BattleSquadsLoad(
             float feet_y = BattleFeetY(k);
             sq->pad_scale[side][s] = k;
 
-            char path[512];
-            const char *prefab = HomeSquadResolvePrefab(char_dir, ch, path, sizeof(path));
+            const char *path = models[side][s].path;
+            const char *prefab = models[side][s].prefab;
             if (prefab) {
                 float ds = UnitDisplayScale(prefab) * k;
                 sq->unit_scale[side][s] = ds;

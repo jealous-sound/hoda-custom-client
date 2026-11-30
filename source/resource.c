@@ -23,6 +23,8 @@
 #define RESOURCE_INDEX_OBJECTS_LABEL "objects"
 #define RESOURCE_INDEX_OBJECT_FIELDS 4
 #define RESOURCE_UNGROUPED (-1)
+#define RESOURCE_FILE_BATCH_MAX 32
+#define RESOURCE_FILE_PATH_MAX 512
 
 typedef enum {
     RESOURCE_FILE,
@@ -85,6 +87,16 @@ typedef struct {
     int count;
     unsigned int bytes;
 } ResourceReadGroup;
+
+typedef struct {
+    char paths[RESOURCE_FILE_BATCH_MAX][RESOURCE_FILE_PATH_MAX];
+    int count;
+} ResourceFileBatch;
+
+typedef struct {
+    const ResourceFileBatch *batch;
+    int next;
+} ResourceFileFetch;
 
 static ResourcePrefetch resource_prefetched;
 static ResourceRecording resource_recorded;
@@ -675,6 +687,35 @@ void ResourceLoadImages(const char *const *refs, int count, Image *images) {
     MemFree(decoded);
     MemFree(missing_slots);
     MemFree(missing_refs);
+}
+
+void ResourceFileBatchAdd(ResourceFileBatch *batch, const char *path) {
+    if (!path || !path[0] || strlen(path) >= RESOURCE_FILE_PATH_MAX) return;
+    for (int i = 0; i < batch->count; i++)
+        if (strcmp(batch->paths[i], path) == 0) return;
+    if (batch->count == RESOURCE_FILE_BATCH_MAX) return;
+    snprintf(batch->paths[batch->count++], RESOURCE_FILE_PATH_MAX, "%s", path);
+}
+
+static void *ResourceFileFetchWorker(void *argument) {
+    ResourceFileFetch *fetch = argument;
+    for (int i = __atomic_fetch_add(&fetch->next, 1, __ATOMIC_RELAXED); i < fetch->batch->count;
+         i = __atomic_fetch_add(&fetch->next, 1, __ATOMIC_RELAXED)) {
+        FILE *file = fopen(fetch->batch->paths[i], "rb");
+        if (file) fclose(file);
+    }
+    return NULL;
+}
+
+void ResourceFileBatchFetch(const ResourceFileBatch *batch) {
+    ResourceFileFetch fetch = {.batch = batch};
+    int worker_count = ResourceWorkerCount(batch->count);
+    pthread_t workers[RESOURCE_WORKERS_MAX];
+    int started = 0;
+    for (int i = 1; i < worker_count; i++)
+        if (ResourceThreadStart(&workers[started], ResourceFileFetchWorker, &fetch) == 0) started++;
+    ResourceFileFetchWorker(&fetch);
+    for (int i = 0; i < started; i++) PlatformJoinThread(workers[i]);
 }
 
 Texture2D ResourceLoadTexture(const char *ref) {
