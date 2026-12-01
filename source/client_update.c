@@ -17,6 +17,12 @@
 #define CLIENT_MAINTENANCE_BATTLE_LEAD_SECONDS (3 * 60)
 #define CLIENT_MAINTENANCE_OVERRUN_SECONDS (10 * 60)
 
+#ifdef __EMSCRIPTEN__
+#define CLIENT_UPDATE_DOWNLOAD_REPLACES_BUILD false
+#else
+#define CLIENT_UPDATE_DOWNLOAD_REPLACES_BUILD true
+#endif
+
 typedef struct {
     int core[CLIENT_VERSION_PARTS];
     char prerelease[CLIENT_UPDATE_VERSION_CAP];
@@ -383,7 +389,7 @@ static void ClientUpdateOpenDownload(void) {
 }
 
 static bool ClientUpdateOffered(void) {
-    if (ClientUpdateStatusNow() != CLIENT_UPDATE_AVAILABLE) return false;
+    if (!CLIENT_UPDATE_DOWNLOAD_REPLACES_BUILD || ClientUpdateStatusNow() != CLIENT_UPDATE_AVAILABLE) return false;
     ClientRelease release = ClientUpdateCurrentRelease();
     return strcmp(release.latest, SettingsSkippedUpdate()) != 0;
 }

@@ -705,6 +705,21 @@ static void TestFailedInstallOffersTheWebsiteInstead(void) {
     assert(ClientInstallPoll().phase == CLIENT_INSTALL_IDLE && !ClientInstallOffered());
 }
 
+static void TestUpdateOfferNamesTheLatestReleaseOnce(void) {
+    ClientRelease previous = ClientUpdateCurrentRelease();
+    ClientRelease release = {.latest = TEST_NEW_VERSION};
+    ClientUpdateAdopt(&release, false);
+    ClientInstallPrompt prompt = {.occasion = CLIENT_INSTALL_OCCASION_AVAILABLE};
+    char message[CLIENT_INSTALL_PROMPT_TEXT_CAP];
+    ClientInstallOfferText(&prompt, true, message, sizeof(message));
+    assert(
+        strcmp(
+            message, "Heroes of Dragon Age " TEST_NEW_VERSION " is out. Update now to get the latest heroes and fixes."
+        ) == 0
+    );
+    ClientUpdateAdopt(&previous, false);
+}
+
 int main(void) {
     SetTraceLogLevel(LOG_ERROR);
     const char *temporary = getenv("TMPDIR");
@@ -713,6 +728,7 @@ int main(void) {
     );
     assert(mkdtemp(test_base));
 
+    TestUpdateOfferNamesTheLatestReleaseOnce();
     TestStandardEd25519SignaturesVerify();
     TestSignaturesAndKeysMustBeWholeHexStrings();
     TestOnlyTaggedReleasesAreInstalled();

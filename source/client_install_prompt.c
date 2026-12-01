@@ -100,7 +100,8 @@ static void ClientInstallOfferText(const ClientInstallPrompt *prompt, bool insta
         return;
     }
     const ClientInstallWording *wording = &client_install_wording[prompt->occasion];
-    const char *arguments[] = {ClientUpdateCurrentRelease().latest};
+    ClientRelease release = ClientUpdateCurrentRelease();
+    const char *arguments[] = {release.latest};
     const char *format =
         installable ? LocGetOr(wording->install_key, wording->install_fallback) : LocGet(wording->website_key);
     LocFormatTextArgs(out, capacity, format, arguments, 1);
