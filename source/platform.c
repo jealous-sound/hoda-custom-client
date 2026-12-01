@@ -175,10 +175,34 @@ static PlatformDownloadResult PlatformReceiveBody(
 }
 
 typedef struct {
+    wchar_t host[PLATFORM_HOST_CAP];
+    wchar_t path[PLATFORM_WIDE_URL_CAP];
+    INTERNET_PORT port;
+    DWORD secure;
+} PlatformWinHttpTarget;
+
+typedef struct {
+    const wchar_t *method;
+    const wchar_t *headers;
+    const char *body;
+    DWORD timeout_milliseconds;
+} PlatformWinHttpCall;
+
+typedef struct {
     HINTERNET session;
     HINTERNET connection;
     HINTERNET request;
+    wchar_t host[PLATFORM_HOST_CAP];
+    INTERNET_PORT port;
 } PlatformWinHttp;
+
+typedef struct {
+    pthread_mutex_t lock;
+    PlatformWinHttp idle;
+} PlatformWinHttpSlot;
+
+static PlatformWinHttpSlot platform_api_winhttp = {.lock = PTHREAD_MUTEX_INITIALIZER};
+static PlatformWinHttpSlot platform_download_winhttp = {.lock = PTHREAD_MUTEX_INITIALIZER};
 
 static void PlatformWinHttpClose(PlatformWinHttp *handles) {
     if (handles->request) WinHttpCloseHandle(handles->request);
@@ -187,49 +211,90 @@ static void PlatformWinHttpClose(PlatformWinHttp *handles) {
     *handles = (PlatformWinHttp){0};
 }
 
-static bool
-PlatformWinHttpOpen(const wchar_t *url, const wchar_t *method, DWORD timeout_milliseconds, PlatformWinHttp *handles) {
+static void PlatformWinHttpBorrow(PlatformWinHttpSlot *slot, PlatformWinHttp *handles) {
+    pthread_mutex_lock(&slot->lock);
+    *handles = slot->idle;
+    slot->idle = (PlatformWinHttp){0};
+    pthread_mutex_unlock(&slot->lock);
+}
+
+static void PlatformWinHttpKeepConnected(PlatformWinHttpSlot *slot, PlatformWinHttp *handles) {
+    WinHttpCloseHandle(handles->request);
+    handles->request = NULL;
+    pthread_mutex_lock(&slot->lock);
+    PlatformWinHttp surplus = slot->idle;
+    slot->idle = *handles;
+    pthread_mutex_unlock(&slot->lock);
+    PlatformWinHttpClose(&surplus);
     *handles = (PlatformWinHttp){0};
-    wchar_t host[PLATFORM_HOST_CAP], request_path[PLATFORM_WIDE_URL_CAP], extra[PLATFORM_WIDE_URL_CAP];
+}
+
+static void PlatformWinHttpFinish(PlatformWinHttpSlot *slot, PlatformWinHttp *handles, bool reply_complete) {
+    if (reply_complete)
+        PlatformWinHttpKeepConnected(slot, handles);
+    else
+        PlatformWinHttpClose(handles);
+}
+
+static bool PlatformWinHttpCrackUrl(const wchar_t *url, PlatformWinHttpTarget *target) {
+    wchar_t extra[PLATFORM_WIDE_URL_CAP];
     URL_COMPONENTS parts = {
         .dwStructSize = sizeof(parts),
-        .lpszHostName = host,
+        .lpszHostName = target->host,
         .dwHostNameLength = PLATFORM_HOST_CAP,
-        .lpszUrlPath = request_path,
+        .lpszUrlPath = target->path,
         .dwUrlPathLength = PLATFORM_WIDE_URL_CAP,
         .lpszExtraInfo = extra,
         .dwExtraInfoLength = PLATFORM_WIDE_URL_CAP,
     };
     if (!WinHttpCrackUrl(url, 0, 0, &parts)) return false;
-    if (wcslen(request_path) + wcslen(extra) >= PLATFORM_WIDE_URL_CAP) return false;
-    wcscat(request_path, extra);
+    if (wcslen(target->path) + wcslen(extra) >= PLATFORM_WIDE_URL_CAP) return false;
+    wcscat(target->path, extra);
+    target->port = parts.nPort;
+    target->secure = parts.nScheme == INTERNET_SCHEME_HTTPS ? WINHTTP_FLAG_SECURE : 0;
+    return true;
+}
 
-    handles->session = WinHttpOpen(
-        PLATFORM_DOWNLOAD_USER_AGENT,
-        WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
-        WINHTTP_NO_PROXY_NAME,
-        WINHTTP_NO_PROXY_BYPASS,
-        0
-    );
-    if (handles->session)
-        WinHttpSetTimeouts(
-            handles->session, timeout_milliseconds, timeout_milliseconds, timeout_milliseconds, timeout_milliseconds
+static void PlatformWinHttpConnect(PlatformWinHttp *handles, const PlatformWinHttpTarget *target) {
+    bool same_server = handles->connection && handles->port == target->port && !wcscmp(handles->host, target->host);
+    if (same_server) return;
+    if (handles->connection) WinHttpCloseHandle(handles->connection);
+    handles->connection = WinHttpConnect(handles->session, target->host, target->port, 0);
+    wcscpy(handles->host, target->host);
+    handles->port = target->port;
+}
+
+static void PlatformWinHttpSendNoKeptCookies(HINTERNET request) {
+    DWORD disabled = WINHTTP_DISABLE_COOKIES;
+    WinHttpSetOption(request, WINHTTP_OPTION_DISABLE_FEATURE, &disabled, sizeof(disabled));
+}
+
+static bool
+PlatformWinHttpOpen(PlatformWinHttp *handles, const PlatformWinHttpTarget *target, const PlatformWinHttpCall *call) {
+    if (!handles->session)
+        handles->session = WinHttpOpen(
+            PLATFORM_DOWNLOAD_USER_AGENT,
+            WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
+            WINHTTP_NO_PROXY_NAME,
+            WINHTTP_NO_PROXY_BYPASS,
+            0
         );
-    handles->connection = handles->session ? WinHttpConnect(handles->session, host, parts.nPort, 0) : NULL;
-    DWORD secure = parts.nScheme == INTERNET_SCHEME_HTTPS ? WINHTTP_FLAG_SECURE : 0;
+    if (handles->session) PlatformWinHttpConnect(handles, target);
     handles->request = handles->connection ? WinHttpOpenRequest(
                                                  handles->connection,
-                                                 method,
-                                                 request_path,
+                                                 call->method,
+                                                 target->path,
                                                  NULL,
                                                  WINHTTP_NO_REFERER,
                                                  WINHTTP_DEFAULT_ACCEPT_TYPES,
-                                                 secure
+                                                 target->secure
                                              )
                                            : NULL;
-    if (handles->request) return true;
-    PlatformWinHttpClose(handles);
-    return false;
+    if (!handles->request) return false;
+    DWORD timeout = call->timeout_milliseconds;
+    WinHttpSetTimeouts(handles->request, timeout, timeout, timeout, timeout);
+    PlatformWinHttpSendNoKeptCookies(handles->request);
+    return true;
 }
 
 static bool PlatformWinHttpStatus(HINTERNET request, DWORD *status) {
@@ -242,6 +307,44 @@ static bool PlatformWinHttpStatus(HINTERNET request, DWORD *status) {
         &status_size,
         WINHTTP_NO_HEADER_INDEX
     );
+}
+
+static bool PlatformWinHttpAsk(
+    PlatformWinHttp *handles, const PlatformWinHttpTarget *target, const PlatformWinHttpCall *call, DWORD *status
+) {
+    if (!PlatformWinHttpOpen(handles, target, call)) return false;
+    bool has_headers = call->headers && call->headers[0];
+    DWORD body_length = call->body ? (DWORD)strlen(call->body) : 0;
+    return WinHttpSendRequest(
+               handles->request,
+               has_headers ? call->headers : WINHTTP_NO_ADDITIONAL_HEADERS,
+               has_headers ? (DWORD)-1L : 0,
+               body_length ? (LPVOID)call->body : WINHTTP_NO_REQUEST_DATA,
+               body_length,
+               body_length,
+               0
+           ) &&
+           WinHttpReceiveResponse(handles->request, NULL) && PlatformWinHttpStatus(handles->request, status);
+}
+
+static bool PlatformWinHttpExchange(
+    PlatformWinHttpSlot *slot,
+    const wchar_t *url,
+    const PlatformWinHttpCall *call,
+    PlatformWinHttp *handles,
+    DWORD *status
+) {
+    *handles = (PlatformWinHttp){0};
+    PlatformWinHttpTarget target;
+    if (!PlatformWinHttpCrackUrl(url, &target)) return false;
+    PlatformWinHttpBorrow(slot, handles);
+    bool kept_from_earlier_request = handles->session != NULL;
+    if (PlatformWinHttpAsk(handles, &target, call, status)) return true;
+    bool request_never_opened = !handles->request;
+    bool connection_lost = GetLastError() == ERROR_WINHTTP_CONNECTION_ERROR;
+    bool kept_handles_stale = kept_from_earlier_request && (request_never_opened || connection_lost);
+    PlatformWinHttpClose(handles);
+    return kept_handles_stale && PlatformWinHttpAsk(handles, &target, call, status);
 }
 
 static PlatformDownloadResult PlatformTransfer(
@@ -259,20 +362,12 @@ static PlatformDownloadResult PlatformTransfer(
         PlatformWiden(narrow, range, PLATFORM_RANGE_HEADER_CAP);
     }
 
+    PlatformWinHttpCall call = {
+        .method = L"GET", .headers = range, .timeout_milliseconds = PLATFORM_DOWNLOAD_TIMEOUT_MILLISECONDS
+    };
     PlatformWinHttp handles;
-    if (!PlatformWinHttpOpen(url, L"GET", PLATFORM_DOWNLOAD_TIMEOUT_MILLISECONDS, &handles))
-        return PLATFORM_DOWNLOAD_NETWORK_ERROR;
     DWORD status = 0;
-    bool answered = WinHttpSendRequest(
-                        handles.request,
-                        offset > 0 ? range : WINHTTP_NO_ADDITIONAL_HEADERS,
-                        offset > 0 ? (DWORD)-1L : 0,
-                        WINHTTP_NO_REQUEST_DATA,
-                        0,
-                        0,
-                        0
-                    ) &&
-                    WinHttpReceiveResponse(handles.request, NULL) && PlatformWinHttpStatus(handles.request, &status);
+    bool answered = PlatformWinHttpExchange(&platform_download_winhttp, url, &call, &handles, &status);
 
     PlatformDownloadResult result = PLATFORM_DOWNLOAD_NETWORK_ERROR;
     bool resumed = offset > 0 && status == PLATFORM_HTTP_PARTIAL_CONTENT;
@@ -289,7 +384,7 @@ static PlatformDownloadResult PlatformTransfer(
     } else {
         result = PLATFORM_DOWNLOAD_SERVER_ERROR;
     }
-    PlatformWinHttpClose(&handles);
+    PlatformWinHttpFinish(&platform_download_winhttp, &handles, result == PLATFORM_DOWNLOAD_OK);
     return result;
 }
 
@@ -355,29 +450,22 @@ bool PlatformHttpSend(const PlatformHttpRequest *request, PlatformHttpResponse *
         !PlatformWiden(request->method, method, PLATFORM_HTTP_METHOD_CAP) ||
         !PlatformWinHttpHeaders(request, headers, PLATFORM_HTTP_HEADERS_CAP))
         return false;
+    PlatformWinHttpCall call = {
+        .method = method,
+        .headers = headers,
+        .body = request->body,
+        .timeout_milliseconds = (DWORD)request->timeout_seconds * PLATFORM_MILLISECONDS_PER_SECOND,
+    };
     PlatformWinHttp handles;
-    DWORD timeout = (DWORD)request->timeout_seconds * PLATFORM_MILLISECONDS_PER_SECOND;
-    if (!PlatformWinHttpOpen(url, method, timeout, &handles)) return false;
-    DWORD body_length = request->body ? (DWORD)strlen(request->body) : 0;
     DWORD status = 0;
-    bool answered = WinHttpSendRequest(
-                        handles.request,
-                        headers[0] ? headers : WINHTTP_NO_ADDITIONAL_HEADERS,
-                        headers[0] ? (DWORD)-1L : 0,
-                        body_length ? (LPVOID)request->body : WINHTTP_NO_REQUEST_DATA,
-                        body_length,
-                        body_length,
-                        0
-                    ) &&
-                    WinHttpReceiveResponse(handles.request, NULL) && PlatformWinHttpStatus(handles.request, &status);
-    if (answered) {
+    if (PlatformWinHttpExchange(&platform_api_winhttp, url, &call, &handles, &status)) {
         PlatformWinHttpReplyHeader(
             handles.request, request->reply_header, response->reply_header_value, PLATFORM_HTTP_HEADER_VALUE_CAP
         );
         response->body = PlatformWinHttpReadBody(handles.request);
         response->status = (int)status;
     }
-    PlatformWinHttpClose(&handles);
+    PlatformWinHttpFinish(&platform_api_winhttp, &handles, response->body != NULL);
     return response->body != NULL;
 }
 
@@ -496,6 +584,7 @@ bool PlatformContinueAs(const char *executable) {
 #else
 #include <curl/curl.h>
 #include <dlfcn.h>
+#include <signal.h>
 #include <spawn.h>
 #endif
 
@@ -1233,6 +1322,7 @@ typedef struct {
     CURLcode (*easy_setopt)(CURL *handle, CURLoption option, ...);
     CURLcode (*easy_perform)(CURL *handle);
     CURLcode (*easy_getinfo)(CURL *handle, CURLINFO info, ...);
+    void (*easy_reset)(CURL *handle);
     void (*easy_cleanup)(CURL *handle);
     struct curl_slist *(*slist_append)(struct curl_slist *list, const char *text);
     void (*slist_free_all)(struct curl_slist *list);
@@ -1249,14 +1339,26 @@ typedef struct {
     bool disk_full;
 } PlatformTransferState;
 
+typedef struct {
+    pthread_mutex_t lock;
+    CURL *idle;
+} PlatformCurlSlot;
+
 static PlatformCurl platform_curl;
 static pthread_once_t platform_curl_once = PTHREAD_ONCE_INIT;
+static PlatformCurlSlot platform_api_curl = {.lock = PTHREAD_MUTEX_INITIALIZER};
+static PlatformCurlSlot platform_download_curl = {.lock = PTHREAD_MUTEX_INITIALIZER};
 
 static void *PlatformCurlSymbol(void *library, const char *name) {
     return dlsym(library, name);
 }
 
+static void PlatformCurlSurviveWritesToClosedConnections(void) {
+    signal(SIGPIPE, SIG_IGN);
+}
+
 static void PlatformCurlLoad(void) {
+    PlatformCurlSurviveWritesToClosedConnections();
     void *library = NULL;
     size_t candidates = sizeof(platform_curl_libraries) / sizeof(platform_curl_libraries[0]);
     for (size_t i = 0; !library && i < candidates; i++)
@@ -1267,13 +1369,53 @@ static void PlatformCurlLoad(void) {
     *(void **)&platform_curl.easy_setopt = PlatformCurlSymbol(library, "curl_easy_setopt");
     *(void **)&platform_curl.easy_perform = PlatformCurlSymbol(library, "curl_easy_perform");
     *(void **)&platform_curl.easy_getinfo = PlatformCurlSymbol(library, "curl_easy_getinfo");
+    *(void **)&platform_curl.easy_reset = PlatformCurlSymbol(library, "curl_easy_reset");
     *(void **)&platform_curl.easy_cleanup = PlatformCurlSymbol(library, "curl_easy_cleanup");
     *(void **)&platform_curl.slist_append = PlatformCurlSymbol(library, "curl_slist_append");
     *(void **)&platform_curl.slist_free_all = PlatformCurlSymbol(library, "curl_slist_free_all");
     bool resolved = platform_curl.global_init && platform_curl.easy_init && platform_curl.easy_setopt &&
-                    platform_curl.easy_perform && platform_curl.easy_getinfo && platform_curl.easy_cleanup &&
-                    platform_curl.slist_append && platform_curl.slist_free_all;
+                    platform_curl.easy_perform && platform_curl.easy_getinfo && platform_curl.easy_reset &&
+                    platform_curl.easy_cleanup && platform_curl.slist_append && platform_curl.slist_free_all;
     platform_curl.ready = resolved && platform_curl.global_init(CURL_GLOBAL_DEFAULT) == CURLE_OK;
+}
+
+static CURL *PlatformCurlTakeIdle(PlatformCurlSlot *slot) {
+    pthread_mutex_lock(&slot->lock);
+    CURL *idle = slot->idle;
+    slot->idle = NULL;
+    pthread_mutex_unlock(&slot->lock);
+    return idle;
+}
+
+static CURL *PlatformCurlBorrow(PlatformCurlSlot *slot) {
+    CURL *connected = PlatformCurlTakeIdle(slot);
+    return connected ? connected : platform_curl.easy_init();
+}
+
+static void PlatformCurlCloseIdle(PlatformCurlSlot *slot) {
+    CURL *idle = PlatformCurlTakeIdle(slot);
+    if (idle) platform_curl.easy_cleanup(idle);
+}
+
+static void PlatformCloseConnectionsTheNextProgramWouldInherit(void) {
+    PlatformCurlCloseIdle(&platform_api_curl);
+    PlatformCurlCloseIdle(&platform_download_curl);
+}
+
+static void PlatformCurlKeepConnected(PlatformCurlSlot *slot, CURL *curl) {
+    platform_curl.easy_reset(curl);
+    pthread_mutex_lock(&slot->lock);
+    CURL *surplus = slot->idle;
+    slot->idle = curl;
+    pthread_mutex_unlock(&slot->lock);
+    if (surplus) platform_curl.easy_cleanup(surplus);
+}
+
+static void PlatformCurlFinish(PlatformCurlSlot *slot, CURL *curl, CURLcode code) {
+    if (code == CURLE_OK)
+        PlatformCurlKeepConnected(slot, curl);
+    else
+        platform_curl.easy_cleanup(curl);
 }
 
 static size_t PlatformTransferWrite(char *data, size_t size, size_t count, void *user) {
@@ -1318,7 +1460,7 @@ static PlatformDownloadResult PlatformTransfer(
     PlatformTransferState transfer = {.offset = offset, .progress = progress, .context = context};
     transfer.file = fopen(path, offset > 0 ? "ab" : "wb");
     if (!transfer.file) return PLATFORM_DOWNLOAD_FILE_ERROR;
-    CURL *curl = platform_curl.easy_init();
+    CURL *curl = PlatformCurlBorrow(&platform_download_curl);
     if (!curl) {
         fclose(transfer.file);
         return PLATFORM_DOWNLOAD_UNAVAILABLE;
@@ -1341,7 +1483,7 @@ static PlatformDownloadResult PlatformTransfer(
     CURLcode code = platform_curl.easy_perform(curl);
     long status = 0;
     platform_curl.easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &status);
-    platform_curl.easy_cleanup(curl);
+    PlatformCurlFinish(&platform_download_curl, curl, code);
     if (fclose(transfer.file) != 0) transfer.write_failed = true;
 
     if (transfer.cancelled) return PLATFORM_DOWNLOAD_CANCELLED;
@@ -1425,7 +1567,7 @@ bool PlatformHttpSend(const PlatformHttpRequest *request, PlatformHttpResponse *
     pthread_once(&platform_curl_once, PlatformCurlLoad);
     if (!platform_curl.ready) return false;
     struct curl_slist *headers = PlatformHttpHeaderList(request);
-    CURL *curl = headers ? platform_curl.easy_init() : NULL;
+    CURL *curl = headers ? PlatformCurlBorrow(&platform_api_curl) : NULL;
     if (!curl) {
         if (headers) platform_curl.slist_free_all(headers);
         return false;
@@ -1452,7 +1594,7 @@ bool PlatformHttpSend(const PlatformHttpRequest *request, PlatformHttpResponse *
     CURLcode code = platform_curl.easy_perform(curl);
     long status = 0;
     platform_curl.easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &status);
-    platform_curl.easy_cleanup(curl);
+    PlatformCurlFinish(&platform_api_curl, curl, code);
     platform_curl.slist_free_all(headers);
     if (code != CURLE_OK || reply.failed) {
         free(reply.body);
@@ -1665,12 +1807,14 @@ bool PlatformContinueAs(const char *executable) {
 }
 #else
 bool PlatformStartProgram(const char *executable) {
+    PlatformCloseConnectionsTheNextProgramWouldInherit();
     char *arguments[] = {(char *)executable, NULL};
     pid_t child;
     return posix_spawn(&child, executable, NULL, NULL, arguments, environ) == 0;
 }
 
 bool PlatformContinueAs(const char *executable) {
+    PlatformCloseConnectionsTheNextProgramWouldInherit();
     char *arguments[] = {(char *)executable, NULL};
     execv(executable, arguments);
     return false;
