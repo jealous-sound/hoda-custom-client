@@ -43,7 +43,13 @@ typedef struct {
     bool warned_required;
 } PlayModeScreen;
 
+static void PlayModeExpectDownloads(void) {
+    LocExpectPreferred();
+    PlatformExpectGameFile(ORIGINAL_APK_PATH);
+}
+
 static void PlayModeScreenLoad(PlayModeScreen *screen) {
+    PlayModeExpectDownloads();
     LocLoadPreferred();
     screen->splash = LoadingScreenTexture(LOADING_SCREEN_SPLASH);
     screen->title_font = LoadGameFont(FNT_COOL);

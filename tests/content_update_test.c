@@ -118,6 +118,9 @@ static const TestEntry core_entries[] = {
     {HOD_CACHE "characters.json", "[]", false},
     {HOD_CACHE "extra/gui/button.txt", "button", true},
 };
+static const TestEntry apk_entries[] = {
+    {HOD_CACHE "original.apk", "apk", false},
+};
 
 static void TestHashText(const char *text, char *hex) {
     Sha256 hash;
@@ -376,14 +379,57 @@ static void TestBackgroundUpdateFinishes(void) {
     assert(progress.phase == CONTENT_PHASE_READY);
 }
 
-static void TestOriginalLoaderShowsFlooredPercentAndHidesTheBarAtTheEnds(void) {
+static void TestLoaderShowsFlooredPercentAndTheBarTrackFromZero(void) {
     ContentProgress progress = {.total_bytes = 1000, .received_bytes = 999};
     assert(ContentPercent(&progress) == 99);
     progress.received_bytes = 5;
     assert(ContentPercent(&progress) == 0);
-    assert(!ContentBarVisible(0) && ContentBarVisible(1) && ContentBarVisible(99) && !ContentBarVisible(100));
+    assert(ContentBarVisible(0) && ContentBarVisible(1) && ContentBarVisible(99) && !ContentBarVisible(100));
+    assert(!ContentFillVisible(0) && ContentFillVisible(1) && ContentFillVisible(99));
     progress.total_bytes = 0;
     assert(ContentPercent(&progress) == 0);
+}
+
+static void TestFreshInstallMeasuresTheBootPacksApart(void) {
+    TestSite site = TestSiteCreate();
+    ContentPack packs[] = {
+        TestPublishPack(&site, "apk", apk_entries, 1),
+        TestPublishPack(&site, "core", core_entries, 2),
+        TestPublishPack(&site, "rules", rules_v1, 2),
+    };
+    TestPublishManifest(&site, CONTENT_MANIFEST_FORMAT, "v1", packs, 3);
+    ContentProgress progress = TestRunUpdate(site.url);
+    assert(progress.phase == CONTENT_PHASE_READY);
+    assert(progress.boot_bytes == packs[0].size + packs[1].size);
+    assert(progress.total_bytes == progress.boot_bytes + packs[2].size);
+
+    ContentPack changed[] = {packs[0], packs[1], TestPublishPack(&site, "rules", rules_v2, 2)};
+    TestPublishManifest(&site, CONTENT_MANIFEST_FORMAT, "v2", changed, 3);
+    ContentProgress update = TestRunUpdate(site.url);
+    assert(update.phase == CONTENT_PHASE_READY && update.packs_total == 1 && update.boot_bytes == 0);
+}
+
+static void TestBlankScreenFillsOverTheBootPacksAndStaysFullAfterThem(void) {
+    ContentProgress progress = {.total_bytes = 1000, .boot_bytes = 40, .received_bytes = 10, .packs_total = 3};
+    assert(ContentBootPercent(&progress) == 25);
+    progress.received_bytes = 40;
+    assert(ContentBootPercent(&progress) == 100);
+    progress.received_bytes = 500;
+    assert(ContentBootPercent(&progress) == 100);
+    progress.boot_bytes = 0;
+    assert(ContentBootPercent(&progress) == 50);
+}
+
+static void TestBlankScreenSweepCrossesTheTrackAndStaysInside(void) {
+    Rectangle track = {100.0f, 50.0f, 200.0f, 4.0f};
+    double sweep_seconds = 1.0 / CONTENT_BLANK_SWEEPS_PER_SECOND;
+    Rectangle entering = ContentSweepSegment(track, 0.0);
+    assert(entering.x == track.x && entering.width == 0.0f);
+    Rectangle crossing = ContentSweepSegment(track, sweep_seconds * 0.5);
+    assert(crossing.x > track.x && crossing.x + crossing.width < track.x + track.width);
+    assert(fabsf(crossing.width - track.width * CONTENT_BLANK_SWEEP_SHARE) < 0.01f);
+    Rectangle leaving = ContentSweepSegment(track, sweep_seconds * 0.99);
+    assert(leaving.width < crossing.width && fabsf(leaving.x + leaving.width - (track.x + track.width)) < 0.01f);
 }
 
 static void TestMegabytesUseTheLocalizedDecimalSeparator(void) {
@@ -492,7 +538,10 @@ int main(void) {
     TestInterruptedDownloadResumes();
     TestOversizedPartialDownloadStartsOver();
     TestBackgroundUpdateFinishes();
-    TestOriginalLoaderShowsFlooredPercentAndHidesTheBarAtTheEnds();
+    TestLoaderShowsFlooredPercentAndTheBarTrackFromZero();
+    TestFreshInstallMeasuresTheBootPacksApart();
+    TestBlankScreenFillsOverTheBootPacksAndStaysFullAfterThem();
+    TestBlankScreenSweepCrossesTheTrackAndStaysInside();
     TestMegabytesUseTheLocalizedDecimalSeparator();
     TestLoaderMessageFollowsTheOriginalModes();
     TestErrorsUseTheOriginalPopups();

@@ -296,7 +296,10 @@ becomes an environment variable for the game.
   spinning while the game thread downloads or decodes. It shows until the first frame, on every frame a loading
   screen draws (`WindowShowPageLoader`, with the original `loadingSmooth` art handed over as a PNG) and whenever
   no frame has reached the screen for 400 ms. Until then the page has a drawn stand-in for the art. During loading,
-  the status line counts the game files downloaded so far (`Module.hodDownloadedBytes`).
+  the status line counts the bytes received so far (`Module.hodDownloadedBytes`): a main-thread `fetch` adds each
+  chunk as it arrives, while a worker's synchronous request can only add its bytes when it ends. Before the menu the
+  game names the files it is about to read (`PlatformExpectGameFile`: the language files and the APK), so the line
+  also shows the total, "12.3 of 27.8 MB" (`Module.hodExpectedBytes`); later loading shows the plain count.
 
 ### Hosting
 

@@ -50,6 +50,10 @@ int PlatformCoalesceRanges(const PlatformFileRange *ranges, int count, long long
 bool PlatformReadFileRanges(const char *path, PlatformFileRange *ranges, int count) {
     return PlatformReadLocalRanges(path, ranges, count);
 }
+
+void PlatformExpectGameFile(const char *path) {
+    (void)path;
+}
 #endif
 
 #ifdef _WIN32
@@ -802,31 +806,42 @@ typedef struct {
 
 static PlatformWebGameFiles platform_web_game_files;
 static unsigned int platform_web_downloaded_bytes;
+static unsigned int platform_web_expected_bytes;
 
 EM_JS_DEPS(platform_web_downloads, "malloc");
 
 // clang-format off
-EM_JS(void, PlatformWebShareDownloadCount, (unsigned int *count), {
-    Module.hodDownloadedBytes = function () { return Atomics.load(HEAPU32, count >> 2); };
+EM_JS(void, PlatformWebShareDownloadCounts, (unsigned int *downloaded, unsigned int *expected), {
+    Module.hodDownloadedBytes = function () { return Atomics.load(HEAPU32, downloaded >> 2); };
+    Module.hodExpectedBytes = function () { return Atomics.load(HEAPU32, expected >> 2); };
 });
 
-EM_ASYNC_JS(int, PlatformWebDownloadYielding, (const char *url, const char *range, unsigned char **data, int *size), {
+EM_ASYNC_JS(int, PlatformWebDownloadYielding,
+            (const char *url, const char *range, unsigned int *downloaded, unsigned char **data, int *size), {
+    var length = 0;
     try {
         var headers = range ? { Range: UTF8ToString(range) } : {};
         var response = await fetch(UTF8ToString(url), { headers: headers });
         if (!response.ok) return response.status;
-        var bytes = new Uint8Array(await response.arrayBuffer());
-        var pointer = _malloc(bytes.length || 1);
-        HEAPU8.set(bytes, pointer);
+        var reader = response.body.getReader(), parts = [];
+        for (var part = await reader.read(); !part.done; part = await reader.read()) {
+            parts.push(part.value);
+            length += part.value.length;
+            Atomics.add(HEAPU32, downloaded >> 2, part.value.length);
+        }
+        var pointer = _malloc(length || 1);
+        for (var i = 0, at = pointer; i < parts.length; at += parts[i].length, i++) HEAPU8.set(parts[i], at);
         HEAPU32[data >> 2] = pointer;
-        HEAP32[size >> 2] = bytes.length;
+        HEAP32[size >> 2] = length;
         return response.status;
     } catch (failure) {
+        Atomics.sub(HEAPU32, downloaded >> 2, length);
         return 0;
     }
 });
 
-EM_JS(int, PlatformWebDownloadBlocking, (const char *url, const char *range, unsigned char **data, int *size), {
+EM_JS(int, PlatformWebDownloadBlocking,
+      (const char *url, const char *range, unsigned int *downloaded, unsigned char **data, int *size), {
     var request = new XMLHttpRequest();
     request.open("GET", UTF8ToString(url), false);
     request.responseType = "arraybuffer";
@@ -842,16 +857,15 @@ EM_JS(int, PlatformWebDownloadBlocking, (const char *url, const char *range, uns
     HEAPU8.set(bytes, pointer);
     HEAPU32[data >> 2] = pointer;
     HEAP32[size >> 2] = bytes.length;
+    Atomics.add(HEAPU32, downloaded >> 2, bytes.length);
     return request.status;
 });
 // clang-format on
 
 static int PlatformWebDownload(const char *url, const char *range, unsigned char **data, int *size) {
-    int status = emscripten_is_main_browser_thread() ? PlatformWebDownloadYielding(url, range, data, size)
-                                                     : PlatformWebDownloadBlocking(url, range, data, size);
-    if (status >= 200 && status < 300)
-        __atomic_fetch_add(&platform_web_downloaded_bytes, (unsigned int)*size, __ATOMIC_RELAXED);
-    return status;
+    unsigned int *downloaded = &platform_web_downloaded_bytes;
+    return emscripten_is_main_browser_thread() ? PlatformWebDownloadYielding(url, range, downloaded, data, size)
+                                               : PlatformWebDownloadBlocking(url, range, downloaded, data, size);
 }
 
 static bool PlatformWebMakeParents(const char *path, char *made, size_t capacity) {
@@ -1043,6 +1057,15 @@ static bool PlatformWebLoadGameFileOnce(PlatformWebGameFile *file) {
 static bool PlatformWebEnsureGameFile(const char *path) {
     PlatformWebGameFile *file = PlatformWebGameFileAt(path);
     return !file || PlatformWebLoadGameFileOnce(file);
+}
+
+void PlatformExpectGameFile(const char *path) {
+    PlatformWebGameFile *file = PlatformWebGameFileAt(path);
+    if (!file || file->size == PLATFORM_WEB_SIZE_UNKNOWN || PlatformWebGameFileReady(file)) return;
+    unsigned int downloaded = __atomic_load_n(&platform_web_downloaded_bytes, __ATOMIC_RELAXED);
+    unsigned int expected = __atomic_load_n(&platform_web_expected_bytes, __ATOMIC_RELAXED);
+    unsigned int already_counted = expected > downloaded ? expected : downloaded;
+    __atomic_store_n(&platform_web_expected_bytes, already_counted + (unsigned int)file->size, __ATOMIC_RELAXED);
 }
 
 static bool PlatformWebPrefersWholeFile(PlatformWebGameFile *file, long long span_bytes) {
@@ -1287,7 +1310,7 @@ void PlatformJoinThread(pthread_t thread) {
 bool PlatformPrepareGameFiles(void) {
     static PlatformWebFiles files;
     if (!PlatformWebFilesUrl(files.files_url, sizeof(files.files_url))) return false;
-    PlatformWebShareDownloadCount(&platform_web_downloaded_bytes);
+    PlatformWebShareDownloadCounts(&platform_web_downloaded_bytes, &platform_web_expected_bytes);
     pthread_t thread;
     if (pthread_create(&thread, NULL, PlatformWebPrepare, &files) != 0) return false;
     while (!__atomic_load_n(&files.finished, __ATOMIC_ACQUIRE))
