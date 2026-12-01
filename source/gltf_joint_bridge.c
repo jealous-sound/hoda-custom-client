@@ -7,6 +7,7 @@
 #define GLTF_CUBIC_SPLINE_KEY_PARTS 3
 #define RAYLIB_GLTF_FRAME_SECONDS 0.017f
 #define GLTF_BRIDGE_NODES_MAX 8
+#define GLTF_DATA_URI_PREFIX "data:"
 
 typedef struct {
     int bone;
@@ -47,6 +48,26 @@ static bool GlbSplit(const unsigned char *data, int size, cJSON **root, const un
         offset += GLB_CHUNK_HEADER_SIZE + length;
     }
     return *root != NULL;
+}
+
+static void GlbAddImageFiles(ResourceFileBatch *batch, const char *glb_path) {
+    int size = 0;
+    unsigned char *data = LoadFileData(glb_path, &size);
+    cJSON *root = NULL;
+    const unsigned char *bin = NULL;
+    int bin_size = 0;
+    if (GlbSplit(data, size, &root, &bin, &bin_size)) {
+        char directory[RESOURCE_FILE_PATH_MAX];
+        StrCopy(directory, sizeof(directory), GetDirectoryPath(glb_path));
+        const cJSON *image = NULL;
+        cJSON_ArrayForEach(image, cJSON_GetObjectItemCaseSensitive(root, "images")) {
+            const char *uri = JsonStr(image, "uri");
+            if (uri[0] && strncmp(uri, GLTF_DATA_URI_PREFIX, strlen(GLTF_DATA_URI_PREFIX)) != 0)
+                ResourceFileBatchAdd(batch, TextFormat("%s/%s", directory, uri));
+        }
+    }
+    cJSON_Delete(root);
+    UnloadFileData(data);
 }
 
 static int GltfIndex(const cJSON *item, const char *key) {

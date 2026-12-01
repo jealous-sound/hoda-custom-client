@@ -510,6 +510,12 @@ static bool UnitPoolTake(HomeSquadUnit *unit, const char *path) {
     return false;
 }
 
+static bool UnitPoolHolds(const char *path) {
+    for (int i = 0; i < unit_pool_count; i++)
+        if (strcmp(unit_pool[i].path, path) == 0) return true;
+    return false;
+}
+
 static void UnitPoolClear(void) {
     for (int i = 0; i < unit_pool_count; i++) HomeSquadUnitFree(&unit_pool[i]);
     unit_pool_count = 0;

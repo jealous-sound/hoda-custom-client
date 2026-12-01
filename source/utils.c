@@ -79,11 +79,23 @@ typedef struct {
     int refs;
     Texture2D tex;
 } SceneTexEntry;
-#define SCENE_TEX_CACHE_MAX 64
-static SceneTexEntry scene_tex_cache[SCENE_TEX_CACHE_MAX];
+#define SCENE_TEX_CACHE_GROWTH 64
+static SceneTexEntry *scene_tex_cache;
+static int scene_tex_cache_capacity;
+
+static SceneTexEntry *SceneTexUnusedEntry(void) {
+    for (int i = 0; i < scene_tex_cache_capacity; i++)
+        if (scene_tex_cache[i].refs == 0) return &scene_tex_cache[i];
+    int grown = scene_tex_cache_capacity + SCENE_TEX_CACHE_GROWTH;
+    scene_tex_cache = MemRealloc(scene_tex_cache, (unsigned int)(sizeof(*scene_tex_cache) * grown));
+    SceneTexEntry *added = &scene_tex_cache[scene_tex_cache_capacity];
+    memset(added, 0, sizeof(*added) * SCENE_TEX_CACHE_GROWTH);
+    scene_tex_cache_capacity = grown;
+    return added;
+}
 
 static Texture2D SceneTexLoad(const char *path, bool tiled) {
-    for (int i = 0; i < SCENE_TEX_CACHE_MAX; i++) {
+    for (int i = 0; i < scene_tex_cache_capacity; i++) {
         SceneTexEntry *e = &scene_tex_cache[i];
         if (e->refs > 0 && e->tiled == tiled && strcmp(e->path, path) == 0) {
             e->refs++;
@@ -100,23 +112,17 @@ static Texture2D SceneTexLoad(const char *path, bool tiled) {
         SetTextureWrap(tex, TEXTURE_WRAP_CLAMP);
         SetTextureFilter(tex, TEXTURE_FILTER_BILINEAR);
     }
-    for (int i = 0; i < SCENE_TEX_CACHE_MAX; i++) {
-        SceneTexEntry *e = &scene_tex_cache[i];
-        if (e->refs == 0) {
-            snprintf(e->path, sizeof(e->path), "%s", path);
-            e->tiled = tiled;
-            e->refs = 1;
-            e->tex = tex;
-            return tex;
-        }
-    }
-    TraceLog(LOG_WARNING, "SceneTexLoad: cache full, %s not shared", path);
+    SceneTexEntry *e = SceneTexUnusedEntry();
+    snprintf(e->path, sizeof(e->path), "%s", path);
+    e->tiled = tiled;
+    e->refs = 1;
+    e->tex = tex;
     return tex;
 }
 
 static void SceneTexUnload(Texture2D tex) {
     if (tex.id == 0) return;
-    for (int i = 0; i < SCENE_TEX_CACHE_MAX; i++) {
+    for (int i = 0; i < scene_tex_cache_capacity; i++) {
         SceneTexEntry *e = &scene_tex_cache[i];
         if (e->refs > 0 && e->tex.id == tex.id) {
             if (--e->refs == 0) UnloadTexture(e->tex);

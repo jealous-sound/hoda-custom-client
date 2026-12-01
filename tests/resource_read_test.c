@@ -11,6 +11,11 @@
 #define TEST_MEGABYTE (1024u * 1024)
 #define TEST_BUNDLE_READS 6
 #define TEST_PATH_CAP 1024
+#define TEST_GLB_VERSION 2
+#define TEST_MODEL_SUFFIX ".glb"
+#define TEST_MODEL_JSON                                                                                                \
+    "{\"images\":[{\"uri\":\"body.png\"},{\"uri\":\"data:image/png;base64,AAAA\"},{\"bufferView\":0},"                 \
+    "{\"uri\":\"body.png\"},{\"uri\":\"shared_cloth.png\"}]}"
 
 static char test_path[TEST_PATH_CAP];
 
@@ -98,6 +103,81 @@ static void TestTheBundleNeedingMostBytesIsReadFirst(void) {
         assert(reads[groups[0].first + i].offset > reads[groups[0].first + i - 1].offset);
 }
 
+static void TestAFileBatchKeepsEachPathOnce(void) {
+    ResourceFileBatch batch = {0};
+    ResourceFileBatchAdd(&batch, "data/first.json");
+    ResourceFileBatchAdd(&batch, "data/second.json");
+    ResourceFileBatchAdd(&batch, "data/first.json");
+    ResourceFileBatchAdd(&batch, "");
+    ResourceFileBatchAdd(&batch, NULL);
+    assert(batch.count == 2);
+    assert(strcmp(batch.paths[0], "data/first.json") == 0);
+    assert(strcmp(batch.paths[1], "data/second.json") == 0);
+}
+
+static void TestAFileBatchStopsAtItsLimit(void) {
+    ResourceFileBatch batch = {0};
+    for (int i = 0; i <= RESOURCE_FILE_BATCH_MAX; i++) ResourceFileBatchAdd(&batch, TextFormat("data/%d.json", i));
+    assert(batch.count == RESOURCE_FILE_BATCH_MAX);
+}
+
+static void TestAFileBatchSkipsAPathTooLongToHold(void) {
+    char long_path[RESOURCE_FILE_PATH_MAX + 1];
+    memset(long_path, 'a', RESOURCE_FILE_PATH_MAX);
+    long_path[RESOURCE_FILE_PATH_MAX] = '\0';
+    ResourceFileBatch batch = {0};
+    ResourceFileBatchAdd(&batch, long_path);
+    assert(batch.count == 0);
+}
+
+static void TestFetchingABatchPassesOverMissingFiles(void) {
+    ResourceFileBatch batch = {0};
+    ResourceFileBatchAdd(&batch, test_path);
+    for (int i = 1; i < RESOURCE_FILE_BATCH_MAX; i++)
+        ResourceFileBatchAdd(&batch, TextFormat("%s.missing%d", test_path, i));
+    ResourceFileBatchFetch(&batch);
+    assert(FileExists(test_path));
+    assert(!FileExists(batch.paths[1]));
+}
+
+static void TestWriteWord(FILE *file, uint32_t word) {
+    unsigned char bytes[] = {
+        (unsigned char)word, (unsigned char)(word >> 8), (unsigned char)(word >> 16), (unsigned char)(word >> 24)
+    };
+    assert(fwrite(bytes, 1, sizeof(bytes), file) == sizeof(bytes));
+}
+
+static void TestWriteModel(const char *path, const char *json) {
+    uint32_t json_bytes = (uint32_t)strlen(json);
+    FILE *file = fopen(path, "wb");
+    assert(file);
+    TestWriteWord(file, GLB_MAGIC);
+    TestWriteWord(file, TEST_GLB_VERSION);
+    TestWriteWord(file, GLB_HEADER_SIZE + GLB_CHUNK_HEADER_SIZE + json_bytes);
+    TestWriteWord(file, json_bytes);
+    TestWriteWord(file, GLB_JSON_CHUNK);
+    assert(fwrite(json, 1, json_bytes, file) == json_bytes);
+    fclose(file);
+}
+
+static void TestAModelListsEachExternalImageBesideItOnce(void) {
+    char model_path[TEST_PATH_CAP];
+    snprintf(model_path, sizeof(model_path), "%s%s", test_path, TEST_MODEL_SUFFIX);
+    TestWriteModel(model_path, TEST_MODEL_JSON);
+    ResourceFileBatch batch = {0};
+    GlbAddImageFiles(&batch, model_path);
+    remove(model_path);
+    assert(batch.count == 2);
+    assert(strcmp(batch.paths[0], TextFormat("%s/body.png", GetDirectoryPath(model_path))) == 0);
+    assert(strcmp(batch.paths[1], TextFormat("%s/shared_cloth.png", GetDirectoryPath(model_path))) == 0);
+}
+
+static void TestAMissingModelListsNoImages(void) {
+    ResourceFileBatch batch = {0};
+    GlbAddImageFiles(&batch, TextFormat("%s.missing%s", test_path, TEST_MODEL_SUFFIX));
+    assert(batch.count == 0);
+}
+
 int main(void) {
     SetTraceLogLevel(LOG_ERROR);
     const char *temporary = getenv("TMPDIR");
@@ -118,6 +198,12 @@ int main(void) {
     TestAMissingFileReadsNothing();
     TestImageReadsGroupByBundleInOffsetOrder();
     TestTheBundleNeedingMostBytesIsReadFirst();
+    TestAFileBatchKeepsEachPathOnce();
+    TestAFileBatchStopsAtItsLimit();
+    TestAFileBatchSkipsAPathTooLongToHold();
+    TestFetchingABatchPassesOverMissingFiles();
+    TestAModelListsEachExternalImageBesideItOnce();
+    TestAMissingModelListsNoImages();
 
     remove(test_path);
     printf("resource read tests passed\n");

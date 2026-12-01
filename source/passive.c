@@ -1,4 +1,6 @@
 
+#define PASSIVE_MANIFEST_PATH "data/intrinsic_passives.json"
+
 typedef enum {
     PASSIVE_NONE,
     PASSIVE_STAT_PERCENT,
@@ -273,7 +275,7 @@ static bool PassiveManifestLoad(const char *path) {
 }
 
 static void PassiveManifestEnsure(void) {
-    if (!passive_manifest.loaded && !PassiveManifestLoad("data/intrinsic_passives.json")) {
+    if (!passive_manifest.loaded && !PassiveManifestLoad(PASSIVE_MANIFEST_PATH)) {
         TraceLog(LOG_FATAL, "Passives: required manifest could not be loaded");
     }
 }
