@@ -15,6 +15,7 @@ RIG_RACES = {'humanmale': 'hm', 'humanfemale': 'hf', 'elfmale': 'em', 'elffemale
              'dwarfmale': 'dm', 'dwarffemale': 'df', 'qunarimale': 'qm', 'qunarifemale': 'qf'}
 GENERIC_TOKENS = {'joint', 'bone', 'root', 'dummy', 'bip', 'bip01', 'base', 'unit'}
 MAX_DONOR_TRIES = 60
+TIER_SUFFIX = re.compile(r'_t\d+$')
 
 AUTHORITATIVE_DONORS = {
     'c_theformlessone': ('cab-c_riftwraith_t4_pre', 'c_riftwraith_t1234_fbx'),
@@ -581,6 +582,17 @@ def take_manifest(dirname, base):
         return json.load(stream)
 
 
+def family_take_base(dirname, base):
+    family = TIER_SUFFIX.sub('', base)
+    manifest_name = re.compile(re.escape(family) + r'_t(\d+)_fbx_takes\.json')
+    matches = (manifest_name.fullmatch(f) for f in os.listdir(os.path.join(CHAR_PACK, dirname)))
+    for tier in sorted(int(m.group(1)) for m in matches if m):
+        candidate = f'{family}_t{tier}'
+        if not take_manifest(dirname, candidate).get('embedded_clip_roles'):
+            return candidate
+    return base
+
+
 def sidecar_clips(dirname, base=None):
     out = {}
     d = f'{CHAR_PACK}/{dirname}'
@@ -710,7 +722,11 @@ def process(dirname, base, row, cab_paths, clip_index, force, H):
             )
             return embedded, scale_entry
 
-        clips = sidecar_clips(dirname, base)
+        take_base = family_take_base(dirname, base)
+        if take_base != base:
+            notes.append(f'clip set from {take_base} takes')
+            manifest = take_manifest(dirname, take_base)
+        clips = sidecar_clips(dirname, take_base)
         role_overrides = manifest.get('clip_roles', {})
         stem = role_overrides.get('idle')
         alts = []
