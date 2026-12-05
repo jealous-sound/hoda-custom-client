@@ -181,8 +181,23 @@ static void TestAFetchOvertakenByANewerReplyIsDiscarded(void) {
     TestAdopts(TEST_SQUAD_AFTER_EDIT);
 }
 
+static void TestEveryRequestNamesTheBuildAndPlatform(void) {
+    char storage[BACKEND_HEADER_SLOTS][BACKEND_HEADER_CAP];
+    const char *headers[BACKEND_HEADER_SLOTS];
+    BackendState signed_in = {.session_open = true};
+    int count = BackendRequestHeaders(&signed_in, TEST_LOADED_REVISION, storage, headers);
+    assert(count == BACKEND_HEADER_SLOTS);
+    int tagged = 0;
+    for (int i = 0; i < count; i++) {
+        if (strcmp(headers[i], "X-Hod-Client: HeroesOfDragonAge/" HOD_VERSION " " HOD_PLATFORM) == 0) tagged++;
+    }
+    assert(tagged == 1);
+    assert(strstr("web macos windows linux other", HOD_PLATFORM));
+}
+
 int main(void) {
     SetTraceLogLevel(LOG_WARNING);
+    TestEveryRequestNamesTheBuildAndPlatform();
     TestAReplyIsAdoptedWhenNothingWasSavedSince();
     TestASaveMadeBeforeTheActionIsSentKeepsItsReply();
     TestAReplyToAnActionSentBeforeALocalSaveIsNotAdopted();
