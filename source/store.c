@@ -53,8 +53,7 @@ typedef struct {
 static const Rectangle STORE_CELL_HEADER = {0.0244f, 0.0229f, 0.9385f, 0.1013f};
 static const Rectangle STORE_CELL_CARD = {0.0393f, 0.1468f, 0.9193f, 0.661f};
 static const Rectangle STORE_CELL_ICON = {0.0993f, 0.1918f, 0.7989f, 0.464f};
-static const Rectangle STORE_CELL_INFO = {0.795f, 0.1667f, 0.1333f, 0.0779f};
-static const Rectangle STORE_CELL_LOOT = {0.0717f, 0.1667f, 0.1333f, 0.0779f};
+static const Rectangle STORE_CELL_INFO = {0.7817f, 0.1589f, 0.16f, 0.0935f};
 static const Rectangle STORE_CELL_BULLET = {0.06f, 0.705f, 0.88f, 0.06f};
 static const Rectangle STORE_CELL_BUY = {0.0244f, 0.8219f, 0.953f, 0.1013f};
 static const Rectangle STORE_CELL_TAP_AREA = {0.0f, 0.0f, 1.0f, 0.81f};
@@ -92,18 +91,8 @@ static const Rectangle STORE_GEM_CONGRATS_MESSAGE = {0.0f, 0.6f, 1.0f, 0.17f};
 #define STORE_INFO_NOTE_COLOR ((Color){178, 172, 158, 255})
 #define STORE_INFO_ICON_CLEARANCE 3.0f
 #define STORE_DROP_RARITY_SLOTS (RUNE_PRESTIGE_RARITY + 1)
-#define STORE_LOOT_TEXT_SIZE 19.0f
-#define STORE_LOOT_MIN_TEXT_SIZE 12.0f
-#define STORE_LOOT_POPUP_HEIGHT 0.8f
-#define STORE_LOOT_BODY_WIDTH_OF_CONTENT 0.72f
-#define STORE_LOOT_PLATE_HEIGHT_OF_RADIUS 1.7320508f
-#define STORE_LOOT_PLATE_FLAT_TOP_DEGREES 30.0f
 #define STORE_GOLD_FRAME_TINT ((Color){255, 214, 128, 255})
 #define STORE_GOLD_FRAME_SHINE ((Color){150, 92, 0, 255})
-#define STORE_LOOT_PLATE_COLOR ((Color){46, 46, 46, 255})
-#define STORE_LOOT_PLATE_EDGE ((Color){16, 16, 16, 255})
-#define STORE_LOOT_GLYPH_COLOR ((Color){226, 224, 214, 255})
-#define STORE_LOOT_GLYPH_LIT_COLOR ((Color){255, 236, 170, 255})
 #define STORE_PITY_FILL_TINT ((Color){72, 200, 64, 255})
 #define STORE_PITY_TRACK_EDGE ((Color){118, 110, 94, 255})
 #define STORE_PITY_TRACK_EDGE_WIDTH 1.0f
@@ -284,7 +273,6 @@ typedef enum {
     STORE_DIALOG_CONFIRM_GEMS,
     STORE_DIALOG_VAULT_DEPOSIT,
     STORE_DIALOG_VAULT_WITHDRAW,
-    STORE_DIALOG_LOOT_INFO,
 } StoreDialog;
 
 typedef enum {
@@ -439,7 +427,6 @@ typedef struct {
     int awaiting_pack;
     int awaiting_ticket;
     int info_pack;
-    int loot_pack;
     float scroll;
     bool dragging;
     bool drag_scrolled;
@@ -2632,27 +2619,6 @@ static void StoreDrawCardFrame(const Store *store, Rectangle card, bool gold) {
     EndBlendMode();
 }
 
-static void StoreDrawLootGlyph(Rectangle button, bool lit) {
-    Vector2 center = {button.x + button.width * 0.5f, button.y + button.height * 0.5f};
-    float radius = fminf(button.width * 0.5f, button.height / STORE_LOOT_PLATE_HEIGHT_OF_RADIUS);
-    DrawPoly(center, 6, radius, STORE_LOOT_PLATE_FLAT_TOP_DEGREES, STORE_LOOT_PLATE_EDGE);
-    DrawPoly(center, 6, radius * 0.88f, STORE_LOOT_PLATE_FLAT_TOP_DEGREES, STORE_LOOT_PLATE_COLOR);
-    Color glyph = lit ? STORE_LOOT_GLYPH_LIT_COLOR : STORE_LOOT_GLYPH_COLOR;
-    Vector2 lens = {center.x + radius * 0.12f, center.y - radius * 0.12f};
-    float lens_radius = radius * 0.36f;
-    DrawRing(lens, lens_radius * 0.68f, lens_radius, 0.0f, 360.0f, 24, glyph);
-    Vector2 handle_from = {lens.x - lens_radius * 0.66f, lens.y + lens_radius * 0.66f};
-    Vector2 handle_to = {lens.x - lens_radius * 1.7f, lens.y + lens_radius * 1.7f};
-    DrawLineEx(handle_from, handle_to, radius * 0.17f, glyph);
-}
-
-static void StoreOpenLootInfo(Store *store, int pack_index) {
-    store->loot_pack = pack_index;
-    store->dialog = STORE_DIALOG_LOOT_INFO;
-    store->dialog_press_armed = false;
-    GuiSoundPlay(SND_STORE_INFO);
-}
-
 static const char *StoreTimeParts(long long major, const char *major_key, long long minor, const char *minor_key) {
     if (minor <= 0) return TextFormat("%d%s", (int)major, LocGet(major_key));
     return TextFormat("%d%s %d%s", (int)major, LocGet(major_key), (int)minor, LocGet(minor_key));
@@ -2723,9 +2689,6 @@ static bool StoreDrawPackCard(
 
     bool info_hover = !StoreInputBlocked(store) && CheckCollisionPointRec(mouse, info);
     UiDrawTexture(info_hover || show_info ? store->info_icon_on : store->info_icon, info, WHITE);
-    Rectangle loot = StoreCellPart(cell, STORE_CELL_LOOT);
-    bool has_loot_info = !show_info && StorePackRollsRarities(pack);
-    if (has_loot_info) StoreDrawLootGlyph(loot, !StoreInputBlocked(store) && CheckCollisionPointRec(mouse, loot));
 
     StoreDrawPackBullets(
         store, pack, player, StoreCellPart(cell, STORE_CELL_BULLET), cell.height * STORE_BULLET_TEXT_OF_CELL
@@ -2736,9 +2699,7 @@ static bool StoreDrawPackCard(
     bool clicked = ButtonDrawEx(&store->buy[pack_index], buy, !StoreInputBlocked(store) && in_viewport);
     StoreDrawBuyPrice(store, StoreActiveOffer(pack, player), player, buy);
 
-    if (in_viewport && has_loot_info && StoreReleasedOn(store, loot)) {
-        StoreOpenLootInfo(store, pack_index);
-    } else if (in_viewport && StoreReleasedOn(store, StoreCellPart(cell, STORE_CELL_TAP_AREA))) {
+    if (in_viewport && StoreReleasedOn(store, StoreCellPart(cell, STORE_CELL_TAP_AREA))) {
         store->info_pack = show_info ? -1 : pack_index;
         GuiSoundPlay(SND_STORE_INFO);
     }
@@ -3618,36 +3579,9 @@ static bool StoreDialogIsVault(StoreDialog dialog) {
     return dialog == STORE_DIALOG_VAULT_DEPOSIT || dialog == STORE_DIALOG_VAULT_WITHDRAW;
 }
 
-static Rectangle StoreLootPopupRect(void) {
-    Rectangle popup = MessagePopupRect();
-    float height = UI_DESIGN_H * STORE_LOOT_POPUP_HEIGHT;
-    return (Rectangle){popup.x, (UiHeight() - height) * 0.5f, popup.width, height};
-}
-
-static Rectangle StoreDialogFooterPlate(Rectangle plate) {
-    float height = MessagePopupRect().height;
-    return (Rectangle){plate.x, plate.y + plate.height - height, plate.width, height};
-}
-
-static void StoreDrawLootInfo(const Store *store, const StorePackDef *pack, const Player *player, Rectangle content) {
-    Rectangle body = UiRect(content, 0.5f, 0.42f, STORE_LOOT_BODY_WIDTH_OF_CONTENT, 0.58f);
-    float size = STORE_LOOT_TEXT_SIZE;
-    while (size > STORE_LOOT_MIN_TEXT_SIZE &&
-           StoreDrawPackInfoAt(store, pack, player, body, body.width, size, false) > body.height)
-        size -= STORE_INFO_FIT_STEP;
-    float height = StoreDrawPackInfoAt(store, pack, player, body, body.width, size, false);
-    body.y += fmaxf(0.0f, (body.height - height) * 0.5f);
-    StoreDrawPackInfoAt(store, pack, player, body, body.width, size, true);
-}
-
 static void StoreDialogText(const Store *store, const Player *player, char *header, char *body, size_t size) {
     if (StoreDialogIsVault(store->dialog)) {
         VaultViewDialogText(store, player, header, body, size);
-        return;
-    }
-    if (store->dialog == STORE_DIALOG_LOOT_INFO) {
-        StrCopy(header, size, store->packs[store->loot_pack].name);
-        body[0] = '\0';
         return;
     }
     const char *name = store->packs[store->pending_pack].name;
@@ -3673,8 +3607,7 @@ static bool StoreDrawDialog(Store *store, Player *player, Heroes *heroes) {
     StoreDialogText(store, player, header, body, sizeof(header));
 
     DrawRectangle(0, 0, (int)UiWidth(), (int)UiHeight(), (Color){0, 0, 0, 150});
-    bool loot = store->dialog == STORE_DIALOG_LOOT_INFO;
-    Rectangle plate = loot ? StoreLootPopupRect() : MessagePopupRect();
+    Rectangle plate = MessagePopupRect();
     UiDrawTexture(GuiTex(GUI_STORE_OVERLAY), plate, WHITE);
     Rectangle content = UiRect(plate, 0.5f, 0.5f, 0.8f, 0.8f);
     StoreDrawCenteredFit(
@@ -3682,9 +3615,7 @@ static bool StoreDrawDialog(Store *store, Player *player, Heroes *heroes) {
     );
     bool confirm = store->dialog == STORE_DIALOG_CONFIRM_GEMS;
     Rectangle body_rect = UiRect(content, 0.5f, 0.5f, 1.0f, 0.4f);
-    if (loot) {
-        StoreDrawLootInfo(store, &store->packs[store->loot_pack], player, content);
-    } else if (confirm) {
+    if (confirm) {
         float icon = STORE_CONFIRM_TEXT_SIZE * STORE_CONFIRM_ICON_OF_TEXT;
         float gap = STORE_CONFIRM_TEXT_SIZE * 0.3f;
         Vector2 amount = MeasureTextEx(store->body_font, body, STORE_CONFIRM_TEXT_SIZE, 1.0f);
@@ -3701,8 +3632,7 @@ static bool StoreDrawDialog(Store *store, Player *player, Heroes *heroes) {
     }
     bool choice = confirm || StoreDialogIsVault(store->dialog);
     Rectangle row = MessagePopupChoiceRow(plate);
-    Rectangle ok_rect =
-        choice ? UiRect(row, 1.0f, 0.0f, 0.5f, 1.0f) : MessagePopupOkButton(StoreDialogFooterPlate(plate));
+    Rectangle ok_rect = choice ? UiRect(row, 1.0f, 0.0f, 0.5f, 1.0f) : MessagePopupOkButton(plate);
     if (choice && ButtonDraw(&store->dialog_cancel, UiRect(row, 0.0f, 0.0f, 0.5f, 1.0f))) {
         store->dialog = STORE_DIALOG_NONE;
         return false;

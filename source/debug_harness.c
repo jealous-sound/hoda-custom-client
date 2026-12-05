@@ -231,13 +231,6 @@ static void DebugShowStorePackInfo(Store *store, Player *player) {
             PlayerSetPacksSinceStarGuarantee(player, counter, stars, EnvInt("HOD_PACKS_SINCE_STAR_GUARANTEE", 0));
 }
 
-static void DebugShowStoreLootInfo(Store *store) {
-    int pack = EnvInt("HOD_STORE_LOOT", -1);
-    if (pack < 0 || pack >= store->pack_count) return;
-    store->loot_pack = pack;
-    store->dialog = STORE_DIALOG_LOOT_INFO;
-}
-
 static void DebugPrepareStore(Game *game, DebugShot *shot) {
     static const char *const names[] = {
         "store",
@@ -265,7 +258,6 @@ static void DebugPrepareStore(Game *game, DebugShot *shot) {
         for (int voucher = 0; voucher < game->store.voucher_count; voucher++)
             game->player.pack_vouchers[voucher] = EnvInt("HOD_VOUCHERS", 0);
         DebugShowStorePackInfo(&game->store, &game->player);
-        DebugShowStoreLootInfo(&game->store);
         if (DebugShotIs(shot, "store_heroes")) {
             game->store.view = STORE_VIEW_HEROES;
         } else if (DebugShotIs(shot, "store_gems")) {
