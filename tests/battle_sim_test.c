@@ -5421,7 +5421,7 @@ static void TestRuneActivationFx(void) {
     const cJSON *preset = NULL;
     cJSON_ArrayForEach(preset, cJSON_GetObjectItemCaseSensitive(root, "presets")) {
         activation = activation || !strcmp(JsonStr(preset, "name"), RUNE_ACTIVATION_FX);
-        aura = aura || !strcmp(JsonStr(preset, "name"), BP_RUNE_AURA_FX);
+        aura = aura || !strcmp(JsonStr(preset, "name"), BATTLE_FX[BATTLE_FX_RUNE_AURA]);
     }
     cJSON_Delete(root);
     assert(activation && aura);

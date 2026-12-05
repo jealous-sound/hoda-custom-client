@@ -53,7 +53,7 @@ typedef struct {
 static const Rectangle STORE_CELL_HEADER = {0.0244f, 0.0229f, 0.9385f, 0.1013f};
 static const Rectangle STORE_CELL_CARD = {0.0393f, 0.1468f, 0.9193f, 0.661f};
 static const Rectangle STORE_CELL_ICON = {0.0993f, 0.1918f, 0.7989f, 0.464f};
-static const Rectangle STORE_CELL_INFO = {0.795f, 0.1667f, 0.1333f, 0.0779f};
+static const Rectangle STORE_CELL_INFO = {0.7817f, 0.1541f, 0.16f, 0.0935f};
 static const Rectangle STORE_CELL_BULLET = {0.06f, 0.705f, 0.88f, 0.06f};
 static const Rectangle STORE_CELL_BUY = {0.0244f, 0.8219f, 0.953f, 0.1013f};
 static const Rectangle STORE_CELL_TAP_AREA = {0.0f, 0.0f, 1.0f, 0.81f};
@@ -90,6 +90,9 @@ static const Rectangle STORE_GEM_CONGRATS_MESSAGE = {0.0f, 0.6f, 1.0f, 0.17f};
 #define STORE_INFO_HEADING_COLOR ((Color){236, 206, 140, 255})
 #define STORE_INFO_NOTE_COLOR ((Color){178, 172, 158, 255})
 #define STORE_INFO_ICON_CLEARANCE 3.0f
+#define STORE_DROP_RARITY_SLOTS (RUNE_PRESTIGE_RARITY + 1)
+#define STORE_GOLD_FRAME_TINT ((Color){255, 214, 128, 255})
+#define STORE_GOLD_FRAME_SHINE ((Color){150, 92, 0, 255})
 #define STORE_PITY_FILL_TINT ((Color){72, 200, 64, 255})
 #define STORE_PITY_TRACK_EDGE ((Color){118, 110, 94, 255})
 #define STORE_PITY_TRACK_EDGE_WIDTH 1.0f
@@ -313,6 +316,10 @@ typedef struct {
     int bullet_count;
     StorePackKind kind;
     StoreView page;
+    int order;
+    StoreView also_listed_page;
+    int also_listed_order;
+    bool gold_frame;
     StoreOffer paid;
     bool has_paid_offer;
     int voucher;
@@ -411,6 +418,7 @@ typedef struct {
 
     StoreView view;
     StoreView return_view;
+    StoreView browsed_page;
     int visible[STORE_PACK_CAPACITY];
     int visible_count;
     long long clock_override;
@@ -490,6 +498,12 @@ static void StoreDrawCenteredFit(Font font, const char *text, Rectangle rect, fl
     Vector2 measured = MeasureTextEx(font, text, size, 1.0f);
     if (measured.x > rect.width && measured.x > 0.0f) size *= rect.width / measured.x;
     UiDrawTextCentered(font, text, rect, size, color);
+}
+
+static void StoreDrawLeftFit(Font font, const char *text, Rectangle rect, float size, Color color) {
+    Vector2 measured = MeasureTextEx(font, text, size, 1.0f);
+    if (measured.x > rect.width && measured.x > 0.0f) size *= rect.width / measured.x;
+    UiDrawTextLeftMiddle(font, text, rect, size, color);
 }
 
 static uint32_t StoreRngNext(uint32_t *state) {
@@ -641,8 +655,20 @@ static Color StoreParseTint(const char *hex, const char *pack_id) {
     if (!hex[0]) return WHITE;
     unsigned int rgb = 0;
     if (hex[0] != '#' || strlen(hex) != 7 || sscanf(hex + 1, "%6x", &rgb) != 1)
-        TraceLog(LOG_FATAL, "Store: %s has an invalid header tint %s", pack_id, hex);
+        TraceLog(LOG_FATAL, "Store: %s has an invalid tint %s", pack_id, hex);
     return (Color){(unsigned char)(rgb >> 16), (unsigned char)(rgb >> 8), (unsigned char)rgb, 255};
+}
+
+static bool StorePackListedOn(const StorePackDef *pack, StoreView page) {
+    return pack->page == page || pack->also_listed_page == page;
+}
+
+static int StorePackOrderOn(const StorePackDef *pack, StoreView page) {
+    return pack->page == page ? pack->order : pack->also_listed_order;
+}
+
+static StoreView StorePackReturnView(const Store *store, const StorePackDef *pack) {
+    return StorePackListedOn(pack, store->browsed_page) ? store->browsed_page : pack->page;
 }
 
 static int StorePackGuaranteedSlots(const StorePackDef *pack) {
@@ -867,6 +893,13 @@ static void StoreLoadPack(Store *store, StorePackDef *pack, const cJSON *json) {
     pack->header_tint = StoreParseTint(JsonStr(json, "header_tint"), pack->id);
     pack->icon = JsonStr(json, "icon");
     pack->page = StorePageFromCategory(JsonStr(json, "category"));
+    pack->order = JsonInt(json, "order");
+    const cJSON *also_listed = cJSON_GetObjectItemCaseSensitive((cJSON *)json, "also_listed");
+    if (cJSON_IsObject(also_listed)) {
+        pack->also_listed_page = StorePageFromCategory(JsonStr(also_listed, "category"));
+        pack->also_listed_order = JsonInt(also_listed, "order");
+    }
+    pack->gold_frame = JsonBool(json, "gold_frame");
     pack->tutorial_only = JsonBool(json, "tutorial_only");
     StoreLoadOffers(store, pack, json);
 
@@ -1305,7 +1338,7 @@ StoreAction StoreHandleBack(Store *store, Heroes *heroes) {
                 return STORE_ACTION_NONE;
             }
             if (store->reward_reveal.active) return StoreFinishRewardStage(store);
-            store->view = store->packs[store->selected_pack].page;
+            store->view = StorePackReturnView(store, &store->packs[store->selected_pack]);
             return STORE_ACTION_NONE;
         case STORE_VIEW_OPENING:
             StoreFinishCurrentResult(store, heroes, true);
@@ -1478,15 +1511,16 @@ static bool StoreRuneFamilyMatches(const RuneDef *def, const StoreRuneSlot *slot
     return slot->family_count == 0;
 }
 
+static bool StoreRuneSlotAccepts(const StoreRuneSlot *slot, const RuneDef *def) {
+    return RuneDefRollable(def) && def->rarity >= slot->min_rarity && def->rarity <= slot->max_rarity &&
+           StoreRuneFamilyMatches(def, slot);
+}
+
 int StoreRollRune(const StoreRuneSlot *slot, uint32_t *rng) {
     int candidates[RUNE_CATALOG_CAPACITY];
     int count = 0;
-    for (int i = 0; i < RuneCatalogCount(); i++) {
-        const RuneDef *def = RuneDefAt(i);
-        if (RuneDefRollable(def) && def->rarity >= slot->min_rarity && def->rarity <= slot->max_rarity &&
-            StoreRuneFamilyMatches(def, slot))
-            candidates[count++] = i;
-    }
+    for (int i = 0; i < RuneCatalogCount(); i++)
+        if (StoreRuneSlotAccepts(slot, RuneDefAt(i))) candidates[count++] = i;
     return count > 0 ? candidates[StoreRngRange(rng, count)] : -1;
 }
 
@@ -1701,7 +1735,7 @@ static int StoreGrantScriptedRune(const TutorialPackReward *reward, PlayerRunes 
 
 static void StoreBeginHeroRevealOf(Store *store, int pack_index, const int *roster_indices, int count) {
     store->selected_pack = pack_index;
-    store->return_view = pack_index >= 0 ? store->packs[pack_index].page : STORE_VIEW_HEROES;
+    store->return_view = pack_index >= 0 ? StorePackReturnView(store, &store->packs[pack_index]) : STORE_VIEW_HEROES;
     store->result_count = count;
     for (int i = 0; i < count; i++) store->result_roster_indices[i] = roster_indices[i];
     store->reveal_index = 0;
@@ -2345,23 +2379,102 @@ StoreInfoParagraph(Font font, const char *text, Vector2 at, float width, float s
     return count * line_height;
 }
 
+typedef struct {
+    int weights[STORE_DROP_RARITY_SLOTS];
+} StoreDropTable;
+
+static StoreDropTable StoreDropTableFromShares(const float *shares) {
+    StoreDropTable table = {0};
+    for (int rarity = 0; rarity < STORE_DROP_RARITY_SLOTS; rarity++)
+        table.weights[rarity] = (int)roundf(shares[rarity] * 100.0f * STORE_ODDS_PERCENT_PER_WEIGHT);
+    return table;
+}
+
+static StoreDropTable StoreHeroDropTable(const StorePackDef *pack) {
+    StoreDropTable table = {0};
+    for (int rarity = RARITY_COMMON; rarity <= RARITY_LEGENDARY; rarity++)
+        table.weights[rarity] = pack->weights[rarity];
+    return table;
+}
+
+static StoreDropTable StoreRuneDropTable(const StorePackDef *pack) {
+    float shares[STORE_DROP_RARITY_SLOTS] = {0};
+    for (int slot = 0; slot < pack->slot_count; slot++) {
+        int counts[STORE_DROP_RARITY_SLOTS] = {0};
+        int total = 0;
+        for (int i = 0; i < RuneCatalogCount(); i++) {
+            const RuneDef *def = RuneDefAt(i);
+            if (def->rarity >= STORE_DROP_RARITY_SLOTS || !StoreRuneSlotAccepts(&pack->slots[slot], def)) continue;
+            counts[def->rarity]++;
+            total++;
+        }
+        for (int rarity = 0; total > 0 && rarity < STORE_DROP_RARITY_SLOTS; rarity++)
+            shares[rarity] += (float)counts[rarity] / total / pack->slot_count;
+    }
+    return StoreDropTableFromShares(shares);
+}
+
+static StoreDropTable StoreGearDropTable(const StorePackDef *pack) {
+    const GearPackDef *gear = GearPackAt(pack->gear_pack);
+    float shares[STORE_DROP_RARITY_SLOTS] = {0};
+    int total = 0;
+    for (int rarity = 0; rarity < STORE_DROP_RARITY_SLOTS; rarity++) total += GearPackRarityWeight(gear, rarity);
+    for (int rarity = 0; total > 0 && rarity < STORE_DROP_RARITY_SLOTS; rarity++)
+        shares[rarity] = (float)GearPackRarityWeight(gear, rarity) / total;
+    return StoreDropTableFromShares(shares);
+}
+
+static bool StorePackRollsRarities(const StorePackDef *pack) {
+    if (pack->kind == STORE_KIND_RUNE) return pack->slot_count > 0;
+    if (pack->kind == STORE_KIND_GEAR) return pack->gear_pack >= 0;
+    return StorePackGuaranteedSlots(pack) < pack->hero_count;
+}
+
+static StoreDropTable StorePackDropTable(const StorePackDef *pack) {
+    if (pack->kind == STORE_KIND_RUNE) return StoreRuneDropTable(pack);
+    if (pack->kind == STORE_KIND_GEAR) return StoreGearDropTable(pack);
+    return StoreHeroDropTable(pack);
+}
+
+static const char *StorePackRarityName(StorePackKind kind, int rarity) {
+    if (kind == STORE_KIND_RUNE) return RuneRarityLabel(rarity);
+    if (kind == STORE_KIND_GEAR) return GearViewRarityText(rarity);
+    return StoreHeroRarityName((Rarity)rarity);
+}
+
+static const char *StorePackOddsHeading(const StorePackDef *pack) {
+    if (pack->kind == STORE_KIND_RUNE) return LocGet("HODA_STORE_ODDS_EACH_RUNE");
+    if (pack->kind == STORE_KIND_GEAR) return LocGet("HODA_STORE_ODDS_EACH_GEAR");
+    return LocGet(StorePackGuaranteedSlots(pack) > 0 ? "HODA_STORE_ODDS_OTHER_HEROES" : "HODA_STORE_ODDS_EACH_HERO");
+}
+
 static float StoreInfoOddsRows(const Store *store, const StorePackDef *pack, Rectangle area, float size, bool draw) {
     float row_height = size * STORE_INFO_ROW_OF_TEXT;
     float icon = size * STORE_INFO_ICON_OF_TEXT;
     float gap = size * STORE_INFO_ICON_GAP_OF_TEXT;
     float height = 0.0f;
-    for (int rarity = RARITY_LEGENDARY; rarity >= RARITY_COMMON; rarity--) {
-        if (pack->weights[rarity] <= 0) continue;
+    StoreDropTable table = StorePackDropTable(pack);
+    for (int rarity = STORE_DROP_RARITY_SLOTS - 1; rarity >= RARITY_COMMON; rarity--) {
+        if (table.weights[rarity] <= 0) continue;
         Rectangle row = {area.x, area.y + height, area.width, row_height};
         height += row_height;
         if (!draw) continue;
         StoreDrawRarityIcon(
-            STORE_KIND_HERO, (Rectangle){row.x, row.y + (row_height - icon) * 0.5f, icon, icon}, rarity, WHITE
+            pack->kind, (Rectangle){row.x, row.y + (row_height - icon) * 0.5f, icon, icon}, rarity, WHITE
         );
-        Rectangle name = {row.x + icon + gap, row.y, row.width - icon - gap, row_height};
-        UiDrawTextLeftMiddle(store->body_font, StoreHeroRarityName((Rarity)rarity), name, size, STORE_INFO_TEXT_COLOR);
+        Vector2 name = {row.x + icon + gap, row.y + (row_height - size) * 0.5f};
+        Color name_color = STORE_INFO_TEXT_COLOR;
+        MessagePopupRichRun(
+            store->body_font,
+            StorePackRarityName(pack->kind, rarity),
+            name,
+            size,
+            STORE_INFO_TEXT_COLOR,
+            &name_color,
+            true
+        );
         char odds[STORE_ODDS_TEXT_CAPACITY];
-        StoreFormatOdds(pack->weights[rarity], odds, sizeof(odds));
+        StoreFormatOdds(table.weights[rarity], odds, sizeof(odds));
         UiDrawTextRight(store->body_font, odds, row, size, STORE_INFO_TEXT_COLOR);
     }
     return height;
@@ -2425,14 +2538,13 @@ static float StoreDrawPackInfoAt(
     float gap = size * STORE_INFO_GAP_OF_TEXT;
     float y = area.y;
     y += StoreInfoParagraph(font, pack->info, (Vector2){area.x, y}, text_width, size, STORE_INFO_TEXT_COLOR, draw);
-    if (pack->kind != STORE_KIND_HERO || StorePackGuaranteedSlots(pack) >= pack->hero_count) return y - area.y;
+    if (!StorePackRollsRarities(pack)) return y - area.y;
 
     y += gap;
-    const char *heading =
-        LocGet(StorePackGuaranteedSlots(pack) > 0 ? "HODA_STORE_ODDS_OTHER_HEROES" : "HODA_STORE_ODDS_EACH_HERO");
+    const char *heading = StorePackOddsHeading(pack);
     y += StoreInfoParagraph(font, heading, (Vector2){area.x, y}, area.width, size, STORE_INFO_HEADING_COLOR, draw);
     y += StoreInfoOddsRows(store, pack, (Rectangle){area.x, y, area.width, 0.0f}, size, draw);
-    if (StorePackPullsUntilLegendary(pack, player) <= 0) return y - area.y;
+    if (pack->kind != STORE_KIND_HERO || StorePackPullsUntilLegendary(pack, player) <= 0) return y - area.y;
 
     y += gap;
     char pity[STORE_DIALOG_TEXT_CAPACITY];
@@ -2493,14 +2605,18 @@ StoreDrawPackBullets(Store *store, const StorePackDef *pack, const Player *playe
         return;
     }
     float icon = rect.height;
-    float text_width = MeasureTextEx(store->title_font, bullet.text, size, 1.0f).x;
     float gap = icon * STORE_BULLET_ICON_GAP_OF_ICON;
-    float group = fminf(text_width + gap + icon, rect.width);
-    float left = rect.x + (rect.width - group) * 0.5f;
-    Rectangle text = {left, rect.y, group - gap - icon, rect.height};
-    StoreDrawCenteredFit(store->title_font, bullet.text, text, size, color);
-    Rectangle card = {left + group - icon, rect.y, icon, icon};
-    StoreDrawRarityIcon(pack->kind, card, bullet.rarity, Fade(WHITE, alpha));
+    StoreDrawRarityIcon(pack->kind, (Rectangle){rect.x, rect.y, icon, icon}, bullet.rarity, Fade(WHITE, alpha));
+    Rectangle text = {rect.x + icon + gap, rect.y, rect.width - icon - gap, rect.height};
+    StoreDrawLeftFit(store->title_font, bullet.text, text, size, color);
+}
+
+static void StoreDrawCardFrame(const Store *store, Rectangle card, bool gold) {
+    UiDrawTexture(store->card, card, gold ? STORE_GOLD_FRAME_TINT : WHITE);
+    if (!gold) return;
+    BeginBlendMode(BLEND_ADDITIVE);
+    UiDrawTexture(store->card, card, STORE_GOLD_FRAME_SHINE);
+    EndBlendMode();
 }
 
 static const char *StoreTimeParts(long long major, const char *major_key, long long minor, const char *minor_key) {
@@ -2553,7 +2669,7 @@ static bool StoreDrawPackCard(
     DrawRectangleRec(art, BLACK);
     Texture2D icon = RuneIconLoad(pack->icon);
     if (!show_info && icon.id != 0) StoreDrawTextureCover(icon, art, WHITE);
-    UiDrawTexture(store->card, StoreCellPart(cell, STORE_CELL_CARD), WHITE);
+    StoreDrawCardFrame(store, StoreCellPart(cell, STORE_CELL_CARD), pack->gold_frame);
 
     Rectangle top = StoreCellPart(cell, STORE_CELL_HEADER);
     Texture2D header = RuneIconLoad(pack->header);
@@ -2588,7 +2704,7 @@ static bool StoreDrawPackCard(
         GuiSoundPlay(SND_STORE_INFO);
     }
     if (!clicked) return false;
-    if (pack->kind == STORE_KIND_HERO) store->return_view = pack->page;
+    if (pack->kind == STORE_KIND_HERO) store->return_view = StorePackReturnView(store, pack);
     return StoreRequestPurchase(store, player, heroes, pack_index);
 }
 
@@ -2749,7 +2865,7 @@ static StoreAction StoreDrawItemReveal(Store *store, Player *player, Heroes *her
     bool done = ButtonDrawEx(&store->item_done, UiCentredRect(STORE_REVEAL_DONE_RECT), interactive);
     if (store->item_details >= 0) StoreDrawItemDetails(store);
     if (done && store->reward_reveal.active) return StoreFinishRewardStage(store);
-    if (done) store->view = store->packs[store->selected_pack].page;
+    if (done) store->view = StorePackReturnView(store, &store->packs[store->selected_pack]);
     if (again && StoreRequestPurchase(store, player, heroes, store->selected_pack)) return STORE_ACTION_PURCHASED;
     StoreDrawToast(store);
     return STORE_ACTION_NONE;
@@ -2800,10 +2916,16 @@ static void StoreRefreshVisible(Store *store, StoreView page) {
     long long now = StoreNow(store);
     for (int i = 0; i < store->pack_count; i++) {
         const StorePackDef *pack = &store->packs[i];
-        if (pack->page != page) continue;
+        if (!StorePackListedOn(pack, page)) continue;
         if (pack->tutorial_only && !TutorialScriptedPack(pack->id)) continue;
         if (StorePackSecondsLeft(pack, store->rotation_days, now) == STORE_PACK_UNAVAILABLE) continue;
-        store->visible[store->visible_count++] = i;
+        int slot = store->visible_count++;
+        while (slot > 0 &&
+               StorePackOrderOn(&store->packs[store->visible[slot - 1]], page) > StorePackOrderOn(pack, page)) {
+            store->visible[slot] = store->visible[slot - 1];
+            slot--;
+        }
+        store->visible[slot] = i;
     }
 }
 
@@ -2826,6 +2948,7 @@ static StoreAction StoreDrawPackPage(Store *store, Player *player, Heroes *heroe
     }
 
     StoreView page = store->view;
+    store->browsed_page = page;
     StoreRefreshVisible(store, page);
     StoreUpdateScrollInput(store);
 
