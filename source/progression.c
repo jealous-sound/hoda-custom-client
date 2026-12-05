@@ -560,6 +560,21 @@ bool PvpEventClaim(Player *player, int index) {
     return true;
 }
 
+static cJSON *PvpLadderClaimAction(long long week) {
+    cJSON *fields = ServerActionCreate("pvp_ladder_claim");
+    if (fields) cJSON_AddNumberToObject(fields, "week", (double)week);
+    return fields;
+}
+
+bool PvpLadderClaimWeek(Player *player, PvpLadder *ladder) {
+    PvpLadderWeekReward reward = PvpLadderTakeReward(ladder);
+    if (reward.gems <= 0) return false;
+    player->gems = ProgressionSaturatingAdd(player->gems, reward.gems);
+    ProgressionSave(player);
+    ServerActionSubmit(PvpLadderClaimAction(reward.week));
+    return true;
+}
+
 BattleRewardResult PvpResolveBattle(
     Player *player, const PvpOpponent *opponent, bool won, int revenge_index, int crit_gold, long long now, bool event
 ) {

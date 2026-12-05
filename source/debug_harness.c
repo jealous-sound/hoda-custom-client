@@ -56,6 +56,11 @@ typedef struct {
     "\"vault_tier\":1},"                                                                                               \
     "{\"id\":\"fenris\",\"name\":\"Fenris\",\"level\":64,\"trophies\":5825,\"banners\":9200,\"renown_rank\":6},"       \
     "{\"id\":\"anders\",\"name\":\"Anders\",\"level\":8,\"trophies\":5775,\"banners\":9100}]}"
+#define DEBUG_LADDER_WEEK_REPLY                                                                                        \
+    "{\"players\":[],\"weekly\":{\"seconds_left\":%lld,\"rank\":%d,\"reward\":{\"week\":1,\"rank\":%d,\"gems\":%d}}}"
+#define DEBUG_LADDER_WEEK_LEFT (4 * NEXUS_SECONDS_PER_DAY + 20 * DEBUG_SECONDS_PER_HOUR)
+#define DEBUG_LADDER_WEEK_RANK 37
+#define DEBUG_LADDER_WEEK_CLOSED_RANK 64
 #define DEBUG_DUEL_RIVAL                                                                                               \
     "{\"id\":\"isabela\",\"name\":\"Isabela\",\"level\":100,\"trophies\":900,\"renown_rank\":41,\"vault_tier\":3,"     \
     "\"hero_builds\":true,\"units\":[{\"slot\":0,\"id\":\"UNIT_VIVIENNE\",\"tier\":\"II\",\"level\":9,"                \
@@ -602,10 +607,26 @@ static void DebugPinPvpEvent(const char *title_key) {
     TraceLog(LOG_WARNING, "Debug: no PvP event %s comes up", title_key);
 }
 
+static void DebugSeedLadderWeek(const DebugShot *shot) {
+    int closed_rank = EnvInt("HOD_LADDER_CLOSED_RANK", DEBUG_LADDER_WEEK_CLOSED_RANK);
+    int bracket = PvpLadderBracketForRank(closed_rank);
+    bool unclaimed = DebugShotIs(shot, "pvp_hub_claim") && bracket != PVP_LADDER_NO_BRACKET;
+    cJSON *reply = cJSON_Parse(TextFormat(
+        DEBUG_LADDER_WEEK_REPLY,
+        (long long)DEBUG_LADDER_WEEK_LEFT,
+        EnvInt("HOD_LADDER_RANK", DEBUG_LADDER_WEEK_RANK),
+        closed_rank,
+        unclaimed ? PvpTableEnsure()->ladder_rewards.brackets[bracket].gems : 0
+    ));
+    PvpLadderAdopt(&pvp_ladder, reply);
+    cJSON_Delete(reply);
+}
+
 static void DebugPreparePvp(Game *game, DebugShot *shot) {
     if (DebugPrepareDuel(game, shot)) return;
-    if (DebugShotIs(shot, "pvp_hub")) {
+    if (DebugShotIsAny(shot, (const char *const[]){"pvp_hub", "pvp_hub_online", "pvp_hub_claim"}, 3)) {
         if (shot->frames_drawn == 0) GameOpenPvpHub(game);
+        if (shot->frames_drawn == 0 && !DebugShotIs(shot, "pvp_hub")) DebugSeedLadderWeek(shot);
         game->screen = SCREEN_PVP_HUB;
         return;
     }

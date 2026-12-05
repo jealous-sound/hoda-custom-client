@@ -82,6 +82,18 @@ NAME_ENDS = (
     "Shield", "Singer", "Slayer", "Stalker", "Strider", "Warden", "Watcher", "Weaver", "Wolf", "Wyrm",
 )
 
+SECONDS_PER_DAY = 86400
+DAYS_PER_WEEK = 7
+EPOCH_THURSDAY_TO_MONDAY_DAYS = 3
+ORIGINAL_WEEKLY_LADDER_GEMS = (
+    (1, 50, 150),
+    (51, 100, 115),
+    (101, 250, 75),
+    (251, 500, 55),
+    (501, 750, 40),
+    (751, 1000, 20),
+)
+
 RULES = {
     "trophies": {
         "base_gain": 30,
@@ -118,6 +130,11 @@ RULES = {
     },
     "battle": {
         "stat_budget": True,
+    },
+    "ladder_rewards": {
+        "period_seconds": DAYS_PER_WEEK * SECONDS_PER_DAY,
+        "epoch_offset_seconds": EPOCH_THURSDAY_TO_MONDAY_DAYS * SECONDS_PER_DAY,
+        "brackets": [{"first": first, "last": last, "gems": gems} for first, last, gems in ORIGINAL_WEEKLY_LADDER_GEMS],
     },
 }
 

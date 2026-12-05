@@ -11,3 +11,4 @@ HODA_PVP_NO_BATTLES|まだ バトルが ありません。 他の プレイヤ�
 HODA_PVP_NO_FINISHED_EVENTS|終了した イベントは まだ ありません。
 HODA_PVP_YOU|あなた
 HODA_PVP_HUB_DEFENSE|防衛
+HODA_PVP_WEEKLY_REWARD_RANK|試練場で今週を{0}位で終えました。

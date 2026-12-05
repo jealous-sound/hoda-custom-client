@@ -11,3 +11,4 @@ HODA_PVP_NO_BATTLES|Nessuna battaglia per ora. Combatti contro un altro giocator
 HODA_PVP_NO_FINISHED_EVENTS|Nessun evento concluso per ora.
 HODA_PVP_YOU|Tu
 HODA_PVP_HUB_DEFENSE|Difesa
+HODA_PVP_WEEKLY_REWARD_RANK|Hai concluso la settimana in posizione {0} nel Campo d'addestramento.
