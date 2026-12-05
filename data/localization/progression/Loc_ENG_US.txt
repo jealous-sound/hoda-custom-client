@@ -11,3 +11,4 @@ HODA_PVP_NO_BATTLES|No battles yet. Fight another player!
 HODA_PVP_NO_FINISHED_EVENTS|No finished events yet.
 HODA_PVP_YOU|You
 HODA_PVP_HUB_DEFENSE|Defense
+HODA_PVP_WEEKLY_REWARD_RANK|You finished the week at rank {0} in the Proving Grounds.

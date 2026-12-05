@@ -11,3 +11,4 @@ HODA_PVP_NO_BATTLES|Noch keine Schlachten. Kämpfe gegen einen anderen Spieler!
 HODA_PVP_NO_FINISHED_EVENTS|Noch keine abgeschlossenen Ereignisse.
 HODA_PVP_YOU|Du
 HODA_PVP_HUB_DEFENSE|Verteidigung
+HODA_PVP_WEEKLY_REWARD_RANK|Du hast die Woche auf Rang {0} im Tornei-Gelände beendet.

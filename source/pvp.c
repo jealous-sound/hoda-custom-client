@@ -29,6 +29,8 @@
 #define PVP_RULE_NAME_CAP 24
 #define PVP_RULE_ANY_SIDE (-1)
 #define PVP_RULE_NO_SLOT (-1)
+#define PVP_LADDER_BRACKET_CAPACITY 8
+#define PVP_LADDER_NO_BRACKET (-1)
 
 typedef struct {
     char names[PVP_RULE_NAME_CAPACITY][PVP_RULE_NAME_CAP];
@@ -148,6 +150,19 @@ typedef struct {
 } PvpRules;
 
 typedef struct {
+    int first;
+    int last;
+    int gems;
+} PvpLadderBracket;
+
+typedef struct {
+    long long period_seconds;
+    long long epoch_offset_seconds;
+    PvpLadderBracket brackets[PVP_LADDER_BRACKET_CAPACITY];
+    int bracket_count;
+} PvpLadderRewards;
+
+typedef struct {
     char name[PVP_NAME_CAP];
     char avatar[PVP_UNIT_ID_CAP];
     int trophies;
@@ -174,6 +189,7 @@ typedef struct {
 typedef struct {
     PvpRules rules;
     PvpEventRules events;
+    PvpLadderRewards ladder_rewards;
     PvpBot bots[PVP_BOT_CAPACITY];
     int bot_count;
     PvpSquad squads[PVP_SQUAD_CAPACITY];
@@ -458,6 +474,20 @@ static void PvpEventsParse(PvpEventRules *e, const cJSON *root) {
     if (e->guild_catalog_count > 0 && e->guild_every_cycles <= 0) TraceLog(LOG_FATAL, "Pvp: no guild event cadence");
 }
 
+static void PvpLadderRewardsParse(PvpLadderRewards *rewards, const cJSON *root) {
+    const cJSON *json = cJSON_GetObjectItemCaseSensitive((cJSON *)root, "ladder_rewards");
+    rewards->period_seconds = JsonInt(json, "period_seconds");
+    rewards->epoch_offset_seconds = JsonInt(json, "epoch_offset_seconds");
+    const cJSON *item = NULL;
+    cJSON_ArrayForEach(item, cJSON_GetObjectItemCaseSensitive((cJSON *)json, "brackets")) {
+        if (rewards->bracket_count == PVP_LADDER_BRACKET_CAPACITY) TraceLog(LOG_FATAL, "Pvp: too many ladder brackets");
+        rewards->brackets[rewards->bracket_count++] =
+            (PvpLadderBracket){JsonInt(item, "first"), JsonInt(item, "last"), JsonInt(item, "gems")};
+    }
+    bool weeks_cannot_be_counted = rewards->period_seconds <= 0;
+    if (weeks_cannot_be_counted) rewards->bracket_count = 0;
+}
+
 static void PvpBotsParse(PvpTable *t, const cJSON *root) {
     const cJSON *entry = NULL;
     cJSON_ArrayForEach(entry, cJSON_GetObjectItemCaseSensitive((cJSON *)root, "bots")) {
@@ -597,6 +627,7 @@ const PvpTable *PvpTableEnsure(void) {
     cJSON *root = JsonLoadFile(PVP_RULES_PATH);
     PvpRulesParse(&pvp_table.rules, root);
     PvpEventsParse(&pvp_table.events, root);
+    PvpLadderRewardsParse(&pvp_table.ladder_rewards, root);
     PvpBotsParse(&pvp_table, root);
     PvpSquadsParse(&pvp_table, root);
     PvpSquadsRankByStrength(&pvp_table);
@@ -1053,6 +1084,19 @@ const PvpEventRankReward *PvpGuildRewardForRank(const PvpEvent *event, int rank)
 long long PvpEventRemaining(long long now) {
     long long duration = PvpTableEnsure()->events.duration_seconds;
     return duration - now % duration;
+}
+
+long long PvpLadderWeekRemaining(long long now) {
+    const PvpLadderRewards *rewards = &PvpTableEnsure()->ladder_rewards;
+    if (rewards->bracket_count == 0) return 0;
+    return rewards->period_seconds - (now + rewards->epoch_offset_seconds) % rewards->period_seconds;
+}
+
+int PvpLadderBracketForRank(int rank) {
+    const PvpLadderRewards *rewards = &PvpTableEnsure()->ladder_rewards;
+    for (int i = 0; i < rewards->bracket_count; i++)
+        if (rank >= rewards->brackets[i].first && rank <= rewards->brackets[i].last) return i;
+    return PVP_LADDER_NO_BRACKET;
 }
 
 static int PvpBotBanners(int bot, long long cycle, long long elapsed) {

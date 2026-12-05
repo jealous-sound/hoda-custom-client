@@ -11,3 +11,4 @@ HODA_PVP_NO_BATTLES|Nenhuma batalha ainda. Lute contra outro jogador!
 HODA_PVP_NO_FINISHED_EVENTS|Nenhum evento concluído ainda.
 HODA_PVP_YOU|Você
 HODA_PVP_HUB_DEFENSE|Defesa
+HODA_PVP_WEEKLY_REWARD_RANK|Você terminou a semana na posição {0} da Área de Prova.

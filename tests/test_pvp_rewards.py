@@ -2,6 +2,7 @@ import json
 import sys
 import unittest
 from collections import defaultdict
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,6 +37,28 @@ class ResearchSnapshotTest(unittest.TestCase):
         arlathan = selected("pvp|battle for arlathan")
         self.assertEqual(arlathan["event_date"], "2014-11-02")
         self.assertEqual(arlathan["latest_mentioned_date"], "2015-01-12")
+
+
+class WeeklyLadderRewardsTest(unittest.TestCase):
+    def test_gems_follow_the_original_brackets(self):
+        brackets = RULES["ladder_rewards"]["brackets"]
+        self.assertEqual(
+            [(bracket["first"], bracket["last"], bracket["gems"]) for bracket in brackets],
+            [(1, 50, 150), (51, 100, 115), (101, 250, 75), (251, 500, 55), (501, 750, 40), (751, 1000, 20)],
+        )
+
+    def test_brackets_tile_the_ranks_from_first_place(self):
+        expected_first = 1
+        for bracket in RULES["ladder_rewards"]["brackets"]:
+            self.assertEqual(bracket["first"], expected_first)
+            self.assertGreaterEqual(bracket["last"], bracket["first"])
+            expected_first = bracket["last"] + 1
+
+    def test_the_week_turns_on_monday_midnight_utc(self):
+        rewards = RULES["ladder_rewards"]
+        monday = int(datetime(2026, 12, 7, tzinfo=timezone.utc).timestamp())
+        self.assertEqual(rewards["period_seconds"], 7 * 86400)
+        self.assertEqual((monday + rewards["epoch_offset_seconds"]) % rewards["period_seconds"], 0)
 
 
 class EventLadderTest(unittest.TestCase):

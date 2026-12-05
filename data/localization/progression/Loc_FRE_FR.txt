@@ -11,3 +11,4 @@ HODA_PVP_NO_BATTLES|Aucun combat pour l'instant. Affrontez un autre joueur !
 HODA_PVP_NO_FINISHED_EVENTS|Aucun événement terminé pour l'instant.
 HODA_PVP_YOU|Vous
 HODA_PVP_HUB_DEFENSE|Défense
+HODA_PVP_WEEKLY_REWARD_RANK|Vous avez terminé la semaine au rang {0} de la Lice d'entraînement.

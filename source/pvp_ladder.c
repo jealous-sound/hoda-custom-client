@@ -16,10 +16,25 @@ typedef struct {
 } PvpLadderPlayer;
 
 typedef struct {
+    long long week;
+    int rank;
+    int gems;
+} PvpLadderWeekReward;
+
+typedef struct {
+    bool known;
+    long long ends_at;
+    int rank;
+    PvpLadderWeekReward reward;
+    long long claim_sent_for_week;
+} PvpLadderWeekly;
+
+typedef struct {
     PvpLadderPlayer players[PVP_LADDER_CAPACITY];
     int player_count;
     int revision;
     bool refresh_wanted;
+    PvpLadderWeekly weekly;
 } PvpLadder;
 
 typedef struct {
@@ -70,8 +85,49 @@ static void PvpLadderAdoptPlayers(PvpLadder *ladder, const cJSON *reply, const c
     ladder->revision++;
 }
 
-void PvpLadderAdopt(PvpLadder *ladder, const cJSON *reply) {
+static void PvpLadderAdoptWeekly(PvpLadderWeekly *weekly, const cJSON *reply, long long now, bool claim_in_flight) {
+    const cJSON *json = cJSON_GetObjectItemCaseSensitive(reply, "weekly");
+    long long claim_sent_for_week = weekly->claim_sent_for_week;
+    *weekly = (PvpLadderWeekly){.claim_sent_for_week = claim_sent_for_week};
+    if (!cJSON_IsObject(json)) return;
+    weekly->known = true;
+    weekly->ends_at = now + JsonInt(json, "seconds_left");
+    weekly->rank = JsonInt(json, "rank");
+    const cJSON *reward = cJSON_GetObjectItemCaseSensitive(json, "reward");
+    PvpLadderWeekReward pending = {JsonInt(reward, "week"), JsonInt(reward, "rank"), JsonInt(reward, "gems")};
+    bool server_has_not_seen_the_claim = claim_in_flight && pending.week == claim_sent_for_week;
+    if (pending.gems > 0 && !server_has_not_seen_the_claim) weekly->reward = pending;
+}
+
+void PvpLadderAdoptAt(PvpLadder *ladder, const cJSON *reply, long long now, bool claim_in_flight) {
+    PvpLadderAdoptWeekly(&ladder->weekly, reply, now, claim_in_flight);
     PvpLadderAdoptPlayers(ladder, reply, PVP_LADDER_TROPHIES_FIELD);
+}
+
+void PvpLadderAdopt(PvpLadder *ladder, const cJSON *reply) {
+    PvpLadderAdoptAt(ladder, reply, ServerNow(), !ServerActionsDrained());
+}
+
+long long PvpLadderWeekEndsIn(const PvpLadder *ladder, long long now) {
+    bool server_week_still_runs = ladder->weekly.known && ladder->weekly.ends_at > now;
+    return server_week_still_runs ? ladder->weekly.ends_at - now : PvpLadderWeekRemaining(now);
+}
+
+int PvpLadderPaidRank(const PvpLadder *ladder) {
+    return ladder->weekly.known ? ladder->weekly.rank : 0;
+}
+
+bool PvpLadderRewardWaiting(const PvpLadder *ladder, long long now) {
+    bool week_to_claim_in_still_runs = ladder->weekly.ends_at > now;
+    return ladder->weekly.reward.gems > 0 && week_to_claim_in_still_runs;
+}
+
+PvpLadderWeekReward PvpLadderTakeReward(PvpLadder *ladder) {
+    PvpLadderWeekReward reward = ladder->weekly.reward;
+    if (reward.gems <= 0) return (PvpLadderWeekReward){0};
+    ladder->weekly.reward = (PvpLadderWeekReward){0};
+    ladder->weekly.claim_sent_for_week = reward.week;
+    return reward;
 }
 
 void PvpEventLadderAdopt(PvpEventLadder *ladder, const cJSON *reply) {

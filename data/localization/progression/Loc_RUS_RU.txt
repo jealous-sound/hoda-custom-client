@@ -11,3 +11,4 @@ HODA_PVP_NO_BATTLES|Боев пока нет. Сразитесь с другим
 HODA_PVP_NO_FINISHED_EVENTS|Завершённых событий пока нет.
 HODA_PVP_YOU|Вы
 HODA_PVP_HUB_DEFENSE|Защита
+HODA_PVP_WEEKLY_REWARD_RANK|Вы завершили неделю на {0} месте на Арене Испытаний.
