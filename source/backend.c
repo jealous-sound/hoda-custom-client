@@ -14,7 +14,7 @@
 #define BACKEND_URL_CAP 256
 #define BACKEND_PATH_CAP 512
 #define BACKEND_HEADER_CAP 192
-#define BACKEND_HEADER_SLOTS 3
+#define BACKEND_HEADER_SLOTS 4
 #define BACKEND_TOKEN_CAP 128
 #define BACKEND_REVISION_HEADER "X-Profile-Revision"
 #define BACKEND_HTTP_OK 200
@@ -105,6 +105,7 @@ static int BackendRequestHeaders(
 ) {
     int count = 0;
     headers[count++] = "Content-Type: application/json";
+    headers[count++] = HOD_CLIENT_HEADER;
     if (state->session_open) {
         snprintf(storage[count], BACKEND_HEADER_CAP, "Authorization: Bearer %s", state->token);
         headers[count] = storage[count];
