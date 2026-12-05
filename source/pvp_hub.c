@@ -42,7 +42,6 @@ typedef struct {
     float detail_top;
     float detail_bottom;
     float button;
-    float footer;
 } PvpHubRows;
 
 static const PvpHubRows PVP_HUB_ROWS = {
@@ -54,9 +53,8 @@ static const PvpHubRows PVP_HUB_ROWS = {
     .timer = 0.572f,
     .rewards_top = 0.56f,
     .detail_top = 0.61f,
-    .detail_bottom = 0.775f,
-    .button = 0.848f,
-    .footer = 0.955f,
+    .detail_bottom = 0.82f,
+    .button = 0.9f,
 };
 
 typedef enum { PVP_HUB_NONE = 0, PVP_HUB_CLOSE, PVP_HUB_LADDER, PVP_HUB_EVENT } PvpHubAction;
@@ -319,14 +317,6 @@ PvpHubAction PvpHubDraw(PvpHub *hub, Player *p) {
     PvpHubDrawDefense(hub, right, 1.0f, PVP_HUB_LADDER_DEFENSE_SQUAD);
     PvpHubDrawLadderColumn(hub, right, now);
     if (PvpHubDrawGo(&hub->ladder, right, interactive)) action = PVP_HUB_LADDER;
-
-    UiDrawTextCentered(
-        hub->body,
-        LocGet("PVP_HUB_STAMINA"),
-        PvpHubRow(inner, PVP_HUB_ROWS.footer, 24.0f),
-        PVP_HUB_BODY_SIZE,
-        PVP_HUB_TEXT_DIM
-    );
 
     float close_size = 61.0f;
     Rectangle close = {
