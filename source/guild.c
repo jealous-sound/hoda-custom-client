@@ -894,11 +894,10 @@ static void GuildRequestEventLadder(Guild *g) {
     GuildRequestLadderFrom(g, GUILD_REQUEST_EVENT_LADDER, PVP_EVENT_LADDER_ROUTE);
 }
 
-void GuildRequestRival(Guild *g, const char *player_id) {
+void GuildRequestRival(Guild *g, const char *player_id, bool event) {
     memset(&g->duel, 0, sizeof(g->duel));
-    bool asked =
-        GuildAvailable() &&
-        GuildEnqueue(g, GUILD_REQUEST_RIVAL, "GET", TextFormat(PVP_LADDER_RIVAL_ROUTE_FORMAT, player_id), NULL);
+    const char *route = event ? PVP_EVENT_LADDER_RIVAL_ROUTE_FORMAT : PVP_LADDER_RIVAL_ROUTE_FORMAT;
+    bool asked = GuildAvailable() && GuildEnqueue(g, GUILD_REQUEST_RIVAL, "GET", TextFormat(route, player_id), NULL);
     g->rival = asked ? GUILD_RIVAL_WAITING : GUILD_RIVAL_UNAVAILABLE;
 }
 

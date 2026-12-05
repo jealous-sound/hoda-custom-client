@@ -12,7 +12,8 @@
 #define PVP_SQUAD_SALT 0x2F90D3u
 #define PVP_DRIFT_SALT 0x1C8A77u
 #define PVP_DEFENSE_SALT 0x3D6F02u
-#define PVP_DEFENSE_SQUAD 0
+#define PVP_EVENT_DEFENSE_SQUAD 0
+#define PVP_LADDER_DEFENSE_SQUAD 1
 
 #define PVP_EVENT_CAPACITY 16
 #define PVP_GUILD_EVENT_CAPACITY 8
@@ -1000,12 +1001,18 @@ static void PvpRecordDefense(PlayerPvp *pvp, const PvpOpponent *o, bool won, lon
     PvpHistoryPush(pvp, &battle);
 }
 
-static bool PvpFirstSquadHolds(const Player *player, const PvpOpponent *attacker) {
-    if (PlayerSquadCount(player, PVP_DEFENSE_SQUAD) == 0) return false;
+int PvpLadderDefenseSquad(const Player *player) {
+    if (PlayerSquadCount(player, PVP_LADDER_DEFENSE_SQUAD) > 0) return PVP_LADDER_DEFENSE_SQUAD;
+    return PVP_EVENT_DEFENSE_SQUAD;
+}
+
+static bool PvpLadderSquadHolds(const Player *player, const PvpOpponent *attacker) {
+    int squad = PvpLadderDefenseSquad(player);
+    if (PlayerSquadCount(player, squad) == 0) return false;
     static BattleRoster roster;
     static BattleSim sim;
     PvpOpponentRoster(&roster, attacker);
-    BattleSimRunSquad(&sim, player, PVP_DEFENSE_SQUAD, &roster, attacker->seed);
+    BattleSimRunSquad(&sim, player, squad, &roster, attacker->seed);
     return sim.player_won;
 }
 
@@ -1024,7 +1031,7 @@ int PvpSimulateDefense(Player *player, long long now) {
         long long at = now - (long long)(attacks - 1 - i) * r->attack_interval_seconds;
         unsigned seed = PvpMix((unsigned)at, PVP_DEFENSE_SALT + (unsigned)i);
         PvpOpponent o = PvpOpponentGenerate(player->level, pvp->trophies, PvpDay(at), seed);
-        PvpRecordDefense(pvp, &o, PvpFirstSquadHolds(player, &o), at);
+        PvpRecordDefense(pvp, &o, PvpLadderSquadHolds(player, &o), at);
     }
     pvp->defense_checked_at += due * r->attack_interval_seconds;
     return attacks;

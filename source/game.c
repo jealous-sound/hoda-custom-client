@@ -431,7 +431,7 @@ static void GameEnterDuel(Game *g, bool event, Screen return_screen) {
 
 static void GameChallengePlayer(Game *g, const char *id, bool event) {
     if (!id[0] || g->pvp_rival_waiting || GameExplainAttackCooldown(g, id, event)) return;
-    GuildRequestRival(&g->guild, id);
+    GuildRequestRival(&g->guild, id, event);
     g->pvp_rival_waiting = true;
     g->pvp_rival_event = event;
     g->pvp_rival_screen = g->screen;

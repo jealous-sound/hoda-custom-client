@@ -7672,26 +7672,45 @@ static void TestPvpDefenseLogWaitsForFirstBattleAndCapsAttacks(void) {
     assert(memcmp(&copy.pvp, pvp, sizeof(copy.pvp)) == 0);
 }
 
-static void TestPvpTheFirstSquadDefends(void) {
+static void TestPvpTheSecondSquadDefendsTheProvingGrounds(void) {
     const PvpRules *rules = &PvpTableEnsure()->rules;
     long long now = 20000 * NEXUS_SECONDS_PER_DAY;
     long long later = now + 100LL * rules->attack_interval_seconds;
     static Player player;
     static TestDefenders defenders;
-    for (int strong = 0; strong <= 1; strong++) {
-        TestDefenderSquads(&player, &defenders, strong);
+    struct {
+        int strong_squad;
+        bool second_squad_empty;
+        bool held;
+    } cases[] = {
+        {PVP_LADDER_DEFENSE_SQUAD, false, true},
+        {PVP_EVENT_DEFENSE_SQUAD, false, false},
+        {PVP_EVENT_DEFENSE_SQUAD, true, true},
+    };
+    for (int c = 0; c < (int)(sizeof(cases) / sizeof(cases[0])); c++) {
+        TestDefenderSquads(&player, &defenders, cases[c].strong_squad);
+        if (cases[c].second_squad_empty) player.squads[PVP_LADDER_DEFENSE_SQUAD][0] = -1;
         player.pvp.trophies = 500;
         PvpOpponent o = PvpOpponentGenerate(10, 500, PvpDay(now), 9);
         PvpRecordAttack(&player.pvp, &o, true, now);
         int trophies = player.pvp.trophies;
         assert(PvpSimulateDefense(&player, later) == rules->max_attacks_per_login);
-        bool held = strong == 0;
+        bool held = cases[c].held;
         assert(player.pvp.defense_wins == (held ? rules->max_attacks_per_login : 0));
         const PlayerPvpBattle *first = &player.pvp.history[rules->max_attacks_per_login - 1];
         assert(first->won == held);
         assert(first->trophy_delta == PvpBotDefenseTrophies(first->opponent_trophies, trophies, !held));
         assert(held ? first->trophy_delta >= 0 : first->trophy_delta < 0);
     }
+}
+
+static void TestPvpTheFirstSquadStandsInForAnEmptySecondSquad(void) {
+    static Player player;
+    static TestDefenders defenders;
+    TestDefenderSquads(&player, &defenders, PVP_LADDER_DEFENSE_SQUAD);
+    assert(PvpLadderDefenseSquad(&player) == PVP_LADDER_DEFENSE_SQUAD);
+    player.squads[PVP_LADDER_DEFENSE_SQUAD][0] = -1;
+    assert(PvpLadderDefenseSquad(&player) == PVP_EVENT_DEFENSE_SQUAD);
 }
 
 static void TestPvpRevengeRebuildsTheSameOpponent(void) {
@@ -11670,7 +11689,8 @@ int main(void) {
     TestPvpMatchWaitsForTheServersReply();
     TestPvpOpponentFromServerMatchRebuildsTheBot();
     TestPvpDefenseLogWaitsForFirstBattleAndCapsAttacks();
-    TestPvpTheFirstSquadDefends();
+    TestPvpTheSecondSquadDefendsTheProvingGrounds();
+    TestPvpTheFirstSquadStandsInForAnEmptySecondSquad();
     TestPvpRevengeRebuildsTheSameOpponent();
     TestPvpTheSamePlayerCanBeAttackedOncePerDay();
     TestPvpCooldownMessageNamesTheTimeLeft();
