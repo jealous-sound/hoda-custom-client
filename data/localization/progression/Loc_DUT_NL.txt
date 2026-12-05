@@ -10,3 +10,4 @@ HODA_NEXUS_UNLOCK_START|Starten
 HODA_PVP_NO_BATTLES|Nog geen gevechten. Vecht tegen een andere speler!
 HODA_PVP_NO_FINISHED_EVENTS|Nog geen afgeronde evenementen.
 HODA_PVP_YOU|Jij
+HODA_PVP_HUB_DEFENSE|Verdediging

@@ -1,17 +1,58 @@
-#define PVP_HUB_COLUMN_GAP 24.0f
-#define PVP_HUB_INSET 62.0f
-#define PVP_HUB_TOP 96.0f
-#define PVP_HUB_FOOTER_HEIGHT 30.0f
-#define PVP_HUB_BUTTON_WIDTH 240.0f
-#define PVP_HUB_BUTTON_HEIGHT 60.0f
-#define PVP_HUB_ICON_SIZE 72.0f
-#define PVP_HUB_DESCRIPTION_HEIGHT 150.0f
+#define PVP_HUB_BUTTON_WIDTH 250.0f
+#define PVP_HUB_BUTTON_HEIGHT 56.0f
+#define PVP_HUB_ICON_OF_INNER_HEIGHT 0.225f
+#define PVP_HUB_DEFENSE_BADGE_SIZE 44.0f
+#define PVP_HUB_DEFENSE_OFFSET_OF_COLUMN 0.7f
+#define PVP_HUB_TITLE_SIZE 28.0f
+#define PVP_HUB_BODY_SIZE 19.0f
+#define PVP_HUB_EVENT_TITLE_SIZE 24.0f
+#define PVP_HUB_RULE_SIZE 18.0f
+#define PVP_HUB_RULE_MIN_SIZE 13.0f
+#define PVP_HUB_RULE_LINES 8
+#define PVP_HUB_RULE_CAPACITY 512
+#define PVP_HUB_COLUMN_PADDING 18.0f
+#define PVP_HUB_DIVIDER_WIDTH 2.0f
+#define PVP_HUB_RECOMMENDED_MAX_LEVEL 14
+#define PVP_HUB_EVENT_DEFENSE_SQUAD 0
+#define PVP_HUB_LADDER_DEFENSE_SQUAD 0
+
+void PvpEventViewRuleText(char *out, size_t size, const PvpEvent *event);
+
+static const Rectangle PVP_HUB_INNER_OF_PANEL = {64.0f, 79.0f, 812.0f, 476.0f};
+
+typedef struct {
+    float title;
+    float defense_label;
+    float icon;
+    float description;
+    float heading;
+    float timer;
+    float detail_top;
+    float detail_bottom;
+    float button;
+    float footer;
+} PvpHubRows;
+
+static const PvpHubRows PVP_HUB_ROWS = {
+    .title = 0.075f,
+    .defense_label = 0.15f,
+    .icon = 0.24f,
+    .description = 0.41f,
+    .heading = 0.512f,
+    .timer = 0.572f,
+    .detail_top = 0.61f,
+    .detail_bottom = 0.775f,
+    .button = 0.848f,
+    .footer = 0.955f,
+};
 
 typedef enum { PVP_HUB_NONE = 0, PVP_HUB_CLOSE, PVP_HUB_LADDER, PVP_HUB_EVENT } PvpHubAction;
 
 static const Color PVP_HUB_TEXT = {235, 232, 220, 255};
 static const Color PVP_HUB_TEXT_DIM = {182, 178, 168, 255};
-static const Color PVP_HUB_COLUMN_TINT = {0, 0, 0, 120};
+static const Color PVP_HUB_ORANGE = {255, 165, 0, 255};
+static const Color PVP_HUB_RECOMMENDED = {120, 220, 120, 255};
+static const Color PVP_HUB_DIVIDER = {120, 96, 52, 150};
 
 typedef struct {
     Font font;
@@ -31,8 +72,8 @@ void PvpHubInitialize(PvpHub *hub) {
     hub->close = ButtonLoad(GUI_BTN_CLOSE, GUI_BTN_CLOSE);
     ButtonSetClickSound(&hub->close, SND_UI_POPUP_CLOSE);
     const char *go = LocGet("PVP_HUB_GO_BUTTON_STRING");
-    hub->ladder = ButtonLoadText(GUI_BTN_GOLD, GUI_BTN_GOLD_ON, go, hub->font, (Vector2){0.5f, 0.5f}, 0.32f);
-    hub->event = ButtonLoadText(GUI_BTN_GOLD, GUI_BTN_GOLD_ON, go, hub->font, (Vector2){0.5f, 0.5f}, 0.32f);
+    hub->ladder = ButtonLoadText(GUI_BTN_GOLD, GUI_BTN_GOLD_ON, go, hub->font, (Vector2){0.5f, 0.5f}, 0.46f);
+    hub->event = ButtonLoadText(GUI_BTN_GOLD, GUI_BTN_GOLD_ON, go, hub->font, (Vector2){0.5f, 0.5f}, 0.46f);
 }
 
 static void PvpHubRankPlayer(PvpHub *hub, const Player *p, long long now) {
@@ -49,68 +90,105 @@ void PvpHubOpen(PvpHub *hub, Player *p, long long now) {
     hub->scrim_armed = false;
 }
 
-static Rectangle PvpHubColumnBody(const PvpHub *hub, Rectangle column, const char *title, const char *description) {
-    DrawRectangleRec(column, PVP_HUB_COLUMN_TINT);
+static Rectangle PvpHubRow(Rectangle column, float row, float height) {
+    return (Rectangle){column.x, column.y + column.height * row - height * 0.5f, column.width, height};
+}
+
+static Rectangle PvpHubPadded(Rectangle area) {
+    return (Rectangle){
+        area.x + PVP_HUB_COLUMN_PADDING, area.y, area.width - PVP_HUB_COLUMN_PADDING * 2.0f, area.height
+    };
+}
+
+static void PvpHubDrawDefense(const PvpHub *hub, Rectangle column, float side, int squad) {
+    float center = column.x + column.width * (0.5f + side * PVP_HUB_DEFENSE_OFFSET_OF_COLUMN * 0.5f);
+    Rectangle label = PvpHubRow(column, PVP_HUB_ROWS.defense_label, 20.0f);
+    label.x = center - column.width * 0.25f;
+    label.width = column.width * 0.5f;
+    QuestsDrawFit(hub->font, LocGet("HODA_PVP_HUB_DEFENSE"), label, 15.0f, PVP_HUB_TEXT);
+    float size = PVP_HUB_DEFENSE_BADGE_SIZE;
+    Rectangle badge = {center - size * 0.5f, column.y + column.height * PVP_HUB_ROWS.icon - size * 0.5f, size, size};
+    UiDrawTexture(GuiTex(GUI_TAB_DEFENSE), badge, WHITE);
+    UiDrawTextCentered(hub->font, TextFormat("%d", squad + 1), badge, size * 0.55f, WHITE);
+}
+
+static void
+PvpHubDrawColumnHead(const PvpHub *hub, Rectangle column, const char *title, const char *description, GuiId icon_id) {
     UiDrawTextCentered(
-        hub->font, title, (Rectangle){column.x, column.y + 10.0f, column.width, 36.0f}, 28.0f, PVP_HUB_TEXT
+        hub->font, title, PvpHubRow(column, PVP_HUB_ROWS.title, 36.0f), PVP_HUB_TITLE_SIZE, PVP_HUB_TEXT
     );
-    Rectangle text = {column.x + 20.0f, column.y + 56.0f, column.width - 40.0f, PVP_HUB_DESCRIPTION_HEIGHT};
-    HeroesDrawRich(hub->body, description, text, 19.0f, PVP_HUB_TEXT);
-    return (Rectangle){text.x, text.y + text.height, text.width, column.height - text.height - 56.0f};
+    float size = column.height * PVP_HUB_ICON_OF_INNER_HEIGHT;
+    Rectangle icon = {
+        column.x + (column.width - size) * 0.5f, column.y + column.height * PVP_HUB_ROWS.icon - size * 0.5f, size, size
+    };
+    UiDrawTexture(GuiTex(icon_id), icon, WHITE);
+    Rectangle text = PvpHubPadded(PvpHubRow(column, PVP_HUB_ROWS.description, PVP_HUB_BODY_SIZE * 3.0f));
+    MessagePopupDrawText(hub->body, description, text, PVP_HUB_BODY_SIZE, PVP_HUB_TEXT);
 }
 
 static bool PvpHubDrawGo(Button *button, Rectangle column, bool interactive) {
     Rectangle dst = {
         column.x + (column.width - PVP_HUB_BUTTON_WIDTH) * 0.5f,
-        column.y + column.height - PVP_HUB_BUTTON_HEIGHT - 12.0f,
+        column.y + column.height * PVP_HUB_ROWS.button - PVP_HUB_BUTTON_HEIGHT * 0.5f,
         PVP_HUB_BUTTON_WIDTH,
         PVP_HUB_BUTTON_HEIGHT,
     };
     return ButtonDrawEx(button, dst, interactive);
 }
 
-static void PvpHubDrawLadderStats(const PvpHub *hub, const PlayerPvp *pvp, Rectangle area) {
-    Rectangle icon = {area.x, area.y, PVP_HUB_ICON_SIZE, PVP_HUB_ICON_SIZE};
-    UiDrawTexture(GuiTex(GUI_TAB_TROPHY), icon, WHITE);
-    float x = icon.x + icon.width + 12.0f;
-    UiDrawTextLeftMiddle(
-        hub->font,
-        TextFormat("%d", pvp->trophies),
-        (Rectangle){x, area.y, area.width - icon.width, 40.0f},
-        34.0f,
-        PVP_HUB_TEXT
-    );
-    UiDrawTextLeftMiddle(
-        hub->body,
-        TextFormat("%s #%d", LocGet("LEADERBOARD_RANK"), hub->rank),
-        (Rectangle){x, area.y + 40.0f, area.width - icon.width, 28.0f},
-        20.0f,
-        PVP_HUB_TEXT_DIM
-    );
+static float PvpHubRuleSize(Font font, const char *text, Rectangle area) {
+    static char lines[PVP_HUB_RULE_LINES][MESSAGE_POPUP_TEXT_CAP];
+    float size = PVP_HUB_RULE_SIZE;
+    for (; size > PVP_HUB_RULE_MIN_SIZE; size -= 1.0f) {
+        int count = MessagePopupWrap(font, text, area.width, size, lines, PVP_HUB_RULE_LINES);
+        if (count * size * MESSAGE_POPUP_LINE_SPACING <= area.height) break;
+    }
+    return size;
 }
 
-static void PvpHubDrawEventColumn(const PvpHub *hub, const PlayerPvp *pvp, Rectangle area, long long now) {
+static void PvpHubDrawEventColumn(const PvpHub *hub, const Player *p, Rectangle column, long long now) {
     const PvpEvent *event = PvpEventForCycle(PvpEventCycle(now));
-    Rectangle icon = {area.x, area.y, PVP_HUB_ICON_SIZE, PVP_HUB_ICON_SIZE};
-    UiDrawTexture(GuiTex(GUI_PVP_BANNER), icon, WHITE);
-    float x = icon.x + icon.width + 12.0f;
-    QuestsDrawFit(
+    Rectangle heading = PvpHubPadded(PvpHubRow(column, PVP_HUB_ROWS.heading, 30.0f));
+    QuestsDrawFit(hub->font, LocGet(event->title_key), heading, PVP_HUB_EVENT_TITLE_SIZE, PVP_HUB_TEXT);
+    char remaining[48];
+    QuestsShortTime(remaining, sizeof(remaining), PvpEventRemaining(now));
+    UiDrawTextCentered(
         hub->font,
-        LocGet(event->title_key),
-        (Rectangle){x, area.y, area.width - icon.width - 12.0f, 40.0f},
-        24.0f,
+        TextFormat("(%s)", remaining),
+        PvpHubRow(column, PVP_HUB_ROWS.timer, 28.0f),
+        PVP_HUB_EVENT_TITLE_SIZE,
+        PVP_HUB_ORANGE
+    );
+    bool recommended = p->level <= PVP_HUB_RECOMMENDED_MAX_LEVEL;
+    float top = column.y + column.height * PVP_HUB_ROWS.detail_top;
+    float bottom = column.y + column.height * PVP_HUB_ROWS.detail_bottom;
+    float recommended_height = recommended ? PVP_HUB_BODY_SIZE * MESSAGE_POPUP_LINE_SPACING : 0.0f;
+    Rectangle rule_area = PvpHubPadded((Rectangle){column.x, top, column.width, bottom - top - recommended_height});
+    char rule[PVP_HUB_RULE_CAPACITY];
+    PvpEventViewRuleText(rule, sizeof(rule), event);
+    MessagePopupDrawText(hub->body, rule, rule_area, PvpHubRuleSize(hub->body, rule, rule_area), PVP_HUB_TEXT_DIM);
+    if (!recommended) return;
+    Rectangle note = {column.x, bottom - recommended_height, column.width, recommended_height};
+    QuestsDrawFit(hub->body, LocGet("PVP_HUB_RECOMMENDED"), PvpHubPadded(note), PVP_HUB_BODY_SIZE, PVP_HUB_RECOMMENDED);
+}
+
+static void PvpHubDrawLadderColumn(const PvpHub *hub, const PlayerPvp *pvp, Rectangle column) {
+    UiDrawTextCentered(
+        hub->font,
+        TextFormat("%s #%d", LocGet("LEADERBOARD_RANK"), hub->rank),
+        PvpHubRow(column, PVP_HUB_ROWS.heading, 30.0f),
+        PVP_HUB_EVENT_TITLE_SIZE,
         PVP_HUB_TEXT
     );
-    char remaining[48], earned[64];
-    QuestsShortTime(remaining, sizeof(remaining), PvpEventRemaining(now));
-    LocFormat2(earned, sizeof(earned), "PVP_EVENT_BANNERS_EARNED", TextFormat("%d", pvp->event.banners), "");
-    UiDrawTextLeftMiddle(
-        hub->body,
-        TextFormat("%s %s   %s", LocGet("PVP_EVENT_ENDS_IN"), remaining, earned),
-        (Rectangle){x, area.y + 40.0f, area.width - icon.width - 12.0f, 28.0f},
-        20.0f,
-        PVP_HUB_TEXT_DIM
-    );
+    const char *trophies = TextFormat("%d", pvp->trophies);
+    float size = PVP_HUB_EVENT_TITLE_SIZE;
+    float icon = size * 1.3f;
+    float gap = size * 0.25f;
+    float width = MeasureTextEx(hub->font, trophies, size, 1.0f).x + gap + icon;
+    Rectangle row = PvpHubRow(column, PVP_HUB_ROWS.timer + 0.02f, icon);
+    float left = column.x + (column.width - width) * 0.5f;
+    UiDrawTextLeftMiddle(hub->font, trophies, (Rectangle){left, row.y, width, row.height}, size, PVP_HUB_ORANGE);
+    UiDrawTexture(GuiTex(GUI_TAB_TROPHY), (Rectangle){left + width - icon, row.y, icon, icon}, WHITE);
 }
 
 PvpHubAction PvpHubDraw(PvpHub *hub, const Player *p) {
@@ -124,28 +202,47 @@ PvpHubAction PvpHubDraw(PvpHub *hub, const Player *p) {
     );
 
     bool interactive = !UiInputBlocked();
-    float width = (panel.width - PVP_HUB_INSET * 2.0f - PVP_HUB_COLUMN_GAP) * 0.5f;
-    float height = panel.height - PVP_HUB_TOP - PVP_HUB_FOOTER_HEIGHT - 56.0f;
-    Rectangle left = {panel.x + PVP_HUB_INSET, panel.y + PVP_HUB_TOP, width, height};
-    Rectangle right = {left.x + width + PVP_HUB_COLUMN_GAP, left.y, width, height};
+    Rectangle inner = {
+        panel.x + PVP_HUB_INNER_OF_PANEL.x,
+        panel.y + PVP_HUB_INNER_OF_PANEL.y,
+        PVP_HUB_INNER_OF_PANEL.width,
+        PVP_HUB_INNER_OF_PANEL.height
+    };
+    Rectangle left = {inner.x, inner.y, inner.width * 0.5f, inner.height};
+    Rectangle right = {inner.x + inner.width * 0.5f, inner.y, inner.width * 0.5f, inner.height};
+    Rectangle divider = {
+        inner.x + (inner.width - PVP_HUB_DIVIDER_WIDTH) * 0.5f,
+        inner.y + inner.height * 0.04f,
+        PVP_HUB_DIVIDER_WIDTH,
+        inner.height * 0.92f
+    };
+    DrawRectangleRec(divider, PVP_HUB_DIVIDER);
 
     PvpHubAction action = PVP_HUB_NONE;
-    Rectangle event_area =
-        PvpHubColumnBody(hub, left, LocGet("PVP_HUB_EVENT_SIDE_TITLE"), LocGet("PVP_HUB_EVENT_SIDE_DESCRIPTION"));
-    PvpHubDrawEventColumn(hub, &p->pvp, event_area, ServerNow());
+    long long now = ServerNow();
+    PvpHubDrawColumnHead(
+        hub, left, LocGet("PVP_HUB_EVENT_SIDE_TITLE"), LocGet("PVP_HUB_EVENT_SIDE_DESCRIPTION"), GUI_EVENT_BANNER
+    );
+    PvpHubDrawDefense(hub, left, -1.0f, PVP_HUB_EVENT_DEFENSE_SQUAD);
+    PvpHubDrawEventColumn(hub, p, left, now);
     if (PvpHubDrawGo(&hub->event, left, interactive)) action = PVP_HUB_EVENT;
 
-    Rectangle ladder_area = PvpHubColumnBody(
-        hub, right, LocGet("PVP_HUB_PROVING_GROUND_SIDE_TITLE"), LocGet("PVP_HUB_PROVING_GROUND_SIDE_DESCRIPTION")
+    PvpHubDrawColumnHead(
+        hub,
+        right,
+        LocGet("PVP_HUB_PROVING_GROUND_SIDE_TITLE"),
+        LocGet("PVP_HUB_PROVING_GROUND_SIDE_DESCRIPTION"),
+        GUI_TAB_TROPHY
     );
-    PvpHubDrawLadderStats(hub, &p->pvp, ladder_area);
+    PvpHubDrawDefense(hub, right, 1.0f, PVP_HUB_LADDER_DEFENSE_SQUAD);
+    PvpHubDrawLadderColumn(hub, &p->pvp, right);
     if (PvpHubDrawGo(&hub->ladder, right, interactive)) action = PVP_HUB_LADDER;
 
     UiDrawTextCentered(
         hub->body,
         LocGet("PVP_HUB_STAMINA"),
-        (Rectangle){panel.x, left.y + left.height + 6.0f, panel.width, PVP_HUB_FOOTER_HEIGHT},
-        20.0f,
+        PvpHubRow(inner, PVP_HUB_ROWS.footer, 24.0f),
+        PVP_HUB_BODY_SIZE,
         PVP_HUB_TEXT_DIM
     );
 

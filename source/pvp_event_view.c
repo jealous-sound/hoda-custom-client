@@ -6,7 +6,15 @@
 #define PVP_EVENT_VIEW_METER_DELAY 1.0f
 #define PVP_EVENT_VIEW_METER_SPEED 3.0f
 #define PVP_EVENT_VIEW_SUNBURST_DEGREES_PER_SECOND 5.0f
-#define PVP_EVENT_VIEW_ALL_REWARDS_ROW_HEIGHT 120.0f
+#define PVP_EVENT_VIEW_ALL_REWARDS_ROW_HEIGHT 162.0f
+#define PVP_EVENT_VIEW_REWARD_CELL_ICON 46.0f
+#define PVP_EVENT_VIEW_REWARD_CELL_PITCH 50.0f
+#define PVP_EVENT_VIEW_REWARD_COLUMN_PITCH 166.0f
+#define PVP_EVENT_VIEW_REWARD_CELL_GAP 9.0f
+#define PVP_EVENT_VIEW_REWARD_ROW_INSET 26.0f
+#define PVP_EVENT_VIEW_REWARD_COLUMN_CELLS 3
+#define PVP_EVENT_VIEW_REWARD_TEXT_SIZE 22.0f
+#define PVP_EVENT_VIEW_REWARD_CELL_CAPACITY (PVP_REWARD_PRIZE_CAPACITY + 2)
 #define PVP_EVENT_VIEW_TIER_COLUMNS 5
 #define PVP_EVENT_VIEW_BATTLE_ROW_HEIGHT 82.0f
 #define PVP_EVENT_VIEW_ROW_GAP 6.0f
@@ -38,6 +46,8 @@ static const Color PVP_EVENT_VIEW_DARK = {36, 22, 8, 255};
 static const Color PVP_EVENT_VIEW_ROW_TINT = {0, 0, 0, 204};
 static const Color PVP_EVENT_VIEW_PANEL_TINT = {0, 0, 0, 178};
 static const Color PVP_EVENT_VIEW_COLUMN_TINT = {31, 31, 31, 255};
+static const Color PVP_EVENT_VIEW_CURRENCY_PLATE = {0, 0, 0, 150};
+static const int PVP_EVENT_VIEW_REWARD_CELL_ROW_ORDER[PVP_EVENT_VIEW_REWARD_COLUMN_CELLS] = {1, 0, 2};
 static const Color PVP_EVENT_VIEW_STRIP_TINT = {255, 255, 255, 178};
 static const Color PVP_EVENT_VIEW_SELECTION_TINT = {178, 178, 178, 255};
 
@@ -142,10 +152,19 @@ static bool PvpEventViewTapped(const PvpEventView *v, Rectangle area, bool inter
     return still && CheckCollisionPointRec(mouse, area) && CheckCollisionPointRec(v->press, area);
 }
 
+static int PvpEventViewHeadlineAmount(const PvpReward *reward) {
+    if (reward->prize_count > 0) return reward->prizes[0].count;
+    return reward->gems > 0 ? reward->gems : reward->gold;
+}
+
 static void PvpEventViewDrawAmount(const PvpEventView *v, const PvpReward *reward, Rectangle area, float size) {
-    if (reward->prize_count > 0) return;
-    int amount = reward->gems > 0 ? reward->gems : reward->gold;
-    if (amount > 0) UiDrawTextRight(v->font, TextFormat("+%d", amount), area, size, PVP_EVENT_VIEW_TEXT);
+    int amount = PvpEventViewHeadlineAmount(reward);
+    if (amount <= 0) return;
+    const char *text = TextFormat("+%d", amount);
+    Vector2 measured = MeasureTextEx(v->font, text, size, 1.0f);
+    Vector2 at = {area.x + area.width - measured.x, area.y + (area.height - measured.y) * 0.5f};
+    DrawTextEx(v->font, text, (Vector2){at.x + 1.0f, at.y + 1.0f}, size, 1.0f, BLACK);
+    DrawTextEx(v->font, text, at, size, 1.0f, PVP_EVENT_VIEW_TEXT);
 }
 
 static void PvpEventBracketText(char *out, size_t size, const char *key, const PvpEventRankReward *reward) {
@@ -772,31 +791,54 @@ PvpEventViewDrawBannersTab(PvpEventView *v, const Player *p, Rectangle content, 
     return v->selected_bot == PVP_RANK_PLAYER ? PVP_EVENT_VIEW_NONE : PVP_EVENT_VIEW_FIGHT;
 }
 
-static void PvpEventViewDrawPrizeTile(const PvpEventView *v, const PvpPrize *prize, Rectangle tile) {
-    UiDrawTexture(PvpPrizeTexture(prize), tile, WHITE);
-    if (prize->count <= 1) return;
-    Rectangle badge = {tile.x, tile.y + tile.height * 0.68f, tile.width, tile.height * 0.32f};
-    UiDrawTextRight(v->font, TextFormat("x%d", prize->count), badge, 20.0f, PVP_EVENT_VIEW_TEXT);
+typedef struct {
+    Texture2D icon;
+    int amount;
+    bool currency;
+} PvpEventRewardCell;
+
+static int PvpEventRewardCells(const PvpReward *reward, PvpEventRewardCell *cells) {
+    int count = 0;
+    for (int i = 0; i < reward->prize_count; i++)
+        cells[count++] = (PvpEventRewardCell){PvpPrizeTexture(&reward->prizes[i]), reward->prizes[i].count, false};
+    if (reward->gems > 0) cells[count++] = (PvpEventRewardCell){GuiTex(GUI_MISSION_GEM), reward->gems, true};
+    if (reward->gold > 0) cells[count++] = (PvpEventRewardCell){GuiTex(GUI_MISSION_GOLD), reward->gold, true};
+    return count;
 }
 
-static void PvpEventViewDrawCurrency(const PvpEventView *v, int amount, GuiId icon, Rectangle area) {
-    if (amount <= 0) return;
-    Rectangle text = PvpEventFit(area, 0.0f, 0.5f, 0.72f, 1.0f, 0.0f);
-    UiDrawTextRight(v->font, TextFormat("+%d", amount), text, 20.0f, PVP_EVENT_VIEW_TEXT);
-    UiDrawTexture(GuiTex(icon), PvpEventFit(area, 1.0f, 0.5f, 1.0f, 0.8f, 1.0f), WHITE);
+static void PvpEventViewDrawRewardCell(const PvpEventView *v, const PvpEventRewardCell *cell, Rectangle slot) {
+    float side = slot.height;
+    float gap = PVP_EVENT_VIEW_REWARD_CELL_GAP;
+    Rectangle icon = {slot.x + slot.width - side, slot.y, side, side};
+    const char *amount = TextFormat("+%d", cell->amount);
+    float size = PVP_EVENT_VIEW_REWARD_TEXT_SIZE;
+    float text_width = MeasureTextEx(v->font, amount, size, 1.0f).x;
+    Rectangle text = {icon.x - gap - text_width, slot.y, text_width, slot.height};
+    if (cell->currency) {
+        Rectangle plate = {text.x - gap, slot.y + side * 0.1f, text_width + gap * 2.0f + side * 0.5f, side * 0.8f};
+        DrawRectangleRounded(plate, 0.4f, 6, PVP_EVENT_VIEW_CURRENCY_PLATE);
+        icon = PvpEventFit(icon, 0.5f, 0.5f, 0.9f, 0.9f, 1.0f);
+    }
+    UiDrawTextLeftMiddle(v->font, amount, text, size, PVP_EVENT_VIEW_TEXT);
+    UiDrawTexture(cell->icon, icon, WHITE);
 }
 
 static void PvpEventViewDrawRewardRow(const PvpEventView *v, const PvpReward *reward, Rectangle row) {
-    float side = row.height * 0.72f;
-    float gap = row.height * 0.06f;
-    float x = row.x + row.width * 0.2f;
-    float y = row.y + (row.height - side) * 0.5f;
-    for (int i = 0; i < reward->prize_count; i++) {
-        Rectangle tile = {x + i * (side + gap), y, side, side};
-        PvpEventViewDrawPrizeTile(v, &reward->prizes[i], tile);
+    PvpEventRewardCell cells[PVP_EVENT_VIEW_REWARD_CELL_CAPACITY];
+    int count = PvpEventRewardCells(reward, cells);
+    float right = row.x + row.width - PVP_EVENT_VIEW_REWARD_ROW_INSET;
+    float middle = row.y + row.height * 0.5f;
+    for (int i = 0; i < count; i++) {
+        int column = i / PVP_EVENT_VIEW_REWARD_COLUMN_CELLS;
+        int cell_row = PVP_EVENT_VIEW_REWARD_CELL_ROW_ORDER[i % PVP_EVENT_VIEW_REWARD_COLUMN_CELLS];
+        Rectangle slot = {
+            right - (column + 1) * PVP_EVENT_VIEW_REWARD_COLUMN_PITCH,
+            middle + (cell_row - 1) * PVP_EVENT_VIEW_REWARD_CELL_PITCH - PVP_EVENT_VIEW_REWARD_CELL_ICON * 0.5f,
+            PVP_EVENT_VIEW_REWARD_COLUMN_PITCH,
+            PVP_EVENT_VIEW_REWARD_CELL_ICON
+        };
+        PvpEventViewDrawRewardCell(v, &cells[i], slot);
     }
-    PvpEventViewDrawCurrency(v, reward->gems, GUI_MISSION_GEM, PvpEventFit(row, 0.985f, 0.22f, 0.15f, 0.34f, 0.0f));
-    PvpEventViewDrawCurrency(v, reward->gold, GUI_MISSION_GOLD, PvpEventFit(row, 0.985f, 0.78f, 0.15f, 0.34f, 0.0f));
 }
 
 static void PvpEventViewDrawRewardsTab(PvpEventView *v, Rectangle content, int rank) {

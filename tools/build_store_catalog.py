@@ -70,7 +70,9 @@ BRONZE = 'cache:tex.Store_HeaderBGBronzePack'
 CHAMPION_GOLD = 'cache:tex.Store_HeaderChampionPack'
 BLUE = 'cache:tex.Store_HeaderBGBlueGreenPack'
 FEATURED = 'cache:tex.Store_HeaderBGFeaturedPack'
+GOLD_BLING = 'cache:tex.Store_HeaderBGGoldBling'
 PURPLE_TINT_OVER_SILVER = '#B070FF'
+CYAN_TINT_OVER_SILVER = '#58C8FF'
 
 COMMON_TIER = {'Common': 5500, 'Uncommon': 3800, 'Rare': 650, 'Epic': 50, 'Legendary': 0}
 UNCOMMON_TIER = {'Common': 0, 'Uncommon': 6000, 'Rare': 3600, 'Epic': 400, 'Legendary': 0}
@@ -160,14 +162,19 @@ def voucher(name):
     return {'currency': 'voucher', 'voucher': name, 'price': 1}
 
 
+def listed(category, order):
+    return {'category': category, 'order': order}
+
+
 def hero(key, loc, order, category, header, icon, offers, tier, count=1, bullets=(), info=None, opened_counter=0,
          schedule=None, rotation=None, epic=0, legendary=0, pity=True, rune_pct=0, rune=(1, 2), rune_count=1,
          gear_pct=0, gear=(1, 3), rare=0, fixed=(), pool=None, unique=False, header_tint=None, stars=STANDARD_STARS,
-         no_dupe_across_stars=False, star_guarantees=False):
+         no_dupe_across_stars=False, star_guarantees=False, also_listed=None, gold_frame=False):
     rolls_open_legendary = not pool and (tier['Legendary'] > 0 or legendary > 0)
     rolled_slots = count - len(fixed) - legendary - epic - rare
     optional = {'guaranteed_rare': rare, 'fixed_heroes': list(fixed), 'pool_tag': pool, 'unique_heroes': unique,
-                'header_tint': header_tint, 'legendary_star_weights': stars if rolls_open_legendary else None,
+                'header_tint': header_tint, 'also_listed': also_listed, 'gold_frame': gold_frame,
+                'legendary_star_weights': stars if rolls_open_legendary else None,
                 'legendary_no_dupe_across_stars': no_dupe_across_stars,
                 'legendary_star_guarantees': legendary_star_guarantees(tier, rolled_slots, stars)
                 if star_guarantees else None}
@@ -183,19 +190,25 @@ def hero(key, loc, order, category, header, icon, offers, tier, count=1, bullets
     }
 
 
-def rune(key, loc, order, header, icon, offers, slots, bullets, info=None, schedule=None):
+def tinted(header_tint):
+    return {'header_tint': header_tint} if header_tint else {}
+
+
+def rune(key, loc, order, header, icon, offers, slots, bullets, info=None, schedule=None, header_tint=None):
     return {
         'id': key, 'kind': 'rune', **pack_text(loc, info), 'category': 'ITEMS', 'order': order, 'header': header,
         'icon': icon, 'offers': offers, 'bullets': bullets, 'schedule': schedule, 'rotation': None, 'slots': slots,
+        **tinted(header_tint),
     }
 
 
-def gear(key, loc, order, header, icon, offers, count, rarity, bullets, tome_pct=0):
+def gear(key, loc, order, header, icon, offers, count, rarity, bullets, tome_pct=0, header_tint=None):
     return {
         'id': key, 'kind': 'gear', **pack_text(loc, gear_info(count)), 'category': 'ITEMS', 'order': order,
         'header': header, 'icon': icon, 'offers': offers, 'bullets': bullets, 'schedule': None, 'rotation': None,
         'count': count,
         'min_rarity': rarity[0], 'max_rarity': rarity[1], 'tome_chance_pct': tome_pct,
+        **tinted(header_tint),
     }
 
 
@@ -216,6 +229,13 @@ def weekly(group, index):
 
 
 TUTORIAL_CONSUME_ICON = 'cache:tex.Store_IconGreyWardenKnight'
+FEATURED_BOOSTER_ORDER = 520
+ITEMS_FIRST_ORDER = 600
+SEASONAL_SECOND_LISTING = {'library': listed('ITEMS', ITEMS_FIRST_ORDER)}
+
+
+def featured_booster(index):
+    return {'also_listed': listed('FEATURED', FEATURED_BOOSTER_ORDER + index), 'gold_frame': True}
 
 
 def tutorial_consume_pack():
@@ -237,12 +257,12 @@ def hero_packs():
              gold(1500) + [voucher('silver')], UNCOMMON_TIER, opened_counter=1, rune_pct=30, rune=(2, 3)),
         hero('champion', 'ITEM_GOLD_IDENTIFIER', 30, 'UNITS', CHAMPION_GOLD, icon + 'GoldPack',
              gems(30) + [voucher('champion')], RARE_TIER, opened_counter=2, rune_pct=100, rune=(3, 5),
-             bullets=[bullet(chance, 5)], star_guarantees=True),
+             bullets=[bullet(chance, 5)], star_guarantees=True, also_listed=listed('FEATURED', 408)),
         hero('grand_champion', 'GRAND_CHAMPION', 40, 'UNITS', 'cache:tex.Store_HeaderGrandChampionPack',
              icon + 'LegendaryPack', gems(270), BULK_TIER, count=10, opened_counter=3, epic=3,
              rune_pct=100, rune=(3, 5), rune_count=10, stars=PREMIUM_STARS, star_guarantees=True,
              bullets=[bullet(TEN_FOR_THE_PRICE_OF_NINE), bullet('HODA_STORE_BULLET_GRAND_CHAMPION', 4)],
-             info='HODA_GRAND_CHAMPION_PACK_INFO'),
+             info='HODA_GRAND_CHAMPION_PACK_INFO', also_listed=listed('FEATURED', 409)),
         hero('mercenary', 'MERCENARY', 50, 'UNITS', SILVER, icon + 'WarriorPack', gold(5000), UNCOMMON_TIER,
              header_tint=PURPLE_TINT_OVER_SILVER, opened_counter=1, rune_pct=20, rune=(1, 3), bullets=[bullet(chance, 3)]),
         hero('knight', 'KNIGHT', 60, 'UNITS', SILVER, icon + 'GreyWardenKnight', gold(25000), RARE_TIER,
@@ -265,16 +285,16 @@ def hero_packs():
              RARE_ONLY_TIER, count=4, pool=WISP_POOL, unique=True, rune_pct=100, rune=(3, 3), rune_count=4, schedule=season('01-01', '01-07'), bullets=[bullet('HODA_STORE_BULLET_GIFT')]),
         hero('booster_blackwhite', 'HERO_BOOSTER_BLACKWHITE', 180, 'UNITS', BLUE, 'cache:tex.Store_BlackWhitePack',
              gems(45), RARE_TIER, opened_counter=2, rotation=weekly(BOOSTER_ROTATION, 0),
-             bullets=[bullet(chance, 4), bullet(THIS_WEEK_ONLY)]),
+             bullets=[bullet(chance, 4), bullet(THIS_WEEK_ONLY)], **featured_booster(0)),
         hero('booster_redblue', 'HERO_BOOSTER_REDBLUE', 190, 'UNITS', BLUE, 'cache:tex.Store_BlueRedPack', gems(45),
              RARE_TIER, opened_counter=2, rotation=weekly(BOOSTER_ROTATION, 1),
-             bullets=[bullet(chance, 4), bullet(THIS_WEEK_ONLY)]),
+             bullets=[bullet(chance, 4), bullet(THIS_WEEK_ONLY)], **featured_booster(1)),
         hero('booster_giant', 'HERO_BOOSTER_GIANT', 200, 'UNITS', BLUE, icon + 'AbyssalHighDragon', gems(45),
              RARE_TIER, opened_counter=2, rotation=weekly(BOOSTER_ROTATION, 2),
-             bullets=[bullet(chance, 4), bullet(THIS_WEEK_ONLY)]),
+             bullets=[bullet(chance, 4), bullet(THIS_WEEK_ONLY)], **featured_booster(2)),
         hero('booster_prestige', 'HERO_BOOSTER_PRESTIGE', 210, 'UNITS', BLUE, icon + 'SpiritofFaith', gems(90),
              EPIC_TIER, opened_counter=2, rotation=weekly(BOOSTER_ROTATION, 3),
-             bullets=[bullet(chance, 5), bullet(THIS_WEEK_ONLY)], stars=PREMIUM_STARS),
+             bullets=[bullet(chance, 5), bullet(THIS_WEEK_ONLY)], stars=PREMIUM_STARS, **featured_booster(3)),
     ]
     seasonal = (
         ('goat', 'GOAT', 'cache:tex.Voucher_Goat', 'goat', ('04-01', '04-14'), None),
@@ -294,7 +314,8 @@ def hero_packs():
         pool = pools.get(key)
         rows.append(hero(key, loc, 300 + index * 10, 'UNITS', GREEN, art, [voucher(ticket)],
                          COMMON_TIER if pool else RARE_TIER, pool=pool, opened_counter=2, schedule=season(*dates),
-                         rune_pct=40, rune=(3, 4), bullets=[bullet(text_key, 4)] if text_key else []))
+                         rune_pct=40, rune=(3, 4), bullets=[bullet(text_key, 4)] if text_key else [],
+                         also_listed=SEASONAL_SECOND_LISTING.get(key, listed('FEATURED', 400 + index))))
     rows.append(hero('mac_tir', 'TEMP_MAC_TIR', 380, 'UNITS', GREEN, icon + 'Maryden', gems(75), RARE_TIER,
                      opened_counter=2, schedule=season('06-01', '06-21'), bullets=[bullet(chance, 5)]))
     rows.append(hero('new_release', 'NEW_RELEASE', 390, 'UNITS', GREEN, icon + 'FlashPack', gems(75), RARE_TIER,
@@ -312,42 +333,45 @@ def hero_packs():
              'FLASH_FIREWORKS', 'FLASH_GOOD_COMPANY', 'FLASH_STAR_STRUCK', 'FLASH_STOCKING_STUFFERS',
              'FLASH_UNIVERSITY_SUPPLIES', 'FLASH_VALENTINES_GIFTS')
     for index, loc in enumerate(flash):
-        rows.append(hero(loc.lower(), loc, 500 + index, 'FEATURED', FEATURED, icon + 'FlashPack', gems(90), RARE_TIER,
+        rows.append(hero(loc.lower(), loc, 500 + index, 'FEATURED', GOLD_BLING, icon + 'FlashPack', gems(90), RARE_TIER,
                          count=2, opened_counter=2, epic=1, rotation=weekly(FLASH_ROTATION, index), rune_pct=100, rune=(3, 4),
-                         rune_count=2, gear_pct=25, gear=(2, 4), bullets=[bullet(THIS_WEEK_ONLY, 4)]))
+                         rune_count=2, gear_pct=25, gear=(2, 4), bullets=[bullet(THIS_WEEK_ONLY, 4)],
+                         gold_frame=True))
     return rows
 
 
 def rune_packs():
     knowledge = ['rune-knowledge']
     return [
-        rune('speed_kills', 'SPEED_KILLS_RUNE', 610, GREEN, 'cache:tex.Store_IconSpeedRune', [offer('gems', 13)],
+        rune('speed_kills', 'SPEED_KILLS_RUNE', 660, GREEN, 'cache:tex.Store_IconSpeedRune', [offer('gems', 13)],
              [slot(['rune-initiative'], 5, 6), slot(RUNE_FAMILIES[:3], 4, 5), slot(RUNE_FAMILIES[:3], 4, 5)], []),
-        rune('ancient_lore', 'ANCIENT_LORE_RUNE', 620, GREEN, 'cache:tex.Store_IconXPRune', [offer('gems', 13)],
+        rune('ancient_lore', 'ANCIENT_LORE_RUNE', 670, GREEN, 'cache:tex.Store_IconXPRune', [offer('gems', 13)],
              [slot(knowledge, 5, 6), slot(knowledge, 4, 5), slot(knowledge, 4, 5)], []),
-        rune('grab_bag', 'GRAB_BAG_RUNE', 630, GOLD, 'cache:tex.Store_IconRuneWIsp', [offer('gold', 10000)],
+        rune('grab_bag', 'GRAB_BAG_RUNE', 680, GOLD, 'cache:tex.Store_IconRuneWIsp', [offer('gold', 10000)],
              [slot(knowledge, 3, 5), slot(RUNE_FAMILIES, 3, 5), slot(RUNE_FAMILIES, 3, 5)], []),
-        rune('legendary_runes', 'LEGENDARY_RUNE', 640, CHAMPION_GOLD, 'cache:tex.Store_RuneCert', [offer('gems', 120)],
+        rune('legendary_runes', 'LEGENDARY_RUNE', 630, CHAMPION_GOLD, 'cache:tex.Store_RuneCert', [offer('gems', 120)],
              [slot([], 5, 5), slot([], 5, 5), slot([], 5, 5)], []),
-        rune('prestige_runes', 'PRESTIGE_RUNE', 650, CHAMPION_GOLD, 'cache:tex.Store_IconGoldRune', [offer('gems', 150)],
-             [slot([], 7, 7)], [bullet('HODA_STORE_BULLET_PRESTIGE_RUNE', 5)], info='HODA_PRESTIGE_RUNE_PACK_INFO'),
+        rune('prestige_runes', 'PRESTIGE_RUNE', 620, SILVER, 'cache:tex.Store_IconGoldRune', [offer('gems', 150)],
+             [slot([], 7, 7)], [bullet('HODA_STORE_BULLET_PRESTIGE_RUNE', 5)], info='HODA_PRESTIGE_RUNE_PACK_INFO',
+             header_tint=CYAN_TINT_OVER_SILVER),
     ]
 
 
 def gear_packs():
+    purple = {'header_tint': PURPLE_TINT_OVER_SILVER}
     return [
-        gear('peasant', 'PEASANT_GEAR', 700, BRONZE, 'gui/gear/tex.Ico_Gear_QunariWaraxe.png', [offer('gold', 2000)], 1, (1, 2),
+        gear('peasant', 'PEASANT_GEAR', 710, GOLD, 'gui/gear/tex.Ico_Gear_QunariWaraxe.png', [offer('gold', 2000)], 1, (1, 2),
              [bullet(CHANCE_AT, 2)]),
-        gear('novice', 'NOVICE_GEAR', 710, GREEN, 'gui/gear/tex.Ico_Gear_QunariWaraxe.png', [offer('gold', 30000)], 1, (1, 3),
+        gear('novice', 'NOVICE_GEAR', 690, GREEN, 'gui/gear/tex.Ico_Gear_QunariWaraxe.png', [offer('gold', 30000)], 1, (1, 3),
              [bullet(CHANCE_AT, 3)]),
-        gear('journeyman', 'JOURNEYMAN_GEAR', 720, CHAMPION_GOLD, 'gui/gear/tex.Ico_Gear_TomeOfKoslun.png', [offer('gems', 22)], 2,
-             (2, 3), [bullet(CHANCE_AT, 4)], tome_pct=2),
-        gear('merchant', 'MERCHANT_GEAR', 730, CHAMPION_GOLD, 'gui/gear/tex.Ico_Gear_TomeOfRifts.png', [offer('gems', 35)], 3,
+        gear('journeyman', 'JOURNEYMAN_GEAR', 650, SILVER, 'gui/gear/tex.Ico_Gear_TomeOfKoslun.png', [offer('gems', 22)], 2,
+             (2, 3), [bullet(CHANCE_AT, 4)], tome_pct=2, **purple),
+        gear('merchant', 'MERCHANT_GEAR', 700, FEATURED, 'gui/gear/tex.Ico_Gear_TomeOfRifts.png', [offer('gems', 35)], 3,
              (2, 4), [bullet(CHANCE_AT, 4)], tome_pct=5),
-        gear('masterwork', 'MASTERWORK_GEAR', 740, CHAMPION_GOLD, 'gui/gear/tex.Ico_Gear_BowOfTheRighteous.png', [offer('gems', 55)], 3,
-             (3, 5), [bullet(GUARANTEED, 5)], tome_pct=10),
-        gear('armory', 'ARMORY_GEAR', 750, GOLD, 'gui/gear/tex.Ico_Gear_AxeOfTheDragonHunter.png', [offer('gems', 150)], 5, (4, 6),
-             [bullet(GUARANTEED, 5)], tome_pct=25),
+        gear('masterwork', 'MASTERWORK_GEAR', 640, SILVER, 'gui/gear/tex.Ico_Gear_BowOfTheRighteous.png', [offer('gems', 55)], 3,
+             (3, 5), [bullet(GUARANTEED, 5)], tome_pct=10, **purple),
+        gear('armory', 'ARMORY_GEAR', 610, SILVER, 'gui/gear/tex.Ico_Gear_AxeOfTheDragonHunter.png', [offer('gems', 150)], 5, (4, 6),
+             [bullet(GUARANTEED, 5)], tome_pct=25, **purple),
     ]
 
 

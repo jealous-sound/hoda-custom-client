@@ -10,3 +10,4 @@ HODA_NEXUS_UNLOCK_START|Запустить
 HODA_PVP_NO_BATTLES|Боев пока нет. Сразитесь с другим игроком!
 HODA_PVP_NO_FINISHED_EVENTS|Завершённых событий пока нет.
 HODA_PVP_YOU|Вы
+HODA_PVP_HUB_DEFENSE|Защита

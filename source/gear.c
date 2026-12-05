@@ -579,12 +579,18 @@ static uint32_t GearNextRandom(uint32_t *rng) {
     return *rng >> 8;
 }
 
+int GearPackRarityWeight(const GearPackDef *pack, int rarity) {
+    if (rarity < pack->min_rarity || rarity > pack->max_rarity) return 0;
+    return 1 << (pack->max_rarity - rarity);
+}
+
 static int GearRollRarity(const GearPackDef *pack, uint32_t *rng) {
     int total = 0;
-    for (int rarity = pack->min_rarity; rarity <= pack->max_rarity; rarity++) total += 1 << (pack->max_rarity - rarity);
+    for (int rarity = pack->min_rarity; rarity <= pack->max_rarity; rarity++)
+        total += GearPackRarityWeight(pack, rarity);
     int roll = (int)(GearNextRandom(rng) % (uint32_t)total);
     for (int rarity = pack->min_rarity; rarity <= pack->max_rarity; rarity++) {
-        roll -= 1 << (pack->max_rarity - rarity);
+        roll -= GearPackRarityWeight(pack, rarity);
         if (roll < 0) return rarity;
     }
     return pack->max_rarity;
