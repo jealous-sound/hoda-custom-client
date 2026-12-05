@@ -53,7 +53,7 @@ typedef struct {
 static const Rectangle STORE_CELL_HEADER = {0.0244f, 0.0229f, 0.9385f, 0.1013f};
 static const Rectangle STORE_CELL_CARD = {0.0393f, 0.1468f, 0.9193f, 0.661f};
 static const Rectangle STORE_CELL_ICON = {0.0993f, 0.1918f, 0.7989f, 0.464f};
-static const Rectangle STORE_CELL_INFO = {0.7817f, 0.1589f, 0.16f, 0.0935f};
+static const Rectangle STORE_CELL_INFO = {0.7817f, 0.1541f, 0.16f, 0.0935f};
 static const Rectangle STORE_CELL_BULLET = {0.06f, 0.705f, 0.88f, 0.06f};
 static const Rectangle STORE_CELL_BUY = {0.0244f, 0.8219f, 0.953f, 0.1013f};
 static const Rectangle STORE_CELL_TAP_AREA = {0.0f, 0.0f, 1.0f, 0.81f};
