@@ -3,6 +3,8 @@
 #define PVP_HUB_ICON_OF_INNER_HEIGHT 0.225f
 #define PVP_HUB_DEFENSE_BADGE_SIZE 44.0f
 #define PVP_HUB_DEFENSE_OFFSET_OF_COLUMN 0.7f
+#define PVP_HUB_DEFENSE_CUP_OF_BADGE 0.8f
+#define PVP_HUB_DEFENSE_NUMBER_OF_BADGE 0.55f
 #define PVP_HUB_TITLE_SIZE 28.0f
 #define PVP_HUB_BODY_SIZE 19.0f
 #define PVP_HUB_EVENT_TITLE_SIZE 24.0f
@@ -13,8 +15,6 @@
 #define PVP_HUB_COLUMN_PADDING 18.0f
 #define PVP_HUB_DIVIDER_WIDTH 2.0f
 #define PVP_HUB_RECOMMENDED_MAX_LEVEL 14
-#define PVP_HUB_EVENT_DEFENSE_SQUAD 0
-#define PVP_HUB_LADDER_DEFENSE_SQUAD 0
 #define PVP_HUB_REWARD_COLUMNS 2
 #define PVP_HUB_REWARD_ROWS 3
 #define PVP_HUB_REWARD_SIZE 22.0f
@@ -63,6 +63,7 @@ static const Color PVP_HUB_TEXT_DIM = {182, 178, 168, 255};
 static const Color PVP_HUB_ORANGE = {255, 165, 0, 255};
 static const Color PVP_HUB_RECOMMENDED = {120, 220, 120, 255};
 static const Color PVP_HUB_DIVIDER = {120, 96, 52, 150};
+static const Color PVP_HUB_DEFENSE_CUP = {0, 0, 0, 255};
 static const Color PVP_HUB_REWARD_DIVIDER = {178, 138, 66, 230};
 
 typedef struct {
@@ -105,6 +106,18 @@ static Rectangle PvpHubPadded(Rectangle area) {
     };
 }
 
+static void PvpHubDrawDefenseBadge(const PvpHub *hub, Rectangle badge, int squad) {
+    bool trophy_squad = squad == PVP_LADDER_DEFENSE_SQUAD;
+    UiDrawTexture(GuiTex(trophy_squad ? GUI_TAB_SQUAD : GUI_TAB_DEFENSE), badge, WHITE);
+    if (trophy_squad) {
+        float cup = badge.width * PVP_HUB_DEFENSE_CUP_OF_BADGE;
+        Rectangle cup_rect = {badge.x + (badge.width - cup) * 0.5f, badge.y + (badge.height - cup) * 0.5f, cup, cup};
+        UiDrawTexture(GuiTex(GUI_TAB_TROPHY), cup_rect, PVP_HUB_DEFENSE_CUP);
+    }
+    float number = badge.width * PVP_HUB_DEFENSE_NUMBER_OF_BADGE;
+    UiDrawTextCentered(hub->font, TextFormat("%d", squad + 1), badge, number, WHITE);
+}
+
 static void PvpHubDrawDefense(const PvpHub *hub, Rectangle column, float side, int squad) {
     float center = column.x + column.width * (0.5f + side * PVP_HUB_DEFENSE_OFFSET_OF_COLUMN * 0.5f);
     Rectangle label = PvpHubRow(column, PVP_HUB_ROWS.defense_label, 20.0f);
@@ -113,8 +126,7 @@ static void PvpHubDrawDefense(const PvpHub *hub, Rectangle column, float side, i
     QuestsDrawFit(hub->font, LocGet("HODA_PVP_HUB_DEFENSE"), label, 15.0f, PVP_HUB_TEXT);
     float size = PVP_HUB_DEFENSE_BADGE_SIZE;
     Rectangle badge = {center - size * 0.5f, column.y + column.height * PVP_HUB_ROWS.icon - size * 0.5f, size, size};
-    UiDrawTexture(GuiTex(GUI_TAB_DEFENSE), badge, WHITE);
-    UiDrawTextCentered(hub->font, TextFormat("%d", squad + 1), badge, size * 0.55f, WHITE);
+    PvpHubDrawDefenseBadge(hub, badge, squad);
 }
 
 static void
@@ -303,7 +315,7 @@ PvpHubAction PvpHubDraw(PvpHub *hub, Player *p) {
     PvpHubDrawColumnHead(
         hub, left, LocGet("PVP_HUB_EVENT_SIDE_TITLE"), LocGet("PVP_HUB_EVENT_SIDE_DESCRIPTION"), GUI_EVENT_BANNER
     );
-    PvpHubDrawDefense(hub, left, -1.0f, PVP_HUB_EVENT_DEFENSE_SQUAD);
+    PvpHubDrawDefense(hub, left, -1.0f, PVP_EVENT_DEFENSE_SQUAD);
     PvpHubDrawEventColumn(hub, p, left, now);
     if (PvpHubDrawGo(&hub->event, left, interactive)) action = PVP_HUB_EVENT;
 
@@ -314,7 +326,7 @@ PvpHubAction PvpHubDraw(PvpHub *hub, Player *p) {
         LocGet("PVP_HUB_PROVING_GROUND_SIDE_DESCRIPTION"),
         GUI_TAB_TROPHY
     );
-    PvpHubDrawDefense(hub, right, 1.0f, PVP_HUB_LADDER_DEFENSE_SQUAD);
+    PvpHubDrawDefense(hub, right, 1.0f, PvpLadderDefenseSquad(p));
     PvpHubDrawLadderColumn(hub, right, now);
     if (PvpHubDrawGo(&hub->ladder, right, interactive)) action = PVP_HUB_LADDER;
 
