@@ -17,12 +17,11 @@
 #define PVP_HUB_LADDER_DEFENSE_SQUAD 0
 #define PVP_HUB_REWARD_COLUMNS 2
 #define PVP_HUB_REWARD_ROWS 3
-#define PVP_HUB_REWARD_SIZE 19.0f
-#define PVP_HUB_REWARD_CELL_PADDING 10.0f
-#define PVP_HUB_REWARD_CELL_GAP 6.0f
-#define PVP_HUB_REWARD_ICON_OF_CELL 0.8f
-#define PVP_HUB_REWARD_PLATE_ROUNDNESS 0.4f
-#define PVP_HUB_REWARD_PLATE_SEGMENTS 6
+#define PVP_HUB_REWARD_SIZE 22.0f
+#define PVP_HUB_REWARD_ICON_SIZE 30.0f
+#define PVP_HUB_REWARD_ICON_GAP 1.0f
+#define PVP_HUB_REWARD_DIVIDER_GAP 7.0f
+#define PVP_HUB_REWARD_DIVIDER_INSET_OF_ROW 0.12f
 #define PVP_HUB_HEADING_CAPACITY 160
 #define PVP_HUB_CLAIM_GEM_SIZE 56.0f
 #define PVP_HUB_CLAIM_AMOUNT_SIZE 40.0f
@@ -64,7 +63,7 @@ static const Color PVP_HUB_TEXT_DIM = {182, 178, 168, 255};
 static const Color PVP_HUB_ORANGE = {255, 165, 0, 255};
 static const Color PVP_HUB_RECOMMENDED = {120, 220, 120, 255};
 static const Color PVP_HUB_DIVIDER = {120, 96, 52, 150};
-static const Color PVP_HUB_OWN_BRACKET_PLATE = {255, 165, 0, 46};
+static const Color PVP_HUB_REWARD_DIVIDER = {178, 138, 66, 230};
 
 typedef struct {
     Font font;
@@ -195,28 +194,37 @@ static void PvpHubDrawWeeklyHeading(const PvpHub *hub, Rectangle column, long lo
 }
 
 static void PvpHubDrawRewardCell(const PvpHub *hub, const PvpLadderBracket *bracket, Rectangle cell, bool own) {
-    if (own) {
-        DrawRectangleRounded(
-            cell, PVP_HUB_REWARD_PLATE_ROUNDNESS, PVP_HUB_REWARD_PLATE_SEGMENTS, PVP_HUB_OWN_BRACKET_PLATE
-        );
-    }
     Color colour = own ? PVP_HUB_ORANGE : PVP_HUB_TEXT;
-    Rectangle inner = {
-        cell.x + PVP_HUB_REWARD_CELL_PADDING, cell.y, cell.width - PVP_HUB_REWARD_CELL_PADDING * 2.0f, cell.height
-    };
     const char *ranks = TextFormat("%d - %d", bracket->first, bracket->last);
-    UiDrawTextLeftMiddle(hub->font, ranks, inner, PVP_HUB_REWARD_SIZE, colour);
-    const char *gems = TextFormat("%d", bracket->gems);
-    UiDrawTextRight(hub->font, gems, inner, PVP_HUB_REWARD_SIZE, colour);
-    float icon = cell.height * PVP_HUB_REWARD_ICON_OF_CELL;
-    float gems_width = MeasureTextEx(hub->font, gems, PVP_HUB_REWARD_SIZE, 1.0f).x;
-    Rectangle gem = {
-        inner.x + inner.width - gems_width - PVP_HUB_REWARD_CELL_GAP - icon,
-        cell.y + (cell.height - icon) * 0.5f,
-        icon,
-        icon,
+    UiDrawTextLeftMiddle(hub->font, ranks, cell, PVP_HUB_REWARD_SIZE, colour);
+    float icon = PVP_HUB_REWARD_ICON_SIZE;
+    Rectangle gem = {cell.x + cell.width - icon, cell.y + (cell.height - icon) * 0.5f, icon, icon};
+    Rectangle amount = {cell.x, cell.y, gem.x - PVP_HUB_REWARD_ICON_GAP - cell.x, cell.height};
+    UiDrawTextRight(hub->font, TextFormat("%d", bracket->gems), amount, PVP_HUB_REWARD_SIZE, colour);
+    UiDrawTexture(GuiTex(GUI_STORE_CURRENCY_GEMS), gem, WHITE);
+}
+
+static Rectangle PvpHubRewardCell(Rectangle table, int bracket) {
+    float half = (table.width - PVP_HUB_DIVIDER_WIDTH) * 0.5f - PVP_HUB_REWARD_DIVIDER_GAP;
+    float row_height = table.height / PVP_HUB_REWARD_ROWS;
+    int column = bracket / PVP_HUB_REWARD_ROWS;
+    return (Rectangle){
+        table.x + column * (table.width - half),
+        table.y + (bracket % PVP_HUB_REWARD_ROWS) * row_height,
+        half,
+        row_height,
     };
-    UiDrawTexture(GuiTex(GUI_MISSION_GEM), gem, WHITE);
+}
+
+static void PvpHubDrawRewardDivider(Rectangle table) {
+    float inset = table.height / PVP_HUB_REWARD_ROWS * PVP_HUB_REWARD_DIVIDER_INSET_OF_ROW;
+    Rectangle line = {
+        table.x + (table.width - PVP_HUB_DIVIDER_WIDTH) * 0.5f,
+        table.y + inset,
+        PVP_HUB_DIVIDER_WIDTH,
+        table.height - inset * 2.0f,
+    };
+    DrawRectangleRec(line, PVP_HUB_REWARD_DIVIDER);
 }
 
 static void PvpHubDrawLadderColumn(const PvpHub *hub, Rectangle column, long long now) {
@@ -226,18 +234,10 @@ static void PvpHubDrawLadderColumn(const PvpHub *hub, Rectangle column, long lon
     float top = column.y + column.height * PVP_HUB_ROWS.rewards_top;
     float bottom = column.y + column.height * PVP_HUB_ROWS.detail_bottom;
     Rectangle table = PvpHubPadded((Rectangle){column.x, top, column.width, bottom - top});
-    float cell_width = (table.width - PVP_HUB_REWARD_CELL_GAP) / PVP_HUB_REWARD_COLUMNS;
-    float cell_height = (table.height - PVP_HUB_REWARD_CELL_GAP * (PVP_HUB_REWARD_ROWS - 1)) / PVP_HUB_REWARD_ROWS;
+    PvpHubDrawRewardDivider(table);
     int own = PvpLadderBracketForRank(PvpLadderPaidRank(&pvp_ladder));
-    for (int i = 0; i < rewards->bracket_count && i < PVP_HUB_REWARD_COLUMNS * PVP_HUB_REWARD_ROWS; i++) {
-        Rectangle cell = {
-            table.x + (i % PVP_HUB_REWARD_COLUMNS) * (cell_width + PVP_HUB_REWARD_CELL_GAP),
-            table.y + (i / PVP_HUB_REWARD_COLUMNS) * (cell_height + PVP_HUB_REWARD_CELL_GAP),
-            cell_width,
-            cell_height,
-        };
-        PvpHubDrawRewardCell(hub, &rewards->brackets[i], cell, i == own);
-    }
+    for (int i = 0; i < rewards->bracket_count && i < PVP_HUB_REWARD_COLUMNS * PVP_HUB_REWARD_ROWS; i++)
+        PvpHubDrawRewardCell(hub, &rewards->brackets[i], PvpHubRewardCell(table, i), i == own);
 }
 
 static bool PvpHubDrawWeeklyClaim(PvpHub *hub, const PvpLadderWeekReward *reward) {
