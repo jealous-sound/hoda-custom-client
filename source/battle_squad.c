@@ -174,8 +174,7 @@ typedef struct {
     Mesh shadow_mesh;
     Material shadow_mat;
     Texture2D shadow_tex;
-    Texture2D pad_tex[2][SQUAD_SLOT_COUNT];
-    unsigned char stars[2][SQUAD_SLOT_COUNT];
+    SquadPad pad[2][SQUAD_SLOT_COUNT];
     Texture2D fac_tex[2][SQUAD_SLOT_COUNT];
     Matrix pad_xform[2][SQUAD_SLOT_COUNT];
     Matrix fac_xform[2][SQUAD_SLOT_COUNT];
@@ -283,7 +282,7 @@ static void BattleSquadsLoad(
             }
             sq->present[side][s] = true;
 
-            SquadPadRarityLoad(ch, &sq->pad_tex[side][s], &sq->stars[side][s]);
+            SquadPadRarityLoad(ch, &sq->pad[side][s]);
             sq->fac_tex[side][s] = SquadFacTexLoad(ch->faction);
             SquadPadPlaceAtFeet(
                 (Vector3){spot->x, feet_y, spot->z},
@@ -320,12 +319,7 @@ static void BattleSquadsDraw(BattleSquads *sq, int only_player_slot) {
         for (int s = 0; s < SQUAD_SLOT_COUNT; s++) {
             if (!BattleSquadsShows(sq, side, s, only_player_slot)) continue;
             SquadPadDraw(
-                &sq->pads,
-                sq->pad_tex[side][s],
-                sq->pad_xform[side][s],
-                sq->stars[side][s],
-                sq->fac_tex[side][s],
-                sq->fac_xform[side][s]
+                &sq->pads, sq->pad[side][s], sq->pad_xform[side][s], sq->fac_tex[side][s], sq->fac_xform[side][s]
             );
         }
     }
@@ -414,7 +408,7 @@ static void BattleSquadsDestroy(BattleSquads *sq) {
                 for (int i = 0; i < sq->clip_counts[side][s]; i++) UnloadModelAnimation(sq->clips[side][s][i]);
                 MemFree(sq->clips[side][s]);
             }
-            SquadPadRarityUnload(&sq->pad_tex[side][s], &sq->stars[side][s]);
+            SquadPadUnload(&sq->pad[side][s]);
             SceneTexUnload(sq->fac_tex[side][s]);
         }
     }

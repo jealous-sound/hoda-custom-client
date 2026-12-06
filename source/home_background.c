@@ -533,8 +533,8 @@ typedef struct {
     const Player *squad_player;
     bool squad_stale;
     HomeSquadUnit gallery_unit;
-    Texture2D gallery_pad_tex, gallery_fac_tex;
-    unsigned char gallery_stars;
+    SquadPad gallery_pad;
+    Texture2D gallery_fac_tex;
     Matrix gallery_pad_xform, gallery_fac_xform;
     Vector3 gallery_stand;
     float gallery_unit_scale, gallery_pad_scale;
@@ -725,7 +725,7 @@ void HomeBackgroundGalleryClear(HomeBackground *scene)
     HomeSquadUnitDestroy(&scene->gallery_unit);
     SceneTexUnload(scene->gallery_fac_tex);
     scene->gallery_fac_tex = (Texture2D){0};
-    SquadPadRarityUnload(&scene->gallery_pad_tex, &scene->gallery_stars);
+    SquadPadUnload(&scene->gallery_pad);
 }
 
 bool HomeBackgroundGalleryShow(HomeBackground *scene, const Character *ch, bool silhouette, float yaw)
@@ -744,7 +744,7 @@ bool HomeBackgroundGalleryShow(HomeBackground *scene, const Character *ch, bool 
     SquadPadPlaceOnGround(scene->gallery_stand, scene->gallery_pad_scale, GALLERY_UNIT_YAW + yaw, scene->gallery_unit_scale,
                           &scene->gallery_pad_xform, &scene->gallery_fac_xform, &unit_xform);
     HomeSquadUnitLoad(&scene->gallery_unit, path, silhouette ? scene->gallery_shadow_sh : scene->plain_sh, unit_xform, 0);
-    SquadPadRarityLoad(ch, &scene->gallery_pad_tex, &scene->gallery_stars);
+    SquadPadRarityLoad(ch, &scene->gallery_pad);
     scene->gallery_fac_tex = SquadFacTexLoad(ch->faction);
 
     BoundingBox bounds = GetModelBoundingBox(scene->gallery_unit.model);
@@ -839,8 +839,8 @@ void HomeBackgroundDraw(HomeBackground *scene)
         rlDisableBackfaceCulling();
         if (scene->gallery_view) {
             if (scene->gallery_unit.active)
-                SquadPadDraw(&scene->squad.pads, scene->gallery_pad_tex, scene->gallery_pad_xform, scene->gallery_stars,
-                             scene->gallery_fac_tex, scene->gallery_fac_xform);
+                SquadPadDraw(&scene->squad.pads, scene->gallery_pad, scene->gallery_pad_xform, scene->gallery_fac_tex,
+                             scene->gallery_fac_xform);
         } else {
             HomeSquadDrawShadows(&scene->squad);
             HomeSquadDrawPads(&scene->squad);

@@ -1,7 +1,3 @@
-#define HOME_PAD_SINK 0.054f
-#define HOME_PAD_HALF_THICK 0.0739f
-#define HOME_FAC_HEIGHT 0.115f
-#define HOME_FAC_DIAMETER 0.85f
 #define HOME_CLIP_FPS (1000.0f / 17.0f)
 #define CLIP_ENTER_BLEND_TIME 0.1f
 #define CLIP_EXIT_BLEND_TIME 0.25f
@@ -16,13 +12,6 @@
 #define UNIT_POOL_CAPACITY 12
 #define HOME_UI_SOUND_REF_MAX 128
 #define HOME_UNIT_AUDIO_MANIFEST "data/unit_audio.json"
-
-#define SQUAD_SHADOW_SX 1.8892f
-#define SQUAD_SHADOW_SZ 1.8434f
-#define SQUAD_SHADOW_OX 0.0147f
-#define SQUAD_SHADOW_OZ 0.0048f
-#define SQUAD_SHADOW_DROP 0.0684f
-#define SQUAD_SHADOW_LIFT 0.006f
 
 typedef struct {
     float x, z, scale, yaw;
@@ -142,22 +131,10 @@ static HomeSquadUnit unit_pool[UNIT_POOL_CAPACITY];
 static int unit_pool_count;
 
 typedef struct {
-    Model pad_model;
-    Texture2D pad_tex;
-    Material pad_mat;
-    Model stars[3];
-    Texture2D star_tex;
-    Material star_mat;
-    Model fac_model;
-    Material fac_mat;
-} SquadPadAssets;
-
-typedef struct {
     HomeSquadUnit units[SQUAD_SLOT_COUNT];
     SquadPadAssets pads;
     Matrix pad_xform[SQUAD_SLOT_COUNT];
-    Texture2D pad_tex[SQUAD_SLOT_COUNT];
-    unsigned char stars[SQUAD_SLOT_COUNT];
+    SquadPad pad[SQUAD_SLOT_COUNT];
     Texture2D fac_tex[SQUAD_SLOT_COUNT];
     Matrix fac_xform[SQUAD_SLOT_COUNT];
     Mesh shadow_mesh;
@@ -168,132 +145,6 @@ typedef struct {
     float ui_sound_volume[SQUAD_SLOT_COUNT];
     Sound ui_sound[SQUAD_SLOT_COUNT];
 } HomeSquad;
-
-static SquadPadAssets SquadPadAssetsLoad(const char *mesh_dir, Shader pad_shader) {
-    SquadPadAssets a = {0};
-    if (!IsShaderValid(pad_shader)) pad_shader = (Shader){rlGetShaderIdDefault(), rlGetShaderLocsDefault()};
-
-    a.pad_model = LoadModel(TextFormat("%s/charbase_t1_pre/char_base.obj", mesh_dir));
-    a.pad_tex = LoadSprite(CACHE_BUNDLE_RESOURCE("shared_resourcecontainer", "base_T1"));
-    a.pad_mat = LoadMaterialDefault();
-    a.pad_mat.shader = pad_shader;
-    for (int i = 0; i < 3; i++) a.stars[i] = LoadModel(TextFormat("%s/legendary_base/stars_%d.obj", mesh_dir, i + 1));
-    a.star_tex = LoadSprite(CACHE_RESOURCE("base_gold_star"));
-    a.star_mat = LoadMaterialDefault();
-    a.star_mat.shader = pad_shader;
-    a.star_mat.maps[MATERIAL_MAP_DIFFUSE].texture = a.star_tex;
-    a.fac_model = LoadModel(TextFormat("%s/charbase_t1_pre/plane_primitive.obj", mesh_dir));
-    a.fac_mat = LoadMaterialDefault();
-    a.fac_mat.shader = pad_shader;
-    return a;
-}
-
-static int RarityBaseTier(Rarity r) {
-    return (r >= RARITY_COMMON && r <= RARITY_MYTHIC) ? (int)r : 1;
-}
-
-static int LegendaryStarRating(const Character *ch) {
-    if (!ch || ch->original_rarity != RARITY_LEGENDARY) return 0;
-    return ch->stars >= 1 && ch->stars <= 3 ? ch->stars : 0;
-}
-
-static const char *RarityBaseRef(Rarity r) {
-    static const char *const refs[] = {
-        [RARITY_COMMON] = CACHE_BUNDLE_RESOURCE("shared_resourcecontainer", "base_T1"),
-        [RARITY_UNCOMMON] = CACHE_RESOURCE("base_T2"),
-        [RARITY_RARE] = CACHE_RESOURCE("base_T3"),
-        [RARITY_EPIC] = CACHE_RESOURCE("base_T4"),
-        [RARITY_LEGENDARY] = CACHE_RESOURCE("base_T5"),
-        [RARITY_MYTHIC] = CACHE_RESOURCE("base_T6"),
-    };
-    return refs[RarityBaseTier(r)];
-}
-
-static void SquadPadRarityLoad(const Character *ch, Texture2D *pad_tex, unsigned char *stars) {
-    *pad_tex = LoadSprite(RarityBaseRef(CharacterShownRarity(ch)));
-    *stars = (unsigned char)LegendaryStarRating(ch);
-}
-
-static void SquadPadRarityUnload(Texture2D *pad_tex, unsigned char *stars) {
-    SceneTexUnload(*pad_tex);
-    *pad_tex = (Texture2D){0};
-    *stars = 0;
-}
-
-static void SquadPadPlaceAtFeet(Vector3 feet, float k, Matrix *pad, Matrix *fac, Matrix *shadow) {
-    float pad_y = feet.y - HOME_PAD_HALF_THICK * k;
-    if (pad)
-        *pad = MatrixMultiply(
-            MatrixMultiply(MatrixScale(k, k, k), MatrixRotateX(-PI / 2.0f)), MatrixTranslate(feet.x, pad_y, feet.z)
-        );
-    if (fac) {
-        float d = HOME_FAC_DIAMETER * k;
-        float fac_y = feet.y + (HOME_FAC_HEIGHT - HOME_PAD_SINK - HOME_PAD_HALF_THICK) * k;
-        *fac = MatrixMultiply(MatrixScale(d, 1.0f, d), MatrixTranslate(feet.x, fac_y, feet.z));
-    }
-    if (shadow) {
-        float sh_y = pad_y - SQUAD_SHADOW_DROP * k + SQUAD_SHADOW_LIFT;
-        *shadow = MatrixMultiply(
-            MatrixScale(SQUAD_SHADOW_SX * k, 1.0f, SQUAD_SHADOW_SZ * k),
-            MatrixTranslate(feet.x + SQUAD_SHADOW_OX * k, sh_y, feet.z + SQUAD_SHADOW_OZ * k)
-        );
-    }
-}
-
-static void
-SquadPadPlaceOnGround(Vector3 ground, float k, float yaw, float unit_scale, Matrix *pad, Matrix *fac, Matrix *unit) {
-    if (pad)
-        *pad = MatrixMultiply(
-            MatrixMultiply(MatrixScale(k, k, k), MatrixRotateX(-PI / 2.0f)),
-            MatrixTranslate(ground.x, ground.y + HOME_PAD_SINK * k, ground.z)
-        );
-    if (fac) {
-        float d = HOME_FAC_DIAMETER * k;
-        *fac = MatrixMultiply(
-            MatrixScale(d, 1.0f, d), MatrixTranslate(ground.x, ground.y + HOME_FAC_HEIGHT * k, ground.z)
-        );
-    }
-    if (unit) {
-        float top_y = ground.y + (HOME_PAD_SINK + HOME_PAD_HALF_THICK) * k;
-        *unit = MatrixMultiply(
-            MatrixMultiply(MatrixScale(unit_scale, unit_scale, unit_scale), MatrixRotateY(yaw)),
-            MatrixTranslate(ground.x, top_y, ground.z)
-        );
-    }
-}
-
-static Material SquadPadMaterial(SquadPadAssets *a, Texture2D tex) {
-    a->pad_mat.maps[MATERIAL_MAP_DIFFUSE].texture = tex.id ? tex : a->pad_tex;
-    return a->pad_mat;
-}
-
-static void SquadStarsDraw(SquadPadAssets *a, int stars, Matrix pad_xform) {
-    if (stars < 1 || stars > 3) return;
-    Model *model = &a->stars[stars - 1];
-    if (model->meshCount > 0) DrawMesh(model->meshes[0], a->star_mat, pad_xform);
-}
-
-static void
-SquadPadDraw(SquadPadAssets *a, Texture2D pad_tex, Matrix pad_xform, int stars, Texture2D fac_tex, Matrix fac_xform) {
-    if (a->pad_model.meshCount <= 0) return;
-    DrawMesh(a->pad_model.meshes[0], SquadPadMaterial(a, pad_tex), pad_xform);
-    SquadStarsDraw(a, stars, pad_xform);
-    if (fac_tex.id > 0 && a->fac_model.meshCount > 0) {
-        a->fac_mat.maps[MATERIAL_MAP_DIFFUSE].texture = fac_tex;
-        DrawMesh(a->fac_model.meshes[0], a->fac_mat, fac_xform);
-    }
-}
-
-static void SquadPadAssetsDestroy(SquadPadAssets *a) {
-    SceneMaterialUnload(a->fac_mat);
-    UnloadModel(a->fac_model);
-    SceneMaterialUnload(a->star_mat);
-    SceneTexUnload(a->star_tex);
-    for (int i = 0; i < 3; i++) UnloadModel(a->stars[i]);
-    SceneTexUnload(a->pad_tex);
-    SceneMaterialUnload(a->pad_mat);
-    UnloadModel(a->pad_model);
-}
 
 static const char *HomeFactionTexName(Faction f) {
     static const char *const names[] = {
@@ -1187,7 +1038,7 @@ static void HomeSquadUnitsLoad(
             )
         );
 
-        SquadPadRarityLoad(ch, &squad->pad_tex[s], &squad->stars[s]);
+        SquadPadRarityLoad(ch, &squad->pad[s]);
         squad->fac_tex[s] = SquadFacTexLoad(ch->faction);
         HomeSquadUiSoundBind(squad, s, ch, audio_manifest);
     }
@@ -1310,14 +1161,7 @@ static void HomeSquadUpdate(HomeSquad *squad, float dt) {
 static void HomeSquadDrawPads(HomeSquad *squad) {
     for (int s = 0; s < SQUAD_SLOT_COUNT; s++) {
         if (!squad->units[s].active) continue;
-        SquadPadDraw(
-            &squad->pads,
-            squad->pad_tex[s],
-            squad->pad_xform[s],
-            squad->stars[s],
-            squad->fac_tex[s],
-            squad->fac_xform[s]
-        );
+        SquadPadDraw(&squad->pads, squad->pad[s], squad->pad_xform[s], squad->fac_tex[s], squad->fac_xform[s]);
     }
 }
 
@@ -1342,7 +1186,7 @@ static void HomeSquadUnitsClear(HomeSquad *squad) {
         HomeSquadUnitDestroy(&squad->units[s]);
         SceneTexUnload(squad->fac_tex[s]);
         squad->fac_tex[s] = (Texture2D){0};
-        SquadPadRarityUnload(&squad->pad_tex[s], &squad->stars[s]);
+        SquadPadUnload(&squad->pad[s]);
         if (IsSoundValid(squad->ui_sound[s])) UnloadSound(squad->ui_sound[s]);
         squad->ui_sound[s] = (Sound){0};
         squad->ui_sound_ref[s][0] = '\0';

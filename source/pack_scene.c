@@ -58,7 +58,9 @@ typedef struct PackScene {
     Texture2D ground_detail, ground_mask;
 
     SquadPadAssets pads;
-    Texture2D base_tex[RARITY_MYTHIC + 1];
+    SquadPad reveal_pad;
+    Rarity reveal_pad_rarity;
+    int reveal_pad_stars;
     Texture2D base_default;
     Texture2D fac_texture;
     Faction fac_loaded;
@@ -246,9 +248,7 @@ static void PackSceneReleaseModel(PackScene *scene) {
     if (scene->atlas_loaded && IsTextureValid(scene->atlas) && !PackSceneTextureIdIsTracked(scene, scene->atlas.id)) {
         UnloadTexture(scene->atlas);
     }
-    for (int rarity = RARITY_COMMON; rarity <= RARITY_MYTHIC; rarity++) {
-        SceneTexUnload(scene->base_tex[rarity]);
-    }
+    SquadPadUnload(&scene->reveal_pad);
     SceneTexUnload(scene->base_default);
     if (scene->pads_loaded) {
         SceneTexUnload(scene->fac_texture);
@@ -290,10 +290,8 @@ bool PackSceneInitialize(PackScene *scene) {
     scene->pads = SquadPadAssetsLoad(HOD_CACHE "meshes", scene->plain_sh);
     scene->pads_loaded = true;
     scene->fac_loaded = FACTION_ALL;
-    for (int rarity = RARITY_COMMON; rarity <= RARITY_MYTHIC; rarity++)
-        scene->base_tex[rarity] = LoadSprite(RarityBaseRef((Rarity)rarity));
     scene->base_default = LoadSprite(CACHE_BUNDLE_RESOURCE("PackOpening_pre", "base_T1"));
-    if (scene->pads.pad_model.meshCount <= 0)
+    if (!SquadPadReady(&scene->pads))
         TraceLog(LOG_WARNING, "PackScene: the charbase pedestal is unavailable; the reveal lands on nothing");
 
     if (scene->model.meshCount != PACK_SCENE_EXPECTED_MESH_COUNT) {
@@ -373,10 +371,14 @@ static void PackSceneDrawFallback(void) {
     );
 }
 
-static Texture2D PackSceneBaseTexture(const PackScene *scene, Rarity rarity) {
-    if (rarity < RARITY_COMMON || rarity > RARITY_MYTHIC) rarity = RARITY_COMMON;
-    Texture2D texture = scene->base_tex[rarity];
-    return IsTextureValid(texture) ? texture : scene->base_tex[RARITY_COMMON];
+static SquadPad PackScenePad(PackScene *scene, Rarity rarity, int stars) {
+    if (!scene->reveal_pad.style || rarity != scene->reveal_pad_rarity || stars != scene->reveal_pad_stars) {
+        SquadPadUnload(&scene->reveal_pad);
+        scene->reveal_pad = SquadPadLoad(rarity, stars);
+        scene->reveal_pad_rarity = rarity;
+        scene->reveal_pad_stars = stars;
+    }
+    return scene->reveal_pad;
 }
 
 static Texture2D PackSceneFactionTexture(PackScene *scene, Faction faction) {
@@ -391,13 +393,12 @@ static Texture2D PackSceneFactionTexture(PackScene *scene, Faction faction) {
 
 static void PackSceneDrawResultPad(PackScene *scene, float time, PackReveal reveal) {
     if (!scene->pads_loaded || time < PACK_BASE_REVEAL) return;
-    Texture2D base = PackSceneBaseTexture(scene, reveal.rarity);
-    if (!IsTextureValid(base)) return;
+    SquadPad base = PackScenePad(scene, reveal.rarity, reveal.stars);
 
     float scale = reveal.base_scale > 0.0f ? reveal.base_scale : 1.0f;
     Matrix pad, emblem;
     SquadPadPlaceAtFeet((Vector3){PACK_UNIT_X, PACK_UNIT_FEET, PACK_UNIT_Z}, scale, &pad, &emblem, NULL);
-    SquadPadDraw(&scene->pads, base, pad, reveal.stars, PackSceneFactionTexture(scene, reveal.faction), emblem);
+    SquadPadDraw(&scene->pads, base, pad, PackSceneFactionTexture(scene, reveal.faction), emblem);
 }
 
 static float PackSceneEaseOutQuad(float t) {
@@ -405,13 +406,14 @@ static float PackSceneEaseOutQuad(float t) {
     return 1.0f - (1.0f - t) * (1.0f - t);
 }
 
-static void PackSceneDrawMockBase(PackScene *scene, float time, Rarity rarity) {
-    if (scene->pads.pad_model.meshCount <= 0) return;
+static void PackSceneDrawMockBase(PackScene *scene, float time, PackReveal reveal) {
+    if (!scene->pads_loaded || !SquadPadReady(&scene->pads)) return;
     if (time < PACK_BASE_APPEAR || time >= PACK_BASE_REVEAL) return;
 
     bool landing_begun = time >= PACK_BASE_LAND_START;
-    Texture2D plate = landing_begun ? PackSceneBaseTexture(scene, rarity) : scene->base_default;
-    if (!IsTextureValid(plate)) return;
+    SquadPad plate =
+        landing_begun ? PackScenePad(scene, reveal.rarity, reveal.stars) : SquadPadPlain(scene->base_default);
+    if (!IsTextureValid(plate.tex)) return;
 
     float landing = PackSceneEaseOutQuad((time - PACK_BASE_LAND_START) / (PACK_BASE_LAND_END - PACK_BASE_LAND_START));
     if (!landing_begun) landing = 0.0f;
@@ -432,7 +434,7 @@ static void PackSceneDrawMockBase(PackScene *scene, float time, Rarity rarity) {
         MatrixScale(scale, scale, scale),
         MatrixMultiply(MatrixRotateX(tilt), MatrixTranslate(position.x, position.y, position.z))
     );
-    DrawMesh(scene->pads.pad_model.meshes[0], SquadPadMaterial(&scene->pads, plate), transform);
+    SquadPadDrawBase(&scene->pads, plate, transform);
 }
 
 void PackSceneDraw(PackScene *scene, float reveal_mix, float time, PackReveal reveal) {
@@ -472,7 +474,7 @@ void PackSceneDraw(PackScene *scene, float reveal_mix, float time, PackReveal re
         }
         DrawMesh(mesh, scene->model.materials[material_index], transform);
     }
-    PackSceneDrawMockBase(scene, time, reveal.rarity);
+    PackSceneDrawMockBase(scene, time, reveal);
     PackSceneDrawResultPad(scene, time, reveal);
     rlEnableBackfaceCulling();
     rlSetCullFace(RL_CULL_FACE_BACK);
