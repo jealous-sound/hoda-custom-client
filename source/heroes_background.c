@@ -26,6 +26,10 @@ static const HeroFormationSlot HERO_FORMATION_SLOTS[] = {
 #define HERO_UNIT_YAW (DEG2RAD * -91.04f)
 #define HERO_GIANT_SCALE (1.5f)
 #define HERO_FORMATION_GIANT_SCALE 2.0f
+#define HERO_PLAYER_POS_Y 1.5366f
+#define HERO_GIANT_POS_Y 1.6425f
+#define HERO_GIANT_POS_SCALE 1.5f
+#define HERO_GROUND_DECAL_CAPACITY (HERO_FORMATION_SLOT_COUNT + HERO_SCENE_UNIT_COUNT + 1)
 
 static HeroRole HeroRoleForMat(int m) {
     switch (m) {
@@ -165,17 +169,16 @@ typedef struct {
     Texture2D t_terr_grass, t_terr_stone, t_mask;
     Texture2D t_rock, t_rock2, t_spike, t_pole;
     Texture2D t_grass, t_fern, t_flag;
-    Texture2D t_rockshadow, t_shine;
+    Texture2D t_base_shadow, t_shine;
 
     Texture2D t_circle;
     Mesh circle_mesh;
     Material circle_mat;
     Matrix circle_xform[HERO_FORMATION_SLOT_COUNT];
-    Material rockshadow_mat;
-    Matrix rockshadow_xform[HERO_FORMATION_SLOT_COUNT];
+    Material base_shadow_mat;
 
     Model backdrop;
-    Texture2D t_woodfort;
+    Texture2D t_sky;
     Material backdrop_mat;
     Material flag_mat;
     Matrix bg_xform;
@@ -185,8 +188,8 @@ typedef struct {
     HomeSquadUnit units[HERO_SCENE_UNIT_COUNT];
     SquadPadAssets pads;
     Matrix pad_xform[HERO_SCENE_UNIT_COUNT];
-    Texture2D pad_tex[HERO_SCENE_UNIT_COUNT];
-    unsigned char stars[HERO_SCENE_UNIT_COUNT];
+    Matrix base_shadow_xform[HERO_SCENE_UNIT_COUNT];
+    SquadPad pad[HERO_SCENE_UNIT_COUNT];
     Texture2D fac_tex[HERO_SCENE_UNIT_COUNT];
     Matrix fac_xform[HERO_SCENE_UNIT_COUNT];
     bool consume_board;
@@ -206,8 +209,7 @@ typedef struct {
         HomeSquadUnit unit;
         char unit_path[HOME_UNIT_PATH_MAX];
         Texture2D fac_tex;
-        Texture2D pad_tex;
-        unsigned char stars;
+        SquadPad pad;
         Vector3 pos;
     } drag;
 
@@ -248,6 +250,13 @@ static HeroRowBonusSpec HeroRowBonusForSlot(int slot) {
     return (HeroRowBonusSpec){HFX_NONE, NULL, GUI_COUNT, 0};
 }
 
+static float HeroBaseHeight(const char *prefab, bool giant) {
+    UnitBaseMarker marker = UnitBaseMarkerFor(prefab);
+    if (!giant) return HERO_PLAYER_POS_Y - marker.drop;
+    float giant_offset = HERO_GIANT_POS_SCALE * HERO_FORMATION_GIANT_SCALE * marker.rise;
+    return HERO_GIANT_POS_Y + giant_offset - HERO_FORMATION_GIANT_SCALE * marker.drop;
+}
+
 static void HeroesSquadLoad(HeroesBackground *scene, const Player *player) {
     for (int s = 0; s < SQUAD_SLOT_COUNT; s++) {
         const Character *ch = PlayerSquadCharacter(player, s);
@@ -260,18 +269,15 @@ static void HeroesSquadLoad(HeroesBackground *scene, const Player *player) {
         }
         const HeroFormationSlot *spot = &HERO_FORMATION_SLOTS[s];
         float pk = ch->giant ? HERO_FORMATION_GIANT_SCALE : 1.0f;
+        Vector3 base = {spot->pos.x, HeroBaseHeight(prefab, ch->giant), spot->pos.z};
+        Vector3 stand = {base.x, base.y - HOME_PAD_SINK * pk, base.z};
+        scene->base_shadow_xform[s] = SquadPadShadowXform(base, pk);
 
         Matrix xform;
         SquadPadPlaceOnGround(
-            spot->pos,
-            pk,
-            HERO_UNIT_YAW,
-            UnitDisplayScale(prefab) * pk,
-            &scene->pad_xform[s],
-            &scene->fac_xform[s],
-            &xform
+            stand, pk, HERO_UNIT_YAW, UnitDisplayScale(prefab) * pk, &scene->pad_xform[s], &scene->fac_xform[s], &xform
         );
-        SquadPadRarityLoad(ch, &scene->pad_tex[s], &scene->stars[s]);
+        SquadPadRarityLoad(ch, &scene->pad[s]);
         scene->fac_tex[s] = SquadFacTexLoad(ch->faction);
         HomeSquadUnitLoad(&scene->units[s], path, scene->plain_sh, xform, s);
     }
@@ -281,7 +287,7 @@ static void HeroesSlotClear(HeroesBackground *scene, int slot) {
     HomeSquadUnitDestroy(&scene->units[slot]);
     SceneTexUnload(scene->fac_tex[slot]);
     scene->fac_tex[slot] = (Texture2D){0};
-    SquadPadRarityUnload(&scene->pad_tex[slot], &scene->stars[slot]);
+    SquadPadUnload(&scene->pad[slot]);
 }
 
 void HeroesBackgroundConsumeDragEnd(HeroesBackground *scene);
@@ -320,7 +326,7 @@ void HeroesBackgroundShowConsumeBoard(HeroesBackground *scene, const Character *
             &scene->fac_xform[s],
             &xform
         );
-        SquadPadRarityLoad(ch, &scene->pad_tex[s], &scene->stars[s]);
+        SquadPadRarityLoad(ch, &scene->pad[s]);
         scene->fac_tex[s] = SquadFacTexLoad(ch->faction);
         HomeSquadUnitLoad(&scene->units[s], path, scene->plain_sh, xform, s);
     }
@@ -893,7 +899,7 @@ void HeroesBackgroundConsumeDragStart(HeroesBackground *scene, const Character *
     if (!prefab) return;
     StrCopy(scene->drag.unit_path, sizeof(scene->drag.unit_path), path);
     scene->drag.fac_tex = SquadFacTexLoad(ch->faction);
-    SquadPadRarityLoad(ch, &scene->drag.pad_tex, &scene->drag.stars);
+    SquadPadRarityLoad(ch, &scene->drag.pad);
     scene->drag.pk = ch->giant ? HERO_GIANT_SCALE : 1.0f;
     scene->drag.ds = UnitDisplayScale(prefab);
     scene->drag.roster_index = roster_index;
@@ -932,7 +938,7 @@ void HeroesBackgroundConsumeDragEnd(HeroesBackground *scene) {
     if (!scene->drag.active) return;
     if (scene->drag.in_world) HomeSquadUnitDestroy(&scene->drag.unit);
     SceneTexUnload(scene->drag.fac_tex);
-    SquadPadRarityUnload(&scene->drag.pad_tex, &scene->drag.stars);
+    SquadPadUnload(&scene->drag.pad);
     memset(&scene->drag, 0, sizeof(scene->drag));
 }
 
@@ -969,7 +975,7 @@ bool HeroesBackgroundDragStart(HeroesBackground *scene, const Player *player, in
     if (!prefab) return false;
     StrCopy(scene->drag.unit_path, sizeof(scene->drag.unit_path), path);
     scene->drag.fac_tex = SquadFacTexLoad(ch->faction);
-    SquadPadRarityLoad(ch, &scene->drag.pad_tex, &scene->drag.stars);
+    SquadPadRarityLoad(ch, &scene->drag.pad);
     scene->drag.pk = ch->giant ? HERO_FORMATION_GIANT_SCALE : 1.0f;
     scene->drag.ds = UnitDisplayScale(prefab);
     scene->drag.roster_index = roster_index;
@@ -1054,7 +1060,7 @@ bool HeroesBackgroundDragDrop(HeroesBackground *scene, Player *player, bool over
 
     HomeSquadUnitDestroy(&scene->drag.unit);
     SceneTexUnload(scene->drag.fac_tex);
-    SquadPadRarityUnload(&scene->drag.pad_tex, &scene->drag.stars);
+    SquadPadUnload(&scene->drag.pad);
     memset(&scene->drag, 0, sizeof(scene->drag));
     HeroesBackgroundReloadSquad(scene, player);
     if (placed_slot >= 0) HomeSquadUnitPlayMelee(&scene->units[placed_slot]);
@@ -1234,9 +1240,8 @@ void HeroesBackgroundInitialize(
     scene->char_dir = char_dir;
     for (int s = 0; s < SQUAD_SLOT_COUNT; s++) {
         scene->units[s] = (HomeSquadUnit){0};
-        scene->pad_tex[s] = (Texture2D){0};
+        scene->pad[s] = (SquadPad){0};
         scene->fac_tex[s] = (Texture2D){0};
-        scene->stars[s] = 0;
     }
     scene->mix_sh = LoadShaderFromMemory(VS_UNLIT, FS_HERO_MIX);
     scene->rock_sh = LoadShaderFromMemory(VS_LIT, FS_HERO_ROCK);
@@ -1277,24 +1282,10 @@ void HeroesBackgroundInitialize(
         );
     }
 
-    scene->t_rockshadow = LoadSprite(CACHE_RESOURCE("rockbase_shadow"));
-    scene->rockshadow_mat = LoadMaterialDefault();
-    scene->rockshadow_mat.shader = scene->mult_sh;
-    scene->rockshadow_mat.maps[MATERIAL_MAP_DIFFUSE].texture = scene->t_rockshadow;
-    static const Vector3 rockshadow_pos[HERO_FORMATION_SLOT_COUNT] = {
-        {29.46f, 1.02f, 16.06f},
-        {27.16f, 1.01f, 16.64f},
-        {29.32f, 1.01f, 13.77f},
-        {27.06f, 1.01f, 14.55f},
-        {28.27f, 1.05f, 19.85f},
-    };
-    for (int i = 0; i < HERO_FORMATION_SLOT_COUNT; i++) {
-        float d = i == 4 ? 3.2f : 1.9f;
-        scene->rockshadow_xform[i] = MatrixMultiply(
-            MatrixScale(d, 1.0f, d),
-            MatrixTranslate(rockshadow_pos[i].x, rockshadow_pos[i].y + HERO_DECAL_LIFT * 0.6f, rockshadow_pos[i].z)
-        );
-    }
+    scene->t_base_shadow = LoadSprite(CACHE_RESOURCE("base shadow2"));
+    scene->base_shadow_mat = LoadMaterialDefault();
+    scene->base_shadow_mat.shader = scene->mult_sh;
+    scene->base_shadow_mat.maps[MATERIAL_MAP_DIFFUSE].texture = scene->t_base_shadow;
     scene->t_shine = LoadSprite(CACHE_RESOURCE("shine"));
     scene->glow_time = 0.0f;
 
@@ -1371,10 +1362,10 @@ void HeroesBackgroundInitialize(
     );
 
     scene->backdrop = LoadModel(TextFormat("%s/MainMenuContainer/pPlane1.obj", mesh_dir));
-    scene->t_woodfort = LoadSprite(CACHE_RESOURCE("woodfort_background"));
+    scene->t_sky = LoadSprite(CACHE_RESOURCE("bgScreen"));
     scene->backdrop_mat = LoadMaterialDefault();
     scene->backdrop_mat.shader = scene->plain_sh;
-    scene->backdrop_mat.maps[MATERIAL_MAP_DIFFUSE].texture = scene->t_woodfort;
+    scene->backdrop_mat.maps[MATERIAL_MAP_DIFFUSE].texture = scene->t_sky;
     scene->backdrop_mat.maps[MATERIAL_MAP_DIFFUSE].color = WHITE;
     scene->bg_xform = MatrixMultiply(
         MatrixMultiply(
@@ -1556,19 +1547,12 @@ static void HeroesBackgroundDrawConsume(HeroesBackground *scene) {
     rlDisableBackfaceCulling();
     for (int s = 0; s < HERO_SCENE_UNIT_COUNT; s++) {
         if (!scene->units[s].active || s == scene->consume_hidden_spot) continue;
-        SquadPadDraw(
-            &scene->pads,
-            scene->pad_tex[s],
-            scene->pad_xform[s],
-            scene->stars[s],
-            scene->fac_tex[s],
-            scene->fac_xform[s]
-        );
+        SquadPadDraw(&scene->pads, scene->pad[s], scene->pad_xform[s], scene->fac_tex[s], scene->fac_xform[s]);
     }
     if (scene->drag.active && scene->drag.shown) {
         Matrix pad, fac;
         SquadPadPlaceAtFeet(scene->drag.pos, scene->drag.pk, &pad, &fac, NULL);
-        SquadPadDraw(&scene->pads, scene->drag.pad_tex, pad, scene->drag.stars, scene->drag.fac_tex, fac);
+        SquadPadDraw(&scene->pads, scene->drag.pad, pad, scene->drag.fac_tex, fac);
     }
     rlEnableBackfaceCulling();
     rlSetCullFace(RL_CULL_FACE_BACK);
@@ -1581,6 +1565,45 @@ static void HeroesBackgroundDrawConsume(HeroesBackground *scene) {
     EndMode3D();
     rlSetCullFace(RL_CULL_FACE_BACK);
     rlEnableBackfaceCulling();
+}
+
+typedef struct {
+    float distance;
+    const Material *material;
+    Matrix xform;
+    bool multiply;
+} HeroGroundDecal;
+
+static int HeroGroundDecalFartherFirst(const void *a, const void *b) {
+    float da = ((const HeroGroundDecal *)a)->distance, db = ((const HeroGroundDecal *)b)->distance;
+    return (da < db) - (da > db);
+}
+
+static HeroGroundDecal HeroGroundDecalAt(Vector3 eye, const Material *material, Matrix xform, bool multiply) {
+    Vector3 centre = {xform.m12, xform.m13, xform.m14};
+    return (HeroGroundDecal){Vector3DistanceSqr(eye, centre), material, xform, multiply};
+}
+
+static void HeroGroundDecalsDraw(HeroesBackground *scene, Vector3 eye, const Matrix *drag_shadow) {
+    HeroGroundDecal decals[HERO_GROUND_DECAL_CAPACITY];
+    int count = 0;
+    for (int i = 0; i < HERO_FORMATION_SLOT_COUNT; i++)
+        decals[count++] = HeroGroundDecalAt(eye, &scene->circle_mat, scene->circle_xform[i], false);
+    for (int s = 0; s < HERO_SCENE_UNIT_COUNT; s++)
+        if (scene->units[s].active)
+            decals[count++] = HeroGroundDecalAt(eye, &scene->base_shadow_mat, scene->base_shadow_xform[s], true);
+    if (drag_shadow) decals[count++] = HeroGroundDecalAt(eye, &scene->base_shadow_mat, *drag_shadow, true);
+    qsort(decals, (size_t)count, sizeof(decals[0]), HeroGroundDecalFartherFirst);
+
+    rlDrawRenderBatchActive();
+    rlDisableDepthMask();
+    rlSetBlendFactors(RL_ZERO, RL_SRC_COLOR, RL_FUNC_ADD);
+    for (int i = 0; i < count; i++) {
+        BeginBlendMode(decals[i].multiply ? BLEND_CUSTOM : BLEND_ALPHA);
+        DrawMesh(scene->circle_mesh, *decals[i].material, decals[i].xform);
+        EndBlendMode();
+    }
+    rlEnableDepthMask();
 }
 
 void HeroesBackgroundDraw(HeroesBackground *scene) {
@@ -1613,34 +1636,15 @@ void HeroesBackgroundDraw(HeroesBackground *scene) {
     }
 
     rlDisableBackfaceCulling();
-    rlDrawRenderBatchActive();
-    rlSetBlendFactors(RL_ZERO, RL_SRC_COLOR, RL_FUNC_ADD);
-    BeginBlendMode(BLEND_CUSTOM);
-    rlDisableDepthMask();
-    for (int i = 0; i < HERO_FORMATION_SLOT_COUNT; i++) {
-        if (!scene->units[i].active) continue;
-        DrawMesh(scene->circle_mesh, scene->rockshadow_mat, scene->rockshadow_xform[i]);
-    }
-    rlDrawRenderBatchActive();
-    EndBlendMode();
-    rlEnableDepthMask();
-
-    rlDisableBackfaceCulling();
     for (int s = 0; s < HERO_SCENE_UNIT_COUNT; s++) {
         if (!scene->units[s].active) continue;
-        SquadPadDraw(
-            &scene->pads,
-            scene->pad_tex[s],
-            scene->pad_xform[s],
-            scene->stars[s],
-            scene->fac_tex[s],
-            scene->fac_xform[s]
-        );
+        SquadPadDraw(&scene->pads, scene->pad[s], scene->pad_xform[s], scene->fac_tex[s], scene->fac_xform[s]);
     }
+    Matrix drag_shadow = MatrixIdentity();
     if (scene->drag.active && scene->drag.shown) {
         Matrix pad, fac;
-        SquadPadPlaceAtFeet(scene->drag.pos, scene->drag.pk, &pad, &fac, NULL);
-        SquadPadDraw(&scene->pads, scene->drag.pad_tex, pad, scene->drag.stars, scene->drag.fac_tex, fac);
+        SquadPadPlaceAtFeet(scene->drag.pos, scene->drag.pk, &pad, &fac, &drag_shadow);
+        SquadPadDraw(&scene->pads, scene->drag.pad, pad, scene->drag.fac_tex, fac);
     }
     rlEnableBackfaceCulling();
     rlSetCullFace(RL_CULL_FACE_BACK);
@@ -1651,10 +1655,8 @@ void HeroesBackgroundDraw(HeroesBackground *scene) {
     rlDisableBackfaceCulling();
     BeginBlendMode(BLEND_ALPHA);
 
-    rlDisableDepthMask();
-    for (int i = 0; i < HERO_FORMATION_SLOT_COUNT; i++)
-        DrawMesh(scene->circle_mesh, scene->circle_mat, scene->circle_xform[i]);
-    rlEnableDepthMask();
+    HeroGroundDecalsDraw(scene, cam.position, scene->drag.active && scene->drag.shown ? &drag_shadow : NULL);
+    BeginBlendMode(BLEND_ALPHA);
 
     for (int i = 0; i < scene->mesh_count; i++) {
         HeroRole r = scene->mesh_role[i];
@@ -1709,7 +1711,7 @@ void HeroesBackgroundDestroy(HeroesBackground *scene) {
     if (scene->drag.active) {
         if (scene->drag.in_world) HomeSquadUnitDestroy(&scene->drag.unit);
         SceneTexUnload(scene->drag.fac_tex);
-        SquadPadRarityUnload(&scene->drag.pad_tex, &scene->drag.stars);
+        SquadPadUnload(&scene->drag.pad);
     }
     for (int t = 0; t < HFXT_COUNT; t++) SceneTexUnload(scene->fx_tex[t]);
     for (int i = 0; i < 3; i++) UnloadSound(scene->snd_pickup[i]);
@@ -1728,15 +1730,15 @@ void HeroesBackgroundDestroy(HeroesBackground *scene) {
     SceneTexUnload(scene->t_flag);
 
     SceneTexUnload(scene->t_circle);
-    SceneTexUnload(scene->t_rockshadow);
+    SceneTexUnload(scene->t_base_shadow);
     SceneTexUnload(scene->t_shine);
     UnloadMesh(scene->circle_mesh);
     SceneMaterialUnload(scene->circle_mat);
-    SceneMaterialUnload(scene->rockshadow_mat);
+    SceneMaterialUnload(scene->base_shadow_mat);
 
     UnloadModel(scene->model);
 
-    SceneTexUnload(scene->t_woodfort);
+    SceneTexUnload(scene->t_sky);
     SceneMaterialUnload(scene->backdrop_mat);
     UnloadModel(scene->backdrop);
     SceneMaterialUnload(scene->flag_mat);

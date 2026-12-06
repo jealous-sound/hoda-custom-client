@@ -567,7 +567,7 @@ static PackReveal StoreCurrentReveal(const Store *store, Heroes *heroes) {
     const Character *ch = card->ch;
     reveal.rarity = ch->original_rarity;
     reveal.faction = ch->faction;
-    reveal.stars = ch->original_rarity == RARITY_LEGENDARY ? ch->stars : 0;
+    reveal.stars = SquadPadStarRating(ch);
     reveal.base_scale = PackSceneBaseScale();
     reveal.tall = PackHeroIsTall(&store->opening_hero);
     return reveal;
