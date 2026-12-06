@@ -158,6 +158,7 @@ static const Rectangle STORE_LANDING_TILES[STORE_TILE_COUNT] = {
 #define STORE_GEM_QUEST_TEXT_SIZE 22.0f
 #define STORE_GEM_FOOTER_TEXT_SIZE 19.0f
 #define STORE_GEM_INFO_FRAME_BORDER 14.0f
+#define STORE_GEM_INFO_FRAME_MEASURED_SIDE 256.0f
 #define STORE_GEM_INFO_PADDING 16.0f
 #define STORE_GEM_BUSY_OPACITY 0.5f
 #define STORE_GEM_LABEL_COLOR ((Color){235, 232, 220, 255})
@@ -2118,9 +2119,11 @@ static bool StoreReleasedOn(const Store *store, Rectangle rect) {
            IsMouseButtonReleased(MOUSE_BUTTON_LEFT);
 }
 
-static void StoreDrawNineSlice(Texture2D texture, Rectangle dst, float border, Color tint) {
-    float sx[4] = {0.0f, border, (float)texture.width - border, (float)texture.width};
-    float sy[4] = {0.0f, border, (float)texture.height - border, (float)texture.height};
+static void StoreDrawNineSlice(Texture2D texture, Rectangle dst, float border, float measured_side, Color tint) {
+    float source_x = border * (float)texture.width / measured_side;
+    float source_y = border * (float)texture.height / measured_side;
+    float sx[4] = {0.0f, source_x, (float)texture.width - source_x, (float)texture.width};
+    float sy[4] = {0.0f, source_y, (float)texture.height - source_y, (float)texture.height};
     float dx[4] = {dst.x, dst.x + border, dst.x + dst.width - border, dst.x + dst.width};
     float dy[4] = {dst.y, dst.y + border, dst.y + dst.height - border, dst.y + dst.height};
     for (int row = 0; row < 3; row++) {
@@ -3145,7 +3148,9 @@ static bool StoreDrawGemQuestCell(Store *store, Rectangle cell) {
     UiDrawTexture(store->gem_card, card, WHITE);
     StoreDrawTextureCover(store->gem_quest, StoreIgui(card, STORE_GEM_ICON), WHITE);
     Rectangle info = StoreIgui(card, STORE_GEM_QUEST_INFO);
-    StoreDrawNineSlice(store->gem_info_frame, info, STORE_GEM_INFO_FRAME_BORDER, WHITE);
+    StoreDrawNineSlice(
+        store->gem_info_frame, info, STORE_GEM_INFO_FRAME_BORDER, STORE_GEM_INFO_FRAME_MEASURED_SIDE, WHITE
+    );
     Rectangle label =
         UiRect(info, 0.5f, 0.5f, info.width - STORE_GEM_INFO_PADDING, info.height - STORE_GEM_INFO_PADDING);
     const char *text = LocGet("STORE_QUEST_FOR_GEMS");

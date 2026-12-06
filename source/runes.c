@@ -1,10 +1,12 @@
 bool ProgressionSave(const Player *player);
-static void StoreDrawNineSlice(Texture2D texture, Rectangle dst, float border, Color tint);
+static void StoreDrawNineSlice(Texture2D texture, Rectangle dst, float border, float measured_side, Color tint);
 static void CampaignDrawWrapped(
     Font font, const char *text, Vector2 pos, float size, float spacing, float line_gap, float max_width, Color tint
 );
 
 #define RUNES_PANEL_WIDTH 232.0f
+#define RUNES_ROSTER_TRAY_WIDTH 256.0f
+#define RUNES_ROSTER_TRAY_HEIGHT 640.0f
 #define RUNES_SQUAD_TABS ((Rectangle){8.0f, 612.0f, 216.0f, 64.0f})
 #define RUNES_STAT_ROW_STRIDE 1.14f
 #define RUNES_CELL 112.0f
@@ -436,10 +438,9 @@ void RunesDrawCard(const RuneDef *def, const PlayerRune *rune, Rectangle card, l
 }
 
 static void RunesDrawRoster(RunesScreen *r, const Player *p, bool input) {
-    Texture2D panel = GuiTex(GUI_HEROES_PANEL);
     UiDrawTexture(
-        panel,
-        (Rectangle){0, 72, panel.width / 2.0f, panel.height + 128.0f + UiSpareHeight()},
+        GuiTex(GUI_HEROES_PANEL),
+        (Rectangle){0, 72, RUNES_ROSTER_TRAY_WIDTH, RUNES_ROSTER_TRAY_HEIGHT + UiSpareHeight()},
         (Color){255, 255, 255, 236}
     );
 
