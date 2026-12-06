@@ -4074,9 +4074,8 @@ void BattleDraw(Battle *b) {
                         if (b->punch[side][s] && b->squads.present[side][s])
                             SquadPadDraw(
                                 &b->squads.pads,
-                                b->squads.pad_tex[side][s],
+                                b->squads.pad[side][s],
                                 b->squads.pad_xform[side][s],
-                                b->squads.stars[side][s],
                                 b->squads.fac_tex[side][s],
                                 b->squads.fac_xform[side][s]
                             );
