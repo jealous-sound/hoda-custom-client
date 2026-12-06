@@ -182,7 +182,7 @@ ci-test: $(CONTENT_TEST_TARGET) $(UPDATE_TEST_TARGET) $(INSTALL_TEST_TARGET) $(S
 	python3 tools/validate_localization.py
 	python3 tools/validate_roster_levels.py
 	python3 tools/validate_enemy_rosters.py
-	python3 -m unittest tests/test_release_manifest.py tests/test_roster_levels.py tests/test_enemy_rosters.py tests/test_patch_notes.py tests/test_nexus_scenes.py tests/test_campaign_scenes.py tests/test_map_particles.py tests/test_build_hero_auras.py tests/test_web_build.py tests/test_publish_web.py tests/test_cache_reach.py tests/test_shared_textures.py tests/test_build_5x_gui.py tests/test_build_hero_bases.py
+	python3 -m unittest tests/test_release_manifest.py tests/test_roster_levels.py tests/test_enemy_rosters.py tests/test_patch_notes.py tests/test_nexus_scenes.py tests/test_campaign_scenes.py tests/test_map_particles.py tests/test_build_hero_auras.py tests/test_web_build.py tests/test_publish_web.py tests/test_fetch_content_cache.py tests/test_cache_reach.py tests/test_shared_textures.py tests/test_build_5x_gui.py tests/test_build_hero_bases.py
 	./$(CONTENT_TEST_TARGET)
 	./$(UPDATE_TEST_TARGET)
 	./$(INSTALL_TEST_TARGET)
@@ -235,6 +235,9 @@ dist: $(TARGET)
 content:
 	python3 tools/publish_content.py --bucket "$(CONTENT_BUCKET)" --content-url "$(CONTENT_URL)"
 
+content-cache:
+	python3 tools/fetch_content_cache.py --content-url "$(CONTENT_URL)"
+
 $(WEB_RAYLIB):
 	test -d "$(WEB_RAYLIB_SRC)" || git clone --depth 1 --branch $(WEB_RAYLIB_VERSION) $(WEB_RAYLIB_REPO) "$(WEB_RAYLIB_SRC)"
 	mkdir -p "$(WEB_RAYLIB_DIR)"
@@ -281,4 +284,4 @@ format-check:
 release-public-key:
 	@echo $(RELEASE_PUBLIC_KEY)
 
-.PHONY: app run play dist content web web-serve web-publish FORCE ci-test test golden squad-strength clean format format-check release-public-key
+.PHONY: app run play dist content content-cache web web-serve web-publish FORCE ci-test test golden squad-strength clean format format-check release-public-key

@@ -6,6 +6,12 @@ on:
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      web:
+        description: "Browser version: skip it, rehearse the upload with WEB_DRY_RUN=1, or publish a new web release (v* tags only)"
+        type: choice
+        options: [skip, dry-run, publish]
+        default: skip
 
 permissions:
   contents: read
@@ -16,6 +22,7 @@ concurrency:
 
 env:
   RAYLIB_VERSION: "5.5"
+  EMSCRIPTEN_VERSION: "7.0.1"
 
 jobs:
   build:
@@ -171,3 +178,176 @@ jobs:
             --title "Heroes of Dragon Age $TAG" \
             --generate-notes \
             "${prerelease[@]}"
+
+  web:
+    name: web
+    needs: [build, release]
+    if: >-
+      !cancelled() && needs.build.result == 'success' && needs.release.result != 'failure' &&
+      ((github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
+      (github.event_name == 'workflow_dispatch' && inputs.web != 'skip'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    env:
+      CONTENT_URL: https://cdn.hodareborn.com
+      PLAY_PAGE_URL: https://hodareborn.com/play/
+      WEBSITE_REPOSITORY: jealous-sound/hoda-custom-website
+      WEB_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.web == 'dry-run' && '1' || '' }}
+      LINUX_RAYLIB: raylib-5.5_linux_amd64
+      LINUX_RAYLIB_SHA256: 3d95ef03d5b38dfa55c0a16ca122d382134b078f0e5b270b52fe7eae0549c000
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Name the web release
+        id: names
+        run: |
+          if [ -z "$WEB_DRY_RUN" ] && [[ "$GITHUB_REF" != refs/tags/v* ]]; then
+            echo "::error::A web release is published only from a v* tag; run on a tag or choose dry-run."
+            exit 1
+          fi
+          previous=$(curl -fsSL "$PLAY_PAGE_URL" | grep -o -m 1 'index\.js?release=[A-Za-z0-9._-]*' | cut -d= -f2) || true
+          if [ -z "$previous" ]; then
+            echo "::error::$PLAY_PAGE_URL names no web release in its index.js?release= link."
+            exit 1
+          fi
+          day=$(date -u +%Y-%m-%d)
+          release="$day"
+          attempt=1
+          while :; do
+            status=$(curl -s -o /dev/null -w '%{http_code}' "$CONTENT_URL/web/$release/game_files.txt?run=$GITHUB_RUN_ID")
+            case "$status" in
+              404) break ;;
+              200) attempt=$((attempt + 1)); release="$day.$attempt" ;;
+              *) echo "::error::$CONTENT_URL/web/$release/game_files.txt answered HTTP $status."; exit 1 ;;
+            esac
+          done
+          echo "Web release $release from $GITHUB_REF_NAME; $previous is live now."
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+          echo "previous=$previous" >> "$GITHUB_OUTPUT"
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgl-dev libx11-dev libcurl4-openssl-dev
+
+      - name: Fetch raylib ${{ env.RAYLIB_VERSION }}
+        run: |
+          archive="$LINUX_RAYLIB.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/raysan5/raylib/releases/download/$RAYLIB_VERSION/$archive"
+          echo "$LINUX_RAYLIB_SHA256  $RUNNER_TEMP/$archive" | shasum -a 256 -c -
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP"
+          echo "RAYLIB_DIR=$RUNNER_TEMP/$LINUX_RAYLIB" >> "$GITHUB_ENV"
+
+      - name: Install Emscripten ${{ env.EMSCRIPTEN_VERSION }}
+        run: |
+          emsdk="$RUNNER_TEMP/emsdk"
+          git clone --quiet --depth 1 --branch "$EMSCRIPTEN_VERSION" https://github.com/emscripten-core/emsdk.git "$emsdk"
+          "$emsdk/emsdk" install "$EMSCRIPTEN_VERSION"
+          "$emsdk/emsdk" activate "$EMSCRIPTEN_VERSION"
+          echo "EMSDK_ENV=$emsdk/emsdk_env.sh" >> "$GITHUB_ENV"
+
+      - name: Rebuild the asset cache from the published content packs
+        run: make content-cache
+
+      - name: Build the browser version
+        env:
+          RELEASE: ${{ steps.names.outputs.release }}
+        run: |
+          version=$(git describe --tags --match 'v[0-9]*' --always --dirty)
+          if [ -z "$WEB_DRY_RUN" ] && [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::The build would call itself $version, not $GITHUB_REF_NAME."
+            exit 1
+          fi
+          . "$EMSDK_ENV"
+          make web WEB_RELEASE="$RELEASE" RAYLIB_DIR="$RAYLIB_DIR" RAYLIB_LINK="$RAYLIB_DIR/lib/libraylib.a"
+
+      - name: Compare with the live web release
+        env:
+          RELEASE: ${{ steps.names.outputs.release }}
+          PREVIOUS: ${{ steps.names.outputs.previous }}
+        run: |
+          live="$RUNNER_TEMP/live_game_files.txt"
+          built="$RUNNER_TEMP/built_game_files.txt"
+          changed="$RUNNER_TEMP/changed_game_files.txt"
+          curl -fsSL "$CONTENT_URL/web/$PREVIOUS/game_files.txt" | sed 's#^\.\./objects/##' | sort > "$live"
+          sed 's#^objects/##' build/web/game_files.txt | sort > "$built"
+          comm -13 "$live" "$built" > "$changed"
+          {
+            echo "### Web release $RELEASE from $GITHUB_REF_NAME"
+            echo
+            echo "$(wc -l < "$built") game files. Against $PREVIOUS, $(wc -l < "$changed") are new or changed and $(comm -23 "$live" "$built" | wc -l) are gone or changed:"
+            echo
+            echo '```'
+            cut -d' ' -f5- "$changed" | sed -n 1,100p
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish the web release
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          RELEASE: ${{ steps.names.outputs.release }}
+          PREVIOUS: ${{ steps.names.outputs.previous }}
+        run: |
+          if [ -z "$R2_ACCOUNT_ID" ] || [ -z "$R2_ACCESS_KEY_ID" ] || [ -z "$R2_SECRET_ACCESS_KEY" ]; then
+            if [ -n "$WEB_DRY_RUN" ]; then
+              echo "::warning::The R2 secrets are not set, so this dry run stops before reading the bucket."
+              exit 0
+            fi
+            echo "::error::Set the R2_ACCOUNT_ID, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY secrets to publish web release $RELEASE."
+            exit 1
+          fi
+          . "$EMSDK_ENV"
+          make web-publish WEB_RELEASE="$RELEASE" WEB_PREVIOUS="$PREVIOUS" WEB_DRY_RUN="$WEB_DRY_RUN" \
+            RAYLIB_DIR="$RAYLIB_DIR" RAYLIB_LINK="$RAYLIB_DIR/lib/libraylib.a" | tee "$RUNNER_TEMP/publish.log"
+          tail -n 1 "$RUNNER_TEMP/publish.log" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open the website pull request that pins the release
+        if: env.WEB_DRY_RUN == ''
+        env:
+          GH_TOKEN: ${{ secrets.WEBSITE_PR_TOKEN }}
+          RELEASE: ${{ steps.names.outputs.release }}
+          PREVIOUS: ${{ steps.names.outputs.previous }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::notice::WEBSITE_PR_TOKEN is not set: set ARG WEB_RELEASE=$RELEASE in $WEBSITE_REPOSITORY's Dockerfile by hand."
+            exit 0
+          fi
+          wasm="$CONTENT_URL/web/$RELEASE/index.wasm"
+          for attempt in $(seq 1 30); do
+            status=$(curl -s -o /dev/null -I -w '%{http_code}' "$wasm")
+            [ "$status" = 200 ] && break
+            sleep 10
+          done
+          if [ "$status" != 200 ]; then
+            echo "::error::$wasm still answers HTTP $status, so the website stays on $PREVIOUS."
+            exit 1
+          fi
+          site="$RUNNER_TEMP/website"
+          branch="pin-web-$RELEASE"
+          gh repo clone "$WEBSITE_REPOSITORY" "$site" -- --quiet --depth 1
+          gh auth setup-git
+          cd "$site"
+          git switch -c "$branch"
+          sed -i "s/^ARG WEB_RELEASE=.*/ARG WEB_RELEASE=$RELEASE/" Dockerfile
+          grep -qx "ARG WEB_RELEASE=$RELEASE" Dockerfile
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -qam "Pin the play page to web release $RELEASE"
+          git push --quiet origin "$branch"
+          gh pr create --repo "$WEBSITE_REPOSITORY" --head "$branch" \
+            --title "Pin the play page to web release $RELEASE" \
+            --body "Web release \`$RELEASE\` is the browser build of $GITHUB_REF_NAME ($RUN_URL). It replaces \`$PREVIOUS\`, which is live now.
+
+          Merge it before raising the server's minimum version to $GITHUB_REF_NAME, so the play page never asks browser players for an update it cannot give them. To roll back, revert this pull request: \`$PREVIOUS\` stays published." \
+            | tee -a "$GITHUB_STEP_SUMMARY"
