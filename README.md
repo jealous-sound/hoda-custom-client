@@ -29,6 +29,7 @@ Without a local copy the game downloads its data on first launch (see [Content](
 | `make format-check` | clang-format check; `make format` rewrites |
 | `make dist` | a playable copy in `../hoda-custom-dist` (`DIST_DIR=`, `DIST_BACKEND_URL=`) |
 | `make content` | publishes the data packs to R2 (`CONTENT_BUCKET=`, default `hoda-assets`; `npx wrangler login` once) |
+| `make content-cache` | rebuilds the ignored asset cache from the published content packs, for a checkout without it |
 | `make web`, `make web-serve`, `make web-publish` | the experimental [browser build](#browser-build) in `build/web/`, a local server for it, and its upload to the CDN |
 | `python3 tools/check_comments.py` | fails on any comment or docstring in owned code |
 
@@ -315,7 +316,19 @@ make web-publish WEB_RELEASE=2026-11-26 WEB_PREVIOUS=2026-11-20
 ```
 
 Name releases by date: a published folder is never replaced, so a version name would block that tag's own web
-release later. `WEB_REUSE_GAME_FILES=1` publishes a page-only release: it lists exactly `WEB_PREVIOUS`'s game files,
+release later.
+
+A `v*` tag's Build workflow does this itself in its `web` job, after the GitHub release: it names the release by the
+UTC date (`2026-12-07`, then `2026-12-07.2`, ... when that date is taken), reads `WEB_PREVIOUS` from the live page's
+`index.js?release=` link, rebuilds the asset cache with `make content-cache`, builds with Emscripten
+`EMSCRIPTEN_VERSION`, publishes, and opens the website pull request that pins the release once its `index.wasm`
+answers. It needs the repository secrets `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`; with
+`WEBSITE_PR_TOKEN` (a fine-grained token with Contents and Pull requests read and write on the website repository) it
+also opens the pin pull request, otherwise the run ends with a notice to pin by hand. Merging that pull request stays a
+manual step. Run Build by hand with `web: dry-run` on any branch to rehearse (without the R2 secrets it stops after the
+build and its comparison with the live release), or `web: publish` on a tag for a fresh web release of that tag, for
+example after `make content` published art the tag's run did not have. The cache comes from the content packs, so the
+web release ships what `make content` last published under `client-additional-data/`, next to the tag's own `data/`. `WEB_REUSE_GAME_FILES=1` publishes a page-only release: it lists exactly `WEB_PREVIOUS`'s game files,
 uploads only the list and the page, and does not read the local asset cache. It keeps the sizes `WEB_PREVIOUS`'s list
 gives; a list published without them (up to `2026-11-26.3`) still loads, but the page then reads its small bundles in
 pieces rather than whole.
