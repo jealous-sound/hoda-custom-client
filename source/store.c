@@ -123,6 +123,15 @@ static const Rectangle STORE_LANDING_TILES[STORE_TILE_COUNT] = {
 #define STORE_TILE_LABEL_BOTTOM_OF_SQUARE_TILE 0.032f
 #define STORE_TILE_LABEL_SIZE 26.0f
 #define STORE_FEATURED_FRAME_TINT ((Color){255, 196, 92, 255})
+#define STORE_TILE_LABEL_INSET_X 0.105f
+#define STORE_5X_FEATURED_FRAME_OPENING                                                                                \
+    ((Rectangle){29.0f / 512.0f, 55.0f / 1024.0f, 455.0f / 512.0f, 833.0f / 1024.0f})
+#define STORE_5X_FEATURED_FRAME_LABEL_BAR_CENTRE (954.0f / 1024.0f)
+
+typedef struct {
+    Rectangle art;
+    Rectangle label;
+} StoreTileLayout;
 
 #define STORE_REVEAL_SECONDS_BETWEEN_ITEMS 0.5f
 #define STORE_REVEAL_BURST_SCALE 2.4f
@@ -311,6 +320,7 @@ typedef struct {
     const char *info;
     const char *header;
     Color header_tint;
+    const char *header_art;
     const char *icon;
     StoreBullet bullets[STORE_PACK_BULLET_MAX];
     int bullet_count;
@@ -382,6 +392,8 @@ typedef struct {
     Texture2D card;
     Texture2D plate;
     Texture2D category_frame;
+    Texture2D category_frame_featured;
+    bool category_frame_featured_is_5x;
     Texture2D category_art[STORE_TILE_COUNT];
     Texture2D timer_banner;
     Texture2D timer_icon;
@@ -891,6 +903,7 @@ static void StoreLoadPack(Store *store, StorePackDef *pack, const cJSON *json) {
     pack->info = LocGet(JsonStr(json, "info_key"));
     pack->header = JsonStr(json, "header");
     pack->header_tint = StoreParseTint(JsonStr(json, "header_tint"), pack->id);
+    pack->header_art = JsonStr(json, "header_art");
     pack->icon = JsonStr(json, "icon");
     pack->page = StorePageFromCategory(JsonStr(json, "category"));
     pack->order = JsonInt(json, "order");
@@ -1128,6 +1141,8 @@ void StoreInitialize(Store *store, const char *config_path, const char *catalog_
     store->card = GuiTex(GUI_STORE_CARD);
     store->plate = GuiTex(GUI_STORE_PLATE);
     store->category_frame = GuiTex(GUI_STORE_CATEGORY_FRAME);
+    store->category_frame_featured = GuiTex(GUI_STORE_CATEGORY_FRAME_FEATURED);
+    store->category_frame_featured_is_5x = GuiTexFrom5x(GUI_STORE_CATEGORY_FRAME_FEATURED);
     store->category_art[STORE_TILE_FEATURED] = GuiTex(GUI_STORE_CATEGORY_FEATURED);
     store->category_art[STORE_TILE_HEROES] = GuiTex(GUI_STORE_CATEGORY_HEROES);
     store->category_art[STORE_TILE_ITEMS] = GuiTex(GUI_STORE_CATEGORY_ITEMS);
@@ -2201,29 +2216,45 @@ static void StoreDrawToast(Store *store) {
     StoreDrawCenteredFit(store->body_font, store->status, toast, 19.0f, WHITE);
 }
 
-static bool
-StoreDrawCategoryTile(Store *store, Rectangle rect, Texture2D art, const char *label, Color frame, float label_bottom) {
-    bool hover = !StoreInputBlocked(store) && CheckCollisionPointRec(UiMouse(), rect);
-    Rectangle inner = {
+static Rectangle StoreTileLabelRect(Rectangle rect, float top) {
+    return (Rectangle){
+        rect.x + STORE_TILE_LABEL_INSET_X * rect.width,
+        top,
+        (1.0f - 2.0f * STORE_TILE_LABEL_INSET_X) * rect.width,
+        STORE_TILE_LABEL_HEIGHT
+    };
+}
+
+static StoreTileLayout StoreTileLayoutIn44Frame(Rectangle rect, float label_bottom) {
+    Rectangle art = {
         rect.x + rect.width * STORE_TILE_ART_INSET_X,
         rect.y + rect.width * STORE_TILE_ART_INSET_X,
         rect.width * (1.0f - 2.0f * STORE_TILE_ART_INSET_X),
         rect.height * STORE_TILE_ART_HEIGHT
     };
-    StoreDrawTextureCover(art, inner, WHITE);
-    UiDrawTexture(store->category_frame, rect, hover ? ColorBrightness(frame, 0.12f) : frame);
-    StoreDrawCenteredFit(
-        store->title_font,
-        label,
-        (Rectangle){
-            rect.x + 0.105f * rect.width,
-            rect.y + rect.height * (1.0f - label_bottom) - STORE_TILE_LABEL_HEIGHT,
-            0.79f * rect.width,
-            STORE_TILE_LABEL_HEIGHT
-        },
-        STORE_TILE_LABEL_SIZE,
-        (Color){244, 241, 225, 255}
-    );
+    float label_top = rect.y + rect.height * (1.0f - label_bottom) - STORE_TILE_LABEL_HEIGHT;
+    return (StoreTileLayout){art, StoreTileLabelRect(rect, label_top)};
+}
+
+static StoreTileLayout StoreTileLayoutIn5xFeaturedFrame(Rectangle rect) {
+    Rectangle opening = STORE_5X_FEATURED_FRAME_OPENING;
+    Rectangle art = {
+        rect.x + rect.width * opening.x,
+        rect.y + rect.height * opening.y,
+        rect.width * opening.width,
+        rect.height * opening.height
+    };
+    float bar_centre = rect.y + rect.height * STORE_5X_FEATURED_FRAME_LABEL_BAR_CENTRE;
+    return (StoreTileLayout){art, StoreTileLabelRect(rect, bar_centre - 0.5f * STORE_TILE_LABEL_HEIGHT)};
+}
+
+static bool StoreDrawCategoryTile(
+    Store *store, Rectangle rect, Texture2D art, const char *label, Texture2D frame, Color tint, StoreTileLayout layout
+) {
+    bool hover = !StoreInputBlocked(store) && CheckCollisionPointRec(UiMouse(), rect);
+    StoreDrawTextureCover(art, layout.art, WHITE);
+    UiDrawTexture(frame, rect, hover ? ColorBrightness(tint, 0.12f) : tint);
+    StoreDrawCenteredFit(store->title_font, label, layout.label, STORE_TILE_LABEL_SIZE, (Color){244, 241, 225, 255});
     return StoreReleasedOn(store, rect);
 }
 
@@ -2249,12 +2280,18 @@ static StoreAction StoreDrawLanding(Store *store) {
         LocGet("HODA_STORE_VAULT_TAB"),
     };
     for (int tile = 0; tile < STORE_TILE_COUNT; tile++) {
-        Color frame = tile == STORE_TILE_FEATURED ? STORE_FEATURED_FRAME_TINT : WHITE;
-        float label_bottom = tile == STORE_TILE_FEATURED ? STORE_TILE_LABEL_BOTTOM_OF_FEATURED_TILE
-                                                         : STORE_TILE_LABEL_BOTTOM_OF_SQUARE_TILE;
-        if (StoreDrawCategoryTile(
-                store, StoreLandingTileRect(tile), store->category_art[tile], labels[tile], frame, label_bottom
-            )) {
+        Rectangle rect = StoreLandingTileRect(tile);
+        bool featured = tile == STORE_TILE_FEATURED;
+        bool gold_5x_frame = featured && store->category_frame_featured_is_5x;
+        Texture2D frame = featured ? store->category_frame_featured : store->category_frame;
+        Color tint = featured && !gold_5x_frame ? STORE_FEATURED_FRAME_TINT : WHITE;
+        StoreTileLayout layout =
+            gold_5x_frame
+                ? StoreTileLayoutIn5xFeaturedFrame(rect)
+                : StoreTileLayoutIn44Frame(
+                      rect, featured ? STORE_TILE_LABEL_BOTTOM_OF_FEATURED_TILE : STORE_TILE_LABEL_BOTTOM_OF_SQUARE_TILE
+                  );
+        if (StoreDrawCategoryTile(store, rect, store->category_art[tile], labels[tile], frame, tint, layout)) {
             StoreEnterPage(store, targets[tile]);
             GuiSoundPlay(SND_UI_TAB);
             break;
@@ -2656,6 +2693,16 @@ static void StorePublishTutorialAnchors(const StorePackDef *pack, Rectangle cell
     }
 }
 
+static void StoreDrawPackHeader(const StorePackDef *pack, Rectangle top) {
+    Texture2D art = pack->header_art[0] ? RuneIconLoad(pack->header_art) : (Texture2D){0};
+    if (art.id != 0) {
+        UiDrawTexture(art, top, WHITE);
+        return;
+    }
+    Texture2D header = RuneIconLoad(pack->header);
+    if (header.id != 0) UiDrawTexture(header, top, pack->header_tint);
+}
+
 static bool StoreDrawPackCard(
     Store *store, Player *player, Heroes *heroes, int pack_index, Rectangle cell, long long seconds_left
 ) {
@@ -2672,8 +2719,7 @@ static bool StoreDrawPackCard(
     StoreDrawCardFrame(store, StoreCellPart(cell, STORE_CELL_CARD), pack->gold_frame);
 
     Rectangle top = StoreCellPart(cell, STORE_CELL_HEADER);
-    Texture2D header = RuneIconLoad(pack->header);
-    if (header.id != 0) UiDrawTexture(header, top, pack->header_tint);
+    StoreDrawPackHeader(pack, top);
     StoreDrawCenteredFit(
         store->title_font,
         pack->name,

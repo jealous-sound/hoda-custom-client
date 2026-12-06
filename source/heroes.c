@@ -1031,16 +1031,7 @@ int HeroesDrawSquadTabs(Heroes *h, const Player *p, Rectangle view) {
         Rectangle r = {view.x + q * stride - h->tab_scroll, view.y, size, size};
         bool active = p->current_squad == q;
 
-        Texture2D slab = GuiTex(
-            q == 0 ? (active ? GUI_TAB_DEFENSE_ON : GUI_TAB_DEFENSE) : (active ? GUI_TAB_SQUAD_ON : GUI_TAB_SQUAD)
-        );
-        UiDrawTexture(slab, r, WHITE);
-        if (q == 1) {
-            Texture2D cup = GuiTex(active ? GUI_TAB_TROPHY_ON : GUI_TAB_TROPHY);
-            float cw = size * 0.72f;
-            Rectangle cr = {r.x + (size - cw) * 0.5f, r.y + (size - cw) * 0.5f, cw, cw};
-            UiDrawTexture(cup, cr, WHITE);
-        }
+        SquadBadgeDrawTab(q, active, r);
 
         char num[4];
         snprintf(num, sizeof(num), "%d", q + 1);

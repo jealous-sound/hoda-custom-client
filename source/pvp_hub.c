@@ -107,13 +107,10 @@ static Rectangle PvpHubPadded(Rectangle area) {
 }
 
 static void PvpHubDrawDefenseBadge(const PvpHub *hub, Rectangle badge, int squad) {
-    bool trophy_squad = squad == PVP_LADDER_DEFENSE_SQUAD;
-    UiDrawTexture(GuiTex(trophy_squad ? GUI_TAB_SQUAD : GUI_TAB_DEFENSE), badge, WHITE);
-    if (trophy_squad) {
-        float cup = badge.width * PVP_HUB_DEFENSE_CUP_OF_BADGE;
-        Rectangle cup_rect = {badge.x + (badge.width - cup) * 0.5f, badge.y + (badge.height - cup) * 0.5f, cup, cup};
-        UiDrawTexture(GuiTex(GUI_TAB_TROPHY), cup_rect, PVP_HUB_DEFENSE_CUP);
-    }
+    if (squad == PVP_LADDER_DEFENSE_SQUAD)
+        SquadBadgeDrawTrophy(badge, false, PVP_HUB_DEFENSE_CUP_OF_BADGE, PVP_HUB_DEFENSE_CUP);
+    else
+        UiDrawTexture(GuiTex(GUI_TAB_DEFENSE), badge, WHITE);
     float number = badge.width * PVP_HUB_DEFENSE_NUMBER_OF_BADGE;
     UiDrawTextCentered(hub->font, TextFormat("%d", squad + 1), badge, number, WHITE);
 }
