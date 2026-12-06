@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import shutil
 import struct
@@ -13,7 +14,7 @@ from pathlib import Path
 CLI_DESCRIPTION = (
     'Bake the hero bases the 4.4.0 cache lacks (the cracked Rare and Epic bases, the starred Legendary bases, the '
     'Mythic bases, their front-and-back star rows and the corner light-beam ring of the 5.x client) from an AssetRipper '
-    'export of the 5.4.4 cache into extra/bases/'
+    'export of the 5.4.4 cache into extra/bases/, with where each unit prefab carries its base'
 )
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUT = ROOT / 'client-additional-data/extra/bases'
@@ -21,6 +22,11 @@ BUNDLE_DIR = 'AssetBundles'
 META_SUFFIX = '.meta'
 PREFAB_SUFFIX = '.prefab'
 PREFAB_ROOT_PREFIX = 'prefab.'
+UNIT_ROOT_PREFIX = 'unit.'
+UNIT_ROOT_SUFFIX = '_pre'
+UNIT_BASE_MARKER = 'base_loc_marker'
+UNIT_BASE_MARKERS = 'unit_base_markers.json'
+UNIT_MARKER_DIGITS = 5
 FLOAT_CHANNEL_FORMAT = 0
 UINT16_INDEX_FORMAT = 0
 TRIANGLE_TOPOLOGY = 0
@@ -63,6 +69,8 @@ TRANSFORM_CLASS = 4
 MESH_FILTER_CLASS = 33
 PARTICLE_SYSTEM_CLASS = 198
 MESH_RENDERER_CLASS = 23
+SKINNED_MESH_RENDERER_CLASS = 137
+ACTIVE_GAME_OBJECT = 'm_IsActive: 1'
 REFERENCE = re.compile(r'\{fileID: \d+, guid: ([0-9a-f]{32}), type: \d\}')
 CHANNEL = re.compile(r'- stream: (\d+)\n\s+offset: (\d+)\n\s+format: (\d+)\n\s+dimension: (\d+)')
 SUBMESH = re.compile(r'firstByte: (\d+)\n\s+indexCount: (\d+)\n\s+topology: (\d+)')
@@ -71,6 +79,8 @@ OWNER = re.compile(r'm_GameObject: \{fileID: (\d+)\}')
 FATHER = re.compile(r'm_Father: \{fileID: (\d+)\}')
 COMPONENT = re.compile(r'component: \{fileID: (\d+)\}')
 COORDINATE = re.compile(r'[xyzw]: ([-+0-9.eE]+)')
+CHILDREN = re.compile(r'm_Children:((?:\n\s*- \{fileID: \d+\})*)')
+CHILD = re.compile(r'\{fileID: (\d+)\}')
 SHAPE_MESH = re.compile(r'ShapeModule:.*?\n\s+m_Mesh: \{fileID: -?\d+(?:, guid: ([0-9a-f]{32}), type: \d)?\}', re.S)
 
 
@@ -80,6 +90,12 @@ class Mesh:
     normals: tuple[tuple[float, ...], ...]
     uvs: tuple[tuple[float, ...], ...]
     triangles: tuple[tuple[int, int, int], ...]
+
+
+@dataclass(frozen=True)
+class UnitBaseMarker:
+    drop: float
+    rise: float | None
 
 
 @dataclass(frozen=True)
@@ -259,6 +275,69 @@ def read_beam_ring(prefab: Path, guids: dict[str, Path]) -> Mesh:
     return rings[0]
 
 
+def unit_prefabs(export: Path) -> dict[str, Path]:
+    found = {}
+    for prefab in sorted((export / BUNDLE_DIR).glob(f'*{PREFAB_SUFFIX}')):
+        name = root_name(prefab)
+        if name.startswith(UNIT_ROOT_PREFIX) and name.endswith(UNIT_ROOT_SUFFIX):
+            found[name.removeprefix(UNIT_ROOT_PREFIX).removesuffix(UNIT_ROOT_SUFFIX)] = prefab
+    return found
+
+
+def children(objects: dict[str, tuple[int, str]], transform: str) -> list[str]:
+    listed = CHILDREN.search(objects[transform][1])
+    return CHILD.findall(listed.group(1)) if listed else []
+
+
+def first_active_skinned_mesh(objects: dict[str, tuple[int, str]], transform: str) -> str | None:
+    owner = objects[OWNER.search(objects[transform][1]).group(1)][1]
+    if ACTIVE_GAME_OBJECT not in owner:
+        return None
+    if any(objects[c][0] == SKINNED_MESH_RENDERER_CLASS for c in COMPONENT.findall(owner) if c in objects):
+        return transform
+    for child in children(objects, transform):
+        found = first_active_skinned_mesh(objects, child)
+        if found:
+            return found
+    return None
+
+
+def height_in_unit(objects: dict[str, tuple[int, str]], transform: str, root_scale: tuple[float, ...]) -> float:
+    origin = (0.0, 0.0, 0.0)
+    for link in below_root(objects, transform):
+        origin = place(link, origin)
+    return origin[1] * root_scale[1]
+
+
+def read_unit_base_marker(prefab: Path) -> UnitBaseMarker | None:
+    objects = documents(prefab.read_text(errors='replace'))
+    markers = named_objects(objects, UNIT_BASE_MARKER)
+    if not markers:
+        return None
+    root = next(t for t, (class_id, body) in objects.items() if class_id == TRANSFORM_CLASS and ROOT_TRANSFORM in body)
+    root_scale = vector(objects[root][1], 'm_LocalScale')
+    base = height_in_unit(objects, markers[0][0], root_scale)
+    mesh = first_active_skinned_mesh(objects, root)
+    rise = None if mesh is None else round(height_in_unit(objects, mesh, root_scale) - base, UNIT_MARKER_DIGITS)
+    return UnitBaseMarker(round(-base, UNIT_MARKER_DIGITS), rise)
+
+
+def unit_base_markers(export: Path) -> dict[str, UnitBaseMarker]:
+    found = {}
+    for name, prefab in unit_prefabs(export).items():
+        marker = read_unit_base_marker(prefab)
+        if marker is not None:
+            found[name] = marker
+    if not found:
+        raise ValueError(f'{export}: no unit prefab carries a {UNIT_BASE_MARKER}')
+    return found
+
+
+def unit_base_markers_json(markers: dict[str, UnitBaseMarker]) -> str:
+    table = {name: {'drop': m.drop, 'rise': m.rise} for name, m in sorted(markers.items())}
+    return json.dumps(table, separators=(',', ':'), sort_keys=True) + '\n'
+
+
 def obj_text(mesh: Mesh, name: str) -> str:
     lines = [f'o {name}']
     lines += [f'v {-x:.9g} {y:.9g} {z:.9g}' for x, y, z in mesh.positions]
@@ -306,6 +385,8 @@ def bake(export: Path, out: Path) -> list[Path]:
     ring = read_beam_ring(prefabs[BEAM_RING_BASE], guids)
     (out / BEAM_RING).write_text(obj_text(ring, Path(BEAM_RING).stem))
     written.append(out / BEAM_RING)
+    (out / UNIT_BASE_MARKERS).write_text(unit_base_markers_json(unit_base_markers(export)))
+    written.append(out / UNIT_BASE_MARKERS)
     return written
 
 

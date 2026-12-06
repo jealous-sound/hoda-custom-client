@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import itertools
+import json
 import struct
 import sys
 import tempfile
@@ -22,6 +23,14 @@ TRIANGLE = (((0.1, 0.2, 0.3), (0.4, 0.5, 0.6), (0.7, 0.8, 0.9)), ((0, 0, 1),) * 
 STAR_POSITION = (0.3, 0.1, 0.7)
 STAR_SCALE = 2.0
 RING_POSITIONS = ((0.6, 0, 0.4), (0.7, 0, -0.4), (0.4, 0, 0.7))
+UNIT = 'hero_a'
+UNIT_ROOT_SCALE = (1.0, 2.0, 1.0)
+UNIT_PIVOT_HEIGHT = 0.25
+UNIT_MARKER_HEIGHT = -0.5
+UNIT_BODY_HEIGHT = 0.1
+UNIT_HIDDEN_BODY_HEIGHT = 5.0
+UNIT_DROP = -(UNIT_PIVOT_HEIGHT + UNIT_MARKER_HEIGHT) * UNIT_ROOT_SCALE[1]
+UNIT_RISE = (UNIT_BODY_HEIGHT - UNIT_MARKER_HEIGHT) * UNIT_ROOT_SCALE[1]
 
 
 def vector_text(values: tuple[float, ...]) -> str:
@@ -89,12 +98,46 @@ class Export:
         listed = ''.join(f'  - component: {{fileID: {c}}}\n' for c in components)
         return game_object, f'--- !u!1 &{game_object}\nGameObject:\n  m_Component:\n{listed}  m_Name: {name}\n'
 
-    def transform(self, transform: int, owner: int, father: int, position, rotation, scale=(1, 1, 1)) -> str:
+    def transform(
+        self, transform: int, owner: int, father: int, position, rotation, scale=(1, 1, 1), children=()
+    ) -> str:
+        listed = ''.join(f'\n  - {{fileID: {child}}}' for child in children) if children else ' []'
         return (
             f'--- !u!4 &{transform}\nTransform:\n  m_GameObject: {{fileID: {owner}}}\n'
             f'  m_LocalRotation: {vector_text(rotation)}\n  m_LocalPosition: {vector_text(position)}\n'
-            f'  m_LocalScale: {vector_text(scale)}\n  m_Children: []\n  m_Father: {{fileID: {father}}}\n'
+            f'  m_LocalScale: {vector_text(scale)}\n  m_Children:{listed}\n  m_Father: {{fileID: {father}}}\n'
         )
+
+    def write_prefab(self, text: str) -> None:
+        index = next(self.prefabs)
+        (self.root / bases.BUNDLE_DIR).mkdir(parents=True, exist_ok=True)
+        (self.root / bases.BUNDLE_DIR / f'prefab_{index}{bases.PREFAB_SUFFIX}').write_text(YAML_PREAMBLE + text)
+
+    def unit(self, name: str, marker: bool = True, body_active: bool = True) -> None:
+        root_id, pivot_id, hidden_id, marker_id, body_id = (next(self.ids) for _ in range(5))
+        pivot_children = [body_id] + ([marker_id] if marker else [])
+        root_name = f'{bases.UNIT_ROOT_PREFIX}{name}{bases.UNIT_ROOT_SUFFIX}'
+        layout = [
+            (root_id, root_name, 0, 0.0, True, False, [hidden_id, pivot_id], UNIT_ROOT_SCALE),
+            (hidden_id, 'hidden_body', root_id, UNIT_HIDDEN_BODY_HEIGHT, False, True, [], (1, 1, 1)),
+            (pivot_id, 'pivot', root_id, UNIT_PIVOT_HEIGHT, True, False, pivot_children, (1, 1, 1)),
+            (body_id, 'body', pivot_id, UNIT_BODY_HEIGHT, body_active, True, [], (1, 1, 1)),
+            (marker_id, bases.UNIT_BASE_MARKER, pivot_id, UNIT_MARKER_HEIGHT, True, False, [], (1, 1, 1)),
+        ]
+        text = ''
+        for node, node_name, father, height, active, skinned, kids, scale in layout:
+            if node == marker_id and not marker:
+                continue
+            components = [node]
+            renderer = next(self.ids) if skinned else None
+            if renderer:
+                components.append(renderer)
+            owner, owner_text = self.game_object(node_name, components)
+            text += owner_text.replace('  m_Name:', f'  m_IsActive: {int(active)}\n  m_Name:')
+            text += self.transform(node, owner, father, (0, height, 0), IDENTITY, scale, kids)
+            if renderer:
+                text += f'--- !u!137 &{renderer}\nSkinnedMeshRenderer:\n  m_GameObject: {{fileID: {owner}}}\n'
+        self.write_prefab(text)
 
     def prefab(self, base: str, mesh: str, material: str, stars: int = 0, star_mesh: str = '', beams=()) -> None:
         transform, filter_id, renderer = next(self.ids), next(self.ids), next(self.ids)
@@ -122,9 +165,7 @@ class Export:
             reference = f'{{fileID: 4300000, guid: {shape_mesh}, type: 2}}' if shape_mesh else '{fileID: 0}'
             text += f'--- !u!198 &{system}\nParticleSystem:\n  m_GameObject: {{fileID: {beam_owner}}}\n'
             text += f'  ShapeModule:\n    type: 6\n    m_Mesh: {reference}\n'
-        index = next(self.prefabs)
-        (self.root / bases.BUNDLE_DIR).mkdir(parents=True, exist_ok=True)
-        (self.root / bases.BUNDLE_DIR / f'prefab_{index}{bases.PREFAB_SUFFIX}').write_text(YAML_PREAMBLE + text)
+        self.write_prefab(text)
 
 
 def star_count(base: str) -> int:
@@ -150,6 +191,8 @@ def build_export(root: Path, overrides: dict[str, dict] | None = None) -> Export
             mesh = cracked if base in bases.MESHES['charbase_cracked.obj'] else deep
             beams = options.get('beams', (ring,) if base == bases.BEAM_RING_BASE else ())
             export.prefab(base, mesh, material, options.get('stars', star_count(base)), star, beams)
+    if UNIT not in overrides:
+        export.unit(UNIT)
     return export
 
 
@@ -169,7 +212,9 @@ class BuildHeroBasesTest(unittest.TestCase):
     def test_bake_writes_every_mesh_texture_star_row_and_the_beam_ring(self) -> None:
         build_export(self.root)
         written = bases.bake(self.root / 'Assets', self.out)
-        expected = {*bases.MESHES, *bases.TEXTURES, bases.GLOW, *bases.STAR_ROWS, bases.BEAM_RING}
+        expected = {
+            *bases.MESHES, *bases.TEXTURES, bases.GLOW, *bases.STAR_ROWS, bases.BEAM_RING, bases.UNIT_BASE_MARKERS
+        }
         self.assertEqual({path.name for path in written}, expected)
         self.assertEqual((self.out / 'Charbase_T4_Cracked.png').read_bytes(), b'Charbase_T4_Cracked.png')
         self.assertEqual((self.out / bases.GLOW).read_bytes(), b'glow')
@@ -226,6 +271,24 @@ class BuildHeroBasesTest(unittest.TestCase):
         )
         prefab.unlink()
         with self.assertRaisesRegex(ValueError, 'charbase_t3_pre'):
+            bases.bake(self.root / 'Assets', self.out)
+
+
+    def test_unit_markers_carry_the_base_drop_and_the_first_active_body_height(self) -> None:
+        export = build_export(self.root)
+        export.unit('hero_hidden_body', body_active=False)
+        export.unit('hero_without_base', marker=False)
+        bases.bake(self.root / 'Assets', self.out)
+        markers = json.loads((self.out / bases.UNIT_BASE_MARKERS).read_text())
+        self.assertEqual(set(markers), {UNIT, 'hero_hidden_body'})
+        self.assertAlmostEqual(markers[UNIT]['drop'], UNIT_DROP, places=5)
+        self.assertAlmostEqual(markers[UNIT]['rise'], UNIT_RISE, places=5)
+        self.assertAlmostEqual(markers['hero_hidden_body']['drop'], UNIT_DROP, places=5)
+        self.assertIsNone(markers['hero_hidden_body']['rise'])
+
+    def test_an_export_without_unit_base_markers_is_rejected(self) -> None:
+        build_export(self.root, {UNIT: {}})
+        with self.assertRaisesRegex(ValueError, bases.UNIT_BASE_MARKER):
             bases.bake(self.root / 'Assets', self.out)
 
 

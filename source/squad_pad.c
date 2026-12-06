@@ -313,6 +313,17 @@ static bool SquadPadReady(const SquadPadAssets *a) {
     return a->meshes[SQUAD_PAD_MESH_PLAIN].meshCount > 0;
 }
 
+static Matrix SquadPadShadowXform(Vector3 pad_origin, float k) {
+    return MatrixMultiply(
+        MatrixScale(SQUAD_SHADOW_SX * k, 1.0f, SQUAD_SHADOW_SZ * k),
+        MatrixTranslate(
+            pad_origin.x + SQUAD_SHADOW_OX * k,
+            pad_origin.y - SQUAD_SHADOW_DROP * k + SQUAD_SHADOW_LIFT,
+            pad_origin.z + SQUAD_SHADOW_OZ * k
+        )
+    );
+}
+
 static void SquadPadPlaceAtFeet(Vector3 feet, float k, Matrix *pad, Matrix *fac, Matrix *shadow) {
     float pad_y = feet.y - HOME_PAD_HALF_THICK * k;
     if (pad)
@@ -324,13 +335,7 @@ static void SquadPadPlaceAtFeet(Vector3 feet, float k, Matrix *pad, Matrix *fac,
         float fac_y = feet.y + (HOME_FAC_HEIGHT - HOME_PAD_SINK - HOME_PAD_HALF_THICK) * k;
         *fac = MatrixMultiply(MatrixScale(d, 1.0f, d), MatrixTranslate(feet.x, fac_y, feet.z));
     }
-    if (shadow) {
-        float sh_y = pad_y - SQUAD_SHADOW_DROP * k + SQUAD_SHADOW_LIFT;
-        *shadow = MatrixMultiply(
-            MatrixScale(SQUAD_SHADOW_SX * k, 1.0f, SQUAD_SHADOW_SZ * k),
-            MatrixTranslate(feet.x + SQUAD_SHADOW_OX * k, sh_y, feet.z + SQUAD_SHADOW_OZ * k)
-        );
-    }
+    if (shadow) *shadow = SquadPadShadowXform((Vector3){feet.x, pad_y, feet.z}, k);
 }
 
 static void

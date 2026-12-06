@@ -12,6 +12,9 @@
 #define UNIT_POOL_CAPACITY 12
 #define HOME_UI_SOUND_REF_MAX 128
 #define HOME_UNIT_AUDIO_MANIFEST "data/unit_audio.json"
+#define UNIT_BASE_MARKERS_ART SQUAD_PAD_ART_DIR "unit_base_markers.json"
+#define UNIT_BASE_STANDARD_DROP 0.3848f
+#define UNIT_BASE_STANDARD_RISE 0.1172f
 
 typedef struct {
     float x, z, scale, yaw;
@@ -253,6 +256,29 @@ static float UnitDisplayScale(const char *prefab) {
     if (!HomeSquadFamilyName(family, sizeof(family), base) && UnitScaleFind(TextFormat("%s_t0", base), &scale))
         return scale;
     return 1.2885f;
+}
+
+typedef struct {
+    float drop, rise;
+} UnitBaseMarker;
+
+static cJSON *unit_base_markers;
+static bool unit_base_markers_read;
+
+static UnitBaseMarker UnitBaseMarkerFor(const char *prefab) {
+    if (!unit_base_markers_read) {
+        unit_base_markers_read = true;
+        if (FileExists(UNIT_BASE_MARKERS_ART)) unit_base_markers = JsonLoadFile(UNIT_BASE_MARKERS_ART);
+    }
+    UnitBaseMarker marker = {UNIT_BASE_STANDARD_DROP, UNIT_BASE_STANDARD_RISE};
+    char base[128];
+    HomeSquadBaseName(base, sizeof(base), prefab);
+    const cJSON *entry = cJSON_GetObjectItemCaseSensitive(unit_base_markers, base);
+    const cJSON *drop = cJSON_GetObjectItemCaseSensitive(entry, "drop");
+    const cJSON *rise = cJSON_GetObjectItemCaseSensitive(entry, "rise");
+    if (cJSON_IsNumber(drop)) marker.drop = (float)drop->valuedouble;
+    if (cJSON_IsNumber(rise)) marker.rise = (float)rise->valuedouble;
+    return marker;
 }
 
 static bool HomeSquadModelPath(char *out, int cap, const char *char_dir, const char *prefab) {
