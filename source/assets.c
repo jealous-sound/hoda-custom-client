@@ -96,6 +96,7 @@ typedef enum {
     GUI_STORE_OVERLAY,
     GUI_STORE_BACK,
     GUI_STORE_CATEGORY_FRAME,
+    GUI_STORE_CATEGORY_FRAME_FEATURED,
     GUI_STORE_CATEGORY_HEROES,
     GUI_STORE_CATEGORY_GEMS,
     GUI_STORE_CATEGORY_ITEMS,
@@ -134,6 +135,8 @@ typedef enum {
     GUI_TAB_DEFENSE_ON,
     GUI_TAB_TROPHY,
     GUI_TAB_TROPHY_ON,
+    GUI_TAB_TROPHY_SQUAD,
+    GUI_TAB_TROPHY_SQUAD_ON,
     GUI_MISSION_ROW,
     GUI_MISSION_STAR,
     GUI_MISSION_CLAIM,
@@ -513,6 +516,7 @@ typedef enum {
 } MusicId;
 
 #define POST_4_4_PORTRAIT_DIR EXTRA_ASSET_DIR "portraits/"
+#define GUI_5X_DIR EXTRA_ASSET_DIR "gui/5x/"
 
 static const char *const gui_paths[GUI_COUNT] = {
 
@@ -618,6 +622,7 @@ static const char *const gui_paths[GUI_COUNT] = {
     [GUI_STORE_OVERLAY] = APK_RESOURCE("Bg_Overlay_Short"),
     [GUI_STORE_BACK] = APK_RESOURCE("ButtonBackDefault"),
     [GUI_STORE_CATEGORY_FRAME] = CACHE_RESOURCE("FrameStoreCategory"),
+    [GUI_STORE_CATEGORY_FRAME_FEATURED] = CACHE_RESOURCE("FrameStoreCategory"),
     [GUI_STORE_CATEGORY_HEROES] = EXTRA_ASSET_DIR "gui/store/tile_heroes.png",
     [GUI_STORE_CATEGORY_GEMS] = CACHE_RESOURCE("tex.StoreCategoryGEMS"),
     [GUI_STORE_CATEGORY_ITEMS] = EXTRA_ASSET_DIR "gui/store/tile_items.png",
@@ -656,6 +661,8 @@ static const char *const gui_paths[GUI_COUNT] = {
     [GUI_TAB_DEFENSE_ON] = CACHE_RESOURCE("multisquad_defensive_select"),
     [GUI_TAB_TROPHY] = CACHE_RESOURCE("tex.trophy"),
     [GUI_TAB_TROPHY_ON] = CACHE_RESOURCE("tex.trophy_active"),
+    [GUI_TAB_TROPHY_SQUAD] = CACHE_RESOURCE("toggle_squad"),
+    [GUI_TAB_TROPHY_SQUAD_ON] = CACHE_RESOURCE("toggle_squad_select"),
     [GUI_MISSION_ROW] = CACHE_BUNDLE_RESOURCE("MissionLineSmart", "bg_achievement"),
     [GUI_MISSION_STAR] = CACHE_BUNDLE_RESOURCE("MissionLineSmart", "star"),
     [GUI_MISSION_CLAIM] = CACHE_BUNDLE_RESOURCE("MissionLineSmart", "Btn_Buy"),
@@ -962,6 +969,58 @@ static const char *const gui_paths[GUI_COUNT] = {
     [GUI_RENOWN_PIP_NEXT] = CACHE_RESOURCE("tex.Ico_PromoteIncrease2"),
 };
 
+static const char *const gui_5x_paths[GUI_COUNT] = {
+    [GUI_TAB_TROPHY_SQUAD] = GUI_5X_DIR "multisquad_defensive_second_slot.png",
+    [GUI_TAB_TROPHY_SQUAD_ON] = GUI_5X_DIR "multisquad_defensive_second_slot_select.png",
+    [GUI_STORE_CATEGORY_FRAME_FEATURED] = GUI_5X_DIR "FrameStoreCategory_Featured.png",
+    [GUI_BTN_STORE] = GUI_5X_DIR "Button_HUD_Full_Store.png",
+    [GUI_BTN_STORE_ON] = GUI_5X_DIR "Button_HUD_Full_Store_active.png",
+    [GUI_BTN_HISTORY] = GUI_5X_DIR "Button_HUD_Full_History.png",
+    [GUI_BTN_HISTORY_ON] = GUI_5X_DIR "Button_HUD_Full_History_active.png",
+    [GUI_BTN_HEROES] = GUI_5X_DIR "Button_HUD_Full_Heroes.png",
+    [GUI_BTN_HEROES_ON] = GUI_5X_DIR "Button_HUD_Full_Heroes_active.png",
+    [GUI_BTN_HOMEQUEST] = GUI_5X_DIR "Button_HUD_Full_PVE.png",
+    [GUI_BTN_HOMEQUEST_ON] = GUI_5X_DIR "Button_HUD_Full_PVE_active.png",
+    [GUI_BTN_PVP] = GUI_5X_DIR "Button_HUD_Full_PVP.png",
+    [GUI_BTN_PVP_ON] = GUI_5X_DIR "Button_HUD_Full_PVP_active.png",
+    [GUI_BTN_MAPS] = GUI_5X_DIR "Button_HUD_Full_Maps.png",
+    [GUI_BTN_MAPS_ON] = GUI_5X_DIR "Button_HUD_Full_Maps_active.png",
+    [GUI_GALLERY_IN_SQUAD] = GUI_5X_DIR "Ico_UnitDeployed.png",
+    [GUI_STORE_UNIT_RARITY_EPIC] = GUI_5X_DIR "tex.shadow_portrait_epic.png",
+    [GUI_STORE_TIMER_ICON] = GUI_5X_DIR "IconTimer.png",
+    [GUI_TAB_SQUAD_ON] = GUI_5X_DIR "toggle_squad_select.png",
+    [GUI_TAB_TROPHY] = GUI_5X_DIR "tex.trophy.png",
+    [GUI_TAB_TROPHY_ON] = GUI_5X_DIR "tex.trophy_active.png",
+    [GUI_MISSION_STAR] = GUI_5X_DIR "star.png",
+    [GUI_EVENT_SEPARATOR] = GUI_5X_DIR "Bg_SingleLineSeparator.png",
+    [GUI_OPTIONS_RULE] = GUI_5X_DIR "Bg_SingleLineSeparator.png",
+    [GUI_GUILD_REWARD_RULE] = GUI_5X_DIR "Bg_SingleLineSeparator.png",
+    [GUI_COIN_LARGE] = GUI_5X_DIR "tex.faction_lrgcreature_icon.png",
+    [GUI_COIN_WHITE] = GUI_5X_DIR "tex.faction_white_icon.png",
+    [GUI_GUILD_BUTTON] = GUI_5X_DIR "tex.IconGuilds_active.png",
+    [GUI_GUILD_SETTINGS_ON] = GUI_5X_DIR "Btn_GuildSettings_active.png",
+    [GUI_GUILD_APPLICATIONS] = GUI_5X_DIR "Btn_Applications.png",
+    [GUI_GUILD_APPLICATIONS_ON] = GUI_5X_DIR "Btn_Applications_active.png",
+    [GUI_GUILD_APPLICATIONS_OFF] = GUI_5X_DIR "Btn_Applications_disabled.png",
+    [GUI_GUILD_LEAVE] = GUI_5X_DIR "Btn_Leave.png",
+    [GUI_GUILD_LEAVE_ON] = GUI_5X_DIR "Btn_Leave_active.png",
+    [GUI_GUILD_LEAVE_OFF] = GUI_5X_DIR "Btn_Leave_disabled.png",
+    [GUI_GUILD_REPORT_ON] = GUI_5X_DIR "Btn_ReportAbuse_active.png",
+    [GUI_GUILD_MEDAL_WARDEN] = GUI_5X_DIR "Coin_Warden.png",
+    [GUI_GUILD_MEDAL_GOLD] = GUI_5X_DIR "Coin_Gold.png",
+    [GUI_GUILD_MEDAL_SILVER] = GUI_5X_DIR "Coin_Silver.png",
+    [GUI_GUILD_MEDAL_BRONZE] = GUI_5X_DIR "Coin_Bronze_DNU.png",
+    [GUI_CONSUME_SHOP] = GUI_5X_DIR "ButtonShopQuarterSizeDefault.png",
+    [GUI_CONSUME_SHOP_ON] = GUI_5X_DIR "ButtonShopQuarterSizeSelected.png",
+    [GUI_MM_HEALTH] = GUI_5X_DIR "tex.Ico_Health.png",
+    [GUI_FORTIFY_HEALTH_ICON] = GUI_5X_DIR "tex.Ico_Health.png",
+    [GUI_COMBAT_FF_ON] = GUI_5X_DIR "ico_fastforward_active.png",
+    [GUI_SUMMARY_FACTION] = GUI_5X_DIR "ico_factionhits.png",
+    [GUI_SUMMARY_SURVIVORS] = GUI_5X_DIR "ico_survivors.png",
+};
+
+static bool gui_from_5x[GUI_COUNT];
+
 #define FONT_BASE_SIZE 96
 #define FONT_DENSE_BASE_SIZE 48
 #define FONT_DENSE_GLYPHS 1024
@@ -1239,12 +1298,17 @@ static bool AssetsPlayableSoundMissing(Sound sound) {
 
 void AssetsLoad(void) {
     Image gui_images[GUI_COUNT] = {0};
-    ResourceLoadImages(gui_paths, GUI_COUNT, gui_images);
+    const char *gui_refs[GUI_COUNT];
+    for (int i = 0; i < GUI_COUNT; i++) {
+        gui_from_5x[i] = gui_5x_paths[i] && ResourceExists(gui_5x_paths[i]);
+        gui_refs[i] = gui_from_5x[i] ? gui_5x_paths[i] : gui_paths[i];
+    }
+    ResourceLoadImages(gui_refs, GUI_COUNT, gui_images);
     if (gui_images[GUI_PLAQUE_PRESTIGE].data) ImageSwapGreenBlue(&gui_images[GUI_PLAQUE_PRESTIGE]);
     for (int i = 0; i < GUI_COUNT; i++) {
         if (gui_images[i].data) gui_tex[i] = LoadTextureFromImage(gui_images[i]);
         UnloadImage(gui_images[i]);
-        if (gui_tex[i].id == 0) TraceLog(LOG_FATAL, "Assets: failed to load %s", gui_paths[i]);
+        if (gui_tex[i].id == 0) TraceLog(LOG_FATAL, "Assets: failed to load %s", gui_refs[i]);
     }
     for (int i = 0; i < FNT_COUNT; i++) {
         gui_fonts[i] = LoadGameFont(i);
@@ -1270,6 +1334,9 @@ void AssetsUnload(void) {
 
 Texture2D GuiTex(GuiId id) {
     return gui_tex[id];
+}
+bool GuiTexFrom5x(GuiId id) {
+    return gui_from_5x[id];
 }
 Font GuiFont(FontId id) {
     return gui_fonts[id];
