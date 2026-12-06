@@ -18,6 +18,11 @@ ASSETS = ROOT / 'source/assets.c'
 GEAR_VIEW = ROOT / 'source/gear_view.c'
 STORE_PACKS = ROOT / 'data/store_packs.json'
 GUI_5X_REF = re.compile(r'GUI_5X_DIR "([^"]+)\.png"')
+GUI_TABLE_ENTRY = re.compile(r'^\s*\[(GUI_\w+)\] = (.+),$', re.MULTILINE)
+QUOTED = re.compile(r'"([^"]*)"')
+GUI_4_4_TABLE = 'gui_paths'
+GUI_5X_TABLE = 'gui_5x_paths'
+REDRAWN_IN_5X = {'GUI_EVENT_CALLOUT'}
 STORE_EXTRA_PREFIX = 'gui/5x/'
 TRUE_COLOUR_WITH_ALPHA = 6
 
@@ -38,6 +43,17 @@ def write_export(root: Path, sizes: dict[str, tuple[int, int]]) -> Path:
 
 def pinned_sizes() -> dict[str, tuple[int, int]]:
     return {name: size for name, (_, size) in gui.TEXTURES.items()}
+
+
+def gui_table(name: str) -> dict[str, str]:
+    source = ASSETS.read_text()
+    start = source.index(f'static const char *const {name}[GUI_COUNT] = {{')
+    body = source[start:source.index('\n};', start)]
+    return {gui_id: QUOTED.findall(value)[-1] for gui_id, value in GUI_TABLE_ENTRY.findall(body)}
+
+
+def texture_name(ref: str) -> str:
+    return ref.rpartition('/')[2].removeprefix('cache:').removeprefix('apk:').removesuffix('.png')
 
 
 class BakeTest(unittest.TestCase):
@@ -66,9 +82,24 @@ class BakeTest(unittest.TestCase):
         sizes = pinned_sizes()
         sizes['IconTimer'] = (32, 32)
         export = write_export(self.root, sizes)
-        with self.assertRaisesRegex(ValueError, 'IconTimer: 32x32, the 4.4.0 twin is 64x64'):
+        with self.assertRaisesRegex(ValueError, 'IconTimer: 32x32, expected 64x64'):
             gui.bake(export, self.out)
         self.assertFalse(self.out.exists())
+
+    def test_a_recut_texture_still_at_its_4_4_square_size_is_refused(self) -> None:
+        sizes = pinned_sizes()
+        sizes['ButtonBuy'] = (512, 512)
+        with self.assertRaisesRegex(ValueError, 'ButtonBuy: 512x512, expected 512x128'):
+            gui.bake(write_export(self.root, sizes), self.out)
+
+    def test_recut_textures_land_with_the_other_5x_art(self) -> None:
+        gui.bake(write_export(self.root, pinned_sizes()), self.out)
+        for name in gui.RECUT_TO_TRUE_ASPECT:
+            self.assertTrue((self.out / gui.GUI_5X_FOLDER / f'{name}.png').is_file())
+
+    def test_every_recut_texture_is_pinned_at_a_true_non_square_aspect(self) -> None:
+        for name, (width, height) in gui.RECUT_TO_TRUE_ASPECT.items():
+            self.assertNotEqual(width, height, name)
 
     def test_a_missing_texture_is_refused(self) -> None:
         sizes = pinned_sizes()
@@ -91,6 +122,17 @@ class ReferenceTest(unittest.TestCase):
                    for pack in packs if 'header_art' in pack}
         baked = {name for name, (folder, _) in gui.TEXTURES.items() if folder == gui.GUI_5X_FOLDER}
         self.assertEqual(drawn | headers, baked)
+
+    def test_every_recut_texture_replaces_the_4_4_texture_of_the_same_name(self) -> None:
+        old = gui_table(GUI_4_4_TABLE)
+        recut = {gui_id: texture_name(ref) for gui_id, ref in gui_table(GUI_5X_TABLE).items()
+                 if texture_name(ref) in gui.RECUT_TO_TRUE_ASPECT}
+        self.assertEqual(set(recut.values()), set(gui.RECUT_TO_TRUE_ASPECT))
+        for gui_id, name in recut.items():
+            self.assertEqual(texture_name(old[gui_id]), name, gui_id)
+
+    def test_art_that_5x_redrew_keeps_its_4_4_texture(self) -> None:
+        self.assertFalse(REDRAWN_IN_5X & set(gui_table(GUI_5X_TABLE)))
 
     def test_gear_view_draws_every_gear_state(self) -> None:
         source = GEAR_VIEW.read_text()

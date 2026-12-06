@@ -34,6 +34,11 @@ typedef enum {
 #define QUESTS_TITLE_TOP 60.0f
 #define QUESTS_DIVIDER_FROM_FOOT 92.0f
 #define QUESTS_CHANGER_HEIGHT 42.0f
+#define QUESTS_FRAME_BORDER 4.0f
+#define QUESTS_FRAME_MEASURED_SIDE 128.0f
+#define QUESTS_TITLEBAR_BAND_TOP 140.0f
+#define QUESTS_TITLEBAR_BAND_HEIGHT 232.0f
+#define QUESTS_TITLEBAR_MEASURED_SIDE 512.0f
 
 static const Color QUESTS_KEY_TINTS[NEXUS_KEY_COUNT] = {
     {31, 128, 244, 255},
@@ -435,8 +440,10 @@ static bool QuestsReleasedOn(const Quests *q, Rectangle rect) {
 }
 
 static void QuestsDrawFrame(Texture2D texture, Rectangle dst, float border, Color tint) {
-    float sx[4] = {0.0f, border, (float)texture.width - border, (float)texture.width};
-    float sy[4] = {0.0f, border, (float)texture.height - border, (float)texture.height};
+    float source_x = border * (float)texture.width / QUESTS_FRAME_MEASURED_SIDE;
+    float source_y = border * (float)texture.height / QUESTS_FRAME_MEASURED_SIDE;
+    float sx[4] = {0.0f, source_x, (float)texture.width - source_x, (float)texture.width};
+    float sy[4] = {0.0f, source_y, (float)texture.height - source_y, (float)texture.height};
     float dx[4] = {dst.x, dst.x + border, dst.x + dst.width - border, dst.x + dst.width};
     float dy[4] = {dst.y, dst.y + border, dst.y + dst.height - border, dst.y + dst.height};
     for (int row = 0; row < 3; row++) {
@@ -446,6 +453,13 @@ static void QuestsDrawFrame(Texture2D texture, Rectangle dst, float border, Colo
             DrawTexturePro(texture, src, out, (Vector2){0}, 0.0f, tint);
         }
     }
+}
+
+static Rectangle QuestsTitlebarBand(Texture2D titlebar) {
+    float scale = (float)titlebar.height / QUESTS_TITLEBAR_MEASURED_SIDE;
+    return (Rectangle){
+        0.0f, QUESTS_TITLEBAR_BAND_TOP * scale, (float)titlebar.width, QUESTS_TITLEBAR_BAND_HEIGHT * scale
+    };
 }
 
 static void QuestsDrawFit(Font font, const char *text, Rectangle rect, float size, Color color) {
@@ -576,18 +590,11 @@ static bool QuestsDrawEventCell(Quests *q, const Nexus *nexus, const Player *pla
     bool locked = QuestsEventLocked(nexus, player, event);
     bool selectable = QuestsEventSelectable(nexus, player, event);
 
-    QuestsDrawFrame(q->frame, cell, 4.0f, selectable || locked ? WHITE : QUESTS_COMMITTED_ELSEWHERE);
+    QuestsDrawFrame(q->frame, cell, QUESTS_FRAME_BORDER, selectable || locked ? WHITE : QUESTS_COMMITTED_ELSEWHERE);
     if (committed) DrawRectangleLinesEx(cell, 3.0f, e->highlight);
 
     Rectangle category = {cell.x + 5.0f, cell.y + 5.0f, cell.width - 10.0f, 46.0f};
-    DrawTexturePro(
-        q->titlebar,
-        (Rectangle){0.0f, 140.0f, (float)q->titlebar.width, 232.0f},
-        category,
-        (Vector2){0},
-        0.0f,
-        e->highlight
-    );
+    DrawTexturePro(q->titlebar, QuestsTitlebarBand(q->titlebar), category, (Vector2){0}, 0.0f, e->highlight);
     QuestsDrawFit(q->font, LocGet(e->subtitle), category, 23.0f, (Color){246, 244, 236, 255});
 
     Rectangle image = {cell.x + 12.0f, cell.y + QUESTS_TITLE_TOP, QUESTS_HUB_IMAGE_SIZE, QUESTS_HUB_IMAGE_SIZE};
@@ -736,7 +743,7 @@ static bool QuestsDrawLadder(Quests *q, const Nexus *nexus, const Player *player
         bool selectable =
             NexusRunBlocking(nexus, player) ? committed : QuestsEventSelectable(nexus, player, q->ladder_event);
         Color label_color = selectable ? (Color){240, 236, 224, 255} : (Color){164, 161, 154, 255};
-        QuestsDrawFrame(q->frame, row, 4.0f, selectable ? WHITE : QUESTS_COMMITTED_ELSEWHERE);
+        QuestsDrawFrame(q->frame, row, QUESTS_FRAME_BORDER, selectable ? WHITE : QUESTS_COMMITTED_ELSEWHERE);
         if (committed) DrawRectangleLinesEx(row, 3.0f, e->highlight);
 
         float cy = row.y + row.height * 0.5f;
