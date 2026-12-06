@@ -75,6 +75,7 @@
 #include "options_popup.c"
 #include "renown_art.c"
 #include "hud.c"
+#include "squad_badge.c"
 #include "home_ui.c"
 #include "gltf_joint_bridge.c"
 #include "home_squad.c"
