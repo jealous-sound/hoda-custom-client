@@ -473,7 +473,7 @@ static bool NewsDrawFeaturedCell(
         cell.width - NEWS_FEATURED_MARGIN * 2.0f,
         cell.height - NEWS_FEATURED_MARGIN * 2.0f,
     };
-    QuestsDrawFrame(quests->frame, frame, 4.0f, WHITE);
+    QuestsDrawFrame(quests->frame, frame, QUESTS_FRAME_BORDER, WHITE);
     Rectangle image = {
         frame.x + 10.0f,
         frame.y + (frame.height - NEWS_FEATURED_IMAGE_SIZE) * 0.5f,

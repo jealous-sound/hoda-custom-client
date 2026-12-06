@@ -96,6 +96,7 @@ typedef enum {
     GUI_STORE_OVERLAY,
     GUI_STORE_BACK,
     GUI_STORE_CATEGORY_FRAME,
+    GUI_STORE_CATEGORY_FRAME_FEATURED,
     GUI_STORE_CATEGORY_HEROES,
     GUI_STORE_CATEGORY_GEMS,
     GUI_STORE_CATEGORY_ITEMS,
@@ -134,6 +135,8 @@ typedef enum {
     GUI_TAB_DEFENSE_ON,
     GUI_TAB_TROPHY,
     GUI_TAB_TROPHY_ON,
+    GUI_TAB_TROPHY_SQUAD,
+    GUI_TAB_TROPHY_SQUAD_ON,
     GUI_MISSION_ROW,
     GUI_MISSION_STAR,
     GUI_MISSION_CLAIM,
@@ -513,6 +516,7 @@ typedef enum {
 } MusicId;
 
 #define POST_4_4_PORTRAIT_DIR EXTRA_ASSET_DIR "portraits/"
+#define GUI_5X_DIR EXTRA_ASSET_DIR "gui/5x/"
 
 static const char *const gui_paths[GUI_COUNT] = {
 
@@ -618,6 +622,7 @@ static const char *const gui_paths[GUI_COUNT] = {
     [GUI_STORE_OVERLAY] = APK_RESOURCE("Bg_Overlay_Short"),
     [GUI_STORE_BACK] = APK_RESOURCE("ButtonBackDefault"),
     [GUI_STORE_CATEGORY_FRAME] = CACHE_RESOURCE("FrameStoreCategory"),
+    [GUI_STORE_CATEGORY_FRAME_FEATURED] = CACHE_RESOURCE("FrameStoreCategory"),
     [GUI_STORE_CATEGORY_HEROES] = EXTRA_ASSET_DIR "gui/store/tile_heroes.png",
     [GUI_STORE_CATEGORY_GEMS] = CACHE_RESOURCE("tex.StoreCategoryGEMS"),
     [GUI_STORE_CATEGORY_ITEMS] = EXTRA_ASSET_DIR "gui/store/tile_items.png",
@@ -656,6 +661,8 @@ static const char *const gui_paths[GUI_COUNT] = {
     [GUI_TAB_DEFENSE_ON] = CACHE_RESOURCE("multisquad_defensive_select"),
     [GUI_TAB_TROPHY] = CACHE_RESOURCE("tex.trophy"),
     [GUI_TAB_TROPHY_ON] = CACHE_RESOURCE("tex.trophy_active"),
+    [GUI_TAB_TROPHY_SQUAD] = CACHE_RESOURCE("toggle_squad"),
+    [GUI_TAB_TROPHY_SQUAD_ON] = CACHE_RESOURCE("toggle_squad_select"),
     [GUI_MISSION_ROW] = CACHE_BUNDLE_RESOURCE("MissionLineSmart", "bg_achievement"),
     [GUI_MISSION_STAR] = CACHE_BUNDLE_RESOURCE("MissionLineSmart", "star"),
     [GUI_MISSION_CLAIM] = CACHE_BUNDLE_RESOURCE("MissionLineSmart", "Btn_Buy"),
@@ -962,6 +969,180 @@ static const char *const gui_paths[GUI_COUNT] = {
     [GUI_RENOWN_PIP_NEXT] = CACHE_RESOURCE("tex.Ico_PromoteIncrease2"),
 };
 
+static const char *const gui_5x_paths[GUI_COUNT] = {
+    [GUI_TAB_TROPHY_SQUAD] = GUI_5X_DIR "multisquad_defensive_second_slot.png",
+    [GUI_TAB_TROPHY_SQUAD_ON] = GUI_5X_DIR "multisquad_defensive_second_slot_select.png",
+    [GUI_STORE_CATEGORY_FRAME_FEATURED] = GUI_5X_DIR "FrameStoreCategory_Featured.png",
+    [GUI_BTN_STORE] = GUI_5X_DIR "Button_HUD_Full_Store.png",
+    [GUI_BTN_STORE_ON] = GUI_5X_DIR "Button_HUD_Full_Store_active.png",
+    [GUI_BTN_HISTORY] = GUI_5X_DIR "Button_HUD_Full_History.png",
+    [GUI_BTN_HISTORY_ON] = GUI_5X_DIR "Button_HUD_Full_History_active.png",
+    [GUI_BTN_HEROES] = GUI_5X_DIR "Button_HUD_Full_Heroes.png",
+    [GUI_BTN_HEROES_ON] = GUI_5X_DIR "Button_HUD_Full_Heroes_active.png",
+    [GUI_BTN_HOMEQUEST] = GUI_5X_DIR "Button_HUD_Full_PVE.png",
+    [GUI_BTN_HOMEQUEST_ON] = GUI_5X_DIR "Button_HUD_Full_PVE_active.png",
+    [GUI_BTN_PVP] = GUI_5X_DIR "Button_HUD_Full_PVP.png",
+    [GUI_BTN_PVP_ON] = GUI_5X_DIR "Button_HUD_Full_PVP_active.png",
+    [GUI_BTN_MAPS] = GUI_5X_DIR "Button_HUD_Full_Maps.png",
+    [GUI_BTN_MAPS_ON] = GUI_5X_DIR "Button_HUD_Full_Maps_active.png",
+    [GUI_GALLERY_IN_SQUAD] = GUI_5X_DIR "Ico_UnitDeployed.png",
+    [GUI_STORE_UNIT_RARITY_EPIC] = GUI_5X_DIR "tex.shadow_portrait_epic.png",
+    [GUI_STORE_TIMER_ICON] = GUI_5X_DIR "IconTimer.png",
+    [GUI_TAB_SQUAD_ON] = GUI_5X_DIR "toggle_squad_select.png",
+    [GUI_TAB_TROPHY] = GUI_5X_DIR "tex.trophy.png",
+    [GUI_TAB_TROPHY_ON] = GUI_5X_DIR "tex.trophy_active.png",
+    [GUI_MISSION_STAR] = GUI_5X_DIR "star.png",
+    [GUI_EVENT_SEPARATOR] = GUI_5X_DIR "Bg_SingleLineSeparator.png",
+    [GUI_OPTIONS_RULE] = GUI_5X_DIR "Bg_SingleLineSeparator.png",
+    [GUI_GUILD_REWARD_RULE] = GUI_5X_DIR "Bg_SingleLineSeparator.png",
+    [GUI_COIN_LARGE] = GUI_5X_DIR "tex.faction_lrgcreature_icon.png",
+    [GUI_COIN_WHITE] = GUI_5X_DIR "tex.faction_white_icon.png",
+    [GUI_GUILD_BUTTON] = GUI_5X_DIR "tex.IconGuilds_active.png",
+    [GUI_GUILD_SETTINGS_ON] = GUI_5X_DIR "Btn_GuildSettings_active.png",
+    [GUI_GUILD_APPLICATIONS] = GUI_5X_DIR "Btn_Applications.png",
+    [GUI_GUILD_APPLICATIONS_ON] = GUI_5X_DIR "Btn_Applications_active.png",
+    [GUI_GUILD_APPLICATIONS_OFF] = GUI_5X_DIR "Btn_Applications_disabled.png",
+    [GUI_GUILD_LEAVE] = GUI_5X_DIR "Btn_Leave.png",
+    [GUI_GUILD_LEAVE_ON] = GUI_5X_DIR "Btn_Leave_active.png",
+    [GUI_GUILD_LEAVE_OFF] = GUI_5X_DIR "Btn_Leave_disabled.png",
+    [GUI_GUILD_REPORT_ON] = GUI_5X_DIR "Btn_ReportAbuse_active.png",
+    [GUI_GUILD_MEDAL_WARDEN] = GUI_5X_DIR "Coin_Warden.png",
+    [GUI_GUILD_MEDAL_GOLD] = GUI_5X_DIR "Coin_Gold.png",
+    [GUI_GUILD_MEDAL_SILVER] = GUI_5X_DIR "Coin_Silver.png",
+    [GUI_GUILD_MEDAL_BRONZE] = GUI_5X_DIR "Coin_Bronze_DNU.png",
+    [GUI_CONSUME_SHOP] = GUI_5X_DIR "ButtonShopQuarterSizeDefault.png",
+    [GUI_CONSUME_SHOP_ON] = GUI_5X_DIR "ButtonShopQuarterSizeSelected.png",
+    [GUI_MM_HEALTH] = GUI_5X_DIR "tex.Ico_Health.png",
+    [GUI_FORTIFY_HEALTH_ICON] = GUI_5X_DIR "tex.Ico_Health.png",
+    [GUI_COMBAT_FF_ON] = GUI_5X_DIR "ico_fastforward_active.png",
+    [GUI_SUMMARY_FACTION] = GUI_5X_DIR "ico_factionhits.png",
+    [GUI_SUMMARY_SURVIVORS] = GUI_5X_DIR "ico_survivors.png",
+    [GUI_HUD_GRADIENT] = GUI_5X_DIR "bg_HUDbake.png",
+    [GUI_HUD_XP_FRAME] = GUI_5X_DIR "playerlevel_bar_empty.png",
+    [GUI_HUD_RESOURCE_FRAME] = GUI_5X_DIR "tex.EnergyStaminaContainer.png",
+    [GUI_BTN_CAMP] = GUI_5X_DIR "Btn_homesquare.png",
+    [GUI_BTN_CAMP_ON] = GUI_5X_DIR "Btn_homesquare_active.png",
+    [GUI_BTN_CAMP_INACTIVE] = GUI_5X_DIR "Btn_homesquare_inactive.png",
+    [GUI_GALLERY_CATEGORY] = GUI_5X_DIR "codex_category.png",
+    [GUI_GALLERY_FILTER] = GUI_5X_DIR "codex_filter.png",
+    [GUI_GALLERY_FILTER_ON] = GUI_5X_DIR "codex_filter_select.png",
+    [GUI_BTN_MAINQUEST] = GUI_5X_DIR "ButtonMainQuest.png",
+    [GUI_BTN_MAINQUEST_ON] = GUI_5X_DIR "ButtonMainQuestActive.png",
+    [GUI_BTN_PACK_TRAIN] = GUI_5X_DIR "Btn_TrainSmall.png",
+    [GUI_BTN_PACK_TRAIN_ON] = GUI_5X_DIR "Btn_TrainSmall_active.png",
+    [GUI_BTN_PACK_RUNES] = GUI_5X_DIR "Btn_RuneSmall.png",
+    [GUI_BTN_PACK_RUNES_ON] = GUI_5X_DIR "Btn_RuneSmall_active.png",
+    [GUI_BTN_PACK_SQUAD] = GUI_5X_DIR "Btn_SquadSmall.png",
+    [GUI_BTN_PACK_SQUAD_ON] = GUI_5X_DIR "Btn_SquadSmall_active.png",
+    [GUI_STORE_BUY] = GUI_5X_DIR "ButtonBuy.png",
+    [GUI_STORE_BUY_ON] = GUI_5X_DIR "ButtonBuyActive.png",
+    [GUI_STORE_PLATE] = GUI_5X_DIR "Bg_Overlay.png",
+    [GUI_STORE_GEM_INFO_FRAME] = GUI_5X_DIR "FrameInformation.png",
+    [GUI_HEROES_PANEL] = GUI_5X_DIR "bg_unittray_squads.png",
+    [GUI_HEROES_ROW_HEALTH] = GUI_5X_DIR "tex.rowbonus_front_health.png",
+    [GUI_MISSION_ROW] = GUI_5X_DIR "bg_achievement.png",
+    [GUI_MISSION_CLAIM_ON] = GUI_5X_DIR "Btn_Buy_active.png",
+    [GUI_MISSION_PROGRESS] = GUI_5X_DIR "pve_node_progress_bar.png",
+    [GUI_GOALS_TAB] = GUI_5X_DIR "tabs_4b_unselected.png",
+    [GUI_GOALS_TAB_ON] = GUI_5X_DIR "tabs_4b_selected.png",
+    [GUI_GOALS_TAB_FEATURED] = GUI_5X_DIR "tabs_featured_unselected.png",
+    [GUI_GOALS_TAB_FEATURED_ON] = GUI_5X_DIR "tabs_featured_selected.png",
+    [GUI_GOALS_TAB_SPACER] = GUI_5X_DIR "tab_spacer.png",
+    [GUI_PVP_BUTTON_SHORT] = GUI_5X_DIR "Btn_PvP_Short.png",
+    [GUI_PVP_BUTTON_SHORT_ON] = GUI_5X_DIR "Btn_PvP_Short_Active.png",
+    [GUI_EVENT_TIERS_BG] = GUI_5X_DIR "Bg_Rank_Reward_Tiers.png",
+    [GUI_EVENT_TIER_COLUMN] = GUI_5X_DIR "Bg_Rank_Reward_Column.png",
+    [GUI_EVENT_METER] = GUI_5X_DIR "event_reward_meter.png",
+    [GUI_CARD_BAR_BG] = GUI_5X_DIR "Bg_Exp_Background.png",
+    [GUI_PLAQUE_COMMON] = GUI_5X_DIR "Bg_FrameCommon.png",
+    [GUI_PLAQUE_UNCOMMON] = GUI_5X_DIR "Bg_FrameUncommon.png",
+    [GUI_PLAQUE_RARE] = GUI_5X_DIR "Bg_FrameRare.png",
+    [GUI_PLAQUE_EPIC] = GUI_5X_DIR "Bg_FrameEpic.png",
+    [GUI_PLAQUE_LEGENDARY] = GUI_5X_DIR "Bg_FrameLegendary.png",
+    [GUI_PLAQUE_MYTHIC] = GUI_5X_DIR "tex.Bg_FrameMythic.png",
+    [GUI_PLAQUE_PRESTIGE] = GUI_5X_DIR "Bg_FrameLegendary.png",
+    [GUI_DETAILS_INIT_QUICK] = GUI_5X_DIR "tex.battle_initiative_quick.png",
+    [GUI_DETAILS_INIT_NORMAL] = GUI_5X_DIR "tex.battle_initiative_normal.png",
+    [GUI_DETAILS_INIT_SLOW] = GUI_5X_DIR "tex.battle_initiative_slow.png",
+    [GUI_QUESTS_BG] = GUI_5X_DIR "Bg_Overlay.png",
+    [GUI_REWARD_BRUSH] = GUI_5X_DIR "Bg_Reward_Brush.png",
+    [GUI_MAP_ENERGY] = GUI_5X_DIR "pve_node_energycost.png",
+    [GUI_MAP_PROGRESS] = GUI_5X_DIR "pve_node_progress_bar.png",
+    [GUI_MAP_TRAY_BG] = GUI_5X_DIR "bg_maptraybake2.png",
+    [GUI_MAP_TRAY_CTA_BG] = GUI_5X_DIR "pve_map.png",
+    [GUI_MAP_ABOUT_QUOTE_BG] = GUI_5X_DIR "quote_container.png",
+    [GUI_MAP_ABOUT_CTA_BG] = GUI_5X_DIR "cta_container.png",
+    [GUI_NODE_DONE] = GUI_5X_DIR "ico_nodecomplete.png",
+    [GUI_NODE_DONE_ON] = GUI_5X_DIR "ico_nodecomplete_selected.png",
+    [GUI_NODE_BOSS_LOCKED] = GUI_5X_DIR "ico_nodeboss_locked.png",
+    [GUI_NODE_BOSS_LOCKED_ON] = GUI_5X_DIR "ico_nodeboss_locked_selected.png",
+    [GUI_NODE_GRIND] = GUI_5X_DIR "ico_nodegrind.png",
+    [GUI_NODE_GRIND_ON] = GUI_5X_DIR "ico_nodegrind_selected.png",
+    [GUI_NEXUS_TIMER_PLATE] = GUI_5X_DIR "tex.FrameInfoTab.png",
+    [GUI_NEXUS_EVENT_FRAME] = GUI_5X_DIR "NewsfeedAdSpaceFrame.png",
+    [GUI_NEXUS_EVENT_TITLEBAR] = GUI_5X_DIR "FrameQuestTickerTitleTone.png",
+    [GUI_NEXUS_RECAP_BRUSH] = GUI_5X_DIR "FortifyFlyText.png",
+    [GUI_MM_PANEL] = GUI_5X_DIR "FrameStaticHeaderLg.png",
+    [GUI_MM_TAG] = GUI_5X_DIR "BG_RewardsTagShort.png",
+    [GUI_MM_SQUAD_FRAME] = GUI_5X_DIR "squad_slot_container.png",
+    [GUI_MM_PLATE] = GUI_5X_DIR "MessagingBG.png",
+    [GUI_COMBAT_BANNER] = GUI_5X_DIR "Bg_InitiativeMessaging.png",
+    [GUI_COMBAT_FLOURISH] = GUI_5X_DIR "BG_PvPUpperLeftFlouish.png",
+    [GUI_SUMMARY_PLAQUE] = GUI_5X_DIR "ftue_container.png",
+    [GUI_RESULTS_OVERLAY] = GUI_5X_DIR "Bg_Overlay.png",
+    [GUI_RESULTS_BG] = GUI_5X_DIR "Bg_Battle_Results.png",
+    [GUI_RESULTS_MASTERY_BASE] = GUI_5X_DIR "Bg_MasteryBase.png",
+    [GUI_RESULTS_MASTERY_PROGRESS] = GUI_5X_DIR "Bg_MasteryInProgressHighlight.png",
+    [GUI_RESULTS_MASTERY_HIGHLIGHT] = GUI_5X_DIR "Bg_MasteryHighlight.png",
+    [GUI_RESULTS_STORE] = GUI_5X_DIR "Btn_Store_HalfSize.png",
+    [GUI_RESULTS_STORE_ON] = GUI_5X_DIR "Btn_Store_HalfSize_Active.png",
+    [GUI_RESULTS_HEROES] = GUI_5X_DIR "Btn_ResultsHeroesDefault2.png",
+    [GUI_RESULTS_HEROES_ON] = GUI_5X_DIR "Btn_ResultsHeroesDefault2_active.png",
+    [GUI_RESULTS_MAP] = GUI_5X_DIR "Btn_PVEDefault2.png",
+    [GUI_RESULTS_MAP_ON] = GUI_5X_DIR "Btn_PVEDefault2_active.png",
+    [GUI_SPLASH_INKSMEAR] = GUI_5X_DIR "victory_defeat_inksmear.png",
+    [GUI_CONSUME_TRAY] = GUI_5X_DIR "bg_unittraybake.png",
+    [GUI_CONSUME_METER] = GUI_5X_DIR "MeterBaseConsume.png",
+    [GUI_CONSUME_HEADER] = GUI_5X_DIR "FrameStaticHeaderLgWidth.png",
+    [GUI_CONSUME_FLY] = GUI_5X_DIR "FrameFlyText.png",
+    [GUI_CONSUME_ICON_COMBINE] = GUI_5X_DIR "IconCombine.png",
+    [GUI_CONSUME_RESULT_PANEL] = GUI_5X_DIR "tex.bg_trainingcritstats.png",
+    [GUI_CONSUME_CATEGORY] = GUI_5X_DIR "Btn_Category_Default.png",
+    [GUI_CONSUME_CATEGORY_ON] = GUI_5X_DIR "Btn_Category_Select.png",
+    [GUI_CONSUME_RESULT_HEROES] = GUI_5X_DIR "Btn_ResultsHeroesDefault2.png",
+    [GUI_CONSUME_RESULT_HEROES_ON] = GUI_5X_DIR "Btn_ResultsHeroesDefault2_active.png",
+    [GUI_CONSUME_RESULT_PVE] = GUI_5X_DIR "Btn_PVEHUB.png",
+    [GUI_CONSUME_RESULT_PVE_ON] = GUI_5X_DIR "Btn_PVEHUB_active.png",
+    [GUI_CONSUME_RESULT_PVP] = GUI_5X_DIR "Btn_PVPDefault2.png",
+    [GUI_CONSUME_RESULT_PVP_ON] = GUI_5X_DIR "Btn_PVPDefault2_active.png",
+    [GUI_FTUE_CONTAINER] = GUI_5X_DIR "ftue_container.png",
+    [GUI_FTUE_ICON_HEALTH_POWER_SPEED] = GUI_5X_DIR "health_power_speed.png",
+    [GUI_FTUE_ICON_FACTIONS] = GUI_5X_DIR "faction_colors.png",
+    [GUI_FTUE_ICON_SPEEDS] = GUI_5X_DIR "quick_normal_slow.png",
+    [GUI_GUILD_TAB] = GUI_5X_DIR "tabs_4b_unselected.png",
+    [GUI_GUILD_TAB_ON] = GUI_5X_DIR "tabs_4b_selected.png",
+    [GUI_GUILD_TAB_SPACER] = GUI_5X_DIR "tab_spacer.png",
+    [GUI_GUILD_WAR_FRAME] = GUI_5X_DIR "LB_frame_no_corners.png",
+    [GUI_OPTIONS_TOGGLE_ON] = GUI_5X_DIR "toggle_on.png",
+    [GUI_OPTIONS_TOGGLE_OFF] = GUI_5X_DIR "toggle_off.png",
+    [GUI_FORTIFY_STATS_FRAME] = GUI_5X_DIR "FortifyStatsFrame.png",
+    [GUI_FORTIFY_STATS_HIGHLIGHT] = GUI_5X_DIR "FortifyStatsFrameHighlight.png",
+    [GUI_FORTIFY_FLY] = GUI_5X_DIR "FortifyFlyText.png",
+    [GUI_FORTIFY_ARROW] = GUI_5X_DIR "GuideArrow.png",
+    [GUI_FORTIFY_PATH_LONG] = GUI_5X_DIR "PathLongDefault.png",
+    [GUI_FORTIFY_PATH_LONG_ON] = GUI_5X_DIR "PathLongBrillFill.png",
+    [GUI_FORTIFY_PATH_MED] = GUI_5X_DIR "PathMedDefault.png",
+    [GUI_FORTIFY_PATH_MED_ON] = GUI_5X_DIR "PathMedBrillFill.png",
+    [GUI_FORTIFY_PATH_SHORT] = GUI_5X_DIR "PathShortDefault.png",
+    [GUI_FORTIFY_PATH_SHORT_ON] = GUI_5X_DIR "PathShortBrillFill.png",
+    [GUI_FORTIFY_PATH_OUTPUT] = GUI_5X_DIR "PathOutputDefault.png",
+    [GUI_FORTIFY_PATH_OUTPUT_ON] = GUI_5X_DIR "PathOutputBrillFill.png",
+    [GUI_FORTIFY_STATS_CONFIRM] = GUI_5X_DIR "FortifyStatsConfirm.png",
+    [GUI_FORTIFY_XP_BG] = GUI_5X_DIR "Bg_Exp_Background.png",
+};
+
+static bool gui_from_5x[GUI_COUNT];
+
 #define FONT_BASE_SIZE 96
 #define FONT_DENSE_BASE_SIZE 48
 #define FONT_DENSE_GLYPHS 1024
@@ -1237,14 +1418,25 @@ static bool AssetsPlayableSoundMissing(Sound sound) {
     return IsAudioDeviceReady() && sound.frameCount == 0;
 }
 
+static void AssetsSampleLikeUnityUi(Texture2D texture) {
+    SetTextureWrap(texture, TEXTURE_WRAP_CLAMP);
+    SetTextureFilter(texture, TEXTURE_FILTER_BILINEAR);
+}
+
 void AssetsLoad(void) {
     Image gui_images[GUI_COUNT] = {0};
-    ResourceLoadImages(gui_paths, GUI_COUNT, gui_images);
+    const char *gui_refs[GUI_COUNT];
+    for (int i = 0; i < GUI_COUNT; i++) {
+        gui_from_5x[i] = gui_5x_paths[i] && ResourceExists(gui_5x_paths[i]);
+        gui_refs[i] = gui_from_5x[i] ? gui_5x_paths[i] : gui_paths[i];
+    }
+    ResourceLoadImages(gui_refs, GUI_COUNT, gui_images);
     if (gui_images[GUI_PLAQUE_PRESTIGE].data) ImageSwapGreenBlue(&gui_images[GUI_PLAQUE_PRESTIGE]);
     for (int i = 0; i < GUI_COUNT; i++) {
         if (gui_images[i].data) gui_tex[i] = LoadTextureFromImage(gui_images[i]);
+        if (gui_from_5x[i]) AssetsSampleLikeUnityUi(gui_tex[i]);
         UnloadImage(gui_images[i]);
-        if (gui_tex[i].id == 0) TraceLog(LOG_FATAL, "Assets: failed to load %s", gui_paths[i]);
+        if (gui_tex[i].id == 0) TraceLog(LOG_FATAL, "Assets: failed to load %s", gui_refs[i]);
     }
     for (int i = 0; i < FNT_COUNT; i++) {
         gui_fonts[i] = LoadGameFont(i);
@@ -1270,6 +1462,9 @@ void AssetsUnload(void) {
 
 Texture2D GuiTex(GuiId id) {
     return gui_tex[id];
+}
+bool GuiTexFrom5x(GuiId id) {
+    return gui_from_5x[id];
 }
 Font GuiFont(FontId id) {
     return gui_fonts[id];

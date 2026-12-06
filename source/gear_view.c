@@ -201,20 +201,54 @@ void GearDrawTile(const GearDef *def, Rectangle r, bool selected) {
     UiDrawTexture(GearRarityFrame(def->rarity), r, WHITE);
 }
 
+typedef struct {
+    const char *deselected;
+    const char *selected;
+} GearSlotArt;
+
+static const GearSlotArt GEAR_EMPTY_SLOT_ART = {"Gear_Slot_Add_Deselect", "Gear_Slot_Add_Select"};
+static const GearSlotArt GEAR_PRESTIGE_SLOT_ART = {"tex.Ico_Gear_Slot_Deselected", "tex.Ico_Gear_Slot_Selected"};
+static const GearSlotArt GEAR_ASCENSION_SLOT_ART = {
+    "tex.Ico_Gear_TomeofAscension_Deselected", "tex.Ico_Gear_TomeofAscension_Selected"
+};
+static const char *const GEAR_LOCKED_PRESTIGE_SLOT_ART = "Gear_Slot_Locked";
+static const char *const GEAR_TOME_SLOT_LOCKED_ART = "Gear_TomeofAscension_Locked";
+static const char *const GEAR_TOME_SLOT_READY_ART = "Gear_TomeofAscension_Revealed";
+
+static bool GearViewDrawSlotArt(GearSlotArt art, Rectangle r, bool selected) {
+    Texture2D chosen = selected ? GearUiTexture(art.selected) : (Texture2D){0};
+    UiDrawTexture(chosen.id != 0 ? chosen : GearUiTexture(art.deselected), r, WHITE);
+    return chosen.id != 0;
+}
+
+static void GearViewDrawSelectGlow(Rectangle r, bool selected, bool shown_by_art) {
+    if (selected && !shown_by_art) UiDrawTexture(GuiTex(GUI_CARD_SELECT), r, WHITE);
+}
+
 static void GearViewDrawNormalSlot(const GearDef *worn, Rectangle r, bool selected) {
     if (worn) {
         GearDrawTile(worn, r, selected);
         return;
     }
-    UiDrawTexture(GearUiTexture("Gear_Slot_Add_Deselect"), r, WHITE);
-    if (selected) UiDrawTexture(GuiTex(GUI_CARD_SELECT), r, WHITE);
+    GearViewDrawSelectGlow(r, selected, GearViewDrawSlotArt(GEAR_EMPTY_SLOT_ART, r, selected));
 }
 
-static void GearViewDrawFramedSlot(const char *frame, const GearDef *worn, Rectangle r, bool selected) {
-    UiDrawTexture(GearUiTexture(frame), r, WHITE);
+static void GearViewDrawFramedSlot(GearSlotArt art, const GearDef *worn, Rectangle r, bool selected) {
+    bool shown_by_art = GearViewDrawSlotArt(art, r, selected);
     Rectangle inner = UiRect(r, 0.5f, 0.5f, GEAR_VIEW_SLOT_ITEM_FILL, GEAR_VIEW_SLOT_ITEM_FILL);
     if (worn) GearDrawTile(worn, inner, false);
-    if (selected) UiDrawTexture(GuiTex(GUI_CARD_SELECT), r, WHITE);
+    GearViewDrawSelectGlow(r, selected, shown_by_art);
+}
+
+static void GearViewDrawPrestigeSlot(const GearDef *worn, Rectangle r, bool selected, bool locked) {
+    Texture2D locked_art = locked ? GearUiTexture(GEAR_LOCKED_PRESTIGE_SLOT_ART) : (Texture2D){0};
+    if (locked_art.id != 0) {
+        UiDrawTexture(locked_art, r, WHITE);
+        return;
+    }
+    GearViewDrawFramedSlot(GEAR_PRESTIGE_SLOT_ART, worn, r, selected);
+    Rectangle lock = UiRect(r, 0.5f, 0.5f, GEAR_VIEW_SLOT_LOCK_FILL, GEAR_VIEW_SLOT_LOCK_FILL);
+    if (locked) UiDrawTexture(GuiTex(GUI_GEAR_LOCK), lock, WHITE);
 }
 
 static Rectangle GearViewSlotRect(Rectangle details, int row) {
@@ -239,10 +273,16 @@ static void GearViewClickTomeSlot(const Player *p, int hero) {
 }
 
 static void GearViewDrawTomeSlot(const Player *p, int hero, Rectangle r, bool input) {
-    UiDrawTexture(GearUiTexture("tex.Ico_Gear_TomeofAscension_Deselected"), r, WHITE);
-    Texture2D tome = GearTomeIconLoad();
-    Rectangle book = UiRect(r, 0.5f, 0.5f, GEAR_VIEW_ICON_FILL, GEAR_VIEW_ICON_FILL);
-    if (tome.id != 0) UiDrawTexture(tome, book, GearCanAscend(&p->roster[hero]) ? WHITE : GRAY);
+    bool ready = GearCanAscend(&p->roster[hero]);
+    Texture2D state = GearUiTexture(ready ? GEAR_TOME_SLOT_READY_ART : GEAR_TOME_SLOT_LOCKED_ART);
+    if (state.id != 0) {
+        UiDrawTexture(state, r, WHITE);
+    } else {
+        UiDrawTexture(GearUiTexture(GEAR_ASCENSION_SLOT_ART.deselected), r, WHITE);
+        Texture2D tome = GearTomeIconLoad();
+        Rectangle book = UiRect(r, 0.5f, 0.5f, GEAR_VIEW_ICON_FILL, GEAR_VIEW_ICON_FILL);
+        if (tome.id != 0) UiDrawTexture(tome, book, ready ? WHITE : GRAY);
+    }
     if (input && GearViewClicked(r)) GearViewClickTomeSlot(p, hero);
 }
 
@@ -257,11 +297,9 @@ void GearViewDrawSlots(Player *p, int hero, Rectangle details) {
         bool locked = prestige && !ch->gear.prestige_unlocked;
         bool selected = gear_view.open && gear_view.slot == slot;
         if (prestige) {
-            GearViewDrawFramedSlot("tex.Ico_Gear_Slot_Deselected", worn, r, selected);
-            Rectangle lock = UiRect(r, 0.5f, 0.5f, GEAR_VIEW_SLOT_LOCK_FILL, GEAR_VIEW_SLOT_LOCK_FILL);
-            if (locked) UiDrawTexture(GuiTex(GUI_GEAR_LOCK), lock, WHITE);
+            GearViewDrawPrestigeSlot(worn, r, selected, locked);
         } else if (ch->ascended && slot == GEAR_NORMAL_SLOT_MAX) {
-            GearViewDrawFramedSlot("tex.Ico_Gear_TomeofAscension_Deselected", worn, r, selected);
+            GearViewDrawFramedSlot(GEAR_ASCENSION_SLOT_ART, worn, r, selected);
         } else {
             GearViewDrawNormalSlot(worn, r, selected);
         }
@@ -321,9 +359,9 @@ void GearDrawWornSlots(const Character *ch, Rectangle details, int shown_slot) {
         if (!worn)
             GearDrawEmptyWornSlot(r);
         else if (GearIsAscensionSlot(ch, slot))
-            GearViewDrawFramedSlot("tex.Ico_Gear_TomeofAscension_Deselected", worn, r, selected);
+            GearViewDrawFramedSlot(GEAR_ASCENSION_SLOT_ART, worn, r, selected);
         else if (GearSlotIsPrestige(ch, slot))
-            GearViewDrawFramedSlot("tex.Ico_Gear_Slot_Deselected", worn, r, selected);
+            GearViewDrawFramedSlot(GEAR_PRESTIGE_SLOT_ART, worn, r, selected);
         else
             GearDrawTile(worn, r, selected);
     }

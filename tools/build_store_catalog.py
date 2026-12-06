@@ -73,6 +73,7 @@ FEATURED = 'cache:tex.Store_HeaderBGFeaturedPack'
 GOLD_BLING = 'cache:tex.Store_HeaderBGGoldBling'
 PURPLE_TINT_OVER_SILVER = '#B070FF'
 CYAN_TINT_OVER_SILVER = '#58C8FF'
+PRESTIGE_RUNE_HEADER_ART = 'gui/5x/tex.Store_HeaderBGPrestigeRune.png'
 
 COMMON_TIER = {'Common': 5500, 'Uncommon': 3800, 'Rare': 650, 'Epic': 50, 'Legendary': 0}
 UNCOMMON_TIER = {'Common': 0, 'Uncommon': 6000, 'Rare': 3600, 'Epic': 400, 'Legendary': 0}
@@ -194,11 +195,12 @@ def tinted(header_tint):
     return {'header_tint': header_tint} if header_tint else {}
 
 
-def rune(key, loc, order, header, icon, offers, slots, bullets, info=None, schedule=None, header_tint=None):
+def rune(key, loc, order, header, icon, offers, slots, bullets, info=None, schedule=None, header_tint=None,
+         header_art=None):
     return {
         'id': key, 'kind': 'rune', **pack_text(loc, info), 'category': 'ITEMS', 'order': order, 'header': header,
         'icon': icon, 'offers': offers, 'bullets': bullets, 'schedule': schedule, 'rotation': None, 'slots': slots,
-        **tinted(header_tint),
+        **tinted(header_tint), **({'header_art': header_art} if header_art else {}),
     }
 
 
@@ -353,7 +355,7 @@ def rune_packs():
              [slot([], 5, 5), slot([], 5, 5), slot([], 5, 5)], []),
         rune('prestige_runes', 'PRESTIGE_RUNE', 620, SILVER, 'cache:tex.Store_IconGoldRune', [offer('gems', 150)],
              [slot([], 7, 7)], [bullet('HODA_STORE_BULLET_PRESTIGE_RUNE', 5)], info='HODA_PRESTIGE_RUNE_PACK_INFO',
-             header_tint=CYAN_TINT_OVER_SILVER),
+             header_tint=CYAN_TINT_OVER_SILVER, header_art=PRESTIGE_RUNE_HEADER_ART),
     ]
 
 

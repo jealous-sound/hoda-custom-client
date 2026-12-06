@@ -1221,16 +1221,7 @@ BattleUiAction BattleUiDraw(BattleUi *ui, const Player *player, Battle *battle, 
                     GuiSoundPlay(SND_STORE_ERROR);
                 }
             }
-            Texture2D tab = GuiTex(
-                q == 0 ? (active ? GUI_TAB_DEFENSE_ON : GUI_TAB_DEFENSE) : (active ? GUI_TAB_SQUAD_ON : GUI_TAB_SQUAD)
-            );
-            UiDrawTexture(tab, r, WHITE);
-            if (q == 1) {
-                Texture2D cup = GuiTex(active ? GUI_TAB_TROPHY_ON : GUI_TAB_TROPHY);
-                float cw = size * 0.72f;
-                Rectangle cr = {r.x + (r.width - cw) * 0.5f, r.y + (size - cw) * 0.5f, cw, cw};
-                UiDrawTexture(cup, cr, WHITE);
-            }
+            SquadBadgeDrawTab(q, active, r);
 
             char num[4];
             snprintf(num, sizeof(num), "%d", q + 1);
