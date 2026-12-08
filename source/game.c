@@ -182,6 +182,7 @@ static void GameEnterSelectedBattle(Game *g) {
     CampaignMap *map = &g->map.maps[g->battle_map_index];
     CampaignNode *node = &map->nodes[g->battle_node_index];
     int step = g->battle_node_index + 1;
+    BattleArenaUse(&g->battle.arena, BattleArenaPick());
     BattleEnterNode(&g->battle, &g->player, map->id, step);
     BattleUiEnterNode(&g->battle_ui, &g->player, &g->battle.enemy_roster, node, map->id, step);
 
@@ -204,6 +205,7 @@ static void GameEnterSelectedNexusBattle(Game *g) {
     }
     g->battle_is_nexus = true;
     int step = g->battle_node_index + 1;
+    BattleArenaUse(&g->battle.arena, BattleArenaForEnvironment(difficulty->battle_environment));
     BattleEnterNodeFrom(&g->battle, &g->player, "data/nexus_rosters.json", difficulty->id, step);
     g->battle.enemy_roster.game_changer = NexusEventGameChanger(&g->nexus, g->nexus.active_event);
     BattleUiEnterNexusNode(
@@ -221,6 +223,7 @@ static void GameEnterSelectedNexusBattle(Game *g) {
 
 static void GameEnterPvpOpponent(Game *g) {
     long long now = ServerNow();
+    BattleArenaUse(&g->battle.arena, BattleArenaPick());
     BattleEnterPvp(&g->battle, &g->player, &g->pvp_opponent);
     if (g->pvp_event) g->battle.enemy_roster.game_changer = &PvpEventForCycle(PvpEventCycle(g->pvp_match.at))->changer;
     int nexts = g->pvp_can_next ? PvpNextsRemaining(&g->player.pvp, now) : -1;
@@ -961,6 +964,7 @@ static void GameStartIntroBattle(Game *g) {
     g->battle_is_intro = true;
     g->battle_is_pvp = false;
     g->battle_is_nexus = false;
+    BattleArenaUse(&g->battle.arena, BattleArenaDefault());
     BattleEnterNodeFrom(&g->battle, &g->intro_player, GAME_TUTORIAL_INTRO_PATH, GAME_TUTORIAL_INTRO_MAP, 1);
     GameClearBattleOutcome(g);
     GameStartBattlePlay(g, &g->intro_player);
@@ -1408,7 +1412,7 @@ bool GameInitialize(Game *g) {
     LoadingScreenPresent();
     HeroesBackgroundInitialize(&g->heroes_scene, HOD_CACHE "meshes", HOD_CACHE "char_pack", &g->player);
     LoadingScreenPresent();
-    BattleInitialize(&g->battle, HOD_CACHE "meshes");
+    BattleInitialize(&g->battle);
     LoadingScreenPresent();
     BattleUiInitialize(&g->battle_ui);
     memset(&g->battle_play, 0, sizeof(g->battle_play));

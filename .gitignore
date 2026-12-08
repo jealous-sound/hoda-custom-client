@@ -63,6 +63,7 @@ tests/settings_test
 tests/store_listing_test
 tests/resource_read_test
 tests/platform_http_test
+tests/battle_arena_test
 .wrangler/
 player_save.dat
 player_save.dat.tmp

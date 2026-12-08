@@ -14,6 +14,7 @@ APK_DATA = 'assets/bin/Data/'
 LIVE_ROOT_PREFIX = 'map.'
 CAMERA_NODE = 'MapCamera'
 SHARED_BUNDLES = ('shared_resourcecontainer', 'shared_shadercontainer')
+MAIN_TEXTURE = '_MainTex'
 DEFAULT_CUTOFF = 0.5
 PARTICLE_TINT_GAIN = 2.0
 POSITION_DIGITS = 4
@@ -186,9 +187,9 @@ class Bundles:
             raise SystemExit(f'{self.prefab}: shader without a name on {material_obj.read_typetree()["m_Name"]}')
         return match.group(1)
 
-    def texture_ref(self, material_obj):
+    def texture_ref(self, material_obj, slot=MAIN_TEXTURE):
         for key, value in material_obj.read_typetree()['m_SavedProperties']['m_TexEnvs']:
-            if key['name'] != '_MainTex':
+            if key['name'] != slot:
                 continue
             scale = (value['m_Scale']['x'], value['m_Scale']['y'])
             offset = (value['m_Offset']['x'], value['m_Offset']['y'])

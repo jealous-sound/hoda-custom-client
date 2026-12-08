@@ -29,11 +29,11 @@ static const char *const MAP_SCENE_FS_LAYER = SHADER_GLSL_HEADER
 static const char *const MAP_SCENE_FS_PARTICLE =
     SHADER_GLSL_HEADER
     "in vec2 fragTexCoord; in vec4 fragColor;\n"
-    "uniform sampler2D texture0; uniform vec4 tint; uniform float premultiply;\n"
+    "uniform sampler2D texture0; uniform vec4 tint; uniform float premultiply; uniform float vertex_premultiply;\n"
     "out vec4 finalColor;\n"
     "void main(){\n"
     "  vec4 c = clamp(fragColor*tint*texture(texture0, fragTexCoord), 0.0, 1.0);\n"
-    "  finalColor = vec4(c.rgb*mix(1.0, c.a, premultiply), c.a);\n"
+    "  finalColor = vec4(c.rgb*mix(1.0, c.a, premultiply), c.a)*mix(1.0, fragColor.a, vertex_premultiply);\n"
     "}\n";
 
 static const char *const MAP_SCENE_VS_WIND =
@@ -72,12 +72,15 @@ typedef enum {
     MAP_SCENE_BLEND_ALPHA,
     MAP_SCENE_BLEND_ADDITIVE,
     MAP_SCENE_BLEND_SOFT_ADDITIVE,
+    MAP_SCENE_BLEND_SUBTRACTIVE,
+    MAP_SCENE_BLEND_PREMULTIPLIED,
 } MapSceneBlend;
 
 typedef enum {
     MAP_SCENE_RENDER_BILLBOARD,
     MAP_SCENE_RENDER_STRETCHED,
     MAP_SCENE_RENDER_HORIZONTAL,
+    MAP_SCENE_RENDER_VERTICAL,
 } MapSceneRender;
 
 typedef enum {
@@ -183,7 +186,7 @@ typedef struct {
 typedef struct {
     char owner[64];
     Shader shader;
-    int tint_loc, premultiply_loc;
+    int tint_loc, premultiply_loc, vertex_premultiply_loc;
     uint32_t random_state;
     MapSceneTextures textures;
     MapSceneEmitter emitters[MAP_SCENE_MAX_EMITTERS];
@@ -379,6 +382,8 @@ static MapSceneBlend MapSceneBlendNamed(const char *name) {
     if (strcmp(name, "cutout") == 0) return MAP_SCENE_BLEND_CUTOUT;
     if (strcmp(name, "additive") == 0) return MAP_SCENE_BLEND_ADDITIVE;
     if (strcmp(name, "soft_additive") == 0) return MAP_SCENE_BLEND_SOFT_ADDITIVE;
+    if (strcmp(name, "subtractive") == 0) return MAP_SCENE_BLEND_SUBTRACTIVE;
+    if (strcmp(name, "premultiplied") == 0) return MAP_SCENE_BLEND_PREMULTIPLIED;
     if (strcmp(name, "alpha") != 0) TraceLog(LOG_FATAL, "MapScene: unknown blend %s", name);
     return MAP_SCENE_BLEND_ALPHA;
 }
@@ -386,6 +391,7 @@ static MapSceneBlend MapSceneBlendNamed(const char *name) {
 static MapSceneRender MapSceneRenderNamed(const char *name) {
     if (strcmp(name, "stretched") == 0) return MAP_SCENE_RENDER_STRETCHED;
     if (strcmp(name, "horizontal") == 0) return MAP_SCENE_RENDER_HORIZONTAL;
+    if (strcmp(name, "vertical") == 0) return MAP_SCENE_RENDER_VERTICAL;
     if (strcmp(name, "billboard") != 0) TraceLog(LOG_FATAL, "MapScene: unknown render mode %s", name);
     return MAP_SCENE_RENDER_BILLBOARD;
 }
@@ -730,6 +736,7 @@ void MapSceneParticlesLoad(MapSceneParticles *fx, const char *owner, const cJSON
     fx->shader = LoadShaderFromMemory(VS_UNLIT, MAP_SCENE_FS_PARTICLE);
     fx->tint_loc = GetShaderLocation(fx->shader, "tint");
     fx->premultiply_loc = GetShaderLocation(fx->shader, "premultiply");
+    fx->vertex_premultiply_loc = GetShaderLocation(fx->shader, "vertex_premultiply");
     const cJSON *item = NULL;
     cJSON_ArrayForEach(item, emitters) MapSceneParticlesAdd(fx, item);
     for (int i = 0; i < fx->count; i++)
@@ -960,6 +967,15 @@ static void MapSceneBeginParticleBlend(MapSceneBlend blend) {
         BeginBlendMode(BLEND_CUSTOM);
         return;
     }
+    if (blend == MAP_SCENE_BLEND_SUBTRACTIVE) {
+        rlSetBlendFactors(RL_ZERO, RL_ONE_MINUS_SRC_COLOR, RL_FUNC_ADD);
+        BeginBlendMode(BLEND_CUSTOM);
+        return;
+    }
+    if (blend == MAP_SCENE_BLEND_PREMULTIPLIED) {
+        BeginBlendMode(BLEND_ALPHA_PREMULTIPLY);
+        return;
+    }
     BeginBlendMode(blend == MAP_SCENE_BLEND_ADDITIVE ? BLEND_ADDITIVE : BLEND_ALPHA);
 }
 
@@ -975,12 +991,16 @@ void MapSceneParticlesDraw(const MapSceneParticles *fx, int index, Camera3D came
     Vector3 forward = Vector3Normalize(Vector3Subtract(camera.target, camera.position));
     Vector3 right = MapSceneCameraRight(&camera);
     Vector3 up = Vector3CrossProduct(right, forward);
+    Vector3 flat_right = Vector3Normalize((Vector3){right.x, 0.0f, right.z});
+    Vector3 world_up = {0.0f, 1.0f, 0.0f};
     float view_tangent = 2.0f * tanf(camera.fovy * 0.5f * DEG2RAD);
     float premultiply = e->blend == MAP_SCENE_BLEND_SOFT_ADDITIVE ? 1.0f : 0.0f;
+    float vertex_premultiply = e->blend == MAP_SCENE_BLEND_PREMULTIPLIED ? 1.0f : 0.0f;
     rlDrawRenderBatchActive();
     BeginShaderMode(fx->shader);
     SetShaderValue(fx->shader, fx->tint_loc, &e->tint, SHADER_UNIFORM_VEC4);
     SetShaderValue(fx->shader, fx->premultiply_loc, &premultiply, SHADER_UNIFORM_FLOAT);
+    SetShaderValue(fx->shader, fx->vertex_premultiply_loc, &vertex_premultiply, SHADER_UNIFORM_FLOAT);
     rlDisableDepthMask();
     MapSceneBeginParticleBlend(e->blend);
     rlSetTexture(fx->textures.entries[e->texture].texture.id);
@@ -1002,6 +1022,9 @@ void MapSceneParticlesDraw(const MapSceneParticles *fx, int index, Camera3D came
         if (e->render == MAP_SCENE_RENDER_HORIZONTAL) {
             a = (Vector3){cr * half, 0.0f, sr * half};
             b = (Vector3){-sr * half, 0.0f, cr * half};
+        } else if (e->render == MAP_SCENE_RENDER_VERTICAL) {
+            a = Vector3Add(Vector3Scale(flat_right, cr * half), Vector3Scale(world_up, sr * half));
+            b = Vector3Subtract(Vector3Scale(world_up, cr * half), Vector3Scale(flat_right, sr * half));
         } else if (e->render == MAP_SCENE_RENDER_STRETCHED) {
             Vector3 velocity = MapSceneParticleVelocity(e, p);
             float speed = Vector3Length(velocity);

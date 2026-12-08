@@ -6,16 +6,20 @@ import random
 import map_prefab as prefab
 
 SOFT_ADDITIVE = 'soft_additive'
+SUBTRACTIVE = 'subtractive'
+PREMULTIPLIED = 'premultiplied'
 PARTICLE_SHADERS = {
     'EA/Mobile/Particles/Additive Color': (prefab.ADDITIVE, '_TintColor'),
     'Mobile/Particles/Additive': (prefab.ADDITIVE, None),
     'Mobile/Particles/Alpha Blended': (prefab.ALPHA, None),
+    'Mobile/Particles/Subtractive': (SUBTRACTIVE, None),
     'Particles/Additive': (prefab.ADDITIVE, '_TintColor'),
     'Particles/Additive (Soft)': (SOFT_ADDITIVE, None),
     'Particles/Alpha Blended': (prefab.ALPHA, '_TintColor'),
+    'Particles/Alpha Blended Premultiply': (PREMULTIPLIED, None),
 }
 DOUBLED_TINT = 2.0
-RENDER_MODES = {0: 'billboard', 1: 'stretched', 2: 'horizontal'}
+RENDER_MODES = {0: 'billboard', 1: 'stretched', 2: 'horizontal', 3: 'vertical'}
 MESH_RENDER_MODE = 4
 SHAPE_SPHERE = 0
 SHAPE_SPHERE_SHELL = 1

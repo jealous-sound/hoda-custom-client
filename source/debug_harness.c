@@ -457,6 +457,8 @@ static void DebugEnterCampaignBattle(Game *game) {
     int step = 1;
     const char *node = getenv("HOD_NODE");
     if (node) sscanf(node, "%31[^:]:%d", map_id, &step);
+    const char *arena = getenv("HOD_BATTLE_ARENA");
+    BattleArenaUse(&game->battle.arena, arena ? arena : BattleArenaPick());
     BattleEnterNode(&game->battle, &game->player, map_id, step);
     BattleUiEnterNode(
         &game->battle_ui,
