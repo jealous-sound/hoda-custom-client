@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import struct
 import sys
@@ -53,6 +54,13 @@ QUEUE_TRANSPARENT = 3000
 QUEUE_TRANSPARENT_EARLY = QUEUE_TRANSPARENT - 20
 DEFAULT_RENDER_QUEUE = -1
 IDENTITY_ST = (1.0, 1.0, 0.0, 0.0)
+FIRST_UV_CHANNEL = 0
+LIGHTMAP_FOOTPRINT_RESOLUTION = 256
+LIGHTMAP_CHART_COLLISION_TEXELS = 256
+LIGHTMAP_CHANNEL_SWITCH_GAIN = 4
+UNWRAP_OVERLAP_LIMIT = 1.25
+TEXEL_CENTRE = 0.5
+BITS_PER_BYTE = 8
 WHITE = (1.0, 1.0, 1.0, 1.0)
 LIGHTMAP_INDICES_SCRIPT = 'EnvironmentLightmapIndices'
 ENVIRONMENT_DATA_SCRIPT = 'BattleEnvironmentData'
@@ -232,6 +240,88 @@ def behaviour(bundles, obj) -> Behaviour:
     return Behaviour(script, game_object, obj, fields)
 
 
+@dataclass
+class LightmapLayout:
+    draws: list
+    lightmap: str
+    packed: bool
+    footprints: tuple[int, ...]
+    unwraps: tuple[bool, ...]
+    channel: int
+
+
+def texels_inside(corners, resolution=LIGHTMAP_FOOTPRINT_RESOLUTION) -> list[int]:
+    (ax, ay), (bx, by), (cx, cy) = corners
+    winding = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay)
+    if winding == 0:
+        return []
+    first_x = max(0, math.ceil(min(ax, bx, cx) - TEXEL_CENTRE))
+    last_x = min(resolution - 1, math.floor(max(ax, bx, cx) - TEXEL_CENTRE))
+    first_y = max(0, math.ceil(min(ay, by, cy) - TEXEL_CENTRE))
+    last_y = min(resolution - 1, math.floor(max(ay, by, cy) - TEXEL_CENTRE))
+    inside = []
+    for y in range(first_y, last_y + 1):
+        py = y + TEXEL_CENTRE
+        for x in range(first_x, last_x + 1):
+            px = x + TEXEL_CENTRE
+            edges = (
+                (bx - px) * (cy - py) - (cx - px) * (by - py),
+                (cx - px) * (ay - py) - (ax - px) * (cy - py),
+                (ax - px) * (by - py) - (bx - px) * (ay - py),
+            )
+            if all(edge * winding >= 0 for edge in edges):
+                inside.append(y * resolution + x)
+    return inside
+
+
+def footprint_texels(uvs, triangles, st, resolution=LIGHTMAP_FOOTPRINT_RESOLUTION) -> list[int]:
+    texels = []
+    for triangle in triangles:
+        corners = [
+            ((uvs[i][0] * st[0] + st[2]) * resolution, (uvs[i][1] * st[1] + st[3]) * resolution) for i in triangle
+        ]
+        texels.extend(texels_inside(corners, resolution))
+    return texels
+
+
+def footprint_bits(texels, resolution=LIGHTMAP_FOOTPRINT_RESOLUTION) -> int:
+    bits = bytearray(-(-resolution * resolution // BITS_PER_BYTE))
+    for texel in texels:
+        bits[texel // BITS_PER_BYTE] |= 1 << (texel % BITS_PER_BYTE)
+    return int.from_bytes(bits, 'little')
+
+
+def lightmap_layout(draws, lightmap, st, uv_channels, triangles) -> LightmapLayout:
+    texels = [footprint_texels(uvs, triangles, st) for uvs in uv_channels]
+    return LightmapLayout(
+        draws=draws,
+        lightmap=lightmap,
+        packed=tuple(st) != IDENTITY_ST,
+        footprints=tuple(footprint_bits(channel) for channel in texels),
+        unwraps=tuple(len(channel) <= UNWRAP_OVERLAP_LIMIT * len(set(channel)) for channel in texels),
+        channel=len(uv_channels) - 1,
+    )
+
+
+def settle_lightmap_channels(layouts: list[LightmapLayout]) -> None:
+    packed = [layout for layout in layouts if layout.packed]
+    switched = True
+    while switched:
+        switched = False
+        for layout in sorted(packed, key=lambda candidate: -candidate.footprints[candidate.channel].bit_count()):
+            if layout.channel == FIRST_UV_CHANNEL or not layout.unwraps[FIRST_UV_CHANNEL]:
+                continue
+            others = 0
+            for other in packed:
+                if other is not layout and other.lightmap == layout.lightmap:
+                    others |= other.footprints[other.channel]
+            sampled = (layout.footprints[layout.channel] & others).bit_count()
+            first = (layout.footprints[FIRST_UV_CHANNEL] & others).bit_count()
+            if sampled >= LIGHTMAP_CHART_COLLISION_TEXELS and first * LIGHTMAP_CHANNEL_SWITCH_GAIN <= sampled:
+                layout.channel = FIRST_UV_CHANNEL
+                switched = True
+
+
 def resource_ref(bundles, owner, pointer, class_id) -> str:
     obj, bundle = bundles.resolve(owner, pointer)
     if obj is None:
@@ -269,6 +359,8 @@ class ArenaScene(particles.ParticleScene):
         ]
         self.meshes = []
         self.mesh_index = {}
+        self.mesh_layouts = {}
+        self.lightmap_layouts = []
 
     def live_root(self):
         roots = [
@@ -344,6 +436,11 @@ class ArenaScene(particles.ParticleScene):
             emitters.extend(self.emitters(transform_id, matrix, path, components))
 
         self.walk(root, placed_root, '', True, visit)
+        settle_lightmap_channels(self.lightmap_layouts)
+        for layout in self.lightmap_layouts:
+            if layout.channel == FIRST_UV_CHANNEL and len(layout.footprints) > 1:
+                for draw in layout.draws:
+                    draw['lightmap_uv'] = FIRST_UV_CHANNEL
         scene = {'version': SCENE_VERSION, 'arena': self.bundles.prefab, 'meshes': self.meshes, 'draws': draws}
         ambience = self.ambience()
         if ambience:
@@ -377,7 +474,21 @@ class ArenaScene(particles.ParticleScene):
             if scroll and scroll[0] in material_name:
                 draw['scroll'] = prefab.rounded(scroll[1])
             draws.append(draw)
+        lightmapped = [draw for draw in draws if 'lightmap' in draw]
+        if lightmapped:
+            uv_channels, triangles = self.mesh_layout(mesh_obj, bundle)
+            drawn = [triangle for draw in lightmapped for triangle in triangles[draw['submesh']]]
+            self.lightmap_layouts.append(lightmap_layout(lightmapped, lightmap, lightmap_st, uv_channels, drawn))
         return draws
+
+    def mesh_layout(self, mesh_obj, bundle):
+        key = (bundle, mesh_obj.path_id)
+        if key not in self.mesh_layouts:
+            handler = self.mesh_handler(mesh_obj.read())
+            handler.process()
+            uv_channels = [channel for channel in (handler.m_UV0, handler.m_UV1) if channel]
+            self.mesh_layouts[key] = (uv_channels, handler.get_triangles())
+        return self.mesh_layouts[key]
 
     def placement_of(self, transform_id, matrix, rule, material_obj):
         if rule.program != WIND:
@@ -411,6 +522,10 @@ class ArenaScene(particles.ParticleScene):
             raise SystemExit(f'{self.bundles.prefab}: {path} has no {slot} texture and its shader declares no default')
         return default
 
+    def double_sided(self, material_obj):
+        shader, _ = self.bundles.resolve(material_obj, material_obj.read_typetree()['m_Shader'])
+        return declares_cull_off(shader.read_typetree()['m_Script'])
+
     def material_entry(self, material_obj, rule, path):
         colors, floats = prefab.material_properties(material_obj)
         textures, sts = [], []
@@ -432,11 +547,17 @@ class ArenaScene(particles.ParticleScene):
         }
         if rule.vertex_color:
             entry['vertex_color'] = True
+        if self.double_sided(material_obj):
+            entry['double_sided'] = True
         if rule.blend == prefab.CUTOUT or rule.lighting == BOOSTED_LIGHTING:
             entry['cutoff'] = round(floats.get('_Cutoff', prefab.DEFAULT_CUTOFF), prefab.COLOR_DIGITS)
         if rule.params:
             entry['params'] = prefab.rounded(floats.get(name, default) for name, default in rule.params)
         return entry
+
+
+def declares_cull_off(shader_script: str) -> bool:
+    return re.search(r'\bCull\s+Off\b', shader_script) is not None
 
 
 def declared_texture_default(shader_script: str, slot: str) -> str | None:

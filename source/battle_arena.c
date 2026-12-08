@@ -15,6 +15,9 @@
 #define BATTLE_ARENA_NO_CUTOFF (-1.0f)
 #define BATTLE_ARENA_AMBIENCE_VOLUME 0.5f
 #define BATTLE_ARENA_ANISOTROPY TEXTURE_FILTER_ANISOTROPIC_8X
+#define BATTLE_ARENA_UNITY_BACK_FACE RL_CULL_FACE_FRONT
+#define BATTLE_ARENA_MIRRORED_UNITY_BACK_FACE RL_CULL_FACE_BACK
+#define BATTLE_ARENA_FIRST_UV_CHANNEL 0
 
 static const char *const BATTLE_ARENA_VS = SHADER_GLSL_HEADER
     "in vec3 vertexPosition; in vec2 vertexTexCoord; in vec2 vertexTexCoord2; in vec3 vertexNormal; in vec4 "
@@ -34,12 +37,12 @@ static const char *const BATTLE_ARENA_VS = SHADER_GLSL_HEADER
     "uniform sampler2D texture3; uniform sampler2D texture4; uniform sampler2D texture5;\n"                            \
     "uniform vec4 st0; uniform vec4 st1; uniform vec4 st2; uniform vec4 st3; uniform vec4 st4;\n"                      \
     "uniform vec4 lightmapSt; uniform vec4 tint; uniform vec3 light; uniform float lightmapped;\n"                     \
-    "uniform float cutoff; uniform float vertexTinted; uniform vec4 params;\n"                                         \
+    "uniform float cutoff; uniform float vertexTinted; uniform vec4 params; uniform float lightmapFirstUv;\n"          \
     "out vec4 finalColor;\n"                                                                                           \
     "vec2 Placed(vec4 s, vec2 at){ vec2 t = at*s.xy + s.zw; return vec2(t.x, 1.0 - t.y); }\n"                          \
     "vec3 Lighting(){\n"                                                                                               \
     "  if (lightmapped < 0.5) return light;\n"                                                                         \
-    "  return 2.0*texture(texture5, Placed(lightmapSt, lightmapUv)).rgb*light;\n"                                      \
+    "  return 2.0*texture(texture5, Placed(lightmapSt, mix(lightmapUv, uv, lightmapFirstUv))).rgb*light;\n"            \
     "}\n"
 
 static const char *const BATTLE_ARENA_FS_LIT = BATTLE_ARENA_FS_HEADER
@@ -185,7 +188,8 @@ typedef struct {
     Shader shader;
     Material material;
     int st_loc[BATTLE_ARENA_SLOTS];
-    int lightmap_st_loc, tint_loc, light_loc, lightmapped_loc, cutoff_loc, vertex_tinted_loc, params_loc;
+    int lightmap_st_loc, lightmap_first_uv_loc, tint_loc, light_loc, lightmapped_loc, cutoff_loc, vertex_tinted_loc,
+        params_loc;
     int time_loc, wind_loc, phase_loc, flutter_loc, frequency_loc, color_scale_loc, color_shift_loc;
 } BattleArenaShader;
 
@@ -200,7 +204,7 @@ typedef struct {
     BattleArenaProgram program;
     BattleArenaBlend blend;
     int queue;
-    bool depth_write, vertex_tinted, scrolls;
+    bool depth_write, vertex_tinted, scrolls, double_sided, mirrored, lightmap_first_uv;
     int texture_count;
     int textures[BATTLE_ARENA_SLOTS];
     Vector4 st[BATTLE_ARENA_SLOTS];
@@ -309,6 +313,7 @@ static void BattleArenaShaderLoad(BattleArenaShader *s, BattleArenaProgram progr
         s->shader.locs[SHADER_LOC_MAP_ALBEDO + i] = GetShaderLocation(s->shader, TextFormat("texture%d", i));
     for (int i = 0; i < BATTLE_ARENA_SLOTS; i++) s->st_loc[i] = GetShaderLocation(s->shader, TextFormat("st%d", i));
     s->lightmap_st_loc = GetShaderLocation(s->shader, "lightmapSt");
+    s->lightmap_first_uv_loc = GetShaderLocation(s->shader, "lightmapFirstUv");
     s->tint_loc = GetShaderLocation(s->shader, "tint");
     s->light_loc = GetShaderLocation(s->shader, "light");
     s->lightmapped_loc = GetShaderLocation(s->shader, "lightmapped");
@@ -482,6 +487,10 @@ static Mesh BattleArenaSubmesh(const UnityMesh *source, int submesh, const Battl
     return mesh;
 }
 
+static bool BattleArenaMirroredInUnity(Matrix flipped_z_transform) {
+    return MatrixDeterminant(flipped_z_transform) > 0.0f;
+}
+
 static void BattleArenaReadDraw(BattleArena *a, BattleArenaDraw *d, const cJSON *json, int *capacity) {
     d->program = (BattleArenaProgram)BattleArenaNamed(
         BATTLE_ARENA_PROGRAM_NAMES, BATTLE_ARENA_PROGRAM_COUNT, JsonStr(json, "program"), "program"
@@ -492,6 +501,7 @@ static void BattleArenaReadDraw(BattleArena *a, BattleArenaDraw *d, const cJSON 
     d->queue = JsonInt(json, "queue");
     d->depth_write = cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(json, "depth_write"));
     d->vertex_tinted = cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(json, "vertex_color"));
+    d->double_sided = cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(json, "double_sided"));
     d->tint = BattleArenaJsonVec4(cJSON_GetObjectItemCaseSensitive(json, "color"), (Vector4){1.0f, 1.0f, 1.0f, 1.0f});
     d->light = BattleArenaJsonVec3(cJSON_GetObjectItemCaseSensitive(json, "light"));
     const cJSON *cutoff = cJSON_GetObjectItemCaseSensitive(json, "cutoff");
@@ -515,7 +525,10 @@ static void BattleArenaReadDraw(BattleArena *a, BattleArenaDraw *d, const cJSON 
     if (d->lightmap >= 0) a->textures[d->lightmap].clamped = true;
     d->lightmap_st =
         BattleArenaJsonVec4(cJSON_GetObjectItemCaseSensitive(json, "lightmap_st"), (Vector4){1.0f, 1.0f, 0.0f, 0.0f});
+    const cJSON *lightmap_uv = cJSON_GetObjectItemCaseSensitive(json, "lightmap_uv");
+    d->lightmap_first_uv = cJSON_IsNumber(lightmap_uv) && lightmap_uv->valueint == BATTLE_ARENA_FIRST_UV_CHANNEL;
     d->transform = MapSceneJsonMatrix(cJSON_GetObjectItemCaseSensitive(json, "matrix"));
+    d->mirrored = BattleArenaMirroredInUnity(d->transform);
 }
 
 static UnityMesh *BattleArenaDecodeMeshes(const BattleArena *a, const cJSON *meshes, int *count) {
@@ -571,6 +584,7 @@ static void BattleArenaBuildMeshes(BattleArena *a, const cJSON *draws, const Uni
             d.mesh = key_count;
             keys[key_count++] = -1;
             a->meshes[d.mesh] = BattleArenaSubmesh(&decoded[mesh], submesh, &d, &bake);
+            d.mirrored = BattleArenaMirroredInUnity(MatrixMultiply(bake, d.transform));
         } else {
             int previous = key_count;
             d.mesh = BattleArenaMeshSlot(keys, &key_count, mesh, submesh, submesh_limit);
@@ -707,7 +721,9 @@ static void BattleArenaSetUniforms(const BattleArena *a, const BattleArenaShader
     for (int i = 0; i < BATTLE_ARENA_SLOTS; i++) SetShaderValue(s->shader, s->st_loc[i], &st[i], SHADER_UNIFORM_VEC4);
     float lightmapped = d->lightmap >= 0 ? 1.0f : 0.0f;
     float vertex_tinted = d->vertex_tinted ? 1.0f : 0.0f;
+    float lightmap_first_uv = d->lightmap_first_uv ? 1.0f : 0.0f;
     SetShaderValue(s->shader, s->lightmap_st_loc, &d->lightmap_st, SHADER_UNIFORM_VEC4);
+    SetShaderValue(s->shader, s->lightmap_first_uv_loc, &lightmap_first_uv, SHADER_UNIFORM_FLOAT);
     SetShaderValue(s->shader, s->tint_loc, &d->tint, SHADER_UNIFORM_VEC4);
     SetShaderValue(s->shader, s->light_loc, &d->light, SHADER_UNIFORM_VEC3);
     SetShaderValue(s->shader, s->lightmapped_loc, &lightmapped, SHADER_UNIFORM_FLOAT);
@@ -756,7 +772,13 @@ static void BattleArenaDrawOne(const BattleArena *a, const BattleArenaDraw *d) {
         rlEnableDepthMask();
     else
         rlDisableDepthMask();
+    if (!d->double_sided) {
+        rlEnableBackfaceCulling();
+        rlSetCullFace(d->mirrored ? BATTLE_ARENA_MIRRORED_UNITY_BACK_FACE : BATTLE_ARENA_UNITY_BACK_FACE);
+    }
     DrawMesh(a->meshes[d->mesh], s->material, d->transform);
+    rlDisableBackfaceCulling();
+    rlSetCullFace(RL_CULL_FACE_BACK);
     if (blended)
         EndBlendMode();
     else

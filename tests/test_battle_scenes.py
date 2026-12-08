@@ -46,6 +46,7 @@ RUNTIME_NAME_MAX = runtime_define("BATTLE_ARENA_NAME_MAX")
 RUNTIME_POOL_MAX = runtime_define("BATTLE_ARENA_POOL_MAX")
 RUNTIME_PROGRAMS = runtime_names("BATTLE_ARENA_PROGRAM_NAMES")
 RUNTIME_BLENDS = runtime_names("BATTLE_ARENA_BLEND_NAMES")
+RUNTIME_FIRST_UV_CHANNEL = runtime_define("BATTLE_ARENA_FIRST_UV_CHANNEL")
 RUNTIME_MAX_EMITTERS = 64
 RUNTIME_MAX_EMITTER_TEXTURES = 16
 
@@ -129,6 +130,68 @@ class BattleSceneDataTest(unittest.TestCase):
             if "ambience" in scene:
                 with self.subTest(arena=arena):
                     self.assertTrue(scene["ambience"].startswith(CACHE_PREFIX))
+
+    def test_only_lightmapped_draws_name_a_lightmap_channel_and_it_is_the_first(self) -> None:
+        self.assertEqual(RUNTIME_FIRST_UV_CHANNEL, build_battle_scenes.FIRST_UV_CHANNEL)
+        for arena, scene in SCENES.items():
+            for draw in scene["draws"]:
+                if "lightmap_uv" in draw:
+                    with self.subTest(arena=arena, draw=draw["name"]):
+                        self.assertIn("lightmap", draw)
+                        self.assertEqual(draw["lightmap_uv"], build_battle_scenes.FIRST_UV_CHANNEL)
+
+    def test_grounds_baked_before_their_second_uv_channel_read_the_first(self) -> None:
+        for arena, ground in (
+            ("bg_grasslands_01_pre", "grasslands_ground_combine_01"),
+            ("bg_blackmarsh_ruins_pre", "forest02_ground"),
+        ):
+            draws = [draw for draw in SCENES[arena]["draws"] if draw["name"].endswith(f"/{ground}")]
+            with self.subTest(arena=arena):
+                self.assertTrue(draws)
+                self.assertTrue(all(draw.get("lightmap_uv") == build_battle_scenes.FIRST_UV_CHANNEL for draw in draws))
+
+
+QUAD = [(0, 1, 2), (0, 2, 3)]
+WHOLE_LIGHTMAP_ST = (0.5, 0.5, 0.0, 0.0)
+FREE_CORNER_ST = (0.5, 0.5, 0.5, 0.5)
+
+
+def square(left: float, bottom: float, right: float, top: float) -> list[tuple[float, float]]:
+    return [(left, bottom), (right, bottom), (right, top), (left, top)]
+
+
+def layout(st, *uv_channels, triangles=QUAD):
+    return build_battle_scenes.lightmap_layout([{}], "lightmap", st, list(uv_channels), triangles)
+
+
+class LightmapChannelTest(unittest.TestCase):
+    def test_a_renderer_sampling_another_renderers_chart_reads_its_bake_through_the_first_uv_channel(self) -> None:
+        neighbour = layout(WHOLE_LIGHTMAP_ST, square(0.0, 0.0, 1.0, 1.0))
+        ground = layout(FREE_CORNER_ST, square(0.0, 0.0, 1.0, 1.0), square(-1.0, -1.0, 0.0, 0.0))
+        build_battle_scenes.settle_lightmap_channels([neighbour, ground])
+        self.assertEqual(ground.channel, build_battle_scenes.FIRST_UV_CHANNEL)
+
+    def test_a_first_channel_that_stacks_its_triangles_like_an_atlas_is_never_chosen(self) -> None:
+        neighbour = layout(WHOLE_LIGHTMAP_ST, square(0.0, 0.0, 1.0, 1.0))
+        stacked = square(0.0, 0.0, 1.0, 1.0) * 2
+        sampled = square(-1.0, -1.0, 0.0, 0.0) + square(-1.0, -1.0, 0.0, 0.0)
+        cards = layout(FREE_CORNER_ST, stacked, sampled, triangles=QUAD + [(4, 5, 6), (4, 6, 7)])
+        build_battle_scenes.settle_lightmap_channels([neighbour, cards])
+        self.assertNotEqual(cards.channel, build_battle_scenes.FIRST_UV_CHANNEL)
+
+    def test_renderers_left_out_of_the_bake_neither_collide_nor_move(self) -> None:
+        unpacked = layout(build_battle_scenes.IDENTITY_ST, square(0.0, 0.0, 1.0, 1.0), square(0.0, 0.0, 1.0, 1.0))
+        ground = layout(FREE_CORNER_ST, square(-1.0, -1.0, 0.0, 0.0), square(0.0, 0.0, 1.0, 1.0))
+        build_battle_scenes.settle_lightmap_channels([unpacked, ground])
+        self.assertNotEqual(unpacked.channel, build_battle_scenes.FIRST_UV_CHANNEL)
+        self.assertNotEqual(ground.channel, build_battle_scenes.FIRST_UV_CHANNEL)
+
+    def test_a_sliver_of_shared_texels_keeps_the_sampled_channel(self) -> None:
+        texel = 1.0 / build_battle_scenes.LIGHTMAP_FOOTPRINT_RESOLUTION
+        neighbour = layout((0.5, 1.0, 0.0, 0.0), square(0.0, 0.0, 1.0, 1.0))
+        ground = layout(FREE_CORNER_ST, square(0.0, 0.0, 1.0, 1.0), square(-2.0 * texel, 0.0, 1.0, 1.0))
+        build_battle_scenes.settle_lightmap_channels([neighbour, ground])
+        self.assertNotEqual(ground.channel, build_battle_scenes.FIRST_UV_CHANNEL)
 
 
 class ShaderTextureDefaultTest(unittest.TestCase):
