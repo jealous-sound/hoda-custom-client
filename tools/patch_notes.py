@@ -33,10 +33,11 @@ CLI_DESCRIPTION = (
 MISSING_HELP = "list published releases that have no notes in the channel"
 SOURCES_HELP = "print the pull requests and commits that went into a release"
 POST_HELP = "publish notes for one release; refuses a version that is already in the channel"
-NOTES_FILE_HELP = "text file with one change per line; '-' reads standard input"
+NOTES_FILE_HELP = "text file with one change per line and no colon; '-' reads standard input"
 UPDATE_HELP = "publish notes for a change that went live without a release, under a dated Server update heading"
 DRY_RUN_HELP = "print the message instead of posting it"
 SERVER_UPDATE_TITLE = "Server update"
+COLON = ":"
 
 
 def version_key(tag):
@@ -165,12 +166,19 @@ def print_sources(arguments):
     return 0
 
 
+def without_colons(lines):
+    offending = [line for line in lines if COLON in line]
+    if offending:
+        raise SystemExit("patch notes never use a colon; rephrase these lines\n" + "\n".join(offending))
+    return lines
+
+
 def read_note_lines(notes):
     source = sys.stdin.read() if notes == "-" else Path(notes).read_text(encoding="utf-8")
     lines = note_lines(source)
     if not lines:
         raise SystemExit("the notes are empty")
-    return lines
+    return without_colons(lines)
 
 
 def within_message_limit(message):
