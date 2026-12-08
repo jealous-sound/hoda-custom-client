@@ -77,6 +77,10 @@ HOME_SCENE_PIECES = (
     "env_flag_poles",
 )
 LEGENDARY_STAR_COUNT = 3
+PLAINS_SCENE_RELEASES_BEFORE_ARENAS_EXIT_WITHOUT = (
+    "bg_plains_01_pre/reconstructed/scene.json",
+    "bg_plains_01_pre/reconstructed/scene.bin",
+)
 RUNTIME_MESHES = (
     "main_screen_scene_pre/pPlane1.obj",
     "main_screen_scene_pre/pPlane1_1.obj",
@@ -88,6 +92,7 @@ RUNTIME_MESHES = (
     "charbase_t1_pre/plane_primitive.obj",
     *(f"legendary_base/stars_{star}.obj" for star in range(1, LEGENDARY_STAR_COUNT + 1)),
     "PackOpening_pre/PackOpening_pre_vertexcolor.glb",
+    *PLAINS_SCENE_RELEASES_BEFORE_ARENAS_EXIT_WITHOUT,
 )
 CONSUME_SCENE = "data/consume_scene.json"
 CONSUME_MESH_FIELD = "mesh"
