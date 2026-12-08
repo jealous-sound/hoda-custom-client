@@ -460,7 +460,6 @@ static GoalsGuildAward GameGuildAward(const Game *g) {
         .shown = o->ready && o->finished && o->award_rank > 0,
         .cycle = o->cycle,
         .rank = o->award_rank,
-        .banners = o->my_banners,
         .claimed = o->claimed,
         .pending = GuildClaimPending(&g->guild),
     };

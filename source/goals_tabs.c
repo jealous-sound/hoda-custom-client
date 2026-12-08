@@ -46,7 +46,6 @@ typedef struct {
     bool shown;
     long long cycle;
     int rank;
-    int banners;
     bool claimed;
     bool pending;
 } GoalsGuildAward;
@@ -433,13 +432,7 @@ static void GoalsDrawResultPrize(const GoalsTabs *t, Rectangle row, int amount, 
 static void GoalsDrawEventRow(const GoalsTabs *t, const PlayerPvpEventResult *result, Rectangle row) {
     char rank[64];
     LocFormat2(rank, sizeof(rank), "PVP_EVENT_RANKING", TextFormat("%d", result->rank), "");
-    GoalsDrawResultHeading(
-        t,
-        GuiTex(GUI_PVP_BANNER),
-        LocGet(PvpEventForCycle(result->cycle)->title_key),
-        TextFormat("%s   %s %d", rank, LocGet("PVP_EVENT_BANNERS"), result->banners),
-        row
-    );
+    GoalsDrawResultHeading(t, GuiTex(GUI_PVP_BANNER), LocGet(PvpEventForCycle(result->cycle)->title_key), rank, row);
     bool gems = result->gems > 0;
     int value = gems ? result->gems : result->gold;
     const PvpEventRankReward *reward = PvpEventRewardForRank(PvpEventForCycle(result->cycle), result->rank);
@@ -457,13 +450,7 @@ static void GoalsDrawGuildEventRow(const GoalsTabs *t, const GoalsGuildAward *aw
     char rank[GOALS_TEXT_SIZE];
     const char *args[] = {TextFormat("%d", award->rank)};
     LocFormatArgs(rank, sizeof(rank), "GUILD_EVENT_RANKING", args, 1);
-    GoalsDrawResultHeading(
-        t,
-        GuiTex(GUI_PVP_BANNER),
-        LocGet(event->title_key),
-        TextFormat("%s   %s %d", rank, LocGet("PVP_EVENT_BANNERS"), award->banners),
-        row
-    );
+    GoalsDrawResultHeading(t, GuiTex(GUI_PVP_BANNER), LocGet(event->title_key), rank, row);
     const PvpEventRankReward *reward = PvpGuildRewardForRank(event, award->rank);
     if (reward) GoalsDrawResultPrize(t, row, reward->reward.gems, GuiTex(GUI_MISSION_GEM));
 }
