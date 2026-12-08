@@ -82,14 +82,21 @@ static void MissionsSelectTab(MissionsScreen *s, Player *p, GoalsTab tab) {
         GoalsRefreshLeaderboard(&s->tabs, p, ServerNow());
         p->pvp.trophies_seen = p->pvp.trophies;
     }
-    if (tab == GOALS_TAB_EVENTS) PvpLadderRefresh(&pvp_event_ladder.rivals);
+    if (tab == GOALS_TAB_EVENTS) {
+        PvpLadderRefresh(&pvp_event_ladder.rivals);
+        PvpLadderRefresh(&pvp_ladder);
+    }
+}
+
+static int MissionsUnclaimedEventCount(const Player *p, long long now) {
+    return PvpEventUnclaimedCount(&p->pvp) + (PvpLadderRewardWaiting(&pvp_ladder, now) ? 1 : 0);
 }
 
 void MissionsOpen(MissionsScreen *s, Player *p, GoalsTab tab) {
     PvpEventSync(&p->pvp, ServerNow());
     bool daily_waiting = TimedQuestsClaimableCount(p) > 0 || VaultInterestWaiting(&p->vault, ServerNow());
     bool quests_waiting = tab == GOALS_TAB_DAILY && daily_waiting;
-    if (PvpEventUnclaimedCount(&p->pvp) > 0 &&
+    if (MissionsUnclaimedEventCount(p, ServerNow()) > 0 &&
         (tab == GOALS_TAB_MISSIONS || (tab == GOALS_TAB_DAILY && !quests_waiting)))
         tab = GOALS_TAB_EVENTS;
     PlayerMissions *m = &p->missions;
@@ -375,7 +382,7 @@ MissionsDraw(MissionsScreen *s, Hud *hud, Heroes *heroes, Player *p, const Goals
     } else if (s->tab == GOALS_TAB_BATTLES) {
         goal = GoalsDrawBattles(&s->tabs, &s->scroll, &p->pvp, content, interactive, now);
     } else {
-        goal = GoalsDrawEvents(&s->tabs, &s->scroll, &p->pvp, award, content, interactive);
+        goal = GoalsDrawEvents(&s->tabs, &s->scroll, &p->pvp, award, &pvp_ladder, content, interactive, now);
     }
     if (goal == GOALS_CLAIM_EVENT) {
         int selected = s->tabs.selected;
@@ -388,6 +395,7 @@ MissionsDraw(MissionsScreen *s, Hud *hud, Heroes *heroes, Player *p, const Goals
             ServerActionSubmit(fields);
         }
     }
+    if (goal == GOALS_CLAIM_LADDER_WEEK) PvpLadderClaimWeek(p, &pvp_ladder);
     if (goal == GOALS_FIGHT_BOT) action = MISSIONS_FIGHT_BOT;
     if (goal == GOALS_FIGHT_RIVAL) action = MISSIONS_FIGHT_RIVAL;
     if (goal == GOALS_REVENGE) action = MISSIONS_REVENGE;

@@ -8191,6 +8191,13 @@ static void TestTheLadderIsFetchedOnlyWhenAScreenAsksOnline(void) {
 #define TEST_LADDER_FINISHED_WEEK 2969
 #define TEST_LADDER_WEEK_REPLY                                                                                         \
     "{\"players\":[],\"weekly\":{\"week\":2970,\"seconds_left\":3600,\"rank\":51,"                                     \
+    "\"reward\":{\"week\":2969,\"rank\":250,\"gems\":75},"                                                             \
+    "\"finished\":{\"week\":2969,\"rank\":250,\"gems\":75,\"claimed\":false}}}"
+#define TEST_LADDER_WEEK_PAID_REPLY                                                                                    \
+    "{\"players\":[],\"weekly\":{\"week\":2970,\"seconds_left\":3600,\"rank\":51,"                                     \
+    "\"finished\":{\"week\":2969,\"rank\":250,\"gems\":75,\"claimed\":true}}}"
+#define TEST_LADDER_WEEK_REWARD_ONLY_REPLY                                                                             \
+    "{\"players\":[],\"weekly\":{\"week\":2970,\"seconds_left\":3600,\"rank\":51,"                                     \
     "\"reward\":{\"week\":2969,\"rank\":250,\"gems\":75}}}"
 
 static void TestWeeklyLadderGemsFollowTheOriginalBrackets(void) {
@@ -8238,18 +8245,20 @@ static void TestTheLadderReplyBringsTheWeekAndItsUnclaimedReward(void) {
     PvpLadderAdoptAt(&ladder, reply, now, claim_in_flight);
     assert(PvpLadderPaidRank(&ladder) == 51 && PvpLadderWeekEndsIn(&ladder, now + 600) == 3000);
     assert(PvpLadderWeekEndsIn(&ladder, now + 3600) == PvpLadderWeekRemaining(now + 3600));
-    assert(PvpLadderRewardWaiting(&ladder, now) && ladder.weekly.reward.week == TEST_LADDER_FINISHED_WEEK);
-    assert(ladder.weekly.reward.rank == 250 && ladder.weekly.reward.gems == 75);
+    assert(PvpLadderRewardWaiting(&ladder, now) && ladder.weekly.finished.week == TEST_LADDER_FINISHED_WEEK);
+    assert(ladder.weekly.finished.rank == 250 && ladder.weekly.finished.gems == 75);
     long long next_week = now + 3600;
-    assert(!PvpLadderRewardWaiting(&ladder, next_week));
+    assert(!PvpLadderRewardWaiting(&ladder, next_week) && !PvpLadderFinishedWeekShown(&ladder, next_week));
 
     PvpLadderWeekReward taken = PvpLadderTakeReward(&ladder);
     assert(taken.week == TEST_LADDER_FINISHED_WEEK && taken.gems == 75 && !PvpLadderRewardWaiting(&ladder, now));
+    assert(PvpLadderFinishedWeekShown(&ladder, now) && ladder.weekly.finished.claimed);
     assert(PvpLadderTakeReward(&ladder).gems == 0);
 
     claim_in_flight = true;
     PvpLadderAdoptAt(&ladder, reply, now, claim_in_flight);
     assert(!PvpLadderRewardWaiting(&ladder, now) && PvpLadderPaidRank(&ladder) == 51);
+    assert(PvpLadderFinishedWeekShown(&ladder, now));
     bool claim_never_reached_the_server = true;
     PvpLadderAdoptAt(&ladder, reply, now, !claim_never_reached_the_server);
     assert(PvpLadderRewardWaiting(&ladder, now));
@@ -8257,7 +8266,75 @@ static void TestTheLadderReplyBringsTheWeekAndItsUnclaimedReward(void) {
 
     TestLadderAdopt(&ladder, TEST_LADDER_REPLY);
     assert(PvpLadderPaidRank(&ladder) == 0 && !PvpLadderRewardWaiting(&ladder, now));
+    assert(!PvpLadderFinishedWeekShown(&ladder, now));
     assert(PvpLadderWeekEndsIn(&ladder, now) == PvpLadderWeekRemaining(now));
+}
+
+static void TestLadderWeekAdoptAt(PvpLadder *ladder, const char *reply_text, long long now) {
+    cJSON *reply = cJSON_Parse(reply_text);
+    assert(reply);
+    bool claim_in_flight = false;
+    PvpLadderAdoptAt(ladder, reply, now, claim_in_flight);
+    cJSON_Delete(reply);
+}
+
+static void TestALadderWeekTheServerPaidStaysListedAsDone(void) {
+    static PvpLadder ladder;
+    memset(&ladder, 0, sizeof(ladder));
+    long long now = TEST_MONDAY_2026_12_07_MIDNIGHT_UTC + 100;
+    TestLadderWeekAdoptAt(&ladder, TEST_LADDER_WEEK_PAID_REPLY, now);
+    assert(PvpLadderFinishedWeekShown(&ladder, now) && !PvpLadderRewardWaiting(&ladder, now));
+    assert(ladder.weekly.finished.rank == 250 && ladder.weekly.finished.gems == 75);
+    assert(PvpLadderTakeReward(&ladder).gems == 0);
+}
+
+static void TestAnOlderServersUnclaimedRewardStillLists(void) {
+    static PvpLadder ladder;
+    memset(&ladder, 0, sizeof(ladder));
+    long long now = TEST_MONDAY_2026_12_07_MIDNIGHT_UTC + 100;
+    TestLadderWeekAdoptAt(&ladder, TEST_LADDER_WEEK_REWARD_ONLY_REPLY, now);
+    assert(PvpLadderRewardWaiting(&ladder, now) && ladder.weekly.finished.week == TEST_LADDER_FINISHED_WEEK);
+    assert(ladder.weekly.finished.rank == 250 && ladder.weekly.finished.gems == 75);
+}
+
+static void TestTheFinishedLadderWeekListsAmongTheEventResults(void) {
+    static PvpLadder ladder;
+    memset(&ladder, 0, sizeof(ladder));
+    long long now = TEST_MONDAY_2026_12_07_MIDNIGHT_UTC + 100;
+    TestLadderWeekAdoptAt(&ladder, TEST_LADDER_WEEK_REPLY, now);
+    long long week_ended_at = ladder.weekly.ends_at - PvpTableEnsure()->ladder_rewards.period_seconds;
+    long long ended_after_the_week = PvpEventCycle(week_ended_at);
+    long long ended_before_the_week = ended_after_the_week - 1;
+    static PlayerPvp pvp;
+    memset(&pvp, 0, sizeof(pvp));
+    pvp.event_results[pvp.event_result_count++] = (PlayerPvpEventResult){.cycle = ended_after_the_week, .rank = 3};
+    pvp.event_results[pvp.event_result_count++] = (PlayerPvpEventResult){.cycle = ended_before_the_week, .rank = 3};
+    pvp.event_results[pvp.event_result_count++] =
+        (PlayerPvpEventResult){.cycle = ended_after_the_week, .rank = 3, .claimed = true};
+    PvpEventSortResults(&pvp);
+    int after_the_newer_unclaimed_event = 1;
+    assert(PvpLadderWeekListSlot(&ladder, &pvp) == after_the_newer_unclaimed_event);
+
+    PvpLadderTakeReward(&ladder);
+    int after_every_unclaimed_and_the_newer_claimed_event = 3;
+    assert(PvpLadderWeekListSlot(&ladder, &pvp) == after_every_unclaimed_and_the_newer_claimed_event);
+    pvp.event_results[2].cycle = ended_before_the_week;
+    int after_every_unclaimed_event = 2;
+    assert(PvpLadderWeekListSlot(&ladder, &pvp) == after_every_unclaimed_event);
+}
+
+static void TestTheLadderWeekIsAskedForOnlineAndAgainWhenItTurns(void) {
+    static PvpLadder ladder;
+    memset(&ladder, 0, sizeof(ladder));
+    long long now = TEST_MONDAY_2026_12_07_MIDNIGHT_UTC + 100;
+    assert(PvpLadderTakeWeekCheck(&ladder, now));
+    assert(!PvpLadderTakeWeekCheck(&ladder, now + 1));
+    assert(PvpLadderTakeWeekCheck(&ladder, now + PVP_LADDER_WEEK_CHECK_RETRY_SECONDS));
+
+    TestLadderWeekAdoptAt(&ladder, TEST_LADDER_WEEK_REPLY, now);
+    long long week_turns = ladder.weekly.ends_at;
+    assert(!PvpLadderTakeWeekCheck(&ladder, week_turns - 1));
+    assert(PvpLadderTakeWeekCheck(&ladder, week_turns));
 }
 
 static void TestClaimingALadderWeekPaysItsGemsOnce(void) {
@@ -11716,6 +11793,10 @@ int main(void) {
     TestWeeklyLadderGemsFollowTheOriginalBrackets();
     TestTheLadderWeekTurnsOnMondayMidnightUTC();
     TestTheLadderReplyBringsTheWeekAndItsUnclaimedReward();
+    TestALadderWeekTheServerPaidStaysListedAsDone();
+    TestAnOlderServersUnclaimedRewardStillLists();
+    TestTheFinishedLadderWeekListsAmongTheEventResults();
+    TestTheLadderWeekIsAskedForOnlineAndAgainWhenItTurns();
     TestClaimingALadderWeekPaysItsGemsOnce();
     TestPvpEventLadderRanksRealPlayersAmongTheBots();
     TestAnEventRankBelowTheRewardTablePaysItsLastTier();
