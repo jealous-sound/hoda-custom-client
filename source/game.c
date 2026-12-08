@@ -2059,7 +2059,7 @@ void GameDraw(Game *g) {
             if (!resource_modal) GameHandleHudAction(g, HudDraw(&g->hud, &g->player, home_interactive, true));
 
             int missions_badge = MissionUnseenClaimableCount(&g->player.missions);
-            missions_badge += PvpEventUnclaimedCount(&g->player.pvp) + GameGuildAwardBadge(g);
+            missions_badge += MissionsUnclaimedEventCount(&g->player, ServerNow()) + GameGuildAwardBadge(g);
             missions_badge += TimedQuestsClaimableCount(&g->player);
             missions_badge += VaultInterestWaiting(&g->player.vault, ServerNow()) ? 1 : 0;
             if (missions_badge == 0) missions_badge = abs(g->player.pvp.trophies - g->player.pvp.trophies_seen);

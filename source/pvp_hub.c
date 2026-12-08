@@ -23,8 +23,6 @@
 #define PVP_HUB_REWARD_DIVIDER_GAP 7.0f
 #define PVP_HUB_REWARD_DIVIDER_INSET_OF_ROW 0.12f
 #define PVP_HUB_HEADING_CAPACITY 160
-#define PVP_HUB_CLAIM_GEM_SIZE 56.0f
-#define PVP_HUB_CLAIM_AMOUNT_SIZE 40.0f
 
 void PvpEventViewRuleText(char *out, size_t size, const PvpEvent *event);
 
@@ -72,7 +70,6 @@ typedef struct {
     Button close;
     Button ladder;
     Button event;
-    Button claim;
     bool scrim_armed;
 } PvpHub;
 
@@ -85,9 +82,6 @@ void PvpHubInitialize(PvpHub *hub) {
     const char *go = LocGet("PVP_HUB_GO_BUTTON_STRING");
     hub->ladder = ButtonLoadText(GUI_BTN_GOLD, GUI_BTN_GOLD_ON, go, hub->font, (Vector2){0.5f, 0.5f}, 0.46f);
     hub->event = ButtonLoadText(GUI_BTN_GOLD, GUI_BTN_GOLD_ON, go, hub->font, (Vector2){0.5f, 0.5f}, 0.46f);
-    const char *claim = LocGet("LEADERBOARD_MISSIONS_CLAIM");
-    hub->claim = ButtonLoadText(GUI_BTN_GOLD, GUI_BTN_GOLD_ON, claim, hub->font, (Vector2){0.5f, 0.5f}, 0.46f);
-    ButtonSetClickSound(&hub->claim, SND_MISSION_COLLECT);
 }
 
 void PvpHubOpen(PvpHub *hub, Player *p, long long now) {
@@ -249,38 +243,7 @@ static void PvpHubDrawLadderColumn(const PvpHub *hub, Rectangle column, long lon
         PvpHubDrawRewardCell(hub, &rewards->brackets[i], PvpHubRewardCell(table, i), i == own);
 }
 
-static bool PvpHubDrawWeeklyClaim(PvpHub *hub, const PvpLadderWeekReward *reward) {
-    Rectangle popup = MessagePopupDrawFrame();
-    Rectangle content = MessagePopupContent(popup);
-    UiDrawTextCentered(
-        hub->font,
-        LocGet("PVP_HUB_WEEKLY_REWARDS"),
-        UiRect(content, 0.5f, 0.0f, 1.0f, 0.2f),
-        MESSAGE_POPUP_TITLE_SIZE,
-        MESSAGE_POPUP_TEXT_COLOR
-    );
-    char message[MESSAGE_POPUP_TEXT_CAP];
-    LocFormatInt(message, sizeof(message), "HODA_PVP_WEEKLY_REWARD_RANK", reward->rank);
-    MessagePopupDrawText(
-        hub->body,
-        message,
-        UiRect(content, 0.5f, 0.3f, 1.0f, 0.26f),
-        MESSAGE_POPUP_MESSAGE_SIZE,
-        MESSAGE_POPUP_TEXT_COLOR
-    );
-    const char *gems = TextFormat("+%d", reward->gems);
-    float gems_width = MeasureTextEx(hub->font, gems, PVP_HUB_CLAIM_AMOUNT_SIZE, 1.0f).x;
-    float gap = PVP_HUB_CLAIM_GEM_SIZE * 0.2f;
-    Rectangle prize = UiRect(content, 0.5f, 0.6f, gems_width + gap + PVP_HUB_CLAIM_GEM_SIZE, PVP_HUB_CLAIM_GEM_SIZE);
-    UiDrawTexture(
-        GuiTex(GUI_MISSION_GEM), (Rectangle){prize.x, prize.y, PVP_HUB_CLAIM_GEM_SIZE, PVP_HUB_CLAIM_GEM_SIZE}, WHITE
-    );
-    UiDrawTextRight(hub->font, gems, prize, PVP_HUB_CLAIM_AMOUNT_SIZE, PVP_HUB_ORANGE);
-    bool pressed = ButtonDrawEx(&hub->claim, MessagePopupOkButton(popup), !UiInputBlocked());
-    return pressed || IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER);
-}
-
-PvpHubAction PvpHubDraw(PvpHub *hub, Player *p) {
+PvpHubAction PvpHubDraw(PvpHub *hub, const Player *p) {
     Rectangle root = UiRoot();
     DrawRectangle(0, 0, root.width, root.height, (Color){0, 0, 0, 170});
     Rectangle panel = UiRect(root, 0.5f, 0.6f, 940.0f, 597.0f);
@@ -290,8 +253,7 @@ PvpHubAction PvpHubDraw(PvpHub *hub, Player *p) {
     );
 
     long long now = ServerNow();
-    bool claiming = PvpLadderRewardWaiting(&pvp_ladder, now);
-    bool interactive = !UiInputBlocked() && !claiming;
+    bool interactive = !UiInputBlocked();
     Rectangle inner = {
         panel.x + PVP_HUB_INNER_OF_PANEL.x,
         panel.y + PVP_HUB_INNER_OF_PANEL.y,
@@ -348,6 +310,5 @@ PvpHubAction PvpHubDraw(PvpHub *hub, Player *p) {
         }
         hub->scrim_armed = false;
     }
-    if (claiming && PvpHubDrawWeeklyClaim(hub, &pvp_ladder.weekly.reward)) PvpLadderClaimWeek(p, &pvp_ladder);
     return action;
 }

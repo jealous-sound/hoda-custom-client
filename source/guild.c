@@ -1240,7 +1240,8 @@ void GuildUpdate(Guild *g, Player *p) {
     GuildPollClaim(g, p);
     GuildPollInflight(g);
     PvpEventLadderRankResults(&pvp_event_ladder, &p->pvp);
-    if (PvpLadderTakeRefresh(&pvp_ladder)) GuildRequestLadder(g);
+    bool ladder_week_due = PvpLadderTakeWeekCheck(&pvp_ladder, ServerNow());
+    if (PvpLadderTakeRefresh(&pvp_ladder) || ladder_week_due) GuildRequestLadder(g);
     if (PvpLadderTakeRefresh(&pvp_event_ladder.rivals)) GuildRequestEventLadder(g);
     double now = GetTime();
     bool engaged = GuildUnlocked(p) || GuildIsMember(g) || g->has_application;

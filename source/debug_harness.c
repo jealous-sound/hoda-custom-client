@@ -57,7 +57,8 @@ typedef struct {
     "{\"id\":\"fenris\",\"name\":\"Fenris\",\"level\":64,\"trophies\":5825,\"banners\":9200,\"renown_rank\":6},"       \
     "{\"id\":\"anders\",\"name\":\"Anders\",\"level\":8,\"trophies\":5775,\"banners\":9100}]}"
 #define DEBUG_LADDER_WEEK_REPLY                                                                                        \
-    "{\"players\":[],\"weekly\":{\"seconds_left\":%lld,\"rank\":%d,\"reward\":{\"week\":1,\"rank\":%d,\"gems\":%d}}}"
+    "{\"players\":[],\"weekly\":{\"seconds_left\":%lld,\"rank\":%d,"                                                   \
+    "\"finished\":{\"week\":1,\"rank\":%d,\"gems\":%d,\"claimed\":%s}}}"
 #define DEBUG_LADDER_WEEK_LEFT (4 * NEXUS_SECONDS_PER_DAY + 20 * DEBUG_SECONDS_PER_HOUR)
 #define DEBUG_LADDER_WEEK_RANK 37
 #define DEBUG_LADDER_WEEK_CLOSED_RANK 64
@@ -610,13 +611,15 @@ static void DebugPinPvpEvent(const char *title_key) {
 static void DebugSeedLadderWeek(const DebugShot *shot) {
     int closed_rank = EnvInt("HOD_LADDER_CLOSED_RANK", DEBUG_LADDER_WEEK_CLOSED_RANK);
     int bracket = PvpLadderBracketForRank(closed_rank);
-    bool unclaimed = DebugShotIs(shot, "pvp_hub_claim") && bracket != PVP_LADDER_NO_BRACKET;
+    bool claimed = DebugShotIs(shot, "goals_events_ladder_claimed");
+    bool paid = (claimed || DebugShotIs(shot, "goals_events_ladder")) && bracket != PVP_LADDER_NO_BRACKET;
     cJSON *reply = cJSON_Parse(TextFormat(
         DEBUG_LADDER_WEEK_REPLY,
         (long long)DEBUG_LADDER_WEEK_LEFT,
         EnvInt("HOD_LADDER_RANK", DEBUG_LADDER_WEEK_RANK),
         closed_rank,
-        unclaimed ? PvpTableEnsure()->ladder_rewards.brackets[bracket].gems : 0
+        paid ? PvpTableEnsure()->ladder_rewards.brackets[bracket].gems : 0,
+        claimed ? "true" : "false"
     ));
     PvpLadderAdopt(&pvp_ladder, reply);
     cJSON_Delete(reply);
@@ -624,7 +627,7 @@ static void DebugSeedLadderWeek(const DebugShot *shot) {
 
 static void DebugPreparePvp(Game *game, DebugShot *shot) {
     if (DebugPrepareDuel(game, shot)) return;
-    if (DebugShotIsAny(shot, (const char *const[]){"pvp_hub", "pvp_hub_online", "pvp_hub_claim"}, 3)) {
+    if (DebugShotIsAny(shot, (const char *const[]){"pvp_hub", "pvp_hub_online"}, 2)) {
         if (shot->frames_drawn == 0) GameOpenPvpHub(game);
         if (shot->frames_drawn == 0 && !DebugShotIs(shot, "pvp_hub")) DebugSeedLadderWeek(shot);
         game->screen = SCREEN_PVP_HUB;
@@ -844,6 +847,8 @@ static void DebugSeedGoals(Game *game, DebugShot *shot) {
         {"goals_trophies_rivals", GOALS_TAB_TROPHIES},
         {"goals_battles", GOALS_TAB_BATTLES},
         {"goals_events", GOALS_TAB_EVENTS},
+        {"goals_events_ladder", GOALS_TAB_EVENTS},
+        {"goals_events_ladder_claimed", GOALS_TAB_EVENTS},
     };
     for (int i = 0; i < (int)(sizeof(shots) / sizeof(shots[0])); i++) {
         if (!DebugShotIs(shot, shots[i].name)) continue;
@@ -858,6 +863,7 @@ static void DebugSeedGoals(Game *game, DebugShot *shot) {
         DebugSeedPlayerAttacks(pvp, false);
         pvp->event = (PlayerPvpEvent){.cycle = PvpEventCycle(now) - 1, .banners = DEBUG_PVP_BANNERS};
         if (DebugShotIs(shot, "goals_trophies_rivals")) DebugSeedLadderRivals(game);
+        if (shots[i].tab == GOALS_TAB_EVENTS && !DebugShotIs(shot, "goals_events")) DebugSeedLadderWeek(shot);
         MissionsOpen(&game->missions, &game->player, shots[i].tab);
     }
 }
@@ -1895,11 +1901,13 @@ static void DebugShotPrepare(Game *game, DebugShot *shot) {
                 "goals_trophies_rivals",
                 "goals_battles",
                 "goals_events",
+                "goals_events_ladder",
+                "goals_events_ladder_claimed",
                 "goals_daily",
                 "goals_daily_weekly",
                 "goals_daily_locked"
             },
-            9
+            11
         ))
         game->screen = SCREEN_MISSIONS;
     DebugActivateBattleRunes(game, shot);

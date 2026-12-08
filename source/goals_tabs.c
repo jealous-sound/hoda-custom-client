@@ -18,6 +18,9 @@
 #define GOALS_HOUR 3600LL
 #define GOALS_BAR_INNER_WIDTH 0.79f
 #define GOALS_BAR_INNER_HEIGHT 0.4f
+#define GOALS_EMBLEM_SIZE 58.0f
+#define GOALS_EMBLEM_INSET 12.0f
+#define GOALS_PRIZE_ICON_SIZE 40.0f
 
 typedef enum {
     GOALS_TAB_TROPHIES,
@@ -35,7 +38,8 @@ typedef enum {
     GOALS_REVENGE,
     GOALS_REVENGE_PLAYER,
     GOALS_CLAIM_EVENT,
-    GOALS_CLAIM_GUILD_EVENT
+    GOALS_CLAIM_GUILD_EVENT,
+    GOALS_CLAIM_LADDER_WEEK
 } GoalsAction;
 
 typedef struct {
@@ -395,70 +399,96 @@ GoalsAction GoalsDrawBattles(
     return action;
 }
 
-static void GoalsDrawEventRow(const GoalsTabs *t, const PlayerPvpEventResult *result, Rectangle row) {
+static void
+GoalsDrawResultHeading(const GoalsTabs *t, Texture2D emblem, const char *title, const char *standing, Rectangle row) {
     DrawRectangleRec(row, GOALS_ROW_TINT);
-    Rectangle banner = {row.x + 12.0f, row.y + (row.height - 58.0f) * 0.5f, 58.0f, 58.0f};
-    UiDrawTexture(GuiTex(GUI_PVP_BANNER), banner, WHITE);
-    float x = banner.x + banner.width + 12.0f;
-    float width = row.width - GOALS_BUTTON_WIDTH - banner.width - 200.0f;
-    UiDrawTextLeftMiddle(
-        t->font,
-        LocGet(PvpEventForCycle(result->cycle)->title_key),
-        (Rectangle){x, row.y + 8.0f, width, 34.0f},
-        22.0f,
-        GOALS_TEXT
-    );
-    char rank[64];
-    LocFormat2(rank, sizeof(rank), "PVP_EVENT_RANKING", TextFormat("%d", result->rank), "");
-    UiDrawTextLeftMiddle(
-        t->body,
-        TextFormat("%s   %s %d", rank, LocGet("PVP_EVENT_BANNERS"), result->banners),
-        (Rectangle){x, row.y + 44.0f, width, 26.0f},
-        18.0f,
-        GOALS_TEXT_DIM
-    );
-    bool gems = result->gems > 0;
-    int value = gems ? result->gems : result->gold;
-    const PvpEventRankReward *reward = PvpEventRewardForRank(PvpEventForCycle(result->cycle), result->rank);
-    Rectangle amount = {row.x + row.width - GOALS_BUTTON_WIDTH - 180.0f, row.y, 120.0f, row.height};
-    bool lead_prize = reward && reward->reward.prize_count > 0;
-    if (value > 0 && !lead_prize) UiDrawTextRight(t->font, TextFormat("+%d", value), amount, 28.0f, GOALS_TEXT);
+    Rectangle icon = {
+        row.x + GOALS_EMBLEM_INSET,
+        row.y + (row.height - GOALS_EMBLEM_SIZE) * 0.5f,
+        GOALS_EMBLEM_SIZE,
+        GOALS_EMBLEM_SIZE
+    };
+    UiDrawTexture(emblem, icon, WHITE);
+    float x = icon.x + icon.width + GOALS_EMBLEM_INSET;
+    float width = row.width - GOALS_BUTTON_WIDTH - icon.width - 200.0f;
+    UiDrawTextLeftMiddle(t->font, title, (Rectangle){x, row.y + 8.0f, width, 34.0f}, 22.0f, GOALS_TEXT);
+    UiDrawTextLeftMiddle(t->body, standing, (Rectangle){x, row.y + 44.0f, width, 26.0f}, 18.0f, GOALS_TEXT_DIM);
+}
+
+static void GoalsDrawResultPrize(const GoalsTabs *t, Rectangle row, int amount, Texture2D icon) {
+    Rectangle text = {row.x + row.width - GOALS_BUTTON_WIDTH - 180.0f, row.y, 120.0f, row.height};
+    if (amount > 0) UiDrawTextRight(t->font, TextFormat("+%d", amount), text, 28.0f, GOALS_TEXT);
     UiDrawTexture(
-        reward ? PvpRewardTexture(&reward->reward) : GuiTex(gems ? GUI_MISSION_GEM : GUI_MISSION_GOLD),
-        (Rectangle){amount.x + amount.width + 6.0f, row.y + (row.height - 40.0f) * 0.5f, 40.0f, 40.0f},
+        icon,
+        (Rectangle){
+            text.x + text.width + 6.0f,
+            row.y + (row.height - GOALS_PRIZE_ICON_SIZE) * 0.5f,
+            GOALS_PRIZE_ICON_SIZE,
+            GOALS_PRIZE_ICON_SIZE
+        },
         WHITE
     );
 }
 
-static void GoalsDrawGuildEventRow(const GoalsTabs *t, const GoalsGuildAward *award, Rectangle row) {
-    DrawRectangleRec(row, GOALS_ROW_TINT);
-    Rectangle banner = {row.x + 12.0f, row.y + (row.height - 58.0f) * 0.5f, 58.0f, 58.0f};
-    UiDrawTexture(GuiTex(GUI_PVP_BANNER), banner, WHITE);
-    float x = banner.x + banner.width + 12.0f;
-    float width = row.width - GOALS_BUTTON_WIDTH - banner.width - 200.0f;
-    const PvpEvent *event = PvpEventForCycle(award->cycle);
-    UiDrawTextLeftMiddle(
-        t->font, LocGet(event->title_key), (Rectangle){x, row.y + 8.0f, width, 34.0f}, 22.0f, GOALS_TEXT
+static void GoalsDrawEventRow(const GoalsTabs *t, const PlayerPvpEventResult *result, Rectangle row) {
+    char rank[64];
+    LocFormat2(rank, sizeof(rank), "PVP_EVENT_RANKING", TextFormat("%d", result->rank), "");
+    GoalsDrawResultHeading(
+        t,
+        GuiTex(GUI_PVP_BANNER),
+        LocGet(PvpEventForCycle(result->cycle)->title_key),
+        TextFormat("%s   %s %d", rank, LocGet("PVP_EVENT_BANNERS"), result->banners),
+        row
     );
+    bool gems = result->gems > 0;
+    int value = gems ? result->gems : result->gold;
+    const PvpEventRankReward *reward = PvpEventRewardForRank(PvpEventForCycle(result->cycle), result->rank);
+    bool lead_prize = reward && reward->reward.prize_count > 0;
+    GoalsDrawResultPrize(
+        t,
+        row,
+        lead_prize ? 0 : value,
+        reward ? PvpRewardTexture(&reward->reward) : GuiTex(gems ? GUI_MISSION_GEM : GUI_MISSION_GOLD)
+    );
+}
+
+static void GoalsDrawGuildEventRow(const GoalsTabs *t, const GoalsGuildAward *award, Rectangle row) {
+    const PvpEvent *event = PvpEventForCycle(award->cycle);
     char rank[GOALS_TEXT_SIZE];
     const char *args[] = {TextFormat("%d", award->rank)};
     LocFormatArgs(rank, sizeof(rank), "GUILD_EVENT_RANKING", args, 1);
-    UiDrawTextLeftMiddle(
-        t->body,
+    GoalsDrawResultHeading(
+        t,
+        GuiTex(GUI_PVP_BANNER),
+        LocGet(event->title_key),
         TextFormat("%s   %s %d", rank, LocGet("PVP_EVENT_BANNERS"), award->banners),
-        (Rectangle){x, row.y + 44.0f, width, 26.0f},
-        18.0f,
-        GOALS_TEXT_DIM
+        row
     );
     const PvpEventRankReward *reward = PvpGuildRewardForRank(event, award->rank);
-    if (!reward) return;
-    Rectangle amount = {row.x + row.width - GOALS_BUTTON_WIDTH - 180.0f, row.y, 120.0f, row.height};
-    UiDrawTextRight(t->font, TextFormat("+%d", reward->reward.gems), amount, 28.0f, GOALS_TEXT);
-    UiDrawTexture(
-        GuiTex(GUI_MISSION_GEM),
-        (Rectangle){amount.x + amount.width + 6.0f, row.y + (row.height - 40.0f) * 0.5f, 40.0f, 40.0f},
-        WHITE
-    );
+    if (reward) GoalsDrawResultPrize(t, row, reward->reward.gems, GuiTex(GUI_MISSION_GEM));
+}
+
+static void GoalsDrawLadderWeekRow(const GoalsTabs *t, const PvpLadderWeekReward *week, Rectangle row) {
+    char rank[64];
+    LocFormat2(rank, sizeof(rank), "PVP_EVENT_RANKING", TextFormat("%d", week->rank), "");
+    GoalsDrawResultHeading(t, GuiTex(GUI_TAB_TROPHY), LocGet("PROVING_GROUNDS_EVENT_REWARD_TITLE"), rank, row);
+    GoalsDrawResultPrize(t, row, week->gems, GuiTex(GUI_MISSION_GEM));
+}
+
+static Rectangle GoalsResultButton(Rectangle row) {
+    return (Rectangle){
+        row.x + row.width - GOALS_BUTTON_WIDTH - 6.0f,
+        row.y + (row.height - GOALS_BUTTON_HEIGHT) * 0.5f,
+        GOALS_BUTTON_WIDTH,
+        GOALS_BUTTON_HEIGHT,
+    };
+}
+
+static bool GoalsDrawResultClaim(GoalsTabs *t, Rectangle row, bool claimed, bool live) {
+    Rectangle button = GoalsResultButton(row);
+    if (!claimed) return ButtonDrawEx(&t->claim, button, live);
+    UiDrawTextCentered(t->body, LocGet("PVP_EVENT_DONE"), button, 20.0f, GOALS_TEXT_DIM);
+    return false;
 }
 
 GoalsAction GoalsDrawEvents(
@@ -466,51 +496,47 @@ GoalsAction GoalsDrawEvents(
     GoalsScroll *scroll,
     const PlayerPvp *pvp,
     const GoalsGuildAward *award,
+    const PvpLadder *ladder,
     Rectangle content,
-    bool interactive
+    bool interactive,
+    long long now
 ) {
     int guild_rows = award && award->shown ? 1 : 0;
-    if (pvp->event_result_count + guild_rows == 0) {
+    bool week_shown = PvpLadderFinishedWeekShown(ladder, now);
+    int week_slot = week_shown ? guild_rows + PvpLadderWeekListSlot(ladder, pvp) : -1;
+    int rows = guild_rows + pvp->event_result_count + (week_shown ? 1 : 0);
+    if (rows == 0) {
         GoalsDrawEmpty(t, LocGet("HODA_PVP_NO_FINISHED_EVENTS"), content);
         return GOALS_NONE;
     }
     float stride = GOALS_BATTLE_ROW_HEIGHT + GOALS_ROW_GAP;
-    GoalsScrollUpdate(scroll, content, (pvp->event_result_count + guild_rows) * stride - GOALS_ROW_GAP);
+    GoalsScrollUpdate(scroll, content, rows * stride - GOALS_ROW_GAP);
     GoalsAction action = GOALS_NONE;
     bool visible = CheckCollisionPointRec(UiMouse(), content);
+    bool live = interactive && visible && !scroll->drag_scrolled;
     GoalsBeginClip(content);
-    if (guild_rows) {
-        Rectangle row = {content.x, content.y - scroll->offset, content.width, GOALS_BATTLE_ROW_HEIGHT};
-        GoalsDrawGuildEventRow(t, award, row);
-        Rectangle button = {
-            row.x + row.width - GOALS_BUTTON_WIDTH - 6.0f,
-            row.y + (row.height - GOALS_BUTTON_HEIGHT) * 0.5f,
-            GOALS_BUTTON_WIDTH,
-            GOALS_BUTTON_HEIGHT,
-        };
-        if (award->claimed) {
-            UiDrawTextCentered(t->body, LocGet("PVP_EVENT_DONE"), button, 20.0f, GOALS_TEXT_DIM);
-        } else if (award->pending) {
-            UiDrawTextCentered(t->body, "...", button, 20.0f, GOALS_TEXT_DIM);
-        } else if (ButtonDrawEx(&t->claim, button, interactive && visible && !scroll->drag_scrolled)) {
-            action = GOALS_CLAIM_GUILD_EVENT;
-        }
-    }
-    for (int i = 0; i < pvp->event_result_count; i++) {
-        float y = content.y + (i + guild_rows) * stride - scroll->offset;
+    for (int i = 0; i < rows; i++) {
+        float y = content.y + i * stride - scroll->offset;
         if (y + GOALS_BATTLE_ROW_HEIGHT < content.y || y > content.y + content.height) continue;
         Rectangle row = {content.x, y, content.width, GOALS_BATTLE_ROW_HEIGHT};
-        GoalsDrawEventRow(t, &pvp->event_results[i], row);
-        Rectangle button = {
-            row.x + row.width - GOALS_BUTTON_WIDTH - 6.0f,
-            row.y + (row.height - GOALS_BUTTON_HEIGHT) * 0.5f,
-            GOALS_BUTTON_WIDTH,
-            GOALS_BUTTON_HEIGHT,
-        };
-        if (pvp->event_results[i].claimed) {
-            UiDrawTextCentered(t->body, LocGet("PVP_EVENT_DONE"), button, 20.0f, GOALS_TEXT_DIM);
-        } else if (ButtonDrawEx(&t->claim, button, interactive && visible && !scroll->drag_scrolled)) {
-            t->selected = i;
+        if (i < guild_rows) {
+            GoalsDrawGuildEventRow(t, award, row);
+            if (award->pending && !award->claimed) {
+                UiDrawTextCentered(t->body, "...", GoalsResultButton(row), 20.0f, GOALS_TEXT_DIM);
+            } else if (GoalsDrawResultClaim(t, row, award->claimed, live)) {
+                action = GOALS_CLAIM_GUILD_EVENT;
+            }
+            continue;
+        }
+        if (i == week_slot) {
+            GoalsDrawLadderWeekRow(t, &ladder->weekly.finished, row);
+            if (GoalsDrawResultClaim(t, row, ladder->weekly.finished.claimed, live)) action = GOALS_CLAIM_LADDER_WEEK;
+            continue;
+        }
+        int result = i - guild_rows - (week_slot >= 0 && i > week_slot ? 1 : 0);
+        GoalsDrawEventRow(t, &pvp->event_results[result], row);
+        if (GoalsDrawResultClaim(t, row, pvp->event_results[result].claimed, live)) {
+            t->selected = result;
             action = GOALS_CLAIM_EVENT;
         }
     }
