@@ -1,55 +1,4 @@
 
-typedef enum { BK_LIGHTMAP, BK_GROUND, BK_CUTOUT, BK_BACKDROP, BK_GRASS, BK_FOG } BattleKind;
-
-#define BATTLE_MAX_MESH 128
-#define BATTLE_AMBIENCE_VOLUME 0.5f
-
-static const char *const BATTLE_VS =
-    SHADER_GLSL_HEADER
-    "in vec3 vertexPosition; in vec2 vertexTexCoord; in vec2 vertexTexCoord2;\n"
-    "uniform mat4 mvp;\n"
-    "out vec2 vUV0; out vec2 vUV1;\n"
-    "void main(){ vUV0=vertexTexCoord; vUV1=vertexTexCoord2; gl_Position=mvp*vec4(vertexPosition,1.0); }\n";
-
-static const char *const BATTLE_FS_LM = SHADER_GLSL_HEADER
-                                        "in vec2 vUV0; in vec2 vUV1;\n"
-                                        "uniform sampler2D texture0;\n"
-                                        "uniform sampler2D texture1;\n"
-                                        "uniform vec3 uTint;\n"
-                                        "uniform float uCutoff;\n"
-                                        "out vec4 finalColor;\n"
-                                        "void main(){\n"
-                                        "  vec4 a=texture(texture0,vUV0);\n"
-                                        "  if (a.a < uCutoff) discard;\n"
-                                        "  vec3 lm=texture(texture1,vUV1).rgb*2.0;\n"
-                                        "  finalColor=vec4(a.rgb*uTint*lm, 1.0);\n"
-                                        "}\n";
-
-static const char *const BATTLE_FS_GROUND = SHADER_GLSL_HEADER
-                                            "in vec2 vUV0; in vec2 vUV1;\n"
-                                            "uniform sampler2D texture0;\n"
-                                            "uniform sampler2D texture1;\n"
-                                            "uniform sampler2D texture2;\n"
-                                            "uniform sampler2D texture3;\n"
-                                            "uniform sampler2D texture4;\n"
-                                            "uniform sampler2D texture5;\n"
-                                            "out vec4 finalColor;\n"
-                                            "void main(){\n"
-                                            "  vec3 m=texture(texture5,vUV0).rgb;\n"
-                                            "  vec3 c=texture(texture0,vUV0*50.0).rgb;\n"
-                                            "  c=mix(c,texture(texture2,vUV0*45.0).rgb,m.r);\n"
-                                            "  c=mix(c,texture(texture3,vUV0*5.0).rgb,m.g);\n"
-                                            "  c=mix(c,texture(texture4,vUV0*10.0).rgb,m.b);\n"
-                                            "  vec3 lm=texture(texture1,vUV1).rgb*2.0;\n"
-                                            "  finalColor=vec4(0.7015*c*lm, 1.0);\n"
-                                            "}\n";
-
-static const char *const BATTLE_FS_UNLIT = SHADER_GLSL_HEADER
-                                           "in vec2 vUV0; in vec2 vUV1;\n"
-                                           "uniform sampler2D texture0;\n"
-                                           "out vec4 finalColor;\n"
-                                           "void main(){ finalColor=texture(texture0,vUV0); }\n";
-
 static const char *const BATTLE_FS_RING =
     SHADER_GLSL_HEADER
     "in vec2 fragTexCoord;\n"
@@ -59,72 +8,8 @@ static const char *const BATTLE_FS_RING =
     "  if (t.a < 0.5 || t.r < uCutoff) discard;\n"
     "  finalColor = vec4(uColor.rgb, 1.0); }\n";
 
-static const char *const BATTLE_FS_FOG = SHADER_GLSL_HEADER
-                                         "in vec2 vUV0; in vec2 vUV1;\n"
-                                         "uniform sampler2D texture0;\n"
-                                         "uniform vec3 uTint;\n"
-                                         "out vec4 finalColor;\n"
-                                         "void main(){ vec4 a=texture(texture0,vUV0);\n"
-                                         "  finalColor=vec4(2.0*uTint*a.rgb, min(2.0*a.a,1.0)); }\n";
-
-typedef struct {
-    Mesh mesh;
-    BattleKind kind;
-    Texture2D albedo;
-    float tint, cutoff;
-} BattleMesh;
-
-#define BATTLE_RAIN_MAX 256
-#define BATTLE_SPLASH_MAX 13
-#define BATTLE_FIRE_EMITTERS 18
-#define BATTLE_FIRE_PMAX 16
-
-typedef struct {
-    Vector3 pos, vel;
-    float age, life, size, rot, rotv;
-} BattleParticle;
-
-typedef enum { BFIRE_TONGUES, BFIRE_SPARKS, BFIRE_SMOKE } BattleFireType;
-
-typedef struct {
-    Vector3 pos;
-    BattleFireType type;
-    BattleParticle p[BATTLE_FIRE_PMAX];
-    int alive;
-    float accum;
-} BattleFireEmitter;
-
-static const struct {
-    float x, y, z;
-    int type;
-} BATTLE_FIRE_SPOTS[BATTLE_FIRE_EMITTERS] = {
-    {20.6408f, -1.5766f, -51.1427f, BFIRE_TONGUES},
-    {21.6739f, -0.7041f, -52.0071f, BFIRE_TONGUES},
-    {19.9278f, -0.9578f, -52.3581f, BFIRE_TONGUES},
-    {19.9279f, -1.3166f, -52.3580f, BFIRE_SPARKS},
-    {21.6740f, -1.0628f, -52.0071f, BFIRE_SPARKS},
-    {20.6410f, -1.9354f, -51.1427f, BFIRE_SPARKS},
-    {20.6408f, -1.5766f, -51.1427f, BFIRE_SMOKE},
-    {19.9278f, -0.5767f, -52.3581f, BFIRE_SMOKE},
-    {21.6739f, -0.1177f, -52.0071f, BFIRE_SMOKE},
-    {-36.0001f, -2.9222f, -74.7338f, BFIRE_TONGUES},
-    {-31.0171f, -2.9009f, -78.2383f, BFIRE_TONGUES},
-    {-32.7632f, -3.1547f, -78.5893f, BFIRE_TONGUES},
-    {-34.9669f, -2.4084f, -75.5982f, BFIRE_SPARKS},
-    {-32.7632f, -3.5134f, -78.5892f, BFIRE_SPARKS},
-    {-32.0500f, -4.1322f, -77.3739f, BFIRE_SPARKS},
-    {-36.7132f, -2.3034f, -75.9493f, BFIRE_SMOKE},
-    {-31.0171f, -2.9009f, -78.2383f, BFIRE_SMOKE},
-    {-32.0502f, -3.7735f, -77.3738f, BFIRE_SMOKE},
-};
-
 static float BattleFrand(float lo, float hi) {
     return lo + (hi - lo) * ((float)GetRandomValue(0, 32767) / 32767.0f);
-}
-
-static float BattleHermite(float p0, float m0, float p1, float m1, float t) {
-    float t2 = t * t, t3 = t2 * t;
-    return (2 * t3 - 3 * t2 + 1) * p0 + (t3 - 2 * t2 + t) * m0 + (-2 * t3 + 3 * t2) * p1 + (t3 - t2) * m1;
 }
 
 static float BattleEnvelope(const float keys[][2], int n, float t) {
@@ -426,24 +311,8 @@ typedef struct {
 } BattleLevelUpStage;
 
 typedef struct {
-    BattleMesh meshes[BATTLE_MAX_MESH];
-    int mesh_count;
-
-    Texture2D lightmap;
-    Texture2D t_woodfort, t_rock, t_forest, t_grass, t_backdrop, t_fairy;
-    Texture2D t_grassbase, t_dirt, t_scorched, t_dgrass, t_mask;
-
-    Shader lm_sh, ground_sh, unlit_sh, fog_sh;
-    int lm_tint_loc, lm_cutoff_loc;
-    Material mat_lm, mat_ground, mat_unlit, mat_fog;
-
-    Texture2D t_particle, t_foam, t_fire, t_dots, t_smoke;
-    BattleParticle rain[BATTLE_RAIN_MAX];
-    BattleParticle splash[BATTLE_SPLASH_MAX];
-    int rain_alive, splash_alive;
-    float rain_accum;
-    BattleFireEmitter fires[BATTLE_FIRE_EMITTERS];
-    Music ambience, music_intro, music_loop;
+    BattleArena arena;
+    Music music_intro, music_loop;
     bool music_started;
 
     struct BattleRing {
@@ -515,118 +384,6 @@ typedef struct {
     float combat_cam_t;
 } Battle;
 
-#define BATTLE_RAIN_KILL_Y 0.1062f
-
-static void BattleSplashSpawn(Battle *b, Vector3 at) {
-    if (b->splash_alive >= BATTLE_SPLASH_MAX) return;
-    BattleParticle *s = &b->splash[b->splash_alive++];
-    *s = (BattleParticle){0};
-    s->pos = (Vector3){at.x, BATTLE_RAIN_KILL_Y + 0.02f, at.z};
-    s->life = 0.19f;
-    s->size = 1.0f;
-}
-
-static void BattleFireSpawn(BattleFireEmitter *e) {
-    if (e->alive >= BATTLE_FIRE_PMAX) return;
-    if (e->type == BFIRE_SPARKS && e->alive >= 4) return;
-    BattleParticle *p = &e->p[e->alive++];
-    *p = (BattleParticle){0};
-    Vector3 up = {0, 0.99962f, -0.02765f};
-    float ang = BattleFrand(0, 2 * PI);
-    switch (e->type) {
-        case BFIRE_TONGUES: {
-            float r = 0.5f * cbrtf(BattleFrand(0, 1));
-            float ca = BattleFrand(-1, 1), sa = sqrtf(1 - ca * ca);
-            p->pos = (Vector3){e->pos.x + r * sa * cosf(ang), e->pos.y + r * ca, e->pos.z + r * sa * sinf(ang)};
-            p->vel = (Vector3){0};
-            p->life = BattleFrand(1.0f, 3.0f);
-            p->size = BattleFrand(1.0f, 2.0f);
-            p->rotv = BattleFrand(-0.7854f, 0.7854f);
-        } break;
-        case BFIRE_SPARKS: {
-            float r = 0.66f * sqrtf(BattleFrand(0, 1));
-            p->pos = (Vector3){e->pos.x + r * cosf(ang), e->pos.y, e->pos.z + r * sinf(ang)};
-            p->vel = Vector3Scale(up, 0.5979f);
-            p->life = BattleFrand(0.5f, 2.0f);
-            p->size = BattleFrand(1.0f, 2.0f);
-            p->rot = BattleFrand(0, 2 * PI);
-            p->rotv = BattleFrand(-1.0472f, 1.0472f);
-        } break;
-        case BFIRE_SMOKE: {
-            float r = 0.5f * sqrtf(BattleFrand(0, 1));
-            p->pos = (Vector3){e->pos.x + r * cosf(ang), e->pos.y, e->pos.z + r * sinf(ang)};
-            p->vel = Vector3Scale(up, 1.4f);
-            p->life = BattleFrand(1.0f, 4.0f);
-            p->size = BattleFrand(3.0f, 5.0f);
-            p->rotv = BattleFrand(-0.7854f, 0.7854f);
-        } break;
-    }
-}
-
-static void BattleVfxStep(Battle *b, float dt) {
-    b->rain_accum += 381.6f * dt;
-    while (b->rain_accum >= 1.0f && b->rain_alive < BATTLE_RAIN_MAX) {
-        b->rain_accum -= 1.0f;
-        BattleParticle *p = &b->rain[b->rain_alive++];
-        *p = (BattleParticle){0};
-        p->pos =
-            (Vector3){-0.7839f + BattleFrand(-13.825f, 13.825f), 10.1062f, 34.75f + BattleFrand(-23.0853f, 23.0853f)};
-        p->vel = (Vector3){28.75f, 0, 0};
-        p->life = 5.0f;
-        p->size = 0.07f;
-    }
-    for (int i = 0; i < b->rain_alive;) {
-        BattleParticle *p = &b->rain[i];
-        p->vel.y -= 196.2f * dt;
-        p->pos = Vector3Add(p->pos, Vector3Scale(p->vel, dt));
-        p->age += dt;
-        if (p->pos.y <= BATTLE_RAIN_KILL_Y || p->age >= p->life) {
-            BattleSplashSpawn(b, p->pos);
-            *p = b->rain[--b->rain_alive];
-        } else
-            i++;
-    }
-    for (int i = 0; i < b->splash_alive;) {
-        BattleParticle *p = &b->splash[i];
-        p->age += dt;
-        if (p->age >= p->life)
-            *p = b->splash[--b->splash_alive];
-        else
-            i++;
-    }
-
-    static const float FIRE_ACCEL[3] = {0.6867f, -0.2943f, -0.0981f};
-    static const float FIRE_RATE[3] = {4.0f, 6.0f, 4.0f};
-    for (int e = 0; e < BATTLE_FIRE_EMITTERS; e++) {
-        BattleFireEmitter *fe = &b->fires[e];
-        fe->accum += FIRE_RATE[fe->type] * dt;
-        while (fe->accum >= 1.0f) {
-            fe->accum -= 1.0f;
-            BattleFireSpawn(fe);
-        }
-        for (int i = 0; i < fe->alive;) {
-            BattleParticle *p = &fe->p[i];
-            p->vel.y += FIRE_ACCEL[fe->type] * dt;
-            p->pos = Vector3Add(p->pos, Vector3Scale(p->vel, dt));
-            p->rot += p->rotv * dt;
-            p->age += dt;
-            if (p->age >= p->life)
-                *p = fe->p[--fe->alive];
-            else
-                i++;
-        }
-    }
-}
-
-static void BattleVfxUpdate(Battle *b, float dt) {
-    dt = fminf(dt, 0.25f);
-    while (dt > 0.0f) {
-        float step = fminf(dt, 0.05f);
-        BattleVfxStep(b, step);
-        dt -= step;
-    }
-}
-
 static Texture2D BattleLoadTex(const char *ref, bool clamp) {
     Texture2D t = ResourceLoadTexture(ref);
     GenTextureMipmaps(&t);
@@ -634,78 +391,6 @@ static Texture2D BattleLoadTex(const char *ref, bool clamp) {
     SetTextureFilter(t, TEXTURE_FILTER_ANISOTROPIC_8X);
     SetTextureWrap(t, clamp ? TEXTURE_WRAP_CLAMP : TEXTURE_WRAP_REPEAT);
     return t;
-}
-
-static Texture2D BattleAlbedoFor(Battle *b, const char *mat) {
-    if (!strcmp(mat, "woodfort_atlas_dif")) return b->t_woodfort;
-    if (!strcmp(mat, "terrain_rock_dif") || !strcmp(mat, "plains_rock_back")) return b->t_rock;
-    if (!strcmp(mat, "forest_atlas")) return b->t_forest;
-    if (!strcmp(mat, "tallgrass_atlas")) return b->t_grass;
-    if (!strcmp(mat, "plains_ground")) return b->t_grassbase;
-    if (!strcmp(mat, "plains_fog_01")) return b->t_fairy;
-    return b->t_backdrop;
-}
-
-static BattleKind BattleKindFromStr(const char *k) {
-    if (!strcmp(k, "ground")) return BK_GROUND;
-    if (!strcmp(k, "cutout")) return BK_CUTOUT;
-    if (!strcmp(k, "backdrop")) return BK_BACKDROP;
-    if (!strcmp(k, "grass")) return BK_GRASS;
-    if (!strcmp(k, "fog")) return BK_FOG;
-    return BK_LIGHTMAP;
-}
-
-static bool BattleSceneRangeFits(int bin_size, int offset, int size) {
-    return offset >= 0 && size >= 0 && offset <= bin_size - size;
-}
-
-static void BattleLoadScene(Battle *b, const char *mesh_dir) {
-    const char *base = TextFormat("%s/bg_plains_01_pre/reconstructed", mesh_dir);
-    int bin_size = 0;
-    unsigned char *bin = LoadFileData(TextFormat("%s/scene.bin", base), &bin_size);
-    cJSON *root = JsonLoadFile(TextFormat("%s/scene.json", base));
-    cJSON *arr = cJSON_GetObjectItemCaseSensitive(root, "meshes");
-    if (!bin || !cJSON_IsArray(arr)) TraceLog(LOG_FATAL, "Battle: missing reconstructed scene in %s", base);
-
-    b->mesh_count = 0;
-    cJSON *m = NULL;
-    cJSON_ArrayForEach(m, arr) {
-        if (b->mesh_count >= BATTLE_MAX_MESH) break;
-        int vc = JsonInt(m, "vcount"), ic = JsonInt(m, "icount");
-        int pos_off = JsonInt(m, "pos_off"), uv0_off = JsonInt(m, "uv0_off");
-        int uv1_off = JsonInt(m, "uv1_off"), idx_off = JsonInt(m, "idx_off");
-
-        if (!BattleSceneRangeFits(bin_size, pos_off, vc * 3 * (int)sizeof(float)) ||
-            !BattleSceneRangeFits(bin_size, uv0_off, vc * 2 * (int)sizeof(float)) ||
-            !BattleSceneRangeFits(bin_size, uv1_off, vc * 2 * (int)sizeof(float)) ||
-            !BattleSceneRangeFits(bin_size, idx_off, ic * (int)sizeof(unsigned short)))
-            TraceLog(LOG_FATAL, "Battle: scene.json mesh %d overruns scene.bin in %s", b->mesh_count, base);
-
-        BattleMesh *bm = &b->meshes[b->mesh_count];
-        Mesh mesh = {0};
-        mesh.vertexCount = vc;
-        mesh.triangleCount = ic / 3;
-        mesh.vertices = (float *)MemAlloc(vc * 3 * sizeof(float));
-        mesh.texcoords = (float *)MemAlloc(vc * 2 * sizeof(float));
-        mesh.texcoords2 = (float *)MemAlloc(vc * 2 * sizeof(float));
-        mesh.indices = (unsigned short *)MemAlloc(ic * sizeof(unsigned short));
-        memcpy(mesh.vertices, bin + pos_off, vc * 3 * sizeof(float));
-        memcpy(mesh.texcoords, bin + uv0_off, vc * 2 * sizeof(float));
-        memcpy(mesh.texcoords2, bin + uv1_off, vc * 2 * sizeof(float));
-        memcpy(mesh.indices, bin + idx_off, ic * sizeof(unsigned short));
-        UploadMesh(&mesh, false);
-
-        const char *mat = JsonStr(m, "mat");
-        bm->mesh = mesh;
-        bm->kind = BattleKindFromStr(JsonStr(m, "kind"));
-        bm->albedo = BattleAlbedoFor(b, mat);
-        bm->tint = !strcmp(mat, "forest_atlas") ? 0.588f : 1.0f;
-        bm->cutoff = (bm->kind == BK_CUTOUT) ? JsonFloat(m, "cutoff") : 0.0f;
-        b->mesh_count++;
-    }
-    cJSON_Delete(root);
-    UnloadFileData(bin);
-    TraceLog(LOG_INFO, "Battle: loaded %d reconstructed meshes", b->mesh_count);
 }
 
 static Vector3 JsonVec3(const cJSON *obj, const char *key) {
@@ -726,32 +411,9 @@ static void BattleAudioCacheClear(Battle *b);
 static void BattleAudioBindSquads(Battle *b, const Player *player, const BattleRoster *enemy);
 static const char *BattleLevelUpFx(Rarity rarity);
 
-void BattleInitialize(Battle *b, const char *mesh_dir) {
+void BattleInitialize(Battle *b) {
     memset(b, 0, sizeof(*b));
-    b->lm_sh = LoadShaderFromMemory(BATTLE_VS, BATTLE_FS_LM);
-    b->ground_sh = LoadShaderFromMemory(BATTLE_VS, BATTLE_FS_GROUND);
-    b->unlit_sh = LoadShaderFromMemory(BATTLE_VS, BATTLE_FS_UNLIT);
-    b->fog_sh = LoadShaderFromMemory(BATTLE_VS, BATTLE_FS_FOG);
-    b->lm_tint_loc = GetShaderLocation(b->lm_sh, "uTint");
-    b->lm_cutoff_loc = GetShaderLocation(b->lm_sh, "uCutoff");
-    b->ground_sh.locs[SHADER_LOC_MAP_ROUGHNESS] = GetShaderLocation(b->ground_sh, "texture3");
-    b->ground_sh.locs[SHADER_LOC_MAP_OCCLUSION] = GetShaderLocation(b->ground_sh, "texture4");
-    b->ground_sh.locs[SHADER_LOC_MAP_EMISSION] = GetShaderLocation(b->ground_sh, "texture5");
-
-    b->lightmap = BattleLoadTex(CACHE_RESOURCE("plains_lm1"), true);
-    b->t_woodfort = BattleLoadTex(CACHE_BUNDLE_RESOURCE("shared_resourcecontainer", "woodfort_atlas_dif"), false);
-    b->t_rock = BattleLoadTex(CACHE_RESOURCE("terrain_rock_dif"), false);
-    b->t_forest = BattleLoadTex(CACHE_RESOURCE("Forest_atlas"), false);
-    b->t_grass = BattleLoadTex(CACHE_RESOURCE("tallgrass_atlas"), false);
-    b->t_backdrop = BattleLoadTex(CACHE_RESOURCE("plains_background_01"), false);
-    b->t_fairy = BattleLoadTex(CACHE_RESOURCE("fairydust"), true);
-    b->t_grassbase = BattleLoadTex(CACHE_RESOURCE("woodfort_grass_dif"), false);
-    b->t_dirt = BattleLoadTex(CACHE_RESOURCE("forest_dirt_dif"), false);
-    b->t_scorched = BattleLoadTex(CACHE_RESOURCE("scorched_grass"), false);
-    b->t_dgrass = BattleLoadTex(CACHE_RESOURCE("dalishforest_grass04"), false);
-    b->t_mask = BattleLoadTex(CACHE_RESOURCE("plains_ground_mask_rgb"), true);
-    b->t_particle = BattleLoadTex(CACHE_RESOURCE("Default-Particle"), true);
-    b->t_fire = BattleLoadTex(CACHE_RESOURCE("vfx_lvl_fire01"), true);
+    BattleArenaInitialize(&b->arena);
     b->ring_sh = LoadShaderFromMemory(VS_UNLIT, BATTLE_FS_RING);
     b->ring_cutoff_loc = GetShaderLocation(b->ring_sh, "uCutoff");
     b->ring_color_loc = GetShaderLocation(b->ring_sh, "uColor");
@@ -764,45 +426,10 @@ void BattleInitialize(Battle *b, const char *mesh_dir) {
     BattleWiresLoad(b, "data/unit_vfx.json");
     BattleFxRegistryLoad(b, "data/fx_presets.json");
     BattleAudioManifestLoad(b, "data/unit_audio.json");
-    b->t_foam = BattleLoadTex(CACHE_RESOURCE("foam"), true);
-    b->t_dots = BattleLoadTex(CACHE_RESOURCE("vfx_small_dots2"), true);
-    b->t_smoke = BattleLoadTex(CACHE_RESOURCE("smoke2"), true);
 
-    for (int i = 0; i < BATTLE_FIRE_EMITTERS; i++) {
-        b->fires[i] = (BattleFireEmitter){0};
-        b->fires[i].pos = (Vector3){BATTLE_FIRE_SPOTS[i].x, BATTLE_FIRE_SPOTS[i].y, -BATTLE_FIRE_SPOTS[i].z};
-        b->fires[i].type = (BattleFireType)BATTLE_FIRE_SPOTS[i].type;
-    }
-    for (int i = 0; i < 100; i++) BattleVfxUpdate(b, 0.05f);
-
-    b->ambience = GuiMusic(MUS_BATTLE_AMBIENCE);
     b->music_intro = GuiMusic(MUS_BATTLE_INTRO);
     b->music_loop = GuiMusic(MUS_BATTLE_LOOP);
     b->music_started = false;
-
-    BattleLoadScene(b, mesh_dir);
-
-    b->mat_lm = LoadMaterialDefault();
-    b->mat_lm.shader = b->lm_sh;
-    b->mat_lm.maps[MATERIAL_MAP_METALNESS].texture = b->lightmap;
-
-    b->mat_ground = LoadMaterialDefault();
-    b->mat_ground.shader = b->ground_sh;
-    b->mat_ground.maps[MATERIAL_MAP_ALBEDO].texture = b->t_grassbase;
-    b->mat_ground.maps[MATERIAL_MAP_METALNESS].texture = b->lightmap;
-    b->mat_ground.maps[MATERIAL_MAP_NORMAL].texture = b->t_dirt;
-    b->mat_ground.maps[MATERIAL_MAP_ROUGHNESS].texture = b->t_scorched;
-    b->mat_ground.maps[MATERIAL_MAP_OCCLUSION].texture = b->t_dgrass;
-    b->mat_ground.maps[MATERIAL_MAP_EMISSION].texture = b->t_mask;
-
-    b->mat_unlit = LoadMaterialDefault();
-    b->mat_unlit.shader = b->unlit_sh;
-
-    b->mat_fog = LoadMaterialDefault();
-    b->mat_fog.shader = b->fog_sh;
-    b->mat_fog.maps[MATERIAL_MAP_ALBEDO].texture = b->t_fairy;
-    Vector3 fog_tint = {0.129055f, 0.174747f, 0.227941f};
-    SetShaderValue(b->fog_sh, GetShaderLocation(b->fog_sh, "uTint"), &fog_tint, SHADER_UNIFORM_VEC3);
 
     Vector3 ucam = {-0.032752f, 7.313354f, -3.832929f};
     Vector3 ufwd = {-0.033352f, -0.339862f, -0.939884f};
@@ -3841,14 +3468,12 @@ void BattleLevelUpStageHide(Battle *b) {
 }
 
 void BattleUpdate(Battle *b, float dt) {
-    BattleVfxUpdate(b, dt);
+    BattleArenaUpdate(&b->arena, dt);
     BattleFxUpdate(b, dt);
     float fgoal = b->filter_on ? 1.0f : 0.0f;
     b->filter_amt += (fgoal - b->filter_amt) * fminf(1.0f, 5.0f * dt);
     if (b->squads_loaded) BattleSquadsUpdate(&b->squads, dt);
-    if (!IsMusicStreamPlaying(b->ambience)) PlayMusicStream(b->ambience);
-    SetMusicVolume(b->ambience, BATTLE_AMBIENCE_VOLUME * AudioSoundGain());
-    UpdateMusicStream(b->ambience);
+    BattleArenaUpdateAmbience(&b->arena, AudioSoundGain());
 
     if (b->combat_music_state == 1) {
         if (IsMusicStreamPlaying(b->combat_intro))
@@ -3895,241 +3520,105 @@ void BattleUpdate(Battle *b, float dt) {
     }
 }
 
-static void BattleQuad(Vector3 c, Vector3 r, Vector3 u, float u0, float v0, float u1, float v1) {
-    rlTexCoord2f(u0, v0);
-    rlVertex3f(c.x - r.x + u.x, c.y - r.y + u.y, c.z - r.z + u.z);
-    rlTexCoord2f(u0, v1);
-    rlVertex3f(c.x - r.x - u.x, c.y - r.y - u.y, c.z - r.z - u.z);
-    rlTexCoord2f(u1, v1);
-    rlVertex3f(c.x + r.x - u.x, c.y + r.y - u.y, c.z + r.z - u.z);
-    rlTexCoord2f(u1, v0);
-    rlVertex3f(c.x + r.x + u.x, c.y + r.y + u.y, c.z + r.z + u.z);
-}
-
-static void BattleVfxDraw(Battle *b) {
-    Vector3 fwd = Vector3Normalize(Vector3Subtract(b->cam.target, b->cam.position));
-    Vector3 right = Vector3Normalize(Vector3CrossProduct(fwd, b->cam.up));
-    Vector3 up = Vector3CrossProduct(right, fwd);
-
-    static const float FIRE_ALPHA[][2] = {{0, 0}, {0.10155f, 1}, {0.87146f, 1}, {1, 0}};
-    static const float SMOKE_ALPHA[][2] = {{0, 0}, {0.10155f, 1}, {0.73008f, 1}, {1, 0}};
-    static const float SPLASH_ALPHA[][2] = {{0, 0}, {0.17917f, 1}, {0.38437f, 0.957f}, {0.53906f, 1}, {1, 0}};
-    static const float SMOKE_R[][2] = {{0, 212 / 255.0f}, {0.72622f, 203 / 255.0f}, {0.99872f, 66 / 255.0f}};
-    static const float SMOKE_G[][2] = {{0, 129 / 255.0f}, {0.72622f, 82 / 255.0f}, {0.99872f, 29 / 255.0f}};
-    static const float SMOKE_B[][2] = {{0, 53 / 255.0f}, {0.72622f, 16 / 255.0f}, {0.99872f, 15 / 255.0f}};
-
-    rlSetBlendMode(BLEND_ADDITIVE);
-    for (int e = 0; e < BATTLE_FIRE_EMITTERS; e++) {
-        BattleFireEmitter *fe = &b->fires[e];
-        Texture2D tex = fe->type == BFIRE_TONGUES ? b->t_fire : (fe->type == BFIRE_SPARKS ? b->t_dots : b->t_smoke);
-        rlSetTexture(tex.id);
+static void BattleDrawSquads(Battle *b) {
+    if (b->squads_loaded)
+        BattleSquadsDraw(&b->squads, b->level_up.active ? b->level_up.slot : BATTLE_SQUADS_ALL_SLOTS);
+    if (b->filter_amt > 0.01f && b->squads_loaded && !b->level_up.active) {
+        Vector3 fwd = Vector3Normalize(Vector3Subtract(b->cam.target, b->cam.position));
+        Vector3 right = Vector3Normalize(Vector3CrossProduct(fwd, b->cam.up));
+        Vector3 up = Vector3CrossProduct(right, fwd);
+        Vector3 c = Vector3Add(b->cam.position, Vector3Scale(fwd, 0.5f));
+        float hh = 0.5f * tanf(DEG2RAD * b->cam.fovy * 0.5f) * 3.0f;
+        float hw = hh * 4.0f;
+        rlDrawRenderBatchActive();
+        rlDisableDepthTest();
+        rlDisableDepthMask();
+        rlSetBlendMode(BLEND_ALPHA);
+        rlSetTexture(0);
         rlBegin(RL_QUADS);
-        for (int i = 0; i < fe->alive; i++) {
-            BattleParticle *p = &fe->p[i];
-            float t = p->age / p->life;
-            float sz, cr, cg, cb, ca;
-            float u0 = 0, v0 = 0, u1 = 1, v1 = 1;
-            if (fe->type == BFIRE_SMOKE) {
-                sz = p->size * (0.5f + 0.5f * t);
-                ca = BattleEnvelope(SMOKE_ALPHA, 4, t);
-                float k = 62 / 255.0f;
-                cr = k * BattleEnvelope(SMOKE_R, 3, t);
-                cg = k * BattleEnvelope(SMOKE_G, 3, t);
-                cb = k * BattleEnvelope(SMOKE_B, 3, t);
-            } else {
-                sz = p->size * BattleHermite(1.0f, 0, 0.7531645f, -0.7531647f, t);
-                ca = BattleEnvelope(FIRE_ALPHA, 4, t);
-                if (fe->type == BFIRE_TONGUES) {
-                    cr = 1;
-                    cg = 1 - t * (1 - 152 / 255.0f);
-                    cb = 1 - t * (1 - 114 / 255.0f);
-                    int f = (int)(t * 2.0f * 32) % 32;
-                    u0 = (f % 8) / 8.0f;
-                    v0 = (f / 8) / 4.0f;
-                    u1 = u0 + 1 / 8.0f;
-                    v1 = v0 + 1 / 4.0f;
-                } else {
-                    cr = 1;
-                    cg = 1 - t * (1 - 101 / 255.0f);
-                    cb = 1 - t * (1 - 28 / 255.0f);
-                }
-            }
-            float cs = cosf(p->rot), sn = sinf(p->rot), h = sz * 0.5f;
-            Vector3 r2 = Vector3Scale(Vector3Add(Vector3Scale(right, cs), Vector3Scale(up, sn)), h);
-            Vector3 u2 = Vector3Scale(Vector3Subtract(Vector3Scale(up, cs), Vector3Scale(right, sn)), h);
-            rlColor4ub(
-                (unsigned char)(cr * 255),
-                (unsigned char)(cg * 255),
-                (unsigned char)(cb * 255),
-                (unsigned char)(ca * 255)
-            );
-            BattleQuad(p->pos, r2, u2, u0, v0, u1, v1);
-        }
+        rlColor4ub(26, 0, 0, (unsigned char)(204.0f * b->filter_amt));
+        rlTexCoord2f(0, 1);
+        rlVertex3f(
+            c.x - right.x * hw - up.x * hh, c.y - right.y * hw - up.y * hh, c.z - right.z * hw - up.z * hh
+        );
+        rlTexCoord2f(1, 1);
+        rlVertex3f(
+            c.x + right.x * hw - up.x * hh, c.y + right.y * hw - up.y * hh, c.z + right.z * hw - up.z * hh
+        );
+        rlTexCoord2f(1, 0);
+        rlVertex3f(
+            c.x + right.x * hw + up.x * hh, c.y + right.y * hw + up.y * hh, c.z + right.z * hw + up.z * hh
+        );
+        rlTexCoord2f(0, 0);
+        rlVertex3f(
+            c.x - right.x * hw + up.x * hh, c.y - right.y * hw + up.y * hh, c.z - right.z * hw + up.z * hh
+        );
         rlEnd();
+        rlDrawRenderBatchActive();
+        rlEnableDepthTest();
+        rlEnableDepthMask();
+        for (int side = 0; side < 2; side++)
+            for (int s = 0; s < SQUAD_SLOT_COUNT; s++)
+                if (b->punch[side][s] && b->squads.present[side][s])
+                    SquadPadDraw(
+                        &b->squads.pads,
+                        b->squads.pad[side][s],
+                        b->squads.pad_xform[side][s],
+                        b->squads.fac_tex[side][s],
+                        b->squads.fac_xform[side][s]
+                    );
+        rlEnableBackfaceCulling();
+        rlSetCullFace(RL_CULL_FACE_BACK);
+        for (int side = 0; side < 2; side++)
+            for (int s = 0; s < SQUAD_SLOT_COUNT; s++)
+                if (b->punch[side][s] && b->squads.present[side][s])
+                    HomeSquadUnitDraw(&b->squads.units[side][s]);
+        rlDisableBackfaceCulling();
     }
-
-    rlSetBlendMode(BLEND_ALPHA_PREMULTIPLY);
-    rlSetTexture(b->t_particle.id);
-    rlBegin(RL_QUADS);
-    rlColor4ub(126, 129, 133, 255);
-    for (int i = 0; i < b->rain_alive; i++) {
-        BattleParticle *p = &b->rain[i];
-        Vector3 dir = Vector3Normalize(p->vel);
-        Vector3 side = Vector3Scale(Vector3Normalize(Vector3CrossProduct(dir, fwd)), 0.035f);
-        Vector3 tail = Vector3Scale(dir, 0.63f);
-        Vector3 mid = Vector3Subtract(p->pos, Vector3Scale(tail, 0.5f));
-        BattleQuad(mid, side, Vector3Scale(tail, 0.5f), 0, 0, 1, 1);
+    rlDisableDepthMask();
+    for (int side = 0; side < 2; side++) {
+        for (int s = 0; s < SQUAD_SLOT_COUNT; s++) {
+            struct BattleRing *r = &b->rings[side][s];
+            if (!r->on || r->pct <= 0.001f || b->level_up.active) continue;
+            static const Color RING_COLORS[5] = {
+                {20, 212, 0, 255},
+                {210, 234, 24, 255},
+                {223, 163, 8, 255},
+                {221, 77, 10, 255},
+                {231, 30, 0, 255}
+            };
+            int ci = (int)lroundf((1.0f - r->pct) * 4.0f);
+            if (ci < 0) ci = 0;
+            if (ci > 4) ci = 4;
+            float cutoff = 1.0f - r->pct;
+            Vector4 col = {
+                RING_COLORS[ci].r / 255.0f, RING_COLORS[ci].g / 255.0f, RING_COLORS[ci].b / 255.0f, 1.0f
+            };
+            SetShaderValue(b->ring_sh, b->ring_cutoff_loc, &cutoff, SHADER_UNIFORM_FLOAT);
+            SetShaderValue(b->ring_sh, b->ring_color_loc, &col, SHADER_UNIFORM_VEC4);
+            float k = 0.85f * r->scale;
+            Matrix m = MatrixMultiply(
+                MatrixMultiply(MatrixTranslate(-0.0311f, 0.0f, -0.0433f), MatrixScale(k, 1.0f, k)),
+                MatrixTranslate(r->pos.x, r->pos.y + 0.012f, r->pos.z)
+            );
+            DrawMesh(b->ring_mesh, b->ring_mat, m);
+        }
     }
-    rlEnd();
-
-    rlSetBlendMode(BLEND_ALPHA);
-    rlSetTexture(b->t_foam.id);
-    rlBegin(RL_QUADS);
-    for (int i = 0; i < b->splash_alive; i++) {
-        BattleParticle *p = &b->splash[i];
-        float t = p->age / p->life;
-        float ss = 3 * t * t - 2 * t * t * t;
-        float h = (0.4107f + (1 - 0.4107f) * ss) * 0.5f;
-        rlColor4ub(255, 255, 255, (unsigned char)(BattleEnvelope(SPLASH_ALPHA, 5, t) * 255));
-        BattleQuad(p->pos, (Vector3){h, 0, 0}, (Vector3){0, 0, h}, 0, 0, 1, 1);
-    }
-    rlEnd();
-    rlSetTexture(0);
-}
-
-static void BattleDrawMesh(Battle *b, BattleMesh *bm, Matrix xform) {
-    switch (bm->kind) {
-        case BK_BACKDROP:
-        case BK_GRASS:
-            b->mat_unlit.maps[MATERIAL_MAP_ALBEDO].texture = bm->albedo;
-            DrawMesh(bm->mesh, b->mat_unlit, xform);
-            break;
-        case BK_GROUND:
-            DrawMesh(bm->mesh, b->mat_ground, xform);
-            break;
-        case BK_FOG:
-            DrawMesh(bm->mesh, b->mat_fog, xform);
-            break;
-        default: {
-            Vector3 tint = {bm->tint, bm->tint, bm->tint};
-            SetShaderValue(b->lm_sh, b->lm_tint_loc, &tint, SHADER_UNIFORM_VEC3);
-            SetShaderValue(b->lm_sh, b->lm_cutoff_loc, &bm->cutoff, SHADER_UNIFORM_FLOAT);
-            b->mat_lm.maps[MATERIAL_MAP_ALBEDO].texture = bm->albedo;
-            DrawMesh(bm->mesh, b->mat_lm, xform);
-        } break;
-    }
+    rlEnableDepthMask();
+    BattleFxDraw(b);
+    rlDrawRenderBatchActive();
 }
 
 void BattleDraw(Battle *b) {
+    if (!b->arena.loaded) BattleArenaUse(&b->arena, BattleArenaDefault());
     ClearBackground(BLACK);
-    Matrix xform = MatrixScale(1.0f, 1.0f, -1.0f);
 
     rlSetClipPlanes(0.30, 300.0);
     BeginMode3D(b->cam);
     rlDisableBackfaceCulling();
-
-    static const BattleKind PASS_KINDS[5][2] = {
-        {BK_BACKDROP, -1}, {BK_LIGHTMAP, BK_GROUND}, {BK_CUTOUT, -1}, {BK_FOG, -1}, {BK_GRASS, -1}
-    };
-    for (int pass = 0; pass < 5; pass++) {
-        if (pass == 3) {
-            if (b->squads_loaded)
-                BattleSquadsDraw(&b->squads, b->level_up.active ? b->level_up.slot : BATTLE_SQUADS_ALL_SLOTS);
-            if (b->filter_amt > 0.01f && b->squads_loaded && !b->level_up.active) {
-                Vector3 fwd = Vector3Normalize(Vector3Subtract(b->cam.target, b->cam.position));
-                Vector3 right = Vector3Normalize(Vector3CrossProduct(fwd, b->cam.up));
-                Vector3 up = Vector3CrossProduct(right, fwd);
-                Vector3 c = Vector3Add(b->cam.position, Vector3Scale(fwd, 0.5f));
-                float hh = 0.5f * tanf(DEG2RAD * b->cam.fovy * 0.5f) * 3.0f;
-                float hw = hh * 4.0f;
-                rlDrawRenderBatchActive();
-                rlDisableDepthTest();
-                rlDisableDepthMask();
-                rlSetBlendMode(BLEND_ALPHA);
-                rlSetTexture(0);
-                rlBegin(RL_QUADS);
-                rlColor4ub(26, 0, 0, (unsigned char)(204.0f * b->filter_amt));
-                rlTexCoord2f(0, 1);
-                rlVertex3f(
-                    c.x - right.x * hw - up.x * hh, c.y - right.y * hw - up.y * hh, c.z - right.z * hw - up.z * hh
-                );
-                rlTexCoord2f(1, 1);
-                rlVertex3f(
-                    c.x + right.x * hw - up.x * hh, c.y + right.y * hw - up.y * hh, c.z + right.z * hw - up.z * hh
-                );
-                rlTexCoord2f(1, 0);
-                rlVertex3f(
-                    c.x + right.x * hw + up.x * hh, c.y + right.y * hw + up.y * hh, c.z + right.z * hw + up.z * hh
-                );
-                rlTexCoord2f(0, 0);
-                rlVertex3f(
-                    c.x - right.x * hw + up.x * hh, c.y - right.y * hw + up.y * hh, c.z - right.z * hw + up.z * hh
-                );
-                rlEnd();
-                rlDrawRenderBatchActive();
-                rlEnableDepthTest();
-                rlEnableDepthMask();
-                for (int side = 0; side < 2; side++)
-                    for (int s = 0; s < SQUAD_SLOT_COUNT; s++)
-                        if (b->punch[side][s] && b->squads.present[side][s])
-                            SquadPadDraw(
-                                &b->squads.pads,
-                                b->squads.pad[side][s],
-                                b->squads.pad_xform[side][s],
-                                b->squads.fac_tex[side][s],
-                                b->squads.fac_xform[side][s]
-                            );
-                rlEnableBackfaceCulling();
-                rlSetCullFace(RL_CULL_FACE_BACK);
-                for (int side = 0; side < 2; side++)
-                    for (int s = 0; s < SQUAD_SLOT_COUNT; s++)
-                        if (b->punch[side][s] && b->squads.present[side][s])
-                            HomeSquadUnitDraw(&b->squads.units[side][s]);
-                rlDisableBackfaceCulling();
-            }
-            rlDisableDepthMask();
-            for (int side = 0; side < 2; side++) {
-                for (int s = 0; s < SQUAD_SLOT_COUNT; s++) {
-                    struct BattleRing *r = &b->rings[side][s];
-                    if (!r->on || r->pct <= 0.001f || b->level_up.active) continue;
-                    static const Color RING_COLORS[5] = {
-                        {20, 212, 0, 255},
-                        {210, 234, 24, 255},
-                        {223, 163, 8, 255},
-                        {221, 77, 10, 255},
-                        {231, 30, 0, 255}
-                    };
-                    int ci = (int)lroundf((1.0f - r->pct) * 4.0f);
-                    if (ci < 0) ci = 0;
-                    if (ci > 4) ci = 4;
-                    float cutoff = 1.0f - r->pct;
-                    Vector4 col = {
-                        RING_COLORS[ci].r / 255.0f, RING_COLORS[ci].g / 255.0f, RING_COLORS[ci].b / 255.0f, 1.0f
-                    };
-                    SetShaderValue(b->ring_sh, b->ring_cutoff_loc, &cutoff, SHADER_UNIFORM_FLOAT);
-                    SetShaderValue(b->ring_sh, b->ring_color_loc, &col, SHADER_UNIFORM_VEC4);
-                    float k = 0.85f * r->scale;
-                    Matrix m = MatrixMultiply(
-                        MatrixMultiply(MatrixTranslate(-0.0311f, 0.0f, -0.0433f), MatrixScale(k, 1.0f, k)),
-                        MatrixTranslate(r->pos.x, r->pos.y + 0.012f, r->pos.z)
-                    );
-                    DrawMesh(b->ring_mesh, b->ring_mat, m);
-                }
-            }
-            rlEnableDepthMask();
-            BattleFxDraw(b);
-            rlDrawRenderBatchActive();
-            rlDisableDepthMask();
-            rlSetBlendMode(BLEND_ADDITIVE);
-        }
-        if (pass == 4) rlSetBlendMode(BLEND_ALPHA);
-        for (int i = 0; i < b->mesh_count; i++) {
-            BattleKind k = b->meshes[i].kind;
-            if (k != PASS_KINDS[pass][0] && k != PASS_KINDS[pass][1]) continue;
-            BattleDrawMesh(b, &b->meshes[i], xform);
-        }
-    }
-    BattleVfxDraw(b);
+    BattleArenaDrawOpaque(&b->arena);
+    BattleDrawSquads(b);
+    BattleArenaDrawTransparent(&b->arena, b->cam);
     rlSetBlendMode(BLEND_ALPHA);
     rlEnableDepthMask();
 
@@ -4149,7 +3638,7 @@ void BattleDraw(Battle *b) {
 }
 
 void BattleStopAmbience(Battle *b) {
-    StopMusicStream(b->ambience);
+    BattleArenaStopAmbience(&b->arena);
     StopMusicStream(b->music_intro);
     StopMusicStream(b->music_loop);
     BattleAudioStop(b);
@@ -4167,30 +3656,5 @@ void BattleDestroy(Battle *b) {
     UnloadMesh(b->ring_mesh);
     UnloadTexture(b->ring_tex);
     UnloadShader(b->ring_sh);
-    UnloadTexture(b->t_particle);
-    UnloadTexture(b->t_foam);
-    UnloadTexture(b->t_fire);
-    UnloadTexture(b->t_dots);
-    UnloadTexture(b->t_smoke);
-    RL_FREE(b->mat_lm.maps);
-    RL_FREE(b->mat_ground.maps);
-    RL_FREE(b->mat_unlit.maps);
-    RL_FREE(b->mat_fog.maps);
-    for (int i = 0; i < b->mesh_count; i++) UnloadMesh(b->meshes[i].mesh);
-    UnloadTexture(b->lightmap);
-    UnloadTexture(b->t_woodfort);
-    UnloadTexture(b->t_rock);
-    UnloadTexture(b->t_forest);
-    UnloadTexture(b->t_grass);
-    UnloadTexture(b->t_backdrop);
-    UnloadTexture(b->t_fairy);
-    UnloadTexture(b->t_grassbase);
-    UnloadTexture(b->t_dirt);
-    UnloadTexture(b->t_scorched);
-    UnloadTexture(b->t_dgrass);
-    UnloadTexture(b->t_mask);
-    UnloadShader(b->lm_sh);
-    UnloadShader(b->ground_sh);
-    UnloadShader(b->unlit_sh);
-    UnloadShader(b->fog_sh);
+    BattleArenaDestroy(&b->arena);
 }

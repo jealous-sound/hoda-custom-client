@@ -88,8 +88,6 @@ RUNTIME_MESHES = (
     "charbase_t1_pre/plane_primitive.obj",
     *(f"legendary_base/stars_{star}.obj" for star in range(1, LEGENDARY_STAR_COUNT + 1)),
     "PackOpening_pre/PackOpening_pre_vertexcolor.glb",
-    "bg_plains_01_pre/reconstructed/scene.json",
-    "bg_plains_01_pre/reconstructed/scene.bin",
 )
 CONSUME_SCENE = "data/consume_scene.json"
 CONSUME_MESH_FIELD = "mesh"

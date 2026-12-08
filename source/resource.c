@@ -460,6 +460,80 @@ static unsigned char *ResourceLoadObject(const char *ref, int class_id, unsigned
     return object;
 }
 
+typedef struct {
+    int path_id;
+    unsigned char *data;
+    unsigned int size;
+} ResourceBundleObject;
+
+static int ResourceBundleContainer(const char *bundle) {
+    ResourceIndexCache();
+    for (unsigned int i = 0; i < resource_bundle_files.count; i++)
+        if (strcmp(ResourceBundleName((int)i), bundle) == 0) return (int)i;
+    return -1;
+}
+
+static UnityObject *ResourceBundleObjectTable(const char *path, int *count) {
+    *count = -1;
+    unsigned char header[UNITY_HEADER_SIZE];
+    PlatformFileRange range = {.offset = 0, .size = UNITY_HEADER_SIZE, .out = header};
+    if (!PlatformReadFileRanges(path, &range, 1)) return NULL;
+    unsigned int metadata_end = UnityMetadataEnd(header);
+    if (metadata_end > RESOURCE_METADATA_MAX) return NULL;
+    unsigned char *metadata = MemAlloc(metadata_end);
+    range = (PlatformFileRange){.offset = 0, .size = metadata_end, .out = metadata};
+    UnityObject *objects = NULL;
+    if (PlatformReadFileRanges(path, &range, 1)) *count = UnityReadObjectTable(metadata, metadata_end, &objects);
+    MemFree(metadata);
+    return objects;
+}
+
+static const UnityObject *ResourceTableObject(const UnityObject *table, int count, int path_id) {
+    for (int i = 0; i < count; i++)
+        if (table[i].path_id == path_id) return &table[i];
+    return NULL;
+}
+
+bool ResourceReadBundleObjects(const char *bundle, ResourceBundleObject *objects, int count) {
+    for (int i = 0; i < count; i++) objects[i].data = NULL, objects[i].size = 0;
+    int container = ResourceBundleContainer(bundle);
+    if (container < 0) {
+        TraceLog(LOG_WARNING, "Resource: no cache bundle %s", bundle);
+        return false;
+    }
+    const char *path = resource_bundle_files.paths[container];
+    int table_count = 0;
+    UnityObject *table = ResourceBundleObjectTable(path, &table_count);
+    if (table_count < 0) {
+        TraceLog(LOG_WARNING, "Resource: unreadable bundle %s", path);
+        MemFree(table);
+        return false;
+    }
+    PlatformFileRange *ranges = MemAlloc(sizeof(*ranges) * (size_t)(count > 0 ? count : 1));
+    int *owners = MemAlloc(sizeof(*owners) * (size_t)(count > 0 ? count : 1));
+    int range_count = 0;
+    for (int i = 0; i < count; i++) {
+        const UnityObject *found = ResourceTableObject(table, table_count, objects[i].path_id);
+        if (!found) continue;
+        objects[i].size = found->size;
+        objects[i].data = MemAlloc(found->size > 0 ? found->size : 1);
+        owners[range_count] = i;
+        ranges[range_count++] = (PlatformFileRange){.offset = found->offset, .size = found->size, .out = objects[i].data};
+    }
+    bool all_read = PlatformReadFileRanges(path, ranges, range_count) && range_count == count;
+    for (int i = 0; i < range_count; i++) {
+        if (ranges[i].read) continue;
+        ResourceBundleObject *object = &objects[owners[i]];
+        MemFree(object->data);
+        object->data = NULL;
+        object->size = 0;
+    }
+    MemFree(owners);
+    MemFree(ranges);
+    MemFree(table);
+    return all_read;
+}
+
 bool ResourceExists(const char *ref) {
     ResourceRef parsed = ResourceParse(ref);
     if (parsed.origin == RESOURCE_FILE) return FileExists(ref);
