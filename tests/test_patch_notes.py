@@ -23,6 +23,11 @@ class PatchNotesTest(unittest.TestCase):
     def test_note_lines_drop_bullets_and_blank_lines(self):
         self.assertEqual(patch_notes.note_lines("- one\n\n* two\n  three  \n"), ["one", "two", "three"])
 
+    def test_notes_refuse_a_colon_anywhere(self):
+        self.assertEqual(patch_notes.without_colons(["26 new battle arenas."]), ["26 new battle arenas."])
+        with self.assertRaises(SystemExit):
+            patch_notes.without_colons(["Fixed Send.", "New arenas: 26 of them"])
+
     def test_previous_tag_orders_versions_by_number(self):
         tags = ["v0.9.0", "v0.10.0", "v0.12.2", "v0.13.0"]
         self.assertEqual(patch_notes.previous_tag(tags, "v0.10.0"), "v0.9.0")

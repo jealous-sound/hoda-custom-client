@@ -41,6 +41,8 @@ post, show them the dry-run text first.
 - Fixes say what was broken from the player's side: "Fixed Send on the expedition board doing nothing."
 - Two to five bullets is typical. Put the biggest change first and bold a new feature's name once: `**Renown**`.
 - No links, no pull request numbers, no mentions, no emoji.
+- No colon (`:`) anywhere in the text. Rephrase with a full stop or a comma instead, so "New arenas: 26 of them"
+  becomes "26 new battle arenas." `post` and `update` refuse notes that contain one.
 
 ## Setup
 
