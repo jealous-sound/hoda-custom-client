@@ -226,7 +226,16 @@ static cJSON *GoldenChanger(Golden *g) {
     return BattleReplayChangerJson(&g->changers[GoldenRange(g, 0, g->changer_count - 1)]);
 }
 
-static void
+static bool GoldenBudgetShapesBattle(const Golden *g, const cJSON *entry, const BattleReplayOutcome *budgeted) {
+    cJSON *plain = cJSON_Duplicate(entry, true);
+    cJSON_DeleteItemFromObjectCaseSensitive(plain, "stat_budget");
+    BattleReplayOutcome outcome;
+    bool loaded = BattleReplayRun(g->catalog, plain, &outcome);
+    cJSON_Delete(plain);
+    return loaded && strcmp(outcome.timeline, budgeted->timeline) != 0;
+}
+
+static bool
 GoldenAddBattleUnderRules(Golden *g, const char *name, cJSON *player, cJSON *enemy, cJSON *changer, bool stat_budget) {
     cJSON *entry = cJSON_CreateObject();
     cJSON_AddStringToObject(entry, "name", name);
@@ -237,8 +246,13 @@ GoldenAddBattleUnderRules(Golden *g, const char *name, cJSON *player, cJSON *ene
     if (stat_budget) cJSON_AddBoolToObject(entry, "stat_budget", true);
     BattleReplayOutcome outcome;
     if (!BattleReplayRun(g->catalog, entry, &outcome)) TraceLog(LOG_FATAL, "Golden: battle %s does not load", name);
+    if (stat_budget && !GoldenBudgetShapesBattle(g, entry, &outcome)) {
+        cJSON_Delete(entry);
+        return false;
+    }
     BattleReplayOutcomeAdd(entry, &outcome);
     cJSON_AddItemToArray(g->battles, entry);
+    return true;
 }
 
 static void GoldenAddBattle(Golden *g, const char *name, cJSON *player, cJSON *enemy, cJSON *changer) {
@@ -247,11 +261,11 @@ static void GoldenAddBattle(Golden *g, const char *name, cJSON *player, cJSON *e
 
 static void GoldenBudgetedBattles(Golden *g) {
     g->trimmed_lead = true;
-    for (int battle = 0; battle < GOLDEN_BUDGETED_BATTLES; battle++) {
+    for (int battle = 0; battle < GOLDEN_BUDGETED_BATTLES;) {
         cJSON *player = GoldenSide(g, true);
         cJSON *enemy = GoldenSide(g, false);
         cJSON *changer = GoldenChanger(g);
-        GoldenAddBattleUnderRules(g, TextFormat("budgeted-%03d", battle), player, enemy, changer, true);
+        if (GoldenAddBattleUnderRules(g, TextFormat("budgeted-%03d", battle), player, enemy, changer, true)) battle++;
     }
     g->trimmed_lead = false;
 }
@@ -294,11 +308,12 @@ static void GoldenFortifiedBattles(Golden *g) {
 
 static void GoldenBudgetedFortifiedBattles(Golden *g) {
     g->trimmed_lead = true;
-    for (int battle = 0; battle < GOLDEN_BUDGETED_FORTIFIED_BATTLES; battle++) {
+    for (int battle = 0; battle < GOLDEN_BUDGETED_FORTIFIED_BATTLES;) {
         cJSON *player = GoldenFortifiedSide(g);
         cJSON *enemy = GoldenSide(g, false);
         cJSON *changer = GoldenChanger(g);
-        GoldenAddBattleUnderRules(g, TextFormat("budgeted-fortified-%03d", battle), player, enemy, changer, true);
+        if (GoldenAddBattleUnderRules(g, TextFormat("budgeted-fortified-%03d", battle), player, enemy, changer, true))
+            battle++;
     }
     g->trimmed_lead = false;
 }
@@ -311,10 +326,13 @@ static cJSON *GoldenRivalSide(Golden *g) {
 
 static void GoldenDuelBattles(Golden *g, const char *name_format, int count, bool stat_budget) {
     g->trimmed_lead = stat_budget;
-    for (int battle = 0; battle < count; battle++) {
+    for (int battle = 0; battle < count;) {
         cJSON *player = GoldenFortifiedSide(g);
         cJSON *enemy = GoldenRivalSide(g);
-        GoldenAddBattleUnderRules(g, TextFormat(name_format, battle), player, enemy, cJSON_CreateNull(), stat_budget);
+        if (GoldenAddBattleUnderRules(
+                g, TextFormat(name_format, battle), player, enemy, cJSON_CreateNull(), stat_budget
+            ))
+            battle++;
     }
     g->trimmed_lead = false;
 }
@@ -330,13 +348,16 @@ static cJSON *GoldenRenown(Golden *g) {
 
 static void GoldenRenownBattles(Golden *g, const char *name_format, int count, bool stat_budget) {
     g->trimmed_lead = stat_budget;
-    for (int battle = 0; battle < count; battle++) {
+    for (int battle = 0; battle < count;) {
         cJSON *player = GoldenFortifiedSide(g);
         cJSON *enemy = GoldenRivalSide(g);
         bool player_only = battle % GOLDEN_RENOWN_SIDE_CYCLE == 0, enemy_only = battle % GOLDEN_RENOWN_SIDE_CYCLE == 1;
         if (!enemy_only) cJSON_AddItemToObject(player, BATTLE_RENOWN_FIELD, GoldenRenown(g));
         if (!player_only) cJSON_AddItemToObject(enemy, BATTLE_RENOWN_FIELD, GoldenRenown(g));
-        GoldenAddBattleUnderRules(g, TextFormat(name_format, battle), player, enemy, cJSON_CreateNull(), stat_budget);
+        if (GoldenAddBattleUnderRules(
+                g, TextFormat(name_format, battle), player, enemy, cJSON_CreateNull(), stat_budget
+            ))
+            battle++;
     }
     g->trimmed_lead = false;
 }
