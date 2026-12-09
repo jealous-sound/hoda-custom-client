@@ -1,6 +1,7 @@
 #include <limits.h>
 
 #define PROGRESSION_SAVE_VERSION 8
+#define NEXUS_WISP_ID_TAG STORE_DEFAULT_POOL_EXCLUDED_TAG
 #define PROGRESSION_FIRST_PVP_VERSION 8
 #define PROGRESSION_FIRST_FULL_ROSTER_VERSION 7
 #define PROGRESSION_LOCAL_MAX_LEVEL PLAYER_MAX_LEVEL
@@ -675,9 +676,14 @@ static Rarity ProgressionDefinitionShownRarity(const cJSON *entry) {
     return RarityFromString(original[0] ? original : JsonStr(entry, "rarity"));
 }
 
+static bool NexusRewardWispDefinition(const cJSON *entry) {
+    return StoreHeroDefinitionSellable(entry) && strstr(JsonStr(entry, "id"), NEXUS_WISP_ID_TAG);
+}
+
 static bool NexusRewardHeroShownAt(const cJSON *entry, Rarity shown, const NexusEvent *event) {
+    if (ProgressionDefinitionShownRarity(entry) != shown) return false;
+    if (event && event->rewards_wisps) return NexusRewardWispDefinition(entry);
     return StoreHeroDefinitionEligible(entry) && RarityFromString(JsonStr(entry, "rarity")) < RARITY_LEGENDARY &&
-           ProgressionDefinitionShownRarity(entry) == shown &&
            NexusEventRewardsFaction(event, FactionFromString(JsonStr(entry, "faction")));
 }
 

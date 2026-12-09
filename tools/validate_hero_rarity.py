@@ -16,7 +16,7 @@ CLI_DESCRIPTION = (
     "Check the hero rarity table: every hero has one row, Legendary stays under its cap, no character "
     "holds more than one Legendary form, the shipped catalog carries the same rarities, no reward "
     "from play hands out a Legendary, and every rarity a Nexus node rolls has a hero below Legendary "
-    "shown at it, of the event's reward faction when it has one."
+    "shown at it, of the event's reward faction when it has one; a wisp event may roll Legendary wisps."
 )
 
 RARITIES = ("Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic")
@@ -29,6 +29,7 @@ GUARANTEED_LEGENDARY_VOUCHER = "bloodstone"
 EVERY_FACTION = "All"
 FACTIONS = ("White", "Red", "Blue", "Black")
 DUAL_FACTION_SEPARATOR = "/"
+WISP_REWARD_POOL = "wisps"
 
 
 def catalog_heroes():
@@ -133,21 +134,44 @@ def nexus_reward_rarities(catalog, faction=None):
     }
 
 
+def wisp_reward_rarities(catalog):
+    return {
+        RARITIES.index(shown_rarity(hero)) + 1
+        for hero in catalog.values()
+        if UPGRADE_MATERIAL_GROUP in hero.get("groups", []) and hero["rarity"] != BORN_ONLY_RARITY
+    }
+
+
+def nexus_event_problem(event):
+    faction, pool = event.get("reward_faction"), event.get("reward_pool")
+    if faction is not None and faction not in FACTIONS:
+        return f"{event['id']}: the Nexus rewards heroes of an unknown faction {faction}"
+    if pool is not None and pool != WISP_REWARD_POOL:
+        return f"{event['id']}: the Nexus rewards from an unknown pool {pool}"
+    if faction is not None and pool is not None:
+        return f"{event['id']}: the Nexus rewards both the {faction} faction and the {pool} pool"
+    return None
+
+
 def play_reward_problems(nexus_maps, pvp_rules, catalog):
     found = []
     for event in nexus_maps:
-        faction = event.get("reward_faction")
-        if faction is not None and faction not in FACTIONS:
-            found.append(f"{event['id']}: the Nexus rewards heroes of an unknown faction {faction}")
+        problem = nexus_event_problem(event)
+        if problem:
+            found.append(problem)
             continue
-        givable = nexus_reward_rarities(catalog, faction)
-        heroes = f"{faction} hero" if faction else "hero"
+        faction = event.get("reward_faction")
+        if event.get("reward_pool") == WISP_REWARD_POOL:
+            givable, heroes = wisp_reward_rarities(catalog), f"{UPGRADE_MATERIAL_GROUP} hero"
+        else:
+            givable = nexus_reward_rarities(catalog, faction)
+            heroes = f"{faction} hero below {CAPPED_RARITY}" if faction else f"hero below {CAPPED_RARITY}"
         for difficulty in event["difficulties"]:
             for node in difficulty["nodes"]:
                 for number in sorted(set(node.get("reward_rarity", [])) - givable):
                     found.append(
                         f"{difficulty['id']} step {node['step']}: the Nexus rolls rarity {number}, "
-                        f"and no {heroes} below {CAPPED_RARITY} is shown at it"
+                        f"and no {heroes} is shown at it"
                     )
     for prize in prizes_in(pvp_rules.get("events", {})):
         hero = catalog.get(prize["id"]) if prize["kind"] == "unit" else None

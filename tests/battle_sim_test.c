@@ -5336,7 +5336,7 @@ static void TestFactionDailiesOnlyAwardHeroesOfTheirFaction(void) {
     cJSON_ArrayForEach(map, maps) {
         NexusEvent event = {0};
         StrCopy(event.id, sizeof(event.id), JsonStr(map, "id"));
-        NexusEventLoadRewardFaction(&event, map);
+        NexusEventLoadRewardPool(&event, map);
         Faction expected = FACTION_LARGE;
         for (size_t d = 0; d < sizeof(dailies) / sizeof(dailies[0]); d++)
             if (!strcmp(event.id, dailies[d].event_id)) expected = dailies[d].faction;
@@ -5362,6 +5362,44 @@ static void TestFactionDailiesOnlyAwardHeroesOfTheirFaction(void) {
     }
     assert(faction_events == (int)(sizeof(dailies) / sizeof(dailies[0])));
     cJSON_Delete(maps);
+}
+
+static void TestTheWispDailyAwardsOnlyWispsLegendaryIncluded(void) {
+    static Player player;
+    cJSON *maps = JsonLoadFile("data/nexus_maps.json");
+    assert(cJSON_IsArray(maps));
+    NexusEvent saturday = {0};
+    int wisp_events = 0;
+    const cJSON *map = NULL;
+    cJSON_ArrayForEach(map, maps) {
+        NexusEvent event = {0};
+        StrCopy(event.id, sizeof(event.id), JsonStr(map, "id"));
+        NexusEventLoadRewardPool(&event, map);
+        if (!event.rewards_wisps) continue;
+        wisp_events++;
+        saturday = event;
+    }
+    cJSON_Delete(maps);
+    assert(wisp_events == 1 && !strcmp(saturday.id, "DailySaturday") && !saturday.rewards_one_faction);
+    bool legendary_seen = false;
+    for (uint32_t seed = 1; seed <= 10; seed++) {
+        memset(&player, 0, sizeof(player));
+        ProgressionInitializePlayerDefaults(&player);
+        PlayerLoadRoster(&player, HOD_CACHE "characters.json", HOD_CACHE "player_starter.json");
+        player.store_rng_state = seed;
+        player.nexus_run = (PlayerNexusRun){.committed = true};
+        for (int rarity = RARITY_COMMON; rarity <= RARITY_LEGENDARY; rarity++)
+            player.nexus_run.escrow_units[rarity] = 1;
+        NexusAward award = NexusAwardEscrow(&player, &saturday);
+        assert(award.unit_count == RARITY_LEGENDARY - RARITY_COMMON + 1);
+        for (int n = 0; n < award.unit_count; n++) {
+            const Character *hero = &player.roster[award.unit_roster[n]];
+            assert(strstr(hero->id, NEXUS_WISP_ID_TAG));
+            assert(CharacterShownRarity(hero) == RARITY_COMMON + n);
+            legendary_seen = legendary_seen || hero->rarity == RARITY_LEGENDARY;
+        }
+    }
+    assert(legendary_seen);
 }
 
 static void TestServerActionsStayLocalWithoutABackend(void) {
@@ -12088,6 +12126,7 @@ int main(void) {
     TestNexusAwardReadsTheServerReply();
     TestNexusAwardGrantsHeroesAtTheRarityTheyShow();
     TestFactionDailiesOnlyAwardHeroesOfTheirFaction();
+    TestTheWispDailyAwardsOnlyWispsLegendaryIncluded();
     TestRuneBonusStacksAndScalesRewards();
     TestRuneMitigationAndRetaliation();
     TestRuneResistsBlockAilments();

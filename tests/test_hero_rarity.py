@@ -115,6 +115,31 @@ class HeroRarityTable(unittest.TestCase):
             ],
         )
 
+    def test_a_wisp_event_rolls_wisps_up_to_legendary(self):
+        catalog = {
+            "UNIT_WISP_A": {"id": "UNIT_WISP_A", "name": "Wisp", "rarity": "Legendary", "groups": ["Wisp"]},
+            "UNIT_GRUNT": {"id": "UNIT_GRUNT", "name": "Grunt", "rarity": "Common", "faction": "Red"},
+        }
+        nodes = [{"step": 1, "reward_rarity": [1, 5]}]
+        nexus = [
+            {"id": "WispDaily", "reward_pool": "wisps", "difficulties": [{"id": "Hard_Wisp", "nodes": nodes}]},
+            {"id": "OddPool", "reward_pool": "nugs", "difficulties": [{"id": "Hard_Nug", "nodes": nodes}]},
+            {
+                "id": "Mixed",
+                "reward_pool": "wisps",
+                "reward_faction": "Red",
+                "difficulties": [{"id": "Hard_Mixed", "nodes": nodes}],
+            },
+        ]
+        self.assertEqual(
+            validate_hero_rarity.play_reward_problems(nexus, {"events": {}}, catalog),
+            [
+                "Hard_Wisp step 1: the Nexus rolls rarity 1, and no Wisp hero is shown at it",
+                "OddPool: the Nexus rewards from an unknown pool nugs",
+                "Mixed: the Nexus rewards both the Red faction and the wisps pool",
+            ],
+        )
+
     def test_the_nexus_rolls_the_rarity_a_hero_is_shown_at_but_never_hands_out_a_legendary(self):
         nexus = [{"difficulties": [{"id": "Easy_Map", "nodes": [{"step": 1, "reward_rarity": [1, 5]}]}]}]
         no_events = {"events": {}}
