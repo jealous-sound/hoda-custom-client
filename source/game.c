@@ -139,6 +139,7 @@ typedef struct {
     bool battle_outcome_committed;
     bool battle_start_waiting;
     bool battle_start_dropped;
+    bool settled_battle_unseen;
     long long battle_server_id;
     bool nexus_award_waiting;
     int nexus_award_potions;
@@ -939,10 +940,16 @@ static Screen GameBattleReturnScreen(const Game *g) {
     return g->battle_is_pvp ? g->pvp_return_screen : g->battle_is_nexus ? SCREEN_NEXUS : SCREEN_MAP;
 }
 
+static bool GameBattleStartSettledAnUnplayedBattle(const cJSON *reply) {
+    const cJSON *granted = cJSON_GetObjectItemCaseSensitive(reply, "granted");
+    return cJSON_IsObject(cJSON_GetObjectItemCaseSensitive(granted, "settled"));
+}
+
 static void GamePollBattleStart(Game *g) {
     cJSON *reply = NULL;
     if (!g->battle_start_waiting || !ServerActionsTakeSettledReply(SERVER_REPLY_BATTLE_START, &reply)) return;
     g->battle_start_waiting = false;
+    g->settled_battle_unseen |= GameBattleStartSettledAnUnplayedBattle(reply);
     const cJSON *granted = cJSON_GetObjectItemCaseSensitive(reply, "granted");
     const cJSON *id = cJSON_GetObjectItemCaseSensitive(granted, "battle_id");
     const cJSON *seed = cJSON_GetObjectItemCaseSensitive(granted, "seed");
@@ -1517,6 +1524,13 @@ static bool GameEnergyExceedsMax(Game *g, int cost) {
     return true;
 }
 
+static void GameKeepBattleWhileStarting(Game *g, bool *leave, HudAction *hud) {
+    if (!g->battle_start_waiting || (!*leave && *hud == HUD_NONE)) return;
+    GameOpenNotice(g, NULL, "BACK_BUTTON_DURING_BATTLE_MESSAGE");
+    *leave = false;
+    *hud = HUD_NONE;
+}
+
 static bool GameHandleBattleBack(Game *g) {
     if (g->battle_is_intro) return true;
     if (BattleResultsFlowActive(&g->battle_results)) {
@@ -1980,27 +1994,48 @@ static void GameDrawGalleryPopup(Game *g, bool resource_modal) {
     g->screen = SCREEN_GALLERY;
 }
 
+static bool GameAdoptServerProfile(Game *g, cJSON *adopt) {
+    bool adopted = ProgressionAdoptServerProfile(&g->player, adopt);
+    if (adopted) {
+        if (!HeroesSyncRoster(&g->heroes, &g->player))
+            TraceLog(LOG_WARNING, "Server: adopted roster cannot sync to Heroes");
+        HomeBackgroundMarkSquadStale(&g->scene);
+        MissionsSync(&g->player, &g->map);
+        g->settled_battle_unseen = false;
+    }
+    cJSON_Delete(adopt);
+    return adopted;
+}
+
+static bool GameBattleAwaitsFight(const Game *g) {
+    return !g->battle_is_intro && !BattlePlayActive(&g->battle_play) && !BattleResultsFlowActive(&g->battle_results) &&
+           !g->battle_results_queued && !g->battle_start_waiting && !g->battle_start_dropped && !g->pvp_match_waiting;
+}
+
+static void GameCatchUpSettledBattle(Game *g) {
+    if (!g->settled_battle_unseen || !GameBattleAwaitsFight(g)) return;
+    cJSON *adopt = ServerActionsTakeAdoption();
+    if (!adopt || !GameAdoptServerProfile(g, adopt)) return;
+    BattleSwapPlayerSquad(&g->battle, &g->player);
+    BattleUiShowSquads(&g->battle_ui, &g->player, &g->battle.enemy_roster);
+    g->battle_squad_index = g->player.current_squad;
+}
+
 static void GameSyncServerActions(Game *g) {
     ServerActionsPump();
     cJSON *dropped = NULL;
     if (g->battle_start_dropped && ServerActionsTakeSettledReply(SERVER_REPLY_BATTLE_START, &dropped)) {
         g->battle_start_dropped = false;
+        g->settled_battle_unseen |= GameBattleStartSettledAnUnplayedBattle(dropped);
         cJSON_Delete(dropped);
     }
     if (g->screen == SCREEN_BATTLE) {
+        GameCatchUpSettledBattle(g);
         GamePollPvpMatch(g);
         return;
     }
     cJSON *adopt = ServerActionsTakeAdoption();
-    if (adopt) {
-        if (ProgressionAdoptServerProfile(&g->player, adopt)) {
-            if (!HeroesSyncRoster(&g->heroes, &g->player))
-                TraceLog(LOG_WARNING, "Server: adopted roster cannot sync to Heroes");
-            HomeBackgroundMarkSquadStale(&g->scene);
-            MissionsSync(&g->player, &g->map);
-        }
-        cJSON_Delete(adopt);
-    }
+    if (adopt) GameAdoptServerProfile(g, adopt);
     cJSON *reply = NULL;
     if (g->nexus_award_waiting && ServerActionsTakeReply(SERVER_REPLY_NEXUS_AWARD, &reply)) {
         g->nexus_award_waiting = false;
@@ -2670,6 +2705,7 @@ void GameDraw(Game *g) {
                     BattleResultsFlowStart(&g->battle_results, GameBattleResultsSnapshot(g));
                 }
             }
+            GameKeepBattleWhileStarting(g, &leave, &a);
             if (leave) {
                 Screen retreat_screen = g->battle_is_pvp     ? g->pvp_return_screen
                                         : g->battle_is_nexus ? SCREEN_NEXUS

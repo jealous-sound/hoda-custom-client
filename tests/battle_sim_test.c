@@ -9589,6 +9589,87 @@ static cJSON *ServerPurchaseResponse(const Player *player, const char *hero, uin
     return response;
 }
 
+static cJSON *ServerProfileWithHeroLevel(const Player *player, uint64_t instance_id, int level) {
+    char *text = ProgressionSerialize(player);
+    cJSON *profile = cJSON_Parse(text);
+    cJSON_free(text);
+    cJSON *roster = cJSON_GetObjectItemCaseSensitive(profile, "roster");
+    const char *lists[] = {"starters", "additions"};
+    for (int list = 0; list < 2; list++) {
+        cJSON *entry;
+        cJSON_ArrayForEach(entry, cJSON_GetObjectItemCaseSensitive(roster, lists[list])) {
+            if ((uint64_t)cJSON_GetObjectItemCaseSensitive(entry, "instance_id")->valuedouble == instance_id)
+                cJSON_ReplaceItemInObjectCaseSensitive(entry, "level", cJSON_CreateNumber(level));
+        }
+    }
+    cJSON *response = cJSON_CreateObject();
+    cJSON_AddItemToObject(response, "profile", profile);
+    return response;
+}
+
+static void ServerActionsTestReset(void) {
+    while (server_actions.count > 0) ServerActionsPop(&server_actions);
+    cJSON_Delete(server_actions.adopt);
+    server_actions.adopt = NULL;
+    server_actions.ticket = BACKEND_NO_TICKET;
+    server_actions.fetching = false;
+    server_actions.refetch = false;
+}
+
+static void TestReturnAndTheTopBarWaitForTheBattleStartReply(void) {
+    static Game game;
+    Game *g = &game;
+    memset(g, 0, sizeof(*g));
+    bool leave = true;
+    HudAction hud = HUD_HOME;
+    GameKeepBattleWhileStarting(g, &leave, &hud);
+    assert(leave && hud == HUD_HOME && !g->notice.open);
+
+    g->battle_start_waiting = true;
+    GameKeepBattleWhileStarting(g, &leave, &hud);
+    assert(!leave && hud == HUD_NONE && g->notice.open);
+    assert(!strcmp(g->notice.message_key, "BACK_BUTTON_DURING_BATTLE_MESSAGE"));
+}
+
+static void TestAStartThatSettledAnUnplayedBattleTakesTheServersHeroesBeforeTheNextFight(void) {
+    cJSON *plain = cJSON_Parse("{\"granted\":{\"battle_id\":2,\"seed\":9}}");
+    cJSON *settling = cJSON_Parse("{\"granted\":{\"battle_id\":2,\"seed\":9,\"settled\":{\"battle_id\":1}}}");
+    assert(!GameBattleStartSettledAnUnplayedBattle(plain) && GameBattleStartSettledAnUnplayedBattle(settling));
+    assert(!GameBattleStartSettledAnUnplayedBattle(NULL));
+    cJSON_Delete(plain);
+    cJSON_Delete(settling);
+
+    static Game game;
+    Game *g = &game;
+    memset(g, 0, sizeof(*g));
+    ProgressionInitializePlayerDefaults(&g->player);
+    PlayerLoadRoster(&g->player, HOD_CACHE "characters.json", HOD_CACHE "player_starter.json");
+    const Character *fighter = PlayerSquadCharacter(&g->player, 0);
+    assert(fighter);
+    uint64_t instance_id = fighter->instance_id;
+    int level = fighter->level;
+    g->heroes.card_count = g->heroes.card_capacity = g->player.roster_count;
+
+    ServerActionsTestReset();
+    server_actions.adopt = ServerProfileWithHeroLevel(&g->player, instance_id, level + 1);
+    GameCatchUpSettledBattle(g);
+    assert(server_actions.adopt && PlayerSquadCharacter(&g->player, 0)->level == level);
+
+    g->settled_battle_unseen = true;
+    g->battle_play.state = BP_SUMMARY;
+    GameCatchUpSettledBattle(g);
+    assert(g->settled_battle_unseen && server_actions.adopt && PlayerSquadCharacter(&g->player, 0)->level == level);
+
+    g->battle_play.state = BP_OFF;
+    GameCatchUpSettledBattle(g);
+    assert(!g->settled_battle_unseen && !server_actions.adopt);
+    fighter = PlayerSquadCharacter(&g->player, 0);
+    assert(fighter->instance_id == instance_id && fighter->level == level + 1);
+    assert(g->battle_squad_index == g->player.current_squad);
+    ServerActionsTestReset();
+    PlayerUnloadRoster(&g->player);
+}
+
 static void TestServerPurchaseProfileReplacesThePlayer(void) {
     static Player player;
     memset(&player, 0, sizeof(player));
@@ -11872,6 +11953,8 @@ int main(void) {
     TestPlayerNameFollowsTheOriginalRule();
     TestProgressionKeepsNameAndTutorialState();
     TestServerPurchaseProfileReplacesThePlayer();
+    TestReturnAndTheTopBarWaitForTheBattleStartReply();
+    TestAStartThatSettledAnUnplayedBattleTakesTheServersHeroesBeforeTheNextFight();
     TestNexusGameChangerBoostsMatchingUnitsOnBothSides();
     TestNexusGameChangerNarrowsByFactionAndUnit();
     TestNexusGameChangerTableAffectsRealRosters();
