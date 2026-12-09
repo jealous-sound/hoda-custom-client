@@ -746,6 +746,10 @@ NexusAward GameNexusAwardFromReply(const Player *player, const cJSON *reply, int
     return award;
 }
 
+static const NexusEvent *GameNexusRunEvent(const Game *g) {
+    return NexusEventAt(&g->nexus, g->player.nexus_run.event_index);
+}
+
 static void GameOpenNexusRecapFromServer(Game *g, const cJSON *reply) {
     NexusAward award = GameNexusAwardFromReply(&g->player, reply, g->nexus_award_potions);
     NexusRecapOpen(&g->nexus_recap, &award);
@@ -760,7 +764,7 @@ static void GameOpenNexusRecap(Game *g) {
         ServerActionSubmitTagged(ServerActionCreate("nexus_award"), SERVER_REPLY_NEXUS_AWARD);
         return;
     }
-    NexusAward award = NexusAwardEscrow(&g->player);
+    NexusAward award = NexusAwardEscrow(&g->player, GameNexusRunEvent(g));
     if (!HeroesSyncRoster(&g->heroes, &g->player)) TraceLog(LOG_FATAL, "Nexus: granted units cannot sync to Heroes");
     ProgressionSave(&g->player);
     NexusRecapOpen(&g->nexus_recap, &award);
@@ -2803,7 +2807,7 @@ void GameDraw(Game *g) {
         HomeBackgroundGalleryClear(&g->scene);
     if (previous_screen == SCREEN_NEXUS && g->screen != SCREEN_NEXUS && g->screen != SCREEN_BATTLE &&
         NexusRunComplete(&g->nexus, &g->player.nexus_run) && !g->nexus_award_waiting) {
-        NexusAwardEscrow(&g->player);
+        NexusAwardEscrow(&g->player, GameNexusRunEvent(g));
         ProgressionSave(&g->player);
         GameSubmitSimpleAction("nexus_award");
     }

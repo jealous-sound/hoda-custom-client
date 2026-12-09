@@ -1,6 +1,7 @@
 
 #define NEXUS_TAP_SLOP 20.0f
 #define NEXUS_GAME_CHANGERS_PATH "data/nexus_game_changers.json"
+#define NEXUS_WISP_REWARD_POOL "wisps"
 #define NEXUS_DRAG_GAIN 10.0f
 #define NEXUS_WHEEL_STEP 0.07f
 #define NEXUS_EDGE_BUFFER 3.0f
@@ -84,6 +85,9 @@ typedef struct {
     char prefab[64];
     Color highlight;
     int unlock_key, unlock_key_qty, max_runs;
+    bool rewards_one_faction;
+    Faction reward_faction;
+    bool rewards_wisps;
     long long duration;
     long long unlock_duration;
     int node_count;
@@ -169,6 +173,22 @@ static void NexusGameChangersLoad(Nexus *n, const char *path) {
         }
     }
     cJSON_Delete(root);
+}
+
+static void NexusEventLoadRewardPool(NexusEvent *e, const cJSON *event_json) {
+    const char *pool = JsonStr(event_json, "reward_pool");
+    e->rewards_wisps = !strcmp(pool, NEXUS_WISP_REWARD_POOL);
+    if (pool[0] && !e->rewards_wisps)
+        TraceLog(LOG_WARNING, "Nexus: %s rewards from an unknown pool %s, using the shared pool", e->id, pool);
+    const char *faction = JsonStr(event_json, "reward_faction");
+    e->reward_faction = FactionFromString(faction);
+    e->rewards_one_faction = faction[0] != '\0' && FactionsOverlap(e->reward_faction, e->reward_faction);
+    if (faction[0] && !e->rewards_one_faction)
+        TraceLog(LOG_WARNING, "Nexus: %s rewards an unknown faction %s, using every faction", e->id, faction);
+}
+
+bool NexusEventRewardsFaction(const NexusEvent *e, Faction faction) {
+    return !e || !e->rewards_one_faction || FactionsOverlap(faction, e->reward_faction);
 }
 
 void NexusInitialize(Nexus *n, const char *maps_path) {
@@ -257,6 +277,7 @@ void NexusInitialize(Nexus *n, const char *maps_path) {
         e->duration = JsonInt(event_json, "duration");
         e->unlock_duration = JsonInt(event_json, "unlock_duration");
         e->node_count = JsonInt(event_json, "node_count");
+        NexusEventLoadRewardPool(e, event_json);
 
         cJSON *colour = cJSON_GetObjectItemCaseSensitive(event_json, "highlight_color");
         e->highlight = WHITE;
