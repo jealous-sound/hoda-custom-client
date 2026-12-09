@@ -84,6 +84,8 @@ typedef struct {
     char prefab[64];
     Color highlight;
     int unlock_key, unlock_key_qty, max_runs;
+    bool rewards_one_faction;
+    Faction reward_faction;
     long long duration;
     long long unlock_duration;
     int node_count;
@@ -169,6 +171,18 @@ static void NexusGameChangersLoad(Nexus *n, const char *path) {
         }
     }
     cJSON_Delete(root);
+}
+
+static void NexusEventLoadRewardFaction(NexusEvent *e, const cJSON *event_json) {
+    const char *faction = JsonStr(event_json, "reward_faction");
+    e->rewards_one_faction = faction[0] != '\0';
+    e->reward_faction = FactionFromString(faction);
+    if (e->rewards_one_faction && !FactionsOverlap(e->reward_faction, e->reward_faction))
+        TraceLog(LOG_FATAL, "Nexus: %s rewards heroes of an unknown faction %s", e->id, faction);
+}
+
+bool NexusEventRewardsFaction(const NexusEvent *e, Faction faction) {
+    return !e || !e->rewards_one_faction || FactionsOverlap(faction, e->reward_faction);
 }
 
 void NexusInitialize(Nexus *n, const char *maps_path) {
@@ -257,6 +271,7 @@ void NexusInitialize(Nexus *n, const char *maps_path) {
         e->duration = JsonInt(event_json, "duration");
         e->unlock_duration = JsonInt(event_json, "unlock_duration");
         e->node_count = JsonInt(event_json, "node_count");
+        NexusEventLoadRewardFaction(e, event_json);
 
         cJSON *colour = cJSON_GetObjectItemCaseSensitive(event_json, "highlight_color");
         e->highlight = WHITE;
