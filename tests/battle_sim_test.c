@@ -5673,6 +5673,129 @@ static void TestGalleryRecordsBattleCasualties(void) {
     GalleryFree(&gallery);
 }
 
+#define ROSTER_TEST_HERO_STRIDE 2
+
+static void RosterTestLoadCatalogRoster(Player *player) {
+    memset(player, 0, sizeof(*player));
+    ProgressionInitializePlayerDefaults(player);
+    PlayerLoadRoster(player, HOD_CACHE "characters.json", HOD_CACHE "player_starter.json");
+    cJSON *catalog_root = ProgressionLoadCharacterCatalog();
+    static const cJSON *definitions[PLAYER_ROSTER_CAPACITY];
+    int count = 0, seen = 0;
+    const cJSON *entry = NULL;
+    cJSON_ArrayForEach(entry, cJSON_GetObjectItemCaseSensitive(catalog_root, "characters")) {
+        if (!StoreHeroDefinitionEligible(entry) || seen++ % ROSTER_TEST_HERO_STRIDE) continue;
+        if (player->roster_count + count < PLAYER_ROSTER_CAPACITY) definitions[count++] = entry;
+    }
+    int first = -1;
+    assert(count > 0 && PlayerRosterAppendDefinitions(player, definitions, count, &first));
+    for (int i = 0; i < player->roster_count; i++) {
+        Character *hero = &player->roster[i];
+        hero->level = 1 + i % hero->stats[hero->tier].max_level;
+    }
+    cJSON_Delete(catalog_root);
+}
+
+static void TestRosterFiltersFindHeroesByFactionRarityAndGroup(void) {
+    static Player player;
+    static Roster roster;
+    RosterTestLoadCatalogRoster(&player);
+    memset(&roster, 0, sizeof(roster));
+
+    roster.filter = ROSTER_FILTER_DUAL_FACTION;
+    RosterRefreshOrder(&roster, &player);
+    assert(roster.order_count > 0);
+    for (int i = 0; i < roster.order_count; i++) {
+        const Character *hero = &player.roster[roster.order[i]];
+        int factions = FactionIsWhite(hero->faction) + FactionIsRed(hero->faction) + FactionIsBlue(hero->faction) +
+                       FactionIsBlack(hero->faction);
+        assert(!hero->giant && factions == 2);
+    }
+
+    int by_rarity = 0;
+    for (RosterFilter filter = ROSTER_FILTER_COMMON; filter <= ROSTER_FILTER_MYTHIC; filter++) {
+        roster.filter = filter;
+        RosterRefreshOrder(&roster, &player);
+        for (int i = 0; i < roster.order_count; i++)
+            assert(
+                CharacterShownRarity(&player.roster[roster.order[i]]) == RARITY_COMMON + (filter - ROSTER_FILTER_COMMON)
+            );
+        by_rarity += roster.order_count;
+    }
+    assert(by_rarity == player.roster_count);
+
+    RosterOpenMenu(&roster, &player, ROSTER_MENU_FILTER);
+    assert(roster.filter_row_count > ROSTER_FILTER_FIXED_CHOICES);
+    assert(roster.filter_rows[ROSTER_FILTER_ALL].count == player.roster_count);
+    for (int row = ROSTER_FILTER_FIXED_CHOICES; row < roster.filter_row_count; row++) {
+        const RosterFilterRow *group = &roster.filter_rows[row];
+        assert(group->filter == ROSTER_FILTER_GROUP && group->count > 0);
+        if (row > ROSTER_FILTER_FIXED_CHOICES)
+            assert(strcasecmp(CharacterGroupTitle(group[-1].group), CharacterGroupTitle(group->group)) <= 0);
+        for (int other = ROSTER_FILTER_FIXED_CHOICES; other < row; other++)
+            assert(strcmp(roster.filter_rows[other].group, group->group) != 0);
+        RosterPickFilter(&roster, &player, group);
+        assert(roster.order_count == group->count && roster.menu == ROSTER_MENU_NONE);
+        for (int i = 0; i < roster.order_count; i++)
+            assert(CharacterInGroup(&player.roster[roster.order[i]], group->group));
+        RosterOpenMenu(&roster, &player, ROSTER_MENU_FILTER);
+    }
+}
+
+static long long RosterTestSortValue(RosterSort sort, const Character *hero) {
+    switch (sort) {
+        case ROSTER_SORT_NEWEST:
+            return (long long)hero->instance_id;
+        case ROSTER_SORT_LEVEL:
+            return hero->level;
+        case ROSTER_SORT_POWER:
+            return CharacterStatPower(hero);
+        case ROSTER_SORT_HEALTH:
+            return CharacterStatHealth(hero);
+        case ROSTER_SORT_INITIATIVE:
+            return hero->speed;
+        default:
+            return CharacterShownRarity(hero);
+    }
+}
+
+static void TestRosterSortsOrderHeroesAndTapAgainReverses(void) {
+    static Player player;
+    static Roster roster;
+    RosterTestLoadCatalogRoster(&player);
+    memset(&roster, 0, sizeof(roster));
+    for (RosterSort sort = ROSTER_SORT_RARITY; sort < ROSTER_SORT_COUNT; sort++) {
+        roster.sort = (RosterSort)((sort + 1) % ROSTER_SORT_COUNT);
+        roster.sort_reversed = true;
+        for (int pass = 0; pass < 2; pass++) {
+            RosterOpenMenu(&roster, &player, ROSTER_MENU_SORT);
+            RosterPickSort(&roster, &player, sort);
+            assert(roster.sort == sort && roster.sort_reversed == (pass == 1));
+            assert(roster.order_count == player.roster_count && roster.menu == ROSTER_MENU_NONE);
+            for (int i = 1; i < roster.order_count; i++) {
+                const Character *before = &player.roster[roster.order[i - 1]];
+                const Character *after = &player.roster[roster.order[i]];
+                int order = sort == ROSTER_SORT_NAME
+                                ? strcasecmp(CharacterName(before), CharacterName(after))
+                                : (RosterTestSortValue(sort, before) < RosterTestSortValue(sort, after)) -
+                                      (RosterTestSortValue(sort, before) > RosterTestSortValue(sort, after));
+                assert(roster.sort_reversed ? order >= 0 : order <= 0);
+            }
+        }
+    }
+
+    int squad_hero = PlayerSquadUnitAt(&player, player.current_squad, 0);
+    assert(squad_hero >= 0);
+    roster.pin_squad = true;
+    RosterPickSort(&roster, &player, ROSTER_SORT_NAME);
+    bool squad_seen_last = false;
+    for (int i = 0; i < roster.order_count; i++) {
+        bool in_squad = PlayerSquadFindUnit(&player, player.current_squad, roster.order[i]) >= 0;
+        assert(!(in_squad && squad_seen_last));
+        squad_seen_last = !in_squad;
+    }
+}
+
 static void TestGalleryPersistence(void) {
     Player source = {0}, loaded = {0};
     ProgressionInitializePlayerDefaults(&source);
@@ -12117,6 +12240,8 @@ int main(void) {
     TestGalleryCatalogMatchesReferenceRules();
     TestGalleryRecordsBattleCasualties();
     TestGalleryPersistence();
+    TestRosterFiltersFindHeroesByFactionRarityAndGroup();
+    TestRosterSortsOrderHeroesAndTapAgainReverses();
     TestGalleryShowsTiersACombineSkips();
     TestRuneCatalogCraftChains();
     TestRuneSlotRulesAndReplacement();

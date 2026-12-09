@@ -4,6 +4,7 @@
 #define TIER_COUNT 4
 #endif
 
+#define CHARACTER_GROUP_KEY_CAPACITY 24
 #ifndef MAX_GROUPS
 #define MAX_GROUPS 8
 #endif
@@ -145,7 +146,7 @@ typedef struct {
     Speed speed;
     Faction faction;
 
-    char groups[MAX_GROUPS][24];
+    char groups[MAX_GROUPS][CHARACTER_GROUP_KEY_CAPACITY];
     int group_count;
 
     Specialty specialties[MAX_SPECIALTIES];
@@ -226,6 +227,10 @@ bool FactionIsBlue(Faction f) {
 bool FactionIsBlack(Faction f) {
     return f == FACTION_BLACK || f == FACTION_WHITE_BLACK || f == FACTION_RED_BLACK || f == FACTION_BLUE_BLACK ||
            f == FACTION_ALL;
+}
+
+bool FactionIsDual(Faction f) {
+    return FactionIsWhite(f) + FactionIsRed(f) + FactionIsBlue(f) + FactionIsBlack(f) == 2;
 }
 
 bool FactionsOverlap(Faction a, Faction b) {
@@ -313,7 +318,7 @@ static void CharacterParse(const cJSON *c, Character *ch, Ability *ab) {
     cJSON *groups = cJSON_GetObjectItemCaseSensitive((cJSON *)c, "groups");
     cJSON_ArrayForEach(item, groups) {
         if (ch->group_count >= MAX_GROUPS) break;
-        StrCopy(ch->groups[ch->group_count++], 24, item->valuestring);
+        StrCopy(ch->groups[ch->group_count++], CHARACTER_GROUP_KEY_CAPACITY, item->valuestring);
     }
 
     cJSON *specialties = cJSON_GetObjectItemCaseSensitive((cJSON *)c, "specialties");
@@ -447,6 +452,12 @@ static void CharacterGroupTitleKey(char *out, int capacity, const char *group) {
 
 Rarity CharacterShownRarity(const Character *ch) {
     return ch->ascended ? RARITY_MYTHIC : ch->original_rarity;
+}
+
+bool CharacterInGroup(const Character *ch, const char *group) {
+    for (int g = 0; g < ch->group_count; g++)
+        if (!strcmp(ch->groups[g], group)) return true;
+    return false;
 }
 
 const char *CharacterGroupTitle(const char *group) {
