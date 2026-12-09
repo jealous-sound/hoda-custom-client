@@ -5011,6 +5011,9 @@ static void TestEnergyAndStaminaPools(void) {
     assert(!PlayerRefillEnergy(&player) && !PlayerRefillStamina(&player));
     assert(PlayerEnergyRegenRemaining(&player) == 0.0f);
     assert(PlayerStaminaRegenRemaining(&player) == 0.0f);
+    player.stamina = 0;
+    player.gems = STAMINA_REFILL_GEM_COST - 1;
+    assert(!PlayerRefillStamina(&player) && player.stamina == 0 && player.gems == STAMINA_REFILL_GEM_COST - 1);
 }
 
 static void TestFxKeyoutPreservesSourceTransparency(void) {
