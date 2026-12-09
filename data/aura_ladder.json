@@ -1,0 +1,1432 @@
+{
+ "version": 1,
+ "rarity_by": "original_rarity and stars, as the hero card shows them",
+ "line": "one green or red aura sentence; orange targeting text is not an aura line",
+ "rules": [
+  {
+   "rarity": "Common",
+   "max": 1
+  },
+  {
+   "rarity": "Uncommon",
+   "max": 1
+  },
+  {
+   "rarity": "Rare",
+   "min": 1,
+   "max": 2
+  },
+  {
+   "rarity": "Epic",
+   "min": 2,
+   "max": 3
+  },
+  {
+   "rarity": "Legendary",
+   "stars": 1,
+   "min": 3
+  },
+  {
+   "rarity": "Legendary",
+   "stars": 2,
+   "min": 4
+  },
+  {
+   "rarity": "Legendary",
+   "stars": 3,
+   "min": 5
+  }
+ ],
+ "heroes": [
+  {
+   "id": "UNIT_ADVISORCULLEN",
+   "aura": "aura_ladder_advisorcullen",
+   "added": [
+    {
+     "line": "Allies gain 30% health on enemy death.",
+     "from": "UNIT_QUEENANORATHEIRIN"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_ADVISORLELIANA",
+   "aura": "aura_ladder_advisorleliana",
+   "added": [
+    {
+     "line": "-25% stun and power drain resists.",
+     "from": "UNIT_DIVINELELIANA"
+    },
+    {
+     "line": "On death, reverts 20% of damage taken.",
+     "from": "UNIT_RIORDAN"
+    },
+    {
+     "line": "When hit, gains +10% power and grants allies +10% health.",
+     "from": "UNIT_TEMPESTSERAIV"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_APOSTATESOLAS",
+   "aura": "aura_ladder_apostatesolas",
+   "added": [
+    {
+     "line": "When hit, gains 30% power and health, and reverts 15% of damage received.",
+     "from": "UNIT_ASHA'BELLANAR"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_ARCANEGARRETTHAWKE",
+   "aura": "aura_ladder_arcanegarretthawke",
+   "added": [
+    {
+     "line": "+25% bonus damage vs Blight.",
+     "from": "UNIT_GREYWARDENBETHANY"
+    },
+    {
+     "line": "Gains 35% Power on ally death.",
+     "from": "UNIT_BATTLEMASTERGARRETTHAWKE"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_ARCANEMARIANHAWKE",
+   "aura": "aura_ladder_arcanemarianhawke",
+   "added": [
+    {
+     "line": "+25% bonus damage vs Blight.",
+     "from": "UNIT_GREYWARDENBETHANY"
+    },
+    {
+     "line": "Gains 35% Power on ally death.",
+     "from": "UNIT_BATTLEMASTERGARRETTHAWKE"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_ARGENT",
+   "aura": "aura_ladder_argent",
+   "added": [
+    {
+     "line": "When hit, allies gain +25% health and power.",
+     "from": "UNIT_DIVINELELIANA"
+    },
+    {
+     "line": "On any death, drains 15% enemy power.",
+     "from": "UNIT_DIVINELELIANA"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_ARVAARAD",
+   "aura": "aura_ladder_arvaarad",
+   "added": [
+    {
+     "line": "-35% stun and curse resist to Inquisition and Mages.",
+     "from": "UNIT_VIDDASALA"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_ATHENRIL",
+   "aura": "aura_ladder_athenril",
+   "dropped": [
+    "+50% power drain resist for Elves.",
+    "-15% stun resist to enemies."
+   ]
+  },
+  {
+   "id": "UNIT_AVVARGOATCOMMON",
+   "aura": "aura_ladder_avvargoatcommon",
+   "dropped": [
+    "+50% Health for Creatures."
+   ]
+  },
+  {
+   "id": "UNIT_AVVARGOATLEGENDARY",
+   "aura": "aura_ladder_avvargoatlegendary",
+   "added": [
+    {
+     "line": "-50% stun resist to enemies.",
+     "from": "UNIT_ALPHAGOAT"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_AVVARGOATUNCOMMON",
+   "aura": "aura_ladder_avvargoatuncommon",
+   "dropped": [
+    "+50% Health to Creatures."
+   ]
+  },
+  {
+   "id": "UNIT_BARTRANDTETHRAS",
+   "aura": "aura_ladder_bartrandtethras",
+   "dropped": [
+    "+25% damage resist vs Mages."
+   ]
+  },
+  {
+   "id": "UNIT_BATTLEMASTERGARRETTHAWKE",
+   "aura": "aura_ladder_battlemastergarretthawke",
+   "added": [
+    {
+     "line": "+35% Power for allies, +25% for Ferelden (stacking).",
+     "from": "UNIT_BATTLEMASTERMARIANHAWKE"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_BATTLEMASTERMARIANHAWKE",
+   "aura": "aura_ladder_battlemastermarianhawke",
+   "added": [
+    {
+     "line": "+35% Health for allies, +25% for Ferelden (stacking).",
+     "from": "UNIT_BATTLEMASTERGARRETTHAWKE"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_BLIGHTEDFENNEC",
+   "aura": "aura_ladder_blightedfennec",
+   "dropped": [
+    "+15% bonus damage vs Nugs."
+   ]
+  },
+  {
+   "id": "UNIT_BLIGHTEDHALLA",
+   "aura": "aura_ladder_blightedhalla",
+   "dropped": [
+    "Gains +30% Power when hit."
+   ]
+  },
+  {
+   "id": "UNIT_BRIALA",
+   "aura": "aura_ladder_briala",
+   "added": [
+    {
+     "line": "Gains very small Health and Power when an ally is hit.",
+     "from": "UNIT_CHARTER"
+    },
+    {
+     "line": "-15% power to Nobility.",
+     "from": "UNIT_TEMPESTSERAI"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_CASSANDRAPENTAGHAST",
+   "aura": "aura_ladder_cassandrapentaghast",
+   "dropped": [
+    "+50% Defender.",
+    "Allies deal +50% bonus damage vs Dragons."
+   ]
+  },
+  {
+   "id": "UNIT_CHARTER",
+   "aura": "aura_ladder_charter",
+   "added": [
+    {
+     "line": "-10% 2X damage chance.",
+     "from": "UNIT_TEMPESTSERAII"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_CHASINDGENERAL",
+   "aura": "aura_ladder_chasindgeneral",
+   "added": [
+    {
+     "line": "When allies attack, allies gain +10% power and +2% bonus damage.",
+     "from": "UNIT_SKYWATCHER"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_CHOCOLATENUG",
+   "aura": "aura_ladder_chocolatenug",
+   "added": [
+    {
+     "line": "Grants medium Power to allies when an enemy dies.",
+     "from": "UNIT_HUNTERSHADEDRACOLISK"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_COLE",
+   "aura": "aura_ladder_cole",
+   "added": [
+    {
+     "line": "On any death, drains 15% enemy power.",
+     "from": "UNIT_DIVINELELIANA"
+    },
+    {
+     "line": "When hit, allies gain +25% health and power.",
+     "from": "UNIT_DIVINELELIANA"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_CONNORGUERRIN",
+   "aura": "aura_ladder_connorguerrin",
+   "dropped": [
+    "Immune to stun."
+   ]
+  },
+  {
+   "id": "UNIT_CORRUPTEDSPIDERLING",
+   "aura": "aura_ladder_corruptedspiderling",
+   "added": [
+    {
+     "line": "-15% power and drain resist, and -20% stun and curse health resist to enemies.",
+     "from": "UNIT_CORRUPTEDSPIDERQUEEN"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_CRETAHL",
+   "aura": "aura_ladder_cretahl",
+   "added": [
+    {
+     "line": "-25% stun and power drain resist.",
+     "from": "UNIT_LEOPOLD"
+    },
+    {
+     "line": "On any hero death, allies heal 30% and gain 15% power.",
+     "from": "UNIT_BEHEMOTH"
+    },
+    {
+     "line": "When hit, reverts 10% of damage received, and heals allies +30%.",
+     "from": "UNIT_QUEENOFTHEBLACKMARSH"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_DALISHLUNARWARRIOR",
+   "aura": "aura_ladder_dalishlunarwarrior",
+   "dropped": [
+    "Grants Slow immunity to Elves."
+   ]
+  },
+  {
+   "id": "UNIT_DARKREVENANTIV",
+   "aura": "aura_ladder_darkrevenantiv",
+   "dropped": [
+    "+10% damage resistance for Demons.",
+    "Immune to stun."
+   ]
+  },
+  {
+   "id": "UNIT_DAVETH",
+   "aura": "aura_ladder_daveth",
+   "added": [
+    {
+     "line": "Gains Power when ally hit.",
+     "from": "UNIT_DUNCAN"
+    },
+    {
+     "line": "-25% power drain resist to Wardens and Blighted.",
+     "from": "UNIT_LARIUS"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_DEEPSTALKERMATRIARCH",
+   "aura": "aura_ladder_deepstalkermatriarch",
+   "added": [
+    {
+     "line": "-25% stun and power drain resist.",
+     "from": "UNIT_LEOPOLD"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_DIAMONDSHALE",
+   "aura": "aura_ladder_diamondshale",
+   "added": [
+    {
+     "line": "-10% Health and Power to Blight enemies.",
+     "from": "UNIT_AMBERSHALE"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_DRAGONOFTHEELDERONE",
+   "aura": "aura_ladder_dragonoftheelderone",
+   "added": [
+    {
+     "line": "When hit drains 5% enemy power and reverts 15% of damage taken.",
+     "from": "UNIT_THEELDERONE"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_DRAGONTHRALL",
+   "aura": "aura_ladder_dragonthrall",
+   "dropped": [
+    "Enemy stun and slow resist reduced by 20%."
+   ]
+  },
+  {
+   "id": "UNIT_DRAKE",
+   "aura": "aura_ladder_drake",
+   "dropped": [
+    "+50% Health and Power for Dragons when this unit dies."
+   ]
+  },
+  {
+   "id": "UNIT_DRUFFALO",
+   "aura": "aura_ladder_druffalo",
+   "added": [
+    {
+     "line": "On any hero death, allies heal 30% and gain 15% power.",
+     "from": "UNIT_BEHEMOTH"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_DUKECYRIL",
+   "aura": "aura_ladder_dukecyril",
+   "added": [
+    {
+     "line": "-25% slow and stun resist to enemies.",
+     "from": "UNIT_CHEVALIER"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_DUNCAN",
+   "aura": "aura_ladder_duncan",
+   "dropped": [
+    "+25% damage vs Blighted.",
+    "Gains Power when ally hit."
+   ]
+  },
+  {
+   "id": "UNIT_EIRIK",
+   "aura": "aura_ladder_eirik",
+   "added": [
+    {
+     "line": "+50% stun resist for Reavers.",
+     "from": "UNIT_CULTISTOVERSEER"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_FAIRBANKS",
+   "aura": "aura_ladder_fairbanks",
+   "added": [
+    {
+     "line": "-10% power.",
+     "from": "UNIT_MARSHALPROULX"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_FENRIS",
+   "aura": "aura_ladder_fenris",
+   "dropped": [
+    "+50% stun resist for allies."
+   ]
+  },
+  {
+   "id": "UNIT_FERELDANTEYRN",
+   "aura": "aura_ladder_fereldanteyrn",
+   "dropped": [
+    "+25% bonus damage vs Defenders for allies.",
+    "-25% slow resist to enemies."
+   ]
+  },
+  {
+   "id": "UNIT_FERELDENFROSTBACK",
+   "aura": "aura_ladder_fereldenfrostback",
+   "added": [
+    {
+     "line": "-15% power and power drain resist to Demons and Inquisition.",
+     "from": "UNIT_ABYSSALHIGHDRAGON"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_FLUFFY",
+   "aura": "aura_ladder_fluffy",
+   "dropped": [
+    "+25% Power for Creatures."
+   ]
+  },
+  {
+   "id": "UNIT_FORGEMASTER",
+   "aura": "aura_ladder_forgemaster",
+   "added": [
+    {
+     "line": "When hit, allies gain +15% stun and slow resist.",
+     "from": "UNIT_ANCIENTDARKSPAWN"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_GAMORDANSTORMRIDER",
+   "aura": "aura_ladder_gamordanstormrider",
+   "added": [
+    {
+     "line": "Drains 10% enemy power when attacked.",
+     "from": "UNIT_ABYSSALHIGHDRAGON"
+    },
+    {
+     "line": "Allies get 25% damage resist vs Demons and Blighted.",
+     "from": "UNIT_ABYSSALHIGHDRAGON"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_GARAHEL",
+   "aura": "aura_ladder_garahel",
+   "added": [
+    {
+     "line": "-25% slow and power drain resist.",
+     "from": "UNIT_NATHANIELHOWE"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_GASPARDDECHALONS",
+   "aura": "aura_ladder_gasparddechalons",
+   "added": [
+    {
+     "line": "-25% slow and stun resist to enemies.",
+     "from": "UNIT_CHEVALIER"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_GATEGUARDIAN",
+   "aura": "aura_ladder_gateguardian",
+   "dropped": [
+    "Allies gain massive Health and Power when this hero dies."
+   ]
+  },
+  {
+   "id": "UNIT_GATT",
+   "aura": "aura_ladder_gatt",
+   "dropped": [
+    "When hit, drains 5% power from enemies."
+   ]
+  },
+  {
+   "id": "UNIT_GHASTLEADER",
+   "aura": "aura_ladder_ghastleader",
+   "added": [
+    {
+     "line": "On any death, allies gain +15% power and health.",
+     "from": "UNIT_JARVIA"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_GOLDENNUG",
+   "aura": "aura_ladder_goldennug",
+   "added": [
+    {
+     "line": "Gains small Health when allies are hit.",
+     "from": "UNIT_NUGKING"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_GRANDENCHANTERVIVIENNE",
+   "aura": "aura_ladder_grandenchantervivienne",
+   "added": [
+    {
+     "line": "On any death, grants allies +50% health.",
+     "from": "UNIT_VIVIENNE"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_GREATBEAR",
+   "aura": "aura_ladder_greatbear",
+   "added": [
+    {
+     "line": "Allies gain a small amount of power when this hero is attacked.",
+     "from": "UNIT_GIANT"
+    },
+    {
+     "line": "Heals all allies a medium amount on death.",
+     "from": "UNIT_BRONTO"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_GREATDRAGON",
+   "aura": "aura_ladder_greatdragon",
+   "added": [
+    {
+     "line": "-15% power and power drain resist to Demons and Inquisition.",
+     "from": "UNIT_ABYSSALHIGHDRAGON"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_GREATERMISTRAL",
+   "aura": "aura_ladder_greatermistral",
+   "added": [
+    {
+     "line": "Allies gain +75% health on ally death.",
+     "from": "UNIT_STONEJAW"
+    },
+    {
+     "line": "When hit, reverts 10% of damage received, and heals allies +30%.",
+     "from": "UNIT_QUEENOFTHEBLACKMARSH"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_GREYWARDENCARVER",
+   "aura": "aura_ladder_greywardencarver",
+   "dropped": [
+    "Gain power on ally death."
+   ]
+  },
+  {
+   "id": "UNIT_GREYWARDENMAGE",
+   "aura": "aura_ladder_greywardenmage",
+   "dropped": [
+    "+10% damage resist."
+   ]
+  },
+  {
+   "id": "UNIT_GREYWARDENVELANNA",
+   "aura": "aura_ladder_greywardenvelanna",
+   "added": [
+    {
+     "line": "-15% power and -50% curse resist to Templars.",
+     "from": "UNIT_VENGEANCEANDERS"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_GREYWARDENWARRIOR",
+   "aura": "aura_ladder_greywardenwarrior",
+   "dropped": [
+    "Gain power on ally death."
+   ]
+  },
+  {
+   "id": "UNIT_GUARDIANOFMYTHAL",
+   "aura": "aura_ladder_guardianofmythal",
+   "added": [
+    {
+     "line": "-25% stun and curse resist.",
+     "from": "UNIT_SUNDERMOUNTVARTERRAL"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_HALL",
+   "aura": "aura_ladder_hall",
+   "added": [
+    {
+     "line": "Allies gain +35% Power when this hero dies.",
+     "from": "UNIT_MARYDEN"
+    },
+    {
+     "line": "Inquisition allies gain +10% power when Inquisition allies attack.",
+     "from": "UNIT_MARYDEN"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_HEROOFRIVERDANE",
+   "aura": "aura_ladder_heroofriverdane",
+   "added": [
+    {
+     "line": "Allies gain 30% health on enemy death.",
+     "from": "UNIT_QUEENANORATHEIRIN"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_HIGHLANDRAVAGER",
+   "aura": "aura_ladder_highlandravager",
+   "added": [
+    {
+     "line": "When hit, reverts 10% of damage received, and heals allies +30%.",
+     "from": "UNIT_QUEENOFTHEBLACKMARSH"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_HYBRIS",
+   "aura": "aura_ladder_hybris",
+   "added": [
+    {
+     "line": "-35% curse resist.",
+     "from": "UNIT_HARVESTERORSINO"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_ICEGIANT",
+   "aura": "aura_ladder_icegiant",
+   "added": [
+    {
+     "line": "-50% stun and slow resist to enemies.",
+     "from": "UNIT_HAKKONWINTERSBREATH"
+    },
+    {
+     "line": "Converts 7% of damage dealt by allies into health and power for allies.",
+     "from": "UNIT_HAKKONWINTERSBREATH"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_INFERNOGOLEM",
+   "aura": "aura_ladder_infernogolem",
+   "dropped": [
+    "+35% Defender.",
+    "+30% bonus damage vs Blighted.",
+    "When allies are hit, gains 5% power.",
+    "Immune to curse power."
+   ]
+  },
+  {
+   "id": "UNIT_INQUISITORAMERIDAN",
+   "aura": "aura_ladder_inquisitorameridan",
+   "added": [
+    {
+     "line": "-15% Power to Demon and Blood Mage enemies.",
+     "from": "UNIT_THELASTINQUISITOR"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_ISABELA",
+   "aura": "aura_ladder_isabela",
+   "added": [
+    {
+     "line": "-50% stun resist to Qunari.",
+     "from": "UNIT_CAPTAINISABELA"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_KATARI",
+   "aura": "aura_ladder_katari",
+   "added": [
+    {
+     "line": "-35% stun and curse resist to Inquisition and Mages.",
+     "from": "UNIT_VIDDASALA"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_KEEPERMARETHARI",
+   "aura": "aura_ladder_keepermarethari",
+   "added": [
+    {
+     "line": "+75% Power for allies on ally death.",
+     "from": "UNIT_APOSTATESOLAS"
+    },
+    {
+     "line": "When hit, gains 30% power and health, and reverts 15% of damage received.",
+     "from": "UNIT_ASHA'BELLANAR"
+    },
+    {
+     "line": "-15% curse resist.",
+     "from": "UNIT_KEEPERDESHANNA"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_KETOJAN",
+   "aura": "aura_ladder_ketojan",
+   "added": [
+    {
+     "line": "When attacked, heals allies a medium amount.",
+     "from": "UNIT_SAAREBAS"
+    },
+    {
+     "line": "-15% Power to Orlesians.",
+     "from": "UNIT_HISSERA"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_KINGCALENHAD",
+   "aura": "aura_ladder_kingcalenhad",
+   "added": [
+    {
+     "line": "-20% Power to black/red faction enemies.",
+     "from": "UNIT_ARLTEAGANGUERRIN"
+    },
+    {
+     "line": "Gains small Power when hit.",
+     "from": "UNIT_ARLTEAGANGUERRIN"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_KNIGHT-ENCHANTERVIVIENNE",
+   "aura": "aura_ladder_knight_enchantervivienne",
+   "added": [
+    {
+     "line": "When allies attack, allies gain +15% health and stun resist, and +2% bonus damage.",
+     "from": "UNIT_DIVINEVIVIENNE"
+    },
+    {
+     "line": "+25% damage resist for Orlesians.",
+     "from": "UNIT_VIVIENNE"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_KNIGHTCOMMANDERMEREDITH",
+   "aura": "aura_ladder_knightcommandermeredith",
+   "dropped": [
+    "+50% power drain and curse power resist for allies."
+   ]
+  },
+  {
+   "id": "UNIT_KOLGRIM",
+   "aura": "aura_ladder_kolgrim",
+   "added": [
+    {
+     "line": "+25% Health and Power for Reavers.",
+     "from": "UNIT_EIRIK"
+    },
+    {
+     "line": "-15% power to enemies.",
+     "from": "UNIT_KINGALISTAIR"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_LADYOFTHEFOREST",
+   "aura": "aura_ladder_ladyoftheforest",
+   "added": [
+    {
+     "line": "On death, Werewolves gain +50% power.",
+     "from": "UNIT_GATEKEEPER"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_LAMBERTVANREEVES",
+   "aura": "aura_ladder_lambertvanreeves",
+   "added": [
+    {
+     "line": "Allies gain +25% power and health on any death.",
+     "from": "UNIT_DIVINECASSANDRA"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_LIBRARIAN",
+   "aura": "aura_ladder_librarian",
+   "added": [
+    {
+     "line": "On death, allies gain +50% power.",
+     "from": "UNIT_GIBBERINGHORROR"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_MADDOX",
+   "aura": "aura_ladder_maddox",
+   "added": [
+    {
+     "line": "On enemy death, all enemies take 5% of damage received.",
+     "from": "UNIT_WINTERSENDVIVIENNE"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_MALIPHANT",
+   "aura": "aura_ladder_maliphant",
+   "added": [
+    {
+     "line": "On death, allies gain large Power.",
+     "from": "UNIT_THEDOWAGER"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_MHAIRI",
+   "aura": "aura_ladder_mhairi",
+   "dropped": [
+    "Allies deal +25% damage vs Blighted."
+   ]
+  },
+  {
+   "id": "UNIT_NECROMANCERDORIAN",
+   "aura": "aura_ladder_necromancerdorian",
+   "added": [
+    {
+     "line": "+75% stun resist for Inquisition.",
+     "from": "UNIT_DORIAN"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_NERIA",
+   "aura": "aura_ladder_neria",
+   "added": [
+    {
+     "line": "Gains 50% Health and Power when allies die.",
+     "from": "UNIT_SOLAS"
+    },
+    {
+     "line": "When hit, gains 30% power and health, and reverts 15% of damage received.",
+     "from": "UNIT_ASHA'BELLANAR"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_NIGHTMARE",
+   "aura": "aura_ladder_nightmare",
+   "added": [
+    {
+     "line": "When hit, drains 5% power from all enemies and heals allies 10%.",
+     "from": "UNIT_HUNTERHORNSHRIKE"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_NOBLESPIRITOFJUSTINIA",
+   "aura": "aura_ladder_noblespiritofjustinia",
+   "added": [
+    {
+     "line": "Converts 15% of damage dealt or received by allies into ally health.",
+     "from": "UNIT_WYNNE"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_NORTHERNHUNTER",
+   "aura": "aura_ladder_northernhunter",
+   "added": [
+    {
+     "line": "Reduces enemy chance to flank.",
+     "from": "UNIT_QUEENOFTHEBLACKMARSH"
+    },
+    {
+     "line": "When hit, reverts 10% of damage received, and heals allies +30%.",
+     "from": "UNIT_QUEENOFTHEBLACKMARSH"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_PALA",
+   "aura": "aura_ladder_pala",
+   "added": [
+    {
+     "line": "Allies gain 50% power and 25% health on ally death.",
+     "from": "UNIT_RUBYSHALE"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_PLAIDEWEAVEDORIAN",
+   "aura": "aura_ladder_plaideweavedorian",
+   "added": [
+    {
+     "line": "On attack, converts 15% of damage dealt into health for allies and power for self.",
+     "from": "UNIT_WINTERSENDVIVIENNE"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_PLAIDEWEAVEVIVIENNE",
+   "aura": "aura_ladder_plaideweavevivienne",
+   "added": [
+    {
+     "line": "On attack, converts 15% of damage dealt into health for allies and power for self.",
+     "from": "UNIT_WINTERSENDVIVIENNE"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_PRINCEBHELEN",
+   "aura": "aura_ladder_princebhelen",
+   "added": [
+    {
+     "line": "Gains small Power when allies are attacked.",
+     "from": "UNIT_VISCOUNTVARRIC"
+    },
+    {
+     "line": "-25% slow and power drain resist.",
+     "from": "UNIT_NATHANIELHOWE"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_PRINCESEBASTIANVAEL",
+   "aura": "aura_ladder_princesebastianvael",
+   "added": [
+    {
+     "line": "-25% slow and power drain resist.",
+     "from": "UNIT_NATHANIELHOWE"
+    },
+    {
+     "line": "When allies attack, allies gain +10% power and slow resist.",
+     "from": "UNIT_DIVINECASSANDRA"
+    },
+    {
+     "line": "+75% stun and slow resist.",
+     "from": "UNIT_SEBASTIANVAEL"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_PROFANE",
+   "aura": "aura_ladder_profane",
+   "dropped": [
+    "Gains 15% health and power when allies are attacked."
+   ]
+  },
+  {
+   "id": "UNIT_RAGEDEMON",
+   "aura": "aura_ladder_ragedemon",
+   "dropped": [
+    "On enemy death, all enemies take 2% of damage dealt."
+   ]
+  },
+  {
+   "id": "UNIT_RASAAN",
+   "aura": "aura_ladder_rasaan",
+   "added": [
+    {
+     "line": "On any death, allies gain +2% bonus damage and +10% damage resist.",
+     "from": "UNIT_VIDDASALA"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_REDJENNYSERA",
+   "aura": "aura_ladder_redjennysera",
+   "added": [
+    {
+     "line": "-10% 2X damage chance.",
+     "from": "UNIT_TEMPESTSERAII"
+    },
+    {
+     "line": "On death, reverts 35% of damage received to enemies.",
+     "from": "UNIT_TEMPESTSERAIV"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_REDLYRIUMBARTRAND",
+   "aura": "aura_ladder_redlyriumbartrand",
+   "added": [
+    {
+     "line": "Gains small Power when allies are attacked.",
+     "from": "UNIT_VISCOUNTVARRIC"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_REDTEMPLARARCHER",
+   "aura": "aura_ladder_redtemplararcher",
+   "added": [
+    {
+     "line": "On death, drains 35% power from enemies.",
+     "from": "UNIT_REDTEMPLARSHADOW"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_REDTEMPLARGUARD",
+   "aura": "aura_ladder_redtemplarguard",
+   "dropped": [
+    "+10% damage resist.",
+    "Heals 10% when allies are hit, 50% when an ally dies."
+   ]
+  },
+  {
+   "id": "UNIT_SABOTEURGARRETTHAWKE",
+   "aura": "aura_ladder_saboteurgarretthawke",
+   "added": [
+    {
+     "line": "-25% slow and power drain resist.",
+     "from": "UNIT_NATHANIELHOWE"
+    },
+    {
+     "line": "Gains 35% Power on ally death.",
+     "from": "UNIT_BATTLEMASTERGARRETTHAWKE"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_SABOTEURMARIANHAWKE",
+   "aura": "aura_ladder_saboteurmarianhawke",
+   "added": [
+    {
+     "line": "-25% slow and power drain resist.",
+     "from": "UNIT_NATHANIELHOWE"
+    },
+    {
+     "line": "Gains 35% Power on ally death.",
+     "from": "UNIT_BATTLEMASTERGARRETTHAWKE"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_SALIT",
+   "aura": "aura_ladder_salit",
+   "added": [
+    {
+     "line": "-20% power drain resist to enemies.",
+     "from": "UNIT_THEARISHOK"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_SAMSON",
+   "aura": "aura_ladder_samson",
+   "added": [
+    {
+     "line": "-50% slow resist for Inquisition.",
+     "from": "UNIT_REDTEMPLARSHADOW"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_SANDYHOWLER",
+   "aura": "aura_ladder_sandyhowler",
+   "added": [
+    {
+     "line": "Drains 10% enemy power when attacked.",
+     "from": "UNIT_ABYSSALHIGHDRAGON"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_SANTABLACKWALL",
+   "aura": "aura_ladder_santablackwall",
+   "added": [
+    {
+     "line": "Gain 25% health on any hero death.",
+     "from": "UNIT_BLACKWALL"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_SERA",
+   "aura": "aura_ladder_sera",
+   "added": [
+    {
+     "line": "On death, reverts 35% of damage received to enemies.",
+     "from": "UNIT_TEMPESTSERAIV"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_SHADOWWEREWOLF",
+   "aura": "aura_ladder_shadowwerewolf",
+   "dropped": [
+    "Stealth: Attacks without triggering on-hit effects."
+   ]
+  },
+  {
+   "id": "UNIT_SHAPERVALTA",
+   "aura": "aura_ladder_shapervalta",
+   "added": [
+    {
+     "line": "Allies gain 50% power and 25% health on ally death.",
+     "from": "UNIT_RUBYSHALE"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_SHAPESHIFTERMORRIGANIII",
+   "aura": "aura_ladder_shapeshiftermorriganiii",
+   "added": [
+    {
+     "line": "When allies attack, all enemies receive 3% of damage dealt.",
+     "from": "UNIT_THEMADHERMIT"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_SIGRUN",
+   "aura": "aura_ladder_sigrun",
+   "dropped": [
+    "25% Defender."
+   ]
+  },
+  {
+   "id": "UNIT_SILVERHALLA",
+   "aura": "aura_ladder_silverhalla",
+   "added": [
+    {
+     "line": "Absorbs small AOE damage for allies if attacked.",
+     "from": "UNIT_WYVERN"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_SNOUFLEUR",
+   "aura": "aura_ladder_snoufleur",
+   "added": [
+    {
+     "line": "When hit, reverts 5% of damage taken to all enemies.",
+     "from": "UNIT_SNOWYWYVERN"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_SOLAS",
+   "aura": "aura_ladder_solas",
+   "added": [
+    {
+     "line": "-15% Power to Demon and Blood Mage enemies.",
+     "from": "UNIT_THELASTINQUISITOR"
+    },
+    {
+     "line": "On ally hit, gains +10% power and health.",
+     "from": "UNIT_VIVIENNE"
+    },
+    {
+     "line": "-15% power drain resist to enemies.",
+     "from": "UNIT_APOSTATESOLAS"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_SPIRITOFCOLE",
+   "aura": "aura_ladder_spiritofcole",
+   "added": [
+    {
+     "line": "+10% 2X damage chance for allies.",
+     "from": "UNIT_COLE"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_STENOFTHEBERESAAD",
+   "aura": "aura_ladder_stenoftheberesaad",
+   "dropped": [
+    "+10% damage resist to red faction."
+   ]
+  },
+  {
+   "id": "UNIT_TAMAR",
+   "aura": "aura_ladder_tamar",
+   "added": [
+    {
+     "line": "When allies attack, allies gain +10% power and +2% bonus damage.",
+     "from": "UNIT_SKYWATCHER"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_TEMPLARCARVER",
+   "aura": "aura_ladder_templarcarver",
+   "dropped": [
+    "+15% damage vs Mages and Demons for allies."
+   ]
+  },
+  {
+   "id": "UNIT_TERROR",
+   "aura": "aura_ladder_terror",
+   "dropped": [
+    "-10% Power to enemies."
+   ]
+  },
+  {
+   "id": "UNIT_TEVINTERBATTLEMAGE",
+   "aura": "aura_ladder_tevinterbattlemage",
+   "dropped": [
+    "Gains small Power when allies are hit.",
+    "Power drain immunity."
+   ]
+  },
+  {
+   "id": "UNIT_TEVINTERLAETANMAGE",
+   "aura": "aura_ladder_tevinterlaetanmage",
+   "dropped": [
+    "+50% stun resist for allies.",
+    "Drains 15% Power from all enemies on enemy death."
+   ]
+  },
+  {
+   "id": "UNIT_THEDARKTHEURGE",
+   "aura": "aura_ladder_thedarktheurge",
+   "added": [
+    {
+     "line": "-50% slow resist.",
+     "from": "UNIT_TORPOR"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_THEFIRST",
+   "aura": "aura_ladder_thefirst",
+   "added": [
+    {
+     "line": "Grants +75% Power to allies when killed.",
+     "from": "UNIT_RISENOGRE"
+    },
+    {
+     "line": "When hit, allies gain +15% stun and slow resist.",
+     "from": "UNIT_ANCIENTDARKSPAWN"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_THELASTINQUISITOR",
+   "aura": "aura_ladder_thelastinquisitor",
+   "added": [
+    {
+     "line": "Allies heal 75% when an enemy dies.",
+     "from": "UNIT_INQUISITORAMERIDAN"
+    },
+    {
+     "line": "When allies attack, allies gain +15% health and stun resist, and +2% bonus damage.",
+     "from": "UNIT_DIVINEVIVIENNE"
+    },
+    {
+     "line": "On any death, drains 15% power from all enemies.",
+     "from": "UNIT_DORIAN"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_THEMOTHER",
+   "aura": "aura_ladder_themother",
+   "added": [
+    {
+     "line": "Allies gain +25% power and health on ally death.",
+     "from": "UNIT_THEELDERONE"
+    },
+    {
+     "line": "Drains 10% power from enemies when this hero is attacked.",
+     "from": "UNIT_SHAPESHIFTERMORRIGANIII"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_THORNTON",
+   "aura": "aura_ladder_thornton",
+   "added": [
+    {
+     "line": "Allies gain +35% Power when this hero dies.",
+     "from": "UNIT_MARYDEN"
+    },
+    {
+     "line": "When hit, power drains enemies a very small amount.",
+     "from": "UNIT_PROFESSORBRAMKENRIC"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_TORPOR",
+   "aura": "aura_ladder_torpor",
+   "added": [
+    {
+     "line": "Allies gain +25% power and health on ally death.",
+     "from": "UNIT_THEELDERONE"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_VARRICTETHRAS",
+   "aura": "aura_ladder_varrictethras",
+   "added": [
+    {
+     "line": "On death, reverts 25% of damage received to enemies.",
+     "from": "UNIT_DWORKINGLAVONAK"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_VARTERRAL",
+   "aura": "aura_ladder_varterral",
+   "dropped": [
+    "Allies heal a moderate amount (25%) when this hero is hit and gain 100% Power when hero dies."
+   ]
+  },
+  {
+   "id": "UNIT_VELANNA",
+   "aura": "aura_ladder_velanna",
+   "added": [
+    {
+     "line": "Gains health when ally is attacked.",
+     "from": "UNIT_ELFAPOSTATE"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_VISCOUNTVARRIC",
+   "aura": "aura_ladder_viscountvarric",
+   "added": [
+    {
+     "line": "-25% slow and power drain resist.",
+     "from": "UNIT_NATHANIELHOWE"
+    },
+    {
+     "line": "On any death, allies gain +15% power and health.",
+     "from": "UNIT_JARVIA"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_WARDEN-COMMANDERSOPHIA",
+   "aura": "aura_ladder_warden_commandersophia",
+   "added": [
+    {
+     "line": "On death, allies gain +50% power and health.",
+     "from": "UNIT_GREYWARDENLOGHAIN"
+    },
+    {
+     "line": "When allies attack, allies gain +15% health, stun, and curse power resist.",
+     "from": "UNIT_GREYWARDENLOGHAIN"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_WILDSYLVAN",
+   "aura": "aura_ladder_wildsylvan",
+   "added": [
+    {
+     "line": "When hit, allies gain +5% damage resist, and drains 10% enemy power.",
+     "from": "UNIT_DANYLA"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_WINTERSENDHARLEQUIN",
+   "aura": "aura_ladder_wintersendharlequin",
+   "dropped": [
+    "+20% Health and Power for Orlesian and Wintersend allies (stacking).",
+    "Equal chance to attack front or back row."
+   ]
+  },
+  {
+   "id": "UNIT_WINTERSENDNUG",
+   "aura": "aura_ladder_wintersendnug",
+   "dropped": [
+    "Immune to Power Drain."
+   ]
+  },
+  {
+   "id": "UNIT_WYVERN",
+   "aura": "aura_ladder_wyvern",
+   "dropped": [
+    "Deals bonus damage to Creatures."
+   ]
+  },
+  {
+   "id": "UNIT_XENONTHEANTIQUARIAN",
+   "aura": "aura_ladder_xenontheantiquarian",
+   "added": [
+    {
+     "line": "Converts 7% of damage dealt by allies into power for allies.",
+     "from": "UNIT_NATHANIELHOWE"
+    }
+   ]
+  }
+ ]
+}

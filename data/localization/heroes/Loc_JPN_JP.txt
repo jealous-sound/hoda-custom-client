@@ -526,6 +526,140 @@ HODA_AURA_STEALTH_PLUS50HDWARFDEMON_PLUS10CRITALL_PLUS10STUNSLOWRESALL_ONHIT_GAI
 HODA_AURA_STEALTH_PLUS50HPSLOWRES_CHA_EXPLODE15_5BNSDMG15DMGRES_WHITE_75HPALL_SELFDTH_STUNIMMDIVINE|<color=green>ステルス: 攻撃命中時の 効果を 発動させずに 攻撃。 教会の 体力、 パワーと スロウ耐性 +50%。 敵が 倒れると 敵全員は 与えた ダメージの 15%を 受ける。 白い派閥の 追加ダメージ +5%、 ダメージ耐性 +15%。 倒れると 味方は 体力と パワー 75%を 得る。 教皇は 気絶しない</color>
 HODA_AURA_STEALTH_PLUS50HSTUNRES5BONUSDMGVEN_2BNSDMG_ALLYHIT_GAIN5P7DMGRESALL_ANYDEATH_SLOWIMMUNE_MINUS35PDRESINQ|<color=green>ステルス: 攻撃命中時の 効果を 発動させずに 攻撃。 ヴェナトリの 体力と 気絶耐性 +50%、 追加ダメージ +5%。 味方が 攻撃されると 追加ダメージ +2%。 ユニットが 倒れると 味方は パワー 15%を 得る、 ダメージ耐性 +7%。 スロウ状態にならない。</color> <color=red>審問会の パワー吸収耐性 -35%</color>
 HODA_AURA_STEALTH_PLUS60HPDSLOWRESNOBORL_CONV5PALLYATK_75PSTUNIMMLEOPOLD_FLANK_MINUS35SLOWRES|<color=green>ステルス: 攻撃命中時の 効果を 発動させずに 攻撃。 オーレイと 貴族の 体力、 パワー吸収耐性と スロウ耐性 +60%。 味方が 与えた ダメージの 5%を パワーに 変換。 ﾚｵﾎﾟﾙﾄﾞの パワー +75%。 ﾚｵﾎﾟﾙﾄﾞは 気絶しない。</color> <color=orange>高確率で 後列を 攻撃。</color> <color=red>スロウ耐性 -35%</color>
+HODA_AURA_LADDER_ADVISORCULLEN|<color=green>白い派閥、 審問会と 顧問の 体力、 パワー、 呪い耐性と パワー吸収耐性 +20% (累積)。審問会の ダメージ耐性 +30%。攻撃を 受けると 受けた ダメージの 5%を 敵に 反射、 味方は パワーと 体力 30%、 気絶耐性 10%。敵が 倒れると 味方は 体力 30%を 得る。</color> <color=red>黒い派閥の 全状態耐性 -20%。</color>
+HODA_AURA_LADDER_ADVISORLELIANA|<color=green>審問会と 教会の パワー吸収耐性 +50%、 パワー +50%、 ダメージ耐性 +20%、 2倍ダメージ率 +15%。攻撃を 受けると 敵から パワーを 5%吸収。倒れると 受けた ダメージの 20%を 敵に 反射。攻撃を 受けると パワー 10%を 得る、 味方は 体力 10%を 得る。</color> <color=red>気絶耐性と パワー吸収耐性 -25%。</color> <color=orange>高確率で 体力の割合が 最も低い 敵を 攻撃</color>
+HODA_AURA_LADDER_APOSTATESOLAS|<color=green>精霊、 エルフと 青い派閥の 体力と パワー +15% (累積)。味方が 倒れると 味方の パワー +75%。攻撃を 受けると 体力と パワー 30%を 得る、 受けた ダメージの 15%を 敵に 反射。</color> <color=red>敵の パワー吸収耐性 -15%。サークルと 教会の パワー -15%。</color>
+HODA_AURA_LADDER_ARCANEGARRETTHAWKE|<color=green>味方の 体力 +35%、 フェレルデンは +25% (累積)。 自身の スロウ耐性 +100%、 味方は +50%。 味方が 倒れると 味方は 大量の パワーを 得る。 倒れると 自分を 大量 回復。ブライトに 対する 追加ダメージ +25%。味方が 倒れると パワー 35%を 得る。</color>
+HODA_AURA_LADDER_ARCANEMARIANHAWKE|<color=green>味方の パワー +35%、 フェレルデンは +25% (累積)。 自身の スロウ耐性 +100%、 味方は +50%。 味方が 倒れると 味方は 大量の パワーを 得る。 倒れると 自分を 大量 回復。ブライトに 対する 追加ダメージ +25%。味方が 倒れると パワー 35%を 得る。</color>
+HODA_AURA_LADDER_ARGENT|<color=green>ローグの パワー +35%。味方の 審問会 ユニットの 気絶耐性 +35%。攻撃を 受けると 味方は 体力と パワー 25%を 得る。ユニットが 倒れると 敵から パワーを 15%吸収。</color> <color=orange>高確率で 後列の 敵を 攻撃</color>
+HODA_AURA_LADDER_ARVAARAD|<color=green>ｹﾄｰｼﾞｬﾝと ｻﾚﾊﾞｽの 体力と パワー +35%。味方の クナリ族の 気絶耐性、 スロウ耐性、 パワー吸収 耐性 +50%。</color> <color=red>審問会と 魔道士の 気絶耐性と 呪い耐性 -35%。</color>
+HODA_AURA_LADDER_ATHENRIL|<color=green>エルフの 体力と パワー +50%。味方が 攻撃されると 少量の パワーを 得る。</color> <color=red>敵の パワー -10%。</color>
+HODA_AURA_LADDER_AVVARGOATCOMMON|<color=green>ヤギに パワー吸収 耐性を 付与。</color>
+HODA_AURA_LADDER_AVVARGOATLEGENDARY|<color=green>味方が 倒されると 体力を 得る。クリーチャーの 体力と パワー +25%。</color> <color=red>敵の 気絶耐性 -50%。</color>
+HODA_AURA_LADDER_AVVARGOATUNCOMMON|<color=green>ヤギに 気絶耐性を 付与。</color>
+HODA_AURA_LADDER_BARTRANDTETHRAS|<color=green>ドワーフの 気絶耐性 +100。味方は 赤きリリウムに 追加ダメージ +25%。</color>
+HODA_AURA_LADDER_BATTLEMASTERGARRETTHAWKE|<color=green>味方の 体力 +35%、 フェレルデンは +25% (累積)。自身の パワー吸収耐性 +100%、 味方は +50%。味方の ブライトに 対する ダメージ耐性と 追加ダメージ +20%。味方が 倒れると パワー 35%を 得る。味方の パワー +35%、 フェレルデンは +25% (累積)。</color> <color=orange>かなりの 高確率で 最も パワーの高い 敵を 攻撃</color>
+HODA_AURA_LADDER_BATTLEMASTERMARIANHAWKE|<color=green>味方の パワー +35%、 フェレルデンは +25% (累積)。自身の パワー吸収耐性 +100%、 味方は +50%。味方の ブライトに 対する ダメージ耐性と 追加ダメージ +20%。味方が 倒れると パワー 35%を 得る。味方の 体力 +35%、 フェレルデンは +25% (累積)。</color> <color=orange>かなりの 高確率で 最も パワーの高い 敵を 攻撃</color>
+HODA_AURA_LADDER_BLIGHTEDFENNEC|<color=green>ステルス: 攻撃命中時の 効果を 発動させずに 攻撃。 クリーチャーの 体力と パワー +15%。 フェネックには さらに +10%。 黒い派閥の スロウ耐性 +10%。</color>
+HODA_AURA_LADDER_BLIGHTEDHALLA|<color=green>ブライトの 体力 +50%、 ダメージ耐性 +15%。ディフェンダー 50%。倒れると 味方は パワー 75%を 得る。</color>
+HODA_AURA_LADDER_BRIALA|<color=green>オーレイと エルフの 体力 +50%、 気絶耐性、 スロウ耐性と パワー吸収耐性 +25% (累積)。敵が 倒れると 味方は パワー 25%を 得る。味方が 攻撃されると 極少量の 体力と パワーを 得る。</color> <color=red>貴族の パワー -15%。</color>
+HODA_AURA_LADDER_CASSANDRAPENTAGHAST|<color=green>貴族と 教会の 体力と パワー +35%。教会の 気絶耐性と スロウ耐性 +25%。</color> <color=red>敵の パワー -5%。</color>
+HODA_AURA_LADDER_CHARTER|<color=green>審問会の 体力と パワー +30%。味方が 攻撃されると 極少量の 体力と パワーを 得る。気絶耐性、 スロウ耐性、 パワー吸収耐性と 呪い耐性 +25%。</color> <color=red>2倍ダメージ率 -10%。</color> <color=orange>味方が 高確率で 最も 遅い 敵を 攻撃</color>
+HODA_AURA_LADDER_CHASINDGENERAL|<color=green>無法者の パワー +50%。敵味方問わず ユニットが 倒れると パワーを 得る。味方が 攻撃すると 味方は パワー 10%を 得る、 追加ダメージ +2%。</color>
+HODA_AURA_LADDER_CHOCOLATENUG|<color=green>ナグの 体力と パワー +50%。敵が 倒れると 味方は 中量の パワーを 得る。</color>
+HODA_AURA_LADDER_COLE|<color=green>審問会と 赤い派閥の 体力と パワー +30%。審問会は 気絶しない。味方の 2倍ダメージ率 +10%。ユニットが 倒れると 敵から パワーを 15%吸収。攻撃を 受けると 味方は 体力と パワー 25%を 得る。</color>
+HODA_AURA_LADDER_CONNORGUERRIN|<color=green>悪魔の 体力 +35%。悪魔の ダメージ耐性 +10%。味方が 攻撃されると 少量の 体力を 得る。</color>
+HODA_AURA_LADDER_CORRUPTEDSPIDERLING|<color=green>ブライトの パワー +35%、 スロウ耐性 +50%。堕落した 女王ｸﾞﾓと ｽﾉｰﾎﾞｰﾙの 体力と パワー +25%。</color> <color=red>敵の パワーと 吸収耐性 -15%、 気絶耐性と 体力呪い耐性 -20%。</color>
+HODA_AURA_LADDER_CRETAHL|<color=green>ドワーフの 体力と パワー +40%、 ｼｬ･ﾌﾞﾘﾄﾙ には さらに +10%。ユニットが 倒れると 味方を 30%回復、 パワー 15%を 得る。攻撃を 受けると 受けた ダメージの 10%を 敵に 反射、 味方を 30%回復。</color> <color=red>気絶耐性と パワー吸収耐性 -25%。</color>
+HODA_AURA_LADDER_DALISHLUNARWARRIOR|<color=green>敵味方問わず ユニットが 倒れると パワーを 得る。エルフの 体力と パワー +25%。</color>
+HODA_AURA_LADDER_DARKREVENANTIV|<color=green>悪魔の 体力 +35%。味方が 攻撃されると 少量の 体力を 得る。</color>
+HODA_AURA_LADDER_DAVETH|<color=green>ブライトの 体力 +35%、 パワー +15%、 呪い耐性 +35%。味方が 攻撃を 受けると パワーを 得る。</color> <color=red>ウォーデンと ブライトの パワー吸収耐性 -25%。</color> <color=orange>高確率で 後列を 攻撃。 高確率で ウォーデンを 攻撃。 ﾓﾘｶﾞﾝを 攻撃する 確率が 低い</color>
+HODA_AURA_LADDER_DEEPSTALKERMATRIARCH|<color=green>クリーチャーの 体力と パワー +30%。クリーチャーの ダメージ軽減 +10%。ステルス: 攻撃命中時の 効果を 発動させずに 攻撃。</color> <color=red>気絶耐性と パワー吸収耐性 -25%。</color>
+HODA_AURA_LADDER_DIAMONDSHALE|<color=green>ドワーフの 体力 +50%、 ダメージ耐性 +25%、 体力呪い耐性 +50%、 2倍ダメージ率 +10%、 追加ダメージ +5%。ディフェンダー +50%。受けた ダメージの 10%を 味方の 体力に 変換。</color> <color=red>敵の ブライトの 体力と パワー -10%。</color>
+HODA_AURA_LADDER_DRAGONOFTHEELDERONE|<color=green>黒い派閥の 体力と パワー +65%、 ダメージ耐性 +20%。 古の者には 体力と パワー さらに 25%、 ダメージ耐性 さらに 5%。 ディフェンダー +50%。 ブライトと 赤きリリウムの 気絶耐性と パワー吸収耐性 +50%。攻撃を 受けると 敵から パワーを 5%吸収、 受けた ダメージの 15%を 敵に 反射。</color> <color=red>全状態耐性 -35%</color>
+HODA_AURA_LADDER_DRAGONTHRALL|<color=green>攻撃を 受けると 少し ダメージを 吸収。ユニットが 攻撃を 受けると 味方が パワーを 得る。</color>
+HODA_AURA_LADDER_DRAKE|<color=green>赤い派閥の パワー +35%。ﾄﾞﾚｲｸの 体力と パワー +25%。</color>
+HODA_AURA_LADDER_DRUFFALO|<color=green>ディフェンダー 25%。味方の 体力と パワー +25%。味方の パワー吸収耐性 +40%。ユニットが 倒れると 味方を 30%回復、 パワー 15%を 得る。</color>
+HODA_AURA_LADDER_DUKECYRIL|<color=green>オーレイの 体力 +50%、 気絶耐性と スロウ耐性 +40%。ﾀﾘｽと ﾎｰｸに 対する 追加ダメージ +60%。ﾌﾟﾛｽﾊﾟｰ公爵の パワー +35%。</color> <color=red>敵の スロウ耐性と 気絶耐性 -25%。</color>
+HODA_AURA_LADDER_DUNCAN|<color=green>ローグと ウォーデンの パワー +25%。ウォーデンの ダメージ耐性 +10%。自分を含む 範囲攻撃を 受けると 味方の ダメージを 少し 吸収。</color> <color=orange>通常 後列を 攻撃</color>
+HODA_AURA_LADDER_EIRIK|<color=green>リーバーの 体力と パワー +25%。敵が 倒れると 大きな パワーを 得る。リーバーの 気絶耐性 +50%。</color> <color=orange>部隊が 高確率で 後列の 敵を 攻撃</color>
+HODA_AURA_LADDER_FAIRBANKS|<color=green>オーレイと 白い派閥の 体力と パワー +15%、 気絶耐性と スロウ耐性 +30% (累積)。 味方が 高確率で 無法者を 攻撃。 味方の 無法者に 対する ダメージ耐性と 追加ダメージ +35%</color> <color=red>パワー -10%。</color>
+HODA_AURA_LADDER_FENRIS|<color=green>味方の 体力と パワー +30%。敵が 倒れると 敵全員から パワーを 15%吸収。</color> <color=red>敵の パワー -10%。</color>
+HODA_AURA_LADDER_FERELDANTEYRN|<color=green>戦士の 体力 +50%。味方が 倒れると パワー 75%を 得る。パワー呪い耐性 +50%。</color>
+HODA_AURA_LADDER_FERELDENFROSTBACK|<color=green>味方の 体力、 パワーと 気絶耐性 +35%。 ドラゴンと フェレルデンには 倍の 効果。 攻撃を 受けると ドラゴンの味方は 体力と パワー 25%を 得る。 ディフェンダー +25%。 味方が 倒れると 自分を 40%回復。</color> <color=orange>高確率で 最も パワーの高い 敵を 攻撃</color> <color=red>悪魔と 審問会の パワーと パワー吸収耐性 -15%。</color>
+HODA_AURA_LADDER_FLUFFY|<color=green>味方の 体力 +35%。クリーチャーと 魔道士の スロウ耐性 +50%。倒れると 味方は パワー 50%を 得る。</color>
+HODA_AURA_LADDER_FORGEMASTER|<color=green>ブライトと 黒い派閥の 体力と パワー +20% (累積)。2倍ダメージ率 +25%。倒れると 味方は 非常に 大量の パワーを 得る。攻撃を 受けると 味方は 気絶耐性と スロウ耐性 +15%。</color>
+HODA_AURA_LADDER_GAMORDANSTORMRIDER|<color=green>味方の 体力と パワー +35%、 スロウ耐性と 気絶耐性 +50%。オーレイの 体力と パワー +15%、 2倍ダメージ率 +5%。攻撃を 受けると 敵から パワーを 10%吸収。味方の 悪魔と ブライトに 対する ダメージ耐性 25%。</color> <color=red>フェレルデンの パワー -25%。</color>
+HODA_AURA_LADDER_GARAHEL|<color=green>エルフと ウォーデンの 体力と パワー +70%。エルフの スロウ耐性と 気絶耐性 +50%。ウォーデンの ダメージ耐性と 追加ダメージ +20%。ｲｯｾﾔは 体力への呪いを 受けない。</color> <color=red>スロウ耐性と パワー吸収耐性 -25%。</color>
+HODA_AURA_LADDER_GASPARDDECHALONS|<color=green>オーレイと 貴族の パワー +50%。女帝ｾﾘｰﾝに 対し ダメージ +35%。戦士の パワー +15%。</color> <color=red>敵の スロウ耐性と 気絶耐性 -25%。</color> <color=orange>高確率で 後列を 攻撃</color>
+HODA_AURA_LADDER_GATEGUARDIAN|<color=green>テヴィンターの パワー +35%。テヴィンターの 気絶耐性と スロウ耐性 +35%。味方が 攻撃されると 少量の 体力と パワーを 得る。</color>
+HODA_AURA_LADDER_GATT|<color=green>クナリ族、 エルフと ブルの突撃兵の 体力と パワー +25% (累積)。ｱｲｱﾝ･ﾌﾞﾙの ダメージ耐性 +20%。味方の 赤きリリウムに 対する 追加ダメージ +25%。</color>
+HODA_AURA_LADDER_GHASTLEADER|<color=green>自分が 攻撃を 受けると 味方が 非常に 少量の パワーを 得る。クリーチャーの 体力 +25%。ユニットが 倒れると 味方は 体力と パワー 15%を 得る。</color> <color=orange>高確率で 後列の 敵を 攻撃</color>
+HODA_AURA_LADDER_GOLDENNUG|<color=green>味方の 体力 +25%、 パワー +15%、 パワー吸収耐性 +25%。味方が 倒れると 味方は 少量の パワーを 得る。味方が 攻撃 されると 少量の 体力を 得る。</color>
+HODA_AURA_LADDER_GRANDENCHANTERVIVIENNE|<color=green>魔道士、 サークルと オーレイの 体力と パワー +20% (累積)。呪いを 受けない。味方の 呪い耐性 +50%。ユニットが 倒れると 味方は 体力 50%を 得る。</color> <color=red>敵の 気絶耐性 -20%。</color>
+HODA_AURA_LADDER_GREATBEAR|<color=green>ローグと クリーチャーに 気絶耐性 +100%、 パワー吸収 耐性 +75%、 パワー +50%、 ダメージ耐性 +20%を 付与。攻撃を 受けると 味方は 少量の パワーを 得る。死亡時に 全ての味方を 中量回復。</color>
+HODA_AURA_LADDER_GREATDRAGON|<color=green>味方の 体力と パワー +50%、 呪い耐性 +30%。 ティーリン一族には 倍の 効果。 味方の 気絶耐性と スロウ耐性 +35%、 ダメージ耐性 +15%。 味方は ダメージ耐性 2%。 攻撃を 受けると 敵から パワーを 2%吸収。 ディフェンダー 35%</color> <color=red>悪魔と 審問会の パワーと パワー吸収耐性 -15%。</color>
+HODA_AURA_LADDER_GREATERMISTRAL|<color=green>クリーチャーと 精霊の 体力 +50%、 クリーチャーの 呪い耐性 +50%。味方の 気絶耐性と スロウ耐性 +50%。味方が 倒れると 味方は 体力 75%を 得る。攻撃を 受けると 受けた ダメージの 10%を 敵に 反射、 味方を 30%回復。</color> <color=red>敵の パワー吸収耐性 -35%。</color>
+HODA_AURA_LADDER_GREYWARDENCARVER|<color=green>ウォーデンの パワー +50%。ウォーデンの パワー呪い耐性 +35%。ディフェンダー 50%。</color>
+HODA_AURA_LADDER_GREYWARDENMAGE|<color=green>攻撃されると 少量の パワーを 得る。ブライトへの ダメージ +25%。</color>
+HODA_AURA_LADDER_GREYWARDENVELANNA|<color=green>エルフの 体力 +60%。 味方の 気絶耐性 +35%。 エルフには さらに 20%。 フェレルデンに 対する 追加ダメージ +30%</color> <color=red>テンプル騎士の パワー -15%、 呪い耐性 -50%。</color>
+HODA_AURA_LADDER_GREYWARDENWARRIOR|<color=green>攻撃を 受けると 味方の ダメージを 吸収。ウォーデンの パワー +50%。</color>
+HODA_AURA_LADDER_GUARDIANOFMYTHAL|<color=green>審問会、 エルフと ﾌﾚﾒｽの 体力と パワー +50%。気絶しない。味方の 気絶耐性と 体力呪い耐性 +50%。ディフェンダー 25%。</color> <color=red>気絶耐性と 呪い耐性 -25%。</color>
+HODA_AURA_LADDER_HALL|<color=green>Inquisition ユニットと エルフに パワー +35%、 パワー吸収 耐性 +50％、 スロウ耐性 +75%を 付与。倒れると 味方は パワー 35%を 得る。味方が 攻撃すると 審問会の味方は パワー 10%を 得る。</color>
+HODA_AURA_LADDER_HEROOFRIVERDANE|<color=green>味方の 追加ダメージと ダメージ耐性 +10%。 フェレルデンには さらに +5%。 気絶しない。 味方の 呪い耐性と パワー吸収耐性 +40%。 ﾏﾘｸ王には 倍の 効果。敵が 倒れると 味方は 体力 30%を 得る。</color> <color=orange>高確率で 体力の割合が 最も低い 敵を 攻撃。</color> <color=red>パワー -20%、 気絶耐性 -50%</color>
+HODA_AURA_LADDER_HIGHLANDRAVAGER|<color=green>エルフの パワー +50%。ﾄﾞﾚｲｸの 体力と パワー +400%。味方が 倒れると パワー 25%を得る。攻撃を 受けると 受けた ダメージの 10%を 敵に 反射、 味方を 30%回復。</color> <color=red>敵の オーレイ ユニットの パワー -25%。</color>
+HODA_AURA_LADDER_HYBRIS|<color=green>ダメージ軽減 +15%。悪魔は 気絶耐性 +25%、 スロウ耐性 +50%を 獲得。ユニットが 攻撃を 受けると 仲間が 少量の パワーを 得る。</color> <color=red>呪い耐性 -35%。</color>
+HODA_AURA_LADDER_ICEGIANT|<color=green>アヴァーと 無法者の 体力 +75%、 パワー +30%、 パワー吸収耐性 +50%。攻撃を 受けると 味方は 極少量の パワーを 得る。敵が 倒れると 回復し 中量の パワーを 得る。味方が 与えた ダメージの 7%を 味方の 体力と パワーに 変換。</color> <color=red>敵の 気絶耐性と スロウ耐性 -50%。</color>
+HODA_AURA_LADDER_INFERNOGOLEM|<color=green>ドワーフと ブライトの 体力と パワー +25% (累積)。失われし者達の ダメージ耐性 +50%。</color> <color=red>敵の 2倍ダメージ率 -20%。</color>
+HODA_AURA_LADDER_INQUISITORAMERIDAN|<color=green>エルフの 体力 +50%、 審問会の パワー +50%、 探求騎士の 追加ダメージ +35%。ディフェンダー 50%。エルフの パワー呪い耐性 +75%。敵が 倒れると 味方を 75%回復。</color> <color=red>敵の 悪魔と ブラッドメイジの パワー -15%。</color>
+HODA_AURA_LADDER_ISABELA|<color=green>無法者と ローグの 体力と パワー +25%、 気絶耐性 +50% (累積)。クナリ族に 対する 追加ダメージ +100%。</color> <color=red>クナリ族の 気絶耐性 -50%。</color>
+HODA_AURA_LADDER_KATARI|<color=green>「Inquisition」 ユニットの 体力 +50%、 赤い派閥の パワー +35%。気絶と スロウに 耐性。</color> <color=red>審問会と 魔道士の 気絶耐性と 呪い耐性 -35%。</color>
+HODA_AURA_LADDER_KEEPERMARETHARI|<color=green>エルフの 体力と パワー +25%、 スロウ耐性と 呪い耐性 +50%、 ダメージ耐性 +10%。味方が 倒れると 味方の パワー +75%。攻撃を 受けると 体力と パワー 30%を 得る、 受けた ダメージの 15%を 敵に 反射。</color> <color=red>呪い耐性 -15%。</color>
+HODA_AURA_LADDER_KETOJAN|<color=green>クナリ族に 体力 +35%と パワー +50%、 ｱｳﾞｧﾗｰﾄﾞ には さらに 体力 +50%と パワー +25%。クナリ族に 対する ダメージ耐性 +10%。攻撃を 受けると 味方を 中量 回復。</color> <color=red>オーレイの パワー -15%。</color>
+HODA_AURA_LADDER_KINGCALENHAD|<color=green>フェレルデンの 体力と パワー +60%、 追加ダメージ +25%、 呪い耐性 +50%。倒れると 味方は 体力と パワー 100%を 得る。ディフェンダー 60%。攻撃を 受けると 少量の パワーを 得る。</color> <color=red>敵の 黒い派閥と 赤い派閥の パワー -20%。</color>
+HODA_AURA_LADDER_KNIGHT_ENCHANTERVIVIENNE|<color=green>魔道士と オーレイ ユニットの 体力と パワー +35%。敵が 倒れると 味方を 中量 回復。敵が 倒れると 大量の パワーを得る。味方が 攻撃すると 味方は 体力と 気絶耐性 +15%、 追加ダメージ +2%。オーレイの ダメージ耐性 +25%。</color>
+HODA_AURA_LADDER_KNIGHTCOMMANDERMEREDITH|<color=green>テンプル騎士と 教会の ダメージ耐性 +10% (累積)。味方が 攻撃されると 味方は パワー 5%を 得る。</color> <color=red>魔道士の 呪い耐性 -10%。</color> <color=orange>高確率で 魔道士を 攻撃。</color>
+HODA_AURA_LADDER_KOLGRIM|<color=green>敵が 倒されると 体力と パワーを 得る。リーバーの 体力と パワー +25%。</color> <color=red>敵の パワー -15%。</color>
+HODA_AURA_LADDER_LADYOFTHEFOREST|<color=green>クリーチャーの 体力と パワー +50%。クリーチャーと ウェアウルフの 全状態耐性 +20% (累積)。攻撃を 受けると 受けた ダメージの 10%を 敵に 反射、 15%を クリーチャーの 体力と パワーに 変換。倒れると ウェアウルフは パワー 50%を 得る。</color> <color=red>敵が 後列を 攻撃する 確率を 低下。</color>
+HODA_AURA_LADDER_LAMBERTVANREEVES|<color=green>探求騎士と テンプル騎士の 体力と パワー +25% (累積)。ディフェンダー 25%。攻撃を 受けると パワー 10%を 得る。パワー吸収を 無視。ユニットが 倒れると 味方は 体力と パワー 25%を 得る。</color>
+HODA_AURA_LADDER_LIBRARIAN|<color=green>悪魔の パワー +35%、 スロウ耐性 +100%。倒れると 味方は パワー 50%を 得る。</color> <color=red>敵の 気絶耐性、 スロウ耐性と パワー吸収耐性 -35%。</color> <color=orange>高確率で 体力が 最も低い 敵を 攻撃</color>
+HODA_AURA_LADDER_MADDOX|<color=green>サークルに 気絶耐性を 付与、 背教者に スロウ耐性を 付与。魔道士の 体力 +50%。敵が 倒れると 敵全員は 受けた ダメージの 5%を 受ける。</color>
+HODA_AURA_LADDER_MALIPHANT|<color=green>審問会に 対する際 パワー +35%。オーレイと 赤きリリウムの スロウ耐性と 気絶耐性 +25%。倒れると 味方は 大量の パワーを 得る。</color>
+HODA_AURA_LADDER_MHAIRI|<color=green>ウォーデンの 体力 +25%、 ダメージ耐性 10%。ディフェンダー 50%。</color> <color=red>敵の 気絶耐性と スロウ耐性 -20%。</color>
+HODA_AURA_LADDER_NECROMANCERDORIAN|<color=green>精霊、 悪魔、 魔道士と 審問会の 体力と パワー +30% (累積)。ユニットが 倒れると パワー 25%を 得る。味方が 攻撃されると 敵から パワーを 3%吸収。攻撃を 受けると 味方は ダメージ耐性 1%。審問会の 気絶耐性 +75%。</color>
+HODA_AURA_LADDER_NERIA|<color=green>エルフと 審問会の 体力と パワー +25%。 味方の 呪い耐性 +25% (累積)。 エルフと 審問会には さらに 15%。味方が 倒れると 体力と パワー 50%を 得る。攻撃を 受けると 体力と パワー 30%を 得る、 受けた ダメージの 15%を 敵に 反射。</color>
+HODA_AURA_LADDER_NIGHTMARE|<color=green>悪魔と 精霊の 体力と パワー +50%。悪魔の ダメージ耐性 +20%。敵が 倒れると 非常に 大量の パワーを 得る。気絶しない。攻撃を 受けると 敵全員から パワーを 5%吸収、 味方を 10%回復。</color>
+HODA_AURA_LADDER_NOBLESPIRITOFJUSTINIA|<color=green>精霊の 体力 +75%、 パワー +25%。 自分を 中量 回復。 ユニットが 倒れると 少量の パワーを 得る。 悪魔に 対する 追加ダメージ +25%。 悪夢には さらに 50%。味方が 与えた または 受けた ダメージの 15%を 味方の 体力に 変換。</color>
+HODA_AURA_LADDER_NORTHERNHUNTER|<color=green>味方が 倒れると 体力 50%を 得る。味方の 体力 +50%。白い派閥の パワー +50%。攻撃を 受けると 受けた ダメージの 10%を 敵に 反射、 味方を 30%回復。</color> <color=red>敵が 後列を 攻撃する 確率を 低下。</color>
+HODA_AURA_LADDER_PALA|<color=green>戦士の 体力 +50%。審問会の 気絶耐性 +25%。味方の 悪魔に 対する ダメージ +15%.味方が 倒れると 味方は パワー 50%を 得る、 体力 25%を 得る。</color> <color=orange>かなりの 高確率で 最もパワーが 大きい敵を 攻撃.</color>
+HODA_AURA_LADDER_PLAIDEWEAVEDORIAN|<color=green>青い派閥の 体力 +30%。 味方の 白い派閥の パワー +30%。 味方に 悪魔 からの 被ダメージ 軽減 +15%を 付与。攻撃すると 与えた ダメージの 15%を 味方の 体力と 自身の パワーに 変換。</color>
+HODA_AURA_LADDER_PLAIDEWEAVEVIVIENNE|<color=green>白い派閥の 体力 +30%。 味方の 青い派閥の パワー +30%。 味方に 背教者 からの 被ダメージ 軽減 +15%を 付与。攻撃すると 与えた ダメージの 15%を 味方の 体力と 自身の パワーに 変換。</color>
+HODA_AURA_LADDER_PRINCEBHELEN|<color=green>ドワーフの パワー +50%。ドワーフに 対し ダメージ +50%。味方が 攻撃されると 少量の パワーを 得る。</color> <color=red>スロウ耐性と パワー吸収耐性 -25%。</color> <color=orange>通常 後列を攻撃</color>
+HODA_AURA_LADDER_PRINCESEBASTIANVAEL|<color=green>貴族と 教会 ユニットの 体力と パワー +35%。味方が 攻撃すると 味方は パワーと スロウ耐性 +10%。気絶耐性と スロウ耐性 +75%。</color> <color=red>スロウ耐性と パワー吸収耐性 -25%。</color>
+HODA_AURA_LADDER_PROFANE|<color=green>味方の 体力と パワー +50%、 全状態耐性 +25%。味方の ブライトに 対する 追加ダメージ 15%。</color> <color=red>敵の パワー -15%。</color>
+HODA_AURA_LADDER_RAGEDEMON|<color=green>追加ダメージ +7%。ユニットが 倒れると 味方は 体力と パワー 15%を 得る。</color>
+HODA_AURA_LADDER_RASAAN|<color=green>クナリ族の 体力と パワー +50%、 気絶耐性、 スロウ耐性と 体力呪い耐性 +25%。 三人衆の ダメージ耐性 +20%。 ｽﾃﾝと ｱﾘｼｮｸには さらに +20%。ユニットが 倒れると 味方は 追加ダメージ +2%、 ダメージ耐性 +10%。</color> <color=red>ｲｻﾞﾍﾞﾗの パワーと 気絶耐性 -10%</color>
+HODA_AURA_LADDER_REDJENNYSERA|<color=green>味方の 体力と パワー +35%。味方の スロウ耐性 +50%。味方の 貴族に 対する ダメージ +25%。倒れると 受けた ダメージの 35%を 敵に 反射。</color> <color=red>2倍ダメージ率 -10%。</color> <color=orange>かなりの 高確率で 最もパワーが 大きい敵を 攻撃</color>
+HODA_AURA_LADDER_REDLYRIUMBARTRAND|<color=green>赤きリリウムの 体力と パワー +40%、 気絶耐性 +30%、 追加ダメージ +15%。 赤きﾘﾘｳﾑのﾒﾚﾃﾞｨｽには さらに +10%。 自身の 気絶耐性と スロウ耐性 +60%。味方が 攻撃されると 少量の パワーを 得る。</color> <color=red>ｳﾞｧﾘｯｸの パワー -10%</color>
+HODA_AURA_LADDER_REDTEMPLARARCHER|<color=green>赤きリリウム ユニットに スロウ耐性と パワー +25% を付与。倒れると 敵から パワーを 35%吸収。</color> <color=orange>高確率で 魔道士を 攻撃</color>
+HODA_AURA_LADDER_REDTEMPLARGUARD|<color=green>赤きリリウムの 体力 +50%。 味方の 審問会に 対する ダメージ耐性 +10%。 ディフェンダー 50%。</color>
+HODA_AURA_LADDER_SABOTEURGARRETTHAWKE|<color=green>味方の 体力 +35%。 フェレルデンには さらに +35%。 自身の 気絶耐性 +100%、 味方は +50%。 攻撃を 受けると 味方は 少量の パワーを 得る。味方が 倒れると パワー 35%を 得る。</color> <color=orange>高確率で 最も パワーの高い 敵を 攻撃</color> <color=red>スロウ耐性と パワー吸収耐性 -25%。</color>
+HODA_AURA_LADDER_SABOTEURMARIANHAWKE|<color=green>味方の パワー +35%。 フェレルデンには さらに +35%。 自身の パワー吸収耐性 +100%、 味方は +50%。 攻撃を 受けると 味方を 少量 回復。味方が 倒れると パワー 35%を 得る。</color> <color=orange>高確率で 最も パワーの高い 敵を 攻撃</color> <color=red>スロウ耐性と パワー吸収耐性 -25%。</color>
+HODA_AURA_LADDER_SALIT|<color=green>味方の 無法者に 中程度の 気絶耐性と、 体力と パワー 25%を 付与。</color> <color=red>敵の パワー吸収 耐性 -20%。</color>
+HODA_AURA_LADDER_SAMSON|<color=green>赤きリリウムの パワー +50%、 パワー吸収耐性 +100%。味方が 攻撃されると パワー 20%を 得る。</color> <color=red>審問会の スロウ耐性 -50%。</color> <color=orange>高確率で 魔道士を 攻撃</color>
+HODA_AURA_LADDER_SANDYHOWLER|<color=green>クリーチャーと 赤い派閥の 体力、 パワーと スロウ耐性 40% (累積)。 攻撃を 受けると 味方は 気絶耐性、 スロウ耐性と ダメージ耐性 +5%。 赤い派閥と 自身は 攻撃のたびに 2000ダメージまで 無効化。 青い派閥に 対する 追加ダメージ +25%。攻撃を 受けると 敵から パワーを 10%吸収。</color> <color=red>青い派閥の 全状態耐性 -15%</color>
+HODA_AURA_LADDER_SANTABLACKWALL|<color=green>味方の 体力と パワー +25%。クリスマスユニットの 体力 +15%、 パワー吸収耐性 +50%。ユニットが 倒れると 体力 25%を 得る。</color>
+HODA_AURA_LADDER_SERA|<color=green>審問会と 無法者の 体力と パワー +25% (累積)。味方の 気絶耐性 +35%。コモンと アンコモンの味方ごとに 体力と パワー +250%。倒れると 受けた ダメージの 35%を 敵に 反射。</color> <color=orange>高確率で 後列を 攻撃</color>
+HODA_AURA_LADDER_SHADOWWEREWOLF|<color=green>クリーチャーの 体力と パワー +30%。クリーチャーの ダメージ軽減 +10%。</color>
+HODA_AURA_LADDER_SHAPERVALTA|<color=green>ドワーフの パワー ＆ パワー吸収 耐性 +50%。ﾚﾝの 体力 +35%。味方の ダメージ耐性 +15%、 ブライトに 対する 味方の ダメージ +25%。味方が 倒れると 味方は パワー 50%を 得る、 体力 25%を 得る。</color>
+HODA_AURA_LADDER_SHAPESHIFTERMORRIGANIII|<color=green>味方の 体力、 パワーと パワー吸収耐性 +75%。味方の 貴族に 対する 追加ダメージ 25%。攻撃を 受けると 味方は 体力 30%を 得る、 パワー 20%を 得る。攻撃を 受けると 敵から パワーを 10%吸収。味方が 攻撃すると 敵全員は 与えた ダメージの 3%を 受ける。</color>
+HODA_AURA_LADDER_SIGRUN|<color=green>ドワーフの 体力と パワー +25%。味方が 攻撃されると 体力 10%を得る。</color> <color=red>敵の パワー吸収 耐性 -15%。</color>
+HODA_AURA_LADDER_SILVERHALLA|<color=green>自分を含む 範囲攻撃を 受けると 味方の ダメージを 少し 吸収。</color> <color=orange>クリーチャー または エルフを 攻撃する 確率が 低い</color>
+HODA_AURA_LADDER_SNOUFLEUR|<color=green>無法者と オーレイの 体力と パワー +25%。ｽﾉｰﾌﾙｰｱが 倒れると 味方は 100%の パワーを 得る。攻撃を 受けると 受けた ダメージの 5%を 敵全員に 反射。</color>
+HODA_AURA_LADDER_SOLAS|<color=green>精霊、 悪魔、 審問会と 青い派閥の 体力、 パワーと 呪い耐性 +25% (累積)。味方が 倒れると 体力と パワー 50%を 得る。味方が 攻撃されると 体力と パワー 10%を 得る。</color> <color=red>敵の 悪魔と ブラッドメイジの パワー -15%。敵の パワー吸収耐性 -15%。</color>
+HODA_AURA_LADDER_SPIRITOFCOLE|<color=green>審問会と 青い派閥の 体力と パワー +30%。 味方の ダメージ耐性 +5%。 審問会には さらに +5%。 味方が 受けた ダメージの 10%を パワーに 変換。 ステルス: 攻撃命中時の 効果を 発動させずに 攻撃。味方の 2倍ダメージ率 +10%。</color> <color=orange>高確率で 後列を 攻撃</color>
+HODA_AURA_LADDER_STENOFTHEBERESAAD|<color=green>味方全員の 体力 +15%。クナリ族の 体力と パワー +15%。攻撃を 受けると 少量の 体力を 得る。</color>
+HODA_AURA_LADDER_TAMAR|<color=orange>かなりの 高確率で 敵の 戦士と 赤きリリウム ユニットを 攻撃。</color> <color=green>自身に 高い 気絶耐性を 付与、 敵が 倒れると 少量の パワーを 得る。味方が 攻撃すると 味方は パワー 10%を 得る、 追加ダメージ +2%。</color>
+HODA_AURA_LADDER_TEMPLARCARVER|<color=green>味方の 体力 +35%。敵が 倒れると 味方は 体力 15%を 得る。</color>
+HODA_AURA_LADDER_TERROR|<color=green>味方の 体力と パワー +30%。味方の 気絶耐性 +50%。敵が 倒れると 敵全員から パワーを 15%吸収。</color>
+HODA_AURA_LADDER_TEVINTERBATTLEMAGE|<color=green>魔道士の 体力 +35%。</color> <color=red>サークルと 教会の パワー -10%。</color>
+HODA_AURA_LADDER_TEVINTERLAETANMAGE|<color=green>味方の 体力と パワー +30%。</color> <color=red>敵の パワー -10%。</color>
+HODA_AURA_LADDER_THEDARKTHEURGE|<color=green>悪魔の 体力と パワー +50%。 味方の アヴァーと ドワーフに 対する 追加ダメージ +35%。 敵が 倒れると 味方は パワー 25%を 得る。 味方が 倒れると 味方は 体力 65%を 得る。 倒れると 味方は 体力と パワー 75%を 得る</color> <color=red>スロウ耐性 -50%。</color>
+HODA_AURA_LADDER_THEFIRST|<color=green>ブライトの パワー +50%、 ダメージ耐性 +10%。倒れると 味方は パワー 75%を 得る。攻撃を 受けると 味方は 気絶耐性と スロウ耐性 +15%。</color>
+HODA_AURA_LADDER_THELASTINQUISITOR|<color=green>審問会の 体力、 パワー、 パワー呪い耐性と パワー吸収耐性 +35%。敵が 倒れると 味方を 75%回復。味方が 攻撃すると 味方は 体力と 気絶耐性 +15%、 追加ダメージ +2%。ユニットが 倒れると 敵全員から パワーを 15%吸収。</color> <color=red>敵の 悪魔と ブラッドメイジの パワー -15%。</color> <color=orange>高確率で 最も パワーの高い 敵を 攻撃。</color>
+HODA_AURA_LADDER_THEMOTHER|<color=green>ブライトの 体力と パワー +35%。ブライトの パワー吸収耐性、 気絶耐性と スロウ耐性 +35%。味方が 倒れると 味方は 体力と パワー 25%を 得る。攻撃を 受けると 敵から パワーを 10%吸収。</color> <color=red>敵の 魔道士の パワー -20%。</color>
+HODA_AURA_LADDER_THORNTON|<color=green>インクイジション ユニットの 体力と パワー +25%。倒れると 味方は パワー 35%を 得る。攻撃を 受けると 敵から 極少量の パワーを 吸収。</color> <color=orange>高確率で ブラッドメイジ を 攻撃</color>
+HODA_AURA_LADDER_TORPOR|<color=green>味方の 素早い敵に 対する 追加ダメージ +10%、 ダメージ耐性 +30%。味方が 攻撃されると 体力と パワー 20%を 得る。スロウ状態にならない。味方が 倒れると 味方は 体力と パワー 25%を 得る。</color> <color=red>スロウ耐性 -50%。</color> <color=orange>高確率で 最も 素早い 敵を 攻撃。</color>
+HODA_AURA_LADDER_VARRICTETHRAS|<color=green>Inquisition ユニットの 体力 +50%。ﾋﾞｱﾝｶの パワー +60%、 パワー吸収 耐性 +100%。倒れると 受けた ダメージの 25%を 敵に 反射。</color> <color=orange>高確率で 後列を 攻撃</color>
+HODA_AURA_LADDER_VARTERRAL|<color=green>エルフの 体力、 パワーと 気絶耐性 +60%。 エルフは 最初の 5,000ダメージを 無効化。</color> <color=red>パワー吸収を 使う 敵の パワー -20%。</color>
+HODA_AURA_LADDER_VELANNA|<color=green>エルフの 体力と パワー +25%、 スロウ耐性と 呪い耐性 +50%、 ダメージ耐性 +10%。味方が 攻撃されると 体力を 得る。</color>
+HODA_AURA_LADDER_VISCOUNTVARRIC|<color=green>貴族と ローグの 体力と パワー +50%。味方の ブライトと 赤きリリウムに 対する 追加ダメージ +15%。味方が 攻撃されると 少量の パワーを 得る。ユニットが 倒れると 味方は 体力と パワー 15%を 得る。</color> <color=red>スロウ耐性と パワー吸収耐性 -25%。</color>
+HODA_AURA_LADDER_WARDEN_COMMANDERSOPHIA|<color=green>ウォーデンと フェレルデンの 体力、 パワーと 呪い耐性 +35% (累積)。味方の 貴族に 対する 追加ダメージと ダメージ耐性 20%。倒れると 味方は 体力と パワー 50%を 得る。味方が 攻撃すると 味方は 体力、 気絶耐性と パワー呪い耐性 +15%。</color> <color=red>貴族の パワー -20%。</color> <color=orange>味方が 高確率で フェレルデンと 貴族を 攻撃。</color>
+HODA_AURA_LADDER_WILDSYLVAN|<color=green>クリーチャー、 エルフと 悪魔の 体力と パワー +20% (累積)。 エルフの ダメージ耐性 +25%。 ﾒﾘﾙには さらに 15%。攻撃を 受けると 味方は ダメージ耐性 +5%、 敵から パワーを 10%吸収。</color>
+HODA_AURA_LADDER_WINTERSENDHARLEQUIN|<color=green>看破: ステルスを 無効化。2倍ダメージ率 +10%。攻撃を 受けると ダメージ耐性 +5%、 追加ダメージ +3%、 味方は パワー 10%を 得る。</color>
+HODA_AURA_LADDER_WINTERSENDNUG|<color=green>自分を含む 範囲攻撃を 受けると 味方の ダメージを 少量吸収。攻撃が 命中すると 少量の パワーを 得る。</color>
+HODA_AURA_LADDER_WYVERN|<color=green>自分を含む 範囲攻撃を 受けると 味方の ダメージを 少し 吸収。攻撃されると パワーを 得る。</color>
+HODA_AURA_LADDER_XENONTHEANTIQUARIAN|<color=green>味方の 体力と パワー +40% (貴族は さらに +10%)、 パワー呪い耐性 +50%。 味方は 攻撃のたびに 2千ダメージまで 無効化。 攻撃を 受けると 味方は パワー 20%を 得る。 倒れると 100%。 敵が 攻撃されると 敵から パワーを 2%吸収。味方が 与えた ダメージの 7%を 味方の パワーに 変換。</color> <color=red>敵の 気絶耐性、 スロウ耐性、 パワー吸収耐性と 呪い耐性 -35%</color>
 HODA_CHAT_CHANNEL_GUILD|ギルド
 HODA_CHAT_CHANNEL_WORLD|ワールド
 HODA_CONSUME_FACTION_BUTTON_DESC|同じ派閥

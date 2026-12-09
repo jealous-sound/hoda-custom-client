@@ -46,12 +46,12 @@ if not set(ids) <= set(catalog_by_id):
 coverage = root.get("coverage", {})
 expected_coverage = {
     "catalog_characters": 676,
-    "manifest_characters": 587,
-    "supported_battle_start_stat_clauses": 705,
+    "manifest_characters": 585,
+    "supported_battle_start_stat_clauses": 706,
     "unresolved_battle_start_stat_clauses": 0,
     "supported_power_vs_target_clauses": 3,
     "unresolved_power_vs_target_clauses": 0,
-    "supported_enemy_battle_start_stat_clauses": 78,
+    "supported_enemy_battle_start_stat_clauses": 89,
     "unresolved_enemy_battle_start_stat_clauses": 0,
     "target_weight_descriptions": 173,
     "target_weight_effects": 173,

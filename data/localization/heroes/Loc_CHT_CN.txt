@@ -526,6 +526,140 @@ HODA_AURA_STEALTH_PLUS50HDWARFDEMON_PLUS10CRITALL_PLUS10STUNSLOWRESALL_ONHIT_GAI
 HODA_AURA_STEALTH_PLUS50HPSLOWRES_CHA_EXPLODE15_5BNSDMG15DMGRES_WHITE_75HPALL_SELFDTH_STUNIMMDIVINE|<color=green>隱匿：攻擊而不觸發擊中效果。賦予Chantry+50%生命力、力量和緩速抗性。敵人死去時，敵人承受所造成傷害的15%。賦予白色派系+5%額外傷害和+15%傷害抗性。死亡時，盟友獲得+75%生命力和力量。使神聖英雄對擊昏免疫。</color>
 HODA_AURA_STEALTH_PLUS50HSTUNRES5BONUSDMGVEN_2BNSDMG_ALLYHIT_GAIN5P7DMGRESALL_ANYDEATH_SLOWIMMUNE_MINUS35PDRESINQ|<color=green>隱匿：攻擊而不觸發擊中效果。賦予Venatori+50%生命力、擊昏抗性和+5%額外傷害。盟友被擊中時，獲得+2%額外傷害。任何英雄死去時，盟友獲得+15%力量和+7%傷害抗性。對緩速免疫。</color> <color=red>使審判英雄敵人-35%噬能抗性。</color>
 HODA_AURA_STEALTH_PLUS60HPDSLOWRESNOBORL_CONV5PALLYATK_75PSTUNIMMLEOPOLD_FLANK_MINUS35SLOWRES|<color=green>隱匿：攻擊而不觸發擊中效果。賦予Orlesian和貴族+60%生命力、噬能抗性和緩速抗性。將盟友所造成傷害的5%轉化為力量。賦予利奧波德+75%力量並使其對擊昏免疫。</color> <color=orange>更常攻擊後排敵人。</color> <color=red>-35%緩速抗性。</color>
+HODA_AURA_LADDER_ADVISORCULLEN|<color=green>賦予白色派系、審判英雄和顧問+20%生命力、力量、詛咒抗性和噬能抗性（可累加）。賦予審判英雄+30%傷害抗性。被擊中時，反彈所受傷害的5%，且盟友獲得30%力量、生命力和10%擊昏抗性。敵人死去時盟友獲得30%生命力。</color> <color=red>使黑色派系-20%所有效果抗性。</color>
+HODA_AURA_LADDER_ADVISORLELIANA|<color=green>賦予審判英雄和Chantry+50%噬能抗性、+50%力量、+20%傷害抗性和+15%2X傷害機率。受到攻擊時，耗損敵人5%力量。死亡時，反彈所受傷害的20%。被擊中時，獲得+10%力量並賦予盟友+10%生命力。</color> <color=red>-25%擊昏和噬能抗性。</color> <color=orange>更常攻擊生命力百分比最低的敵人。</color>
+HODA_AURA_LADDER_APOSTATESOLAS|<color=green>賦予靈體、精靈和藍色派系+15%生命力和力量（可累加）。盟友死去時賦予盟友+75%力量。被擊中時，獲得30%力量和生命力，並反彈所受傷害的15%。</color> <color=red>使敵人-15%噬能抗性。使法環和Chantry敵人-15%力量。</color>
+HODA_AURA_LADDER_ARCANEGARRETTHAWKE|<color=green>賦予盟友+35%生命力，Ferelden+25%（可累加）。賦予自身+100%緩速抗性，盟友+50%。盟友死去時盟友獲得大量力量，此英雄死去時盟友大幅恢復生命力。對抗瘟潮時造成+25%額外傷害。盟友死去時獲得35%力量。</color>
+HODA_AURA_LADDER_ARCANEMARIANHAWKE|<color=green>賦予盟友+35%力量，Ferelden+25%（可累加）。賦予自身+100%緩速抗性，盟友+50%。盟友死去時盟友獲得大量力量，此英雄死去時盟友大幅恢復生命力。對抗瘟潮時造成+25%額外傷害。盟友死去時獲得35%力量。</color>
+HODA_AURA_LADDER_ARGENT|<color=green>賦予盜賊+35%力量。賦予審判英雄盟友+35%擊昏抗性。被擊中時，盟友獲得+25%生命力和力量。任何英雄死去時，耗損敵人15%力量。</color> <color=orange>更常攻擊後排敵人。</color>
+HODA_AURA_LADDER_ARVAARAD|<color=green>賦予凱圖貞和薩瑞巴斯+35%生命力和力量。賦予Qunari盟友+50%擊昏、緩速和噬能抗性。</color> <color=red>使審判英雄和法師敵人-35%擊昏和詛咒抗性。</color>
+HODA_AURA_LADDER_ATHENRIL|<color=green>賦予精靈+50%生命力和力量。盟友受到攻擊時獲得些微力量。</color> <color=red>使敵人-10%力量。</color>
+HODA_AURA_LADDER_AVVARGOATCOMMON|<color=green>讓山羊對噬能免疫。</color>
+HODA_AURA_LADDER_AVVARGOATLEGENDARY|<color=green>盟友死去時獲得生命力。賦予生物+25%生命力和力量。</color> <color=red>使敵人-50%擊昏抗性。</color>
+HODA_AURA_LADDER_AVVARGOATUNCOMMON|<color=green>讓山羊對擊昏免疫。</color>
+HODA_AURA_LADDER_BARTRANDTETHRAS|<color=green>賦予矮人+100%擊昏抗性。盟友對紅色Lyrium敵人造成+25%傷害。</color>
+HODA_AURA_LADDER_BATTLEMASTERGARRETTHAWKE|<color=green>賦予盟友+35%生命力，Ferelden+25%（可累加）。賦予自身+100%噬能抗性，盟友+50%。盟友對抗瘟潮時獲得+20%傷害抗性和額外傷害。盟友死去時獲得35%力量。賦予盟友+35%力量，Ferelden+25%（可累加）。</color> <color=orange>極常攻擊最高力量的目標。</color>
+HODA_AURA_LADDER_BATTLEMASTERMARIANHAWKE|<color=green>賦予盟友+35%力量，Ferelden+25%（可累加）。賦予自身+100%噬能抗性，盟友+50%。盟友對抗瘟潮時獲得+20%傷害抗性和額外傷害。盟友死去時獲得35%力量。賦予盟友+35%生命力，Ferelden+25%（可累加）。</color> <color=orange>極常攻擊最高力量的目標。</color>
+HODA_AURA_LADDER_BLIGHTEDFENNEC|<color=green>隱匿：攻擊而不觸發擊中效果。賦予生物+15%生命力和力量，大耳小狐額外+10%。賦予黑色派系+10%緩速抗性。</color>
+HODA_AURA_LADDER_BLIGHTEDHALLA|<color=green>賦予瘟潮英雄+50%生命力和+15%傷害抗性。50%防禦者。被擊殺時賦予盟友+75%力量。</color>
+HODA_AURA_LADDER_BRIALA|<color=green>賦予Orlesian和精靈+50%生命力和+25%擊昏、緩速和噬能抗性（皆可累加）。敵人死去時盟友獲得25%力量。盟友被擊中時獲得極少生命力和力量。</color> <color=red>使貴族敵人-15%力量。</color>
+HODA_AURA_LADDER_CASSANDRAPENTAGHAST|<color=green>賦予貴族和Chantry+35%生命力和力量。賦予Chantry+25%擊昏和緩速抗性。</color> <color=red>使敵人-5%力量。</color>
+HODA_AURA_LADDER_CHARTER|<color=green>賦予審判英雄+30%生命力和力量。盟友被擊中時獲得極少生命力和力量。+25%擊昏、緩速、噬能和詛咒抗性。</color> <color=red>-10%2X傷害機率。</color> <color=orange>盟友更常以最緩慢的敵人為目標。</color>
+HODA_AURA_LADDER_CHASINDGENERAL|<color=green>賦予邊緣人+50%力量。任何英雄死去時獲得力量。盟友攻擊時，盟友獲得+10%力量和+2%額外傷害。</color>
+HODA_AURA_LADDER_CHOCOLATENUG|<color=green>賦予兔豬+50%生命力和力量。敵人死去時賦予盟友適中力量。</color>
+HODA_AURA_LADDER_COLE|<color=green>賦予審判英雄和紅色派系+30%生命力和力量。使審判英雄對擊昏免疫。賦予盟友+10%2X傷害機率。任何英雄死去時，耗損敵人15%力量。被擊中時，盟友獲得+25%生命力和力量。</color>
+HODA_AURA_LADDER_CONNORGUERRIN|<color=green>賦予惡魔+35%生命力。賦予惡魔+10%傷害抗性。盟友受到攻擊時獲得些微生命力。</color>
+HODA_AURA_LADDER_CORRUPTEDSPIDERLING|<color=green>賦予瘟潮英雄+35%力量和+50%緩速抗性。賦予變異蜘蛛女王和雪球+25%生命力和力量。</color> <color=red>使敵人-15%力量和噬能抗性，以及-20%擊昏抗性和詛咒生命力抗性。</color>
+HODA_AURA_LADDER_CRETAHL|<color=green>賦予矮人+40%生命力和力量、賦予夏布里托額外+10%。任何英雄死去時，盟友恢復30%生命力並獲得15%力量。被擊中時，反彈所受傷害的10%，並治療盟友+30%。</color> <color=red>-25%擊昏和噬能抗性。</color>
+HODA_AURA_LADDER_DALISHLUNARWARRIOR|<color=green>任何英雄死去時獲得力量。賦予精靈+25%生命力和力量。</color>
+HODA_AURA_LADDER_DARKREVENANTIV|<color=green>賦予惡魔+35%生命力。盟友受到攻擊時獲得些微生命力。</color>
+HODA_AURA_LADDER_DAVETH|<color=green>賦予瘟潮英雄+35%生命力、+15%力量和+35%詛咒抗性。盟友被擊中時獲得力量。</color> <color=red>使守護者和瘟潮敵人-25%噬能抗性。</color> <color=orange>更常攻擊後排敵人。更常攻擊守護者。較少攻擊摩瑞根。</color>
+HODA_AURA_LADDER_DEEPSTALKERMATRIARCH|<color=green>賦予生物+30%生命力和力量。使生物受到的傷害減少+10%。隱匿：攻擊而不觸發擊中效果。</color> <color=red>-25%擊昏和噬能抗性。</color>
+HODA_AURA_LADDER_DIAMONDSHALE|<color=green>賦予矮人+50%生命力、+25%傷害抗性、+50%詛咒生命力抗性、+10%2X傷害機率和+5%額外傷害。+50%防禦者。將所受傷害的10%轉化為盟友的生命力。</color> <color=red>使瘟潮敵人-10%生命力和力量。</color>
+HODA_AURA_LADDER_DRAGONOFTHEELDERONE|<color=green>賦予黑色派系+65%生命力、力量以及+20%傷害抗性，大長老額外+25%生命力、力量和5%傷害抗性。+50%防禦者。賦予瘟潮英雄和紅色Lyrium+50%擊昏抗性和噬能抗性。被擊中時耗損敵人5%力量並反彈所受傷害的15%。</color> <color=red>-35%所有效果抗性。</color>
+HODA_AURA_LADDER_DRAGONTHRALL|<color=green>受到攻擊時吸收些微傷害。英雄受到攻擊時盟友可獲得力量。</color>
+HODA_AURA_LADDER_DRAKE|<color=green>賦予紅色派系+35%力量。賦予幼龍+25%生命力和力量。</color>
+HODA_AURA_LADDER_DRUFFALO|<color=green>25%防禦者。賦予盟友+25%生命力和力量。賦予盟友+40%噬能抗性。任何英雄死去時，盟友恢復30%生命力並獲得15%力量。</color>
+HODA_AURA_LADDER_DUKECYRIL|<color=green>賦予Orlesian+50%生命力和+40%擊昏和緩速抗性。對抗塔莉絲和霍克時造成+60%額外傷害。賦予公爵博斯伯+35%力量。</color> <color=red>使敵人-25%緩速和擊昏抗性。</color>
+HODA_AURA_LADDER_DUNCAN|<color=green>賦予盜賊和守護者+25%力量。賦予守護者+10%傷害抗性。也遭到攻擊時可替盟友吸收些微區域攻擊傷害。</color> <color=orange>通常攻擊後排敵人。</color>
+HODA_AURA_LADDER_EIRIK|<color=green>賦予掠奪者+25%生命力和力量。敵人死去時獲得大量的力量。賦予掠奪者+50%擊昏抗性。</color> <color=orange>隊伍更常攻擊後排敵人。</color>
+HODA_AURA_LADDER_FAIRBANKS|<color=green>賦予Orlesian和白色派系+15%生命力和力量以及+30%擊昏和緩速抗性（可累加）。盟友更常攻擊邊緣人，且對抗邊緣人時獲得+35%傷害抗性和額外傷害。</color> <color=red>-10%力量。</color>
+HODA_AURA_LADDER_FENRIS|<color=green>賦予盟友+30%生命力和力量。敵人死去時耗損所有敵人15%力量。</color> <color=red>使敵人-10%力量。</color>
+HODA_AURA_LADDER_FERELDANTEYRN|<color=green>賦予戰士+50%生命力。盟友死去時獲得75%力量。+50%詛咒力量抗性。</color>
+HODA_AURA_LADDER_FERELDENFROSTBACK|<color=green>賦予盟友+35%生命力、力量和擊昏抗性，龍和Ferelden加倍。受到攻擊時，賦予龍盟友+25%生命力和力量。+25%防禦者。盟友死去時治療40%。</color> <color=red>使惡魔和審判英雄敵人-15%力量和噬能抗性。</color> <color=orange>更常攻擊最強的敵人。</color>
+HODA_AURA_LADDER_FLUFFY|<color=green>賦予盟友+35%生命力。賦予生物和法師+50%緩速抗性。此英雄死去時盟友獲得50%力量。</color>
+HODA_AURA_LADDER_FORGEMASTER|<color=green>賦予瘟潮英雄和黑色派系+20%生命力和力量（可累加）。+25%2X傷害機率。此英雄死去時盟友獲得巨量力量。被擊中時，盟友獲得+15%擊昏和緩速抗性。</color>
+HODA_AURA_LADDER_GAMORDANSTORMRIDER|<color=green>賦予盟友+35%生命力和力量以及+50%緩速和擊昏抗性。賦予Orlesian+15%生命力和力量以及+5%2X傷害機率。受到攻擊時耗損敵人10%力量。盟友對抗惡魔和瘟潮敵人時獲得25%傷害抗性。</color> <color=red>使Ferelden敵人-25%力量。</color>
+HODA_AURA_LADDER_GARAHEL|<color=green>賦予精靈和守護者+70%生命力和力量。賦予精靈+50%緩速和擊昏抗性。賦予守護者+20%傷害抗性和額外傷害。使伊瑟亞對詛咒生命力免疫。</color> <color=red>-25%緩速和噬能抗性。</color>
+HODA_AURA_LADDER_GASPARDDECHALONS|<color=green>賦予貴族和Orlesian英雄+50%力量。對抗女皇瑟琳時造成+35%傷害。賦予戰士+15%力量。</color> <color=red>使敵人-25%緩速和擊昏抗性。</color> <color=orange>更常攻擊後排敵人。</color>
+HODA_AURA_LADDER_GATEGUARDIAN|<color=green>賦予Tevinter+35%力量。賦予Tevinter+35%擊昏和緩速抗性。盟友被擊中時獲得些微生命力和力量。</color>
+HODA_AURA_LADDER_GATT|<color=green>賦予Qunari、精靈和蠻牛突擊者+25%生命力和力量（可累加）。賦予鐵牛+20%傷害抗性。盟友對抗紅色Lyrium時造成+25%額外傷害。</color>
+HODA_AURA_LADDER_GHASTLEADER|<color=green>這名英雄受到攻擊時盟友可獲得非常些微力量。賦予生物+25%生命力。任何英雄死去時，盟友獲得+15%力量和生命力。</color> <color=orange>更常攻擊後排敵人。</color>
+HODA_AURA_LADDER_GOLDENNUG|<color=green>賦予盟友+25%生命力、+15%力量和+25%噬能抗性。盟友死去時盟友獲得些微力量。盟友被擊中時獲得些微生命力。</color>
+HODA_AURA_LADDER_GRANDENCHANTERVIVIENNE|<color=green>賦予法師、法環和Orlesian+20%生命力和力量（可累加）。對詛咒免疫。賦予盟友+50%詛咒抗性。任何英雄死去時，賦予盟友+50%生命力。</color> <color=red>使敵人-20%擊昏抗性。</color>
+HODA_AURA_LADDER_GREATBEAR|<color=green>賦予盜賊和生物+100%擊昏抗性、+75%噬能抗性、+50%力量以及+20%傷害抗性。此英雄受到攻擊時盟友獲得些微力量。死亡時讓所有盟友恢復適中生命力。</color>
+HODA_AURA_LADDER_GREATDRAGON|<color=green>賦予盟友+50%生命力和力量以及+30%詛咒抗性，席林家族加倍。賦予盟友+35%擊昏和緩速抗性以及+15%傷害抗性。被擊中時賦予盟友2%傷害抗性並耗損敵人2%力量。35%防禦者。</color> <color=red>使惡魔和審判英雄敵人-15%力量和噬能抗性。</color>
+HODA_AURA_LADDER_GREATERMISTRAL|<color=green>賦予生物和靈體+50%生命力，並賦予生物+50%詛咒抗性。賦予盟友+50%擊昏和緩速抗性。盟友死去時盟友獲得+75%生命力。被擊中時，反彈所受傷害的10%，並治療盟友+30%。</color> <color=red>使敵人-35%噬能抗性。</color>
+HODA_AURA_LADDER_GREYWARDENCARVER|<color=green>賦予守護者+50%力量。賦予守護者+35%詛咒力量抗性。50%防禦者。</color>
+HODA_AURA_LADDER_GREYWARDENMAGE|<color=green>受到攻擊時獲得些微力量。對抗瘟潮敵人時造成+25%傷害。</color>
+HODA_AURA_LADDER_GREYWARDENVELANNA|<color=green>賦予精靈+60%生命力。賦予盟友+35%擊昏抗性，精靈額外+20%。對抗Ferelden時造成+30%額外傷害。</color> <color=red>使聖殿士兵敵人-15%力量和-50%詛咒抗性。</color>
+HODA_AURA_LADDER_GREYWARDENWARRIOR|<color=green>若遭到攻擊可替盟友吸收傷害。賦予守護者+50%力量。</color>
+HODA_AURA_LADDER_GUARDIANOFMYTHAL|<color=green>賦予審判英雄、精靈和菲莉梅絲+50%生命力和力量。對擊昏免疫。賦予盟友+50%擊昏抗性和詛咒生命力抗性。25%防禦者。</color> <color=red>-25%擊昏和詛咒抗性。</color>
+HODA_AURA_LADDER_HALL|<color=green>賦予審判英雄和精靈+35%力量、+50%噬能抗性和+75%緩速抗性。此英雄死去時盟友獲得+35%力量。審判英雄盟友攻擊時，審判英雄盟友獲得+10%力量。</color>
+HODA_AURA_LADDER_HEROOFRIVERDANE|<color=green>賦予盟友+10%額外傷害和傷害抗性，Ferelden額外+5%。對擊昏免疫。賦予盟友+40%詛咒和噬能抗性，國王馬里克加倍。敵人死去時盟友獲得30%生命力。</color> <color=red>-20%力量和-50%擊昏抗性。</color> <color=orange>更常攻擊生命力百分比最低的敵人。</color>
+HODA_AURA_LADDER_HIGHLANDRAVAGER|<color=green>賦予精靈+50%力量。賦予幼龍+400%生命力與力量。有盟友死亡時獲得25%力量。被擊中時，反彈所受傷害的10%，並治療盟友+30%。</color> <color=red>使Orlesian敵人-25%力量。</color>
+HODA_AURA_LADDER_HYBRIS|<color=green>+15%傷害抗性。惡魔獲得+25%擊昏抗性及+50%緩速抗性。英雄受到攻擊時盟友獲得些微力量。</color> <color=red>-35%詛咒抗性。</color>
+HODA_AURA_LADDER_ICEGIANT|<color=green>賦予Avvar和邊緣人+75%生命力、+30%力量和+50%噬能抗性。此英雄受到攻擊時盟友獲得極少力量。敵人死去時治療自己並獲得適中力量。將盟友所造成傷害的7%轉化為盟友的生命力和力量。</color> <color=red>使敵人-50%擊昏和緩速抗性。</color>
+HODA_AURA_LADDER_INFERNOGOLEM|<color=green>賦予矮人和瘟潮英雄+25%生命力和力量（可累加）。對抗失落邪靈時獲得+50%傷害抗性。</color> <color=red>使敵人-20%2X傷害機率。</color>
+HODA_AURA_LADDER_INQUISITORAMERIDAN|<color=green>賦予精靈+50%生命力，賦予審判英雄+50%力量，並賦予追尋者+35%額外傷害。50%防禦者。賦予精靈+75%詛咒力量抗性。敵人死去時盟友恢復75%生命力。</color> <color=red>使惡魔和血法師敵人-15%力量。</color>
+HODA_AURA_LADDER_ISABELA|<color=green>賦予邊緣人和盜賊+25%生命力和力量以及+50%擊昏抗性（可累加）。對抗Qunari時造成+100%額外傷害。</color> <color=red>使Qunari敵人-50%擊昏抗性。</color>
+HODA_AURA_LADDER_KATARI|<color=green>賦予審判英雄+50%生命力並賦予紅色派系英雄+35%力量。對擊昏和緩速免疫。</color> <color=red>使審判英雄和法師敵人-35%擊昏和詛咒抗性。</color>
+HODA_AURA_LADDER_KEEPERMARETHARI|<color=green>賦予精靈+25%生命力和力量、+50%緩速和詛咒抗性，以及+10%傷害抗性。盟友死去時賦予盟友+75%力量。被擊中時，獲得30%力量和生命力，並反彈所受傷害的15%。</color> <color=red>-15%詛咒抗性。</color>
+HODA_AURA_LADDER_KETOJAN|<color=green>賦予Qunari英雄+35%生命力和+50%力量，並賦予邪魔剋星額外+50%生命力和+25%力量。賦予Qunari盟友+10%傷害抗性。受到攻擊時，適中治療盟友。</color> <color=red>使Orlesian-15%力量。</color>
+HODA_AURA_LADDER_KINGCALENHAD|<color=green>賦予Ferelden+60%生命力和力量、+25%額外傷害以及+50%詛咒抗性。此英雄死去時盟友獲得100%生命力和力量。60%防禦者。被擊中時獲得些微力量。</color> <color=red>使黑色／紅色派系敵人-20%力量。</color>
+HODA_AURA_LADDER_KNIGHT_ENCHANTERVIVIENNE|<color=green>賦予法師和Orlesian英雄+35%生命力和力量。敵人死亡時中等治療盟友。敵人死亡時獲得大量的力量。盟友攻擊時，盟友獲得+15%生命力和擊昏抗性，以及+2%額外傷害。賦予Orlesian+25%傷害抗性。</color>
+HODA_AURA_LADDER_KNIGHTCOMMANDERMEREDITH|<color=green>賦予聖殿士兵和Chantry+10%傷害抗性（可累加）。盟友受到攻擊時，盟友獲得5%力量。</color> <color=red>使法師敵人-10%詛咒抗性。</color> <color=orange>更常攻擊法師。</color>
+HODA_AURA_LADDER_KOLGRIM|<color=green>敵人死去時獲得生命力和力量。賦予掠奪者+25%生命力和力量。</color> <color=red>使敵人-15%力量。</color>
+HODA_AURA_LADDER_LADYOFTHEFOREST|<color=green>賦予生物+50%生命力和力量。賦予生物和狼人+20%所有效果抗性（可累加）。被擊中時，將所受傷害的10%反彈給敵人，並將所受傷害的15%轉化為生物的生命力和力量。死亡時，狼人獲得+50%力量。</color> <color=red>降低敵人側襲的機率。</color>
+HODA_AURA_LADDER_LAMBERTVANREEVES|<color=green>賦予追尋者和聖殿士兵+25%生命力和力量（可累加）。25%防禦者。被擊中時獲得10%力量。對噬能免疫。任何英雄死去時盟友獲得+25%力量和生命力。</color>
+HODA_AURA_LADDER_LIBRARIAN|<color=green>賦予惡魔+35%力量和+100%緩速抗性。死亡時，盟友獲得+50%力量。</color> <color=red>使敵人-35%擊昏、緩速和噬能抗性。</color> <color=orange>更常攻擊生命力最低的目標。</color>
+HODA_AURA_LADDER_MADDOX|<color=green>讓法環英雄對擊昏免疫及讓叛教者對緩速免疫。賦予法師+50%生命力。敵人死去時，所有敵人承受所受傷害的5%。</color>
+HODA_AURA_LADDER_MALIPHANT|<color=green>對抗審判英雄時+35%力量。賦予Orlesian英雄和紅色Lyrium英雄+25%緩速和擊昏抗性。死亡時，盟友獲得大量力量。</color>
+HODA_AURA_LADDER_MHAIRI|<color=green>賦予守護者+25%生命力和10%傷害抗性。50%防禦者。</color> <color=red>使敵人-20%擊昏和緩速抗性。</color>
+HODA_AURA_LADDER_NECROMANCERDORIAN|<color=green>賦予靈體、惡魔、法師和審判英雄+30%生命力和力量（可累加）。敵人或盟友死去時獲得25%力量。盟友被擊中時耗損敵人3%力量。此英雄被擊中時盟友獲得1%傷害抗性。賦予審判英雄+75%擊昏抗性。</color>
+HODA_AURA_LADDER_NERIA|<color=green>賦予精靈和審判英雄+25%生命力和力量。賦予盟友+25%詛咒抗性，精靈和審判英雄額外+15%（可累加）。盟友死去時獲得50%生命力和力量。被擊中時，獲得30%力量和生命力，並反彈所受傷害的15%。</color>
+HODA_AURA_LADDER_NIGHTMARE|<color=green>賦予惡魔和靈體+50%生命力和力量。賦予惡魔+20%傷害抗性。敵人死去時獲得巨量力量。對擊昏免疫。被擊中時，耗損所有敵人5%力量並治療盟友10%。</color>
+HODA_AURA_LADDER_NOBLESPIRITOFJUSTINIA|<color=green>賦予靈體+75%生命力和+25%力量。敵人或盟友死去時適中治療自己並獲得些微力量。對抗惡魔時造成+25%額外傷害，對抗夢魘額外+50%。將盟友所造成或所受傷害的15%轉化為盟友的生命力。</color>
+HODA_AURA_LADDER_NORTHERNHUNTER|<color=green>有盟友死亡時獲得50%生命力。賦予盟友+50%生命力。賦予白色派系英雄+50%力量。被擊中時，反彈所受傷害的10%，並治療盟友+30%。</color> <color=red>降低敵人側襲的機率。</color>
+HODA_AURA_LADDER_PALA|<color=green>賦予戰士+50%生命力。賦予審判英雄+25%擊昏抗性。盟友對抗惡魔時造成+15%傷害。盟友死去時盟友獲得50%力量和25%生命力。</color> <color=orange>更常攻擊最高力量的敵人。</color>
+HODA_AURA_LADDER_PLAIDEWEAVEDORIAN|<color=green>賦予藍色派系英雄+30%生命力並賦予白色派系盟友+30%力量。盟友對抗惡魔時+15%傷害抗性。攻擊時，將所造成傷害的15%轉化為盟友的生命力和自身的力量。</color>
+HODA_AURA_LADDER_PLAIDEWEAVEVIVIENNE|<color=green>賦予白色派系英雄+30%生命力並賦予藍色派系盟友+30%力量。盟友對抗叛教者時+15%傷害抗性。攻擊時，將所造成傷害的15%轉化為盟友的生命力和自身的力量。</color>
+HODA_AURA_LADDER_PRINCEBHELEN|<color=green>賦予矮人+50%力量。對矮人造成的傷害+50%。盟友受到攻擊時獲得些微力量。</color> <color=red>-25%緩速和噬能抗性。</color> <color=orange>通常攻擊後排敵人。</color>
+HODA_AURA_LADDER_PRINCESEBASTIANVAEL|<color=green>賦予貴族和Chantry英雄+35%生命力和力量。盟友攻擊時，盟友獲得+10%力量和緩速抗性。+75%擊昏和緩速抗性。</color> <color=red>-25%緩速和噬能抗性。</color>
+HODA_AURA_LADDER_PROFANE|<color=green>賦予盟友+50%生命力和力量以及+25%所有效果抗性。盟友對抗瘟潮敵人時造成15%額外傷害。</color> <color=red>使敵人-15%力量。</color>
+HODA_AURA_LADDER_RAGEDEMON|<color=green>+7%額外傷害。任何英雄死去時盟友獲得+15%力量和生命力。</color>
+HODA_AURA_LADDER_RASAAN|<color=green>賦予Qunari+50%生命力和力量以及+25%擊昏、緩速和詛咒生命力抗性。賦予三執政+20%傷害抗性，阿立夏克史坦額外+20%。任何英雄死去時，盟友獲得+2%額外傷害和+10%傷害抗性。</color> <color=red>使伊莎貝拉-10%力量和擊昏抗性。</color>
+HODA_AURA_LADDER_REDJENNYSERA|<color=green>賦予盟友+35%生命力和力量。賦予盟友+50%緩速抗性。盟友對抗貴族時造成+25%傷害。死亡時，將所受傷害的35%反彈給敵人。</color> <color=red>-10%2X傷害機率。</color> <color=orange>更常攻擊最高力量的敵人。</color>
+HODA_AURA_LADDER_REDLYRIUMBARTRAND|<color=green>賦予紅色Lyrium+40%生命力和力量、+30%擊昏抗性以及+15%額外傷害，紅色Lyrium梅瑞迪斯額外+10%。賦予自身+60%擊昏和緩速抗性。盟友受到攻擊時獲得些微力量。</color> <color=red>使瓦立克-10%力量。</color>
+HODA_AURA_LADDER_REDTEMPLARARCHER|<color=green>賦予紅色Lyrium英雄+25%力量並讓他們對緩速免疫。死亡時，耗損敵人35%力量。</color> <color=orange>更常攻擊法師。</color>
+HODA_AURA_LADDER_REDTEMPLARGUARD|<color=green>賦予紅色Lyrium+50%生命力。盟友對抗審判英雄時獲得+10%傷害抗性。50%防禦者。</color>
+HODA_AURA_LADDER_SABOTEURGARRETTHAWKE|<color=green>賦予盟友+35%生命力，Ferelden額外+35%。賦予自身+100%擊昏抗性，盟友+50%。此英雄被擊中時盟友獲得些微力量。盟友死去時獲得35%力量。</color> <color=red>-25%緩速和噬能抗性。</color> <color=orange>更常攻擊最高力量的目標。</color>
+HODA_AURA_LADDER_SABOTEURMARIANHAWKE|<color=green>賦予盟友+35%力量，Ferelden額外+35%。賦予自身+100%噬能抗性，盟友+50%。此英雄被擊中時盟友恢復些微生命力。盟友死去時獲得35%力量。</color> <color=red>-25%緩速和噬能抗性。</color> <color=orange>更常攻擊最高力量的目標。</color>
+HODA_AURA_LADDER_SALIT|<color=green>賦予邊緣人盟友適中擊昏抗性和25%生命力與力量。</color> <color=red>使敵人-20%噬能抗性。</color>
+HODA_AURA_LADDER_SAMSON|<color=green>賦予紅色Lyrium+50%力量和+100%噬能抗性。盟友受到攻擊時獲得20%力量。</color> <color=red>使審判英雄敵人-50%緩速抗性。</color> <color=orange>更常攻擊法師。</color>
+HODA_AURA_LADDER_SANDYHOWLER|<color=green>賦予生物和紅色派系40%生命力、力量和緩速抗性（可累加）。被擊中時，盟友獲得+5%擊昏、緩速和傷害抗性。紅色派系和自身抵抗2000點傷害，並對抗藍色派系時造成25%額外傷害。受到攻擊時耗損敵人10%力量。</color> <color=red>使藍色派系-15%所有效果抗性。</color>
+HODA_AURA_LADDER_SANTABLACKWALL|<color=green>賦予盟友+25%生命力和力量。賦予聖誕英雄+15%生命力和+50%噬能抗性。任何英雄死去時獲得25%生命力。</color>
+HODA_AURA_LADDER_SERA|<color=green>賦予審判英雄和邊緣人+25%生命力和力量（可累加）。賦予盟友+35%擊昏抗性。每有一名普通／罕見盟友獲得+250%生命力和力量。死亡時，將所受傷害的35%反彈給敵人。</color> <color=orange>更常攻擊後排敵人。</color>
+HODA_AURA_LADDER_SHADOWWEREWOLF|<color=green>賦予生物+30%生命力和力量。使生物受到的傷害減少+10%。</color>
+HODA_AURA_LADDER_SHAPERVALTA|<color=green>賦予矮人+50%力量及+50%噬能抗性。賦予雷恩+35%生命力。賦予盟友+15%傷害抗性，且盟友對抗瘟潮敵人時造成+25%額外傷害。盟友死去時盟友獲得50%力量和25%生命力。</color>
+HODA_AURA_LADDER_SHAPESHIFTERMORRIGANIII|<color=green>賦予盟友+75%生命力、力量和噬能抗性。盟友對抗貴族時造成25%額外傷害。被擊中時賦予盟友30%生命力和20%力量。此英雄受到攻擊時耗損敵人10%力量。盟友攻擊時，所有敵人承受所造成傷害的3%。</color>
+HODA_AURA_LADDER_SIGRUN|<color=green>賦予矮人+25%生命力和力量。盟友被擊中時獲得10%生命力。</color> <color=red>使敵人-15%噬能抗性。</color>
+HODA_AURA_LADDER_SILVERHALLA|<color=green>若遭到攻擊可替盟友吸收些微區域攻擊傷害。</color> <color=orange>較不容易攻擊生物或精靈。</color>
+HODA_AURA_LADDER_SNOUFLEUR|<color=green>賦予邊緣人和Orlesian英雄+25%生命力和力量。貘獸死去時，盟友獲得100%力量。被擊中時，將所受傷害的5%反彈給所有敵人。</color>
+HODA_AURA_LADDER_SOLAS|<color=green>賦予靈體、惡魔、審判英雄和藍色派系+25%生命力、力量和詛咒抗性（可累加）。盟友死去時獲得50%生命力和力量。盟友被擊中時，獲得+10%力量和生命力。</color> <color=red>使惡魔和血法師敵人-15%力量。使敵人-15%噬能抗性。</color>
+HODA_AURA_LADDER_SPIRITOFCOLE|<color=green>賦予審判英雄和藍色派系+30%生命力和力量。賦予盟友+5%傷害抗性，審判英雄額外+5%。將盟友所受傷害的10%轉化為力量。隱匿：攻擊而不觸發擊中效果。賦予盟友+10%2X傷害機率。</color> <color=orange>更常攻擊後排敵人。</color>
+HODA_AURA_LADDER_STENOFTHEBERESAAD|<color=green>賦予所有盟友+15%生命力。賦予Qunari英雄+15%生命力和力量。受到攻擊時獲得些微生命力。</color>
+HODA_AURA_LADDER_TAMAR|<color=orange>有很高機會攻擊戰士和紅色Lyrium敵人。</color> <color=green>賦予自身高擊昏抗性且在敵人死亡時獲得些微力量。盟友攻擊時，盟友獲得+10%力量和+2%額外傷害。</color>
+HODA_AURA_LADDER_TEMPLARCARVER|<color=green>賦予盟友+35%生命力。敵人死亡時盟友獲得15%生命力。</color>
+HODA_AURA_LADDER_TERROR|<color=green>賦予盟友+30%生命力和力量。賦予盟友+50%擊昏抗性。敵人死去時耗損所有敵人15%力量。</color>
+HODA_AURA_LADDER_TEVINTERBATTLEMAGE|<color=green>賦予法師+35%生命力。</color> <color=red>使法環和Chantry敵人-10%力量。</color>
+HODA_AURA_LADDER_TEVINTERLAETANMAGE|<color=green>賦予盟友+30%生命力和力量。</color> <color=red>使敵人-10%力量。</color>
+HODA_AURA_LADDER_THEDARKTHEURGE|<color=green>賦予惡魔+50%生命力和力量。盟友對抗Avvar和矮人時造成+35%額外傷害。敵人死去時盟友獲得+25%力量，盟友死去時獲得+65%生命力。此英雄死去時盟友獲得+75%生命力和力量。</color> <color=red>-50%緩速抗性。</color>
+HODA_AURA_LADDER_THEFIRST|<color=green>賦予瘟潮英雄+50%力量和+10%傷害抗性。被擊殺時賦予盟友+75%力量。被擊中時，盟友獲得+15%擊昏和緩速抗性。</color>
+HODA_AURA_LADDER_THELASTINQUISITOR|<color=green>賦予審判英雄+35%生命力、力量、詛咒力量抗性和噬能抗性。敵人死去時盟友恢復75%生命力。盟友攻擊時，盟友獲得+15%生命力和擊昏抗性，以及+2%額外傷害。任何英雄死去時，耗損所有敵人15%力量。</color> <color=red>使惡魔和血法師敵人-15%力量。</color> <color=orange>更常攻擊最高力量的目標。</color>
+HODA_AURA_LADDER_THEMOTHER|<color=green>賦予瘟潮英雄+35%生命力和力量。賦予瘟潮英雄+35%噬能、擊昏和緩速抗性。盟友死去時盟友獲得+25%力量和生命力。此英雄受到攻擊時耗損敵人10%力量。</color> <color=red>使敵方法師-20%力量。</color>
+HODA_AURA_LADDER_THORNTON|<color=green>賦予審判英雄+25%生命力和力量。此英雄死去時盟友獲得+35%力量。被擊中時，耗損敵人極少力量。</color> <color=orange>更常攻擊血法師。</color>
+HODA_AURA_LADDER_TORPOR|<color=green>盟友對抗迅速敵人時獲得+10%額外傷害和+30%傷害抗性。盟友受到攻擊時獲得20%生命力和力量。對緩速免疫。盟友死去時盟友獲得+25%力量和生命力。</color> <color=red>-50%緩速抗性。</color> <color=orange>更常攻擊最迅速的敵人。</color>
+HODA_AURA_LADDER_VARRICTETHRAS|<color=green>賦予審判英雄+50%生命力。賦予碧昂卡+60%力量和+100%噬能抗性。死亡時，將所受傷害的25%反彈給敵人。</color> <color=orange>更常攻擊後排敵人。</color>
+HODA_AURA_LADDER_VARTERRAL|<color=green>賦予精靈+60%生命力、力量和擊昏抗性。精靈抵抗最初的5,000點傷害。</color> <color=red>使會噬能的敵人-20%力量。</color>
+HODA_AURA_LADDER_VELANNA|<color=green>賦予精靈+25%生命力和力量、+50%緩速和詛咒抗性，以及+10%傷害抗性。盟友受到攻擊時獲得生命力。</color>
+HODA_AURA_LADDER_VISCOUNTVARRIC|<color=green>賦予貴族和盜賊+50%生命力和力量。盟友對抗瘟潮敵人和紅色Lyrium時造成+15%額外傷害。盟友受到攻擊時獲得些微力量。任何英雄死去時，盟友獲得+15%力量和生命力。</color> <color=red>-25%緩速和噬能抗性。</color>
+HODA_AURA_LADDER_WARDEN_COMMANDERSOPHIA|<color=green>賦予守護者和Ferelden+35%生命力、力量和詛咒抗性（可累加）。盟友對抗貴族時獲得20%額外傷害和傷害抗性。死亡時，盟友獲得+50%力量和生命力。盟友攻擊時，盟友獲得+15%生命力、擊昏抗性和詛咒力量抗性。</color> <color=red>使貴族敵人-20%力量。</color> <color=orange>盟友更常攻擊Ferelden和貴族。</color>
+HODA_AURA_LADDER_WILDSYLVAN|<color=green>賦予生物、精靈和惡魔+20%生命力和力量（可累加）。賦予精靈+25%傷害抗性，梅麗爾額外+15%。被擊中時，盟友獲得+5%傷害抗性，並耗損敵人10%力量。</color>
+HODA_AURA_LADDER_WINTERSENDHARLEQUIN|<color=green>洞察：抵消隱匿。+10%2X傷害機率。被擊中時，獲得+5%傷害抗性和+3%額外傷害，且盟友獲得+10%力量。</color>
+HODA_AURA_LADDER_WINTERSENDNUG|<color=green>若遭到攻擊可替盟友吸收些微區域攻擊傷害。被擊中時獲得些微力量。</color>
+HODA_AURA_LADDER_WYVERN|<color=green>若遭到攻擊可替盟友吸收些微區域攻擊傷害。受到攻擊時獲得力量。</color>
+HODA_AURA_LADDER_XENONTHEANTIQUARIAN|<color=green>盟友獲得：+40%生命力和力量（貴族額外+10%）、+50%詛咒力量抗性，並抵抗每次受到的2k傷害。被擊中時，盟友獲得20%力量，死亡時100%。敵人被擊中時，耗損敵人2%力量。將盟友所造成傷害的7%轉化為盟友的力量。</color> <color=red>使敵人-35%擊昏、緩速、噬能和詛咒抗性。</color>
 HODA_CHAT_CHANNEL_GUILD|公會
 HODA_CHAT_CHANNEL_WORLD|世界
 HODA_CONSUME_FACTION_BUTTON_DESC|相同派系

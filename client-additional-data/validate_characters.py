@@ -10,8 +10,11 @@ import sys
 
 from ability_metadata import MECHANIC_ORDER, infer_ability_mechanics, normalize_text
 
-
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "tools"))
+
+import aura_ladder
+
 CATALOG = os.path.join(HERE, "characters.json")
 REFERENCE_DIR = os.path.join(HERE, "..", ".claude", "skills", "hoda-reference", "data")
 UNIT_DATA = os.path.join(HERE, "HoDA_character_info", "UnitData.json")
@@ -147,6 +150,7 @@ with open(os.path.join(REFERENCE_DIR, "localization", "Loc_ENG_US.json")) as src
     reference_loc_en = json.load(src)
 characters = root.get("characters", [])
 runtime_tables = {name: runtime_table(name) for name in LANGUAGE_FILES}
+ladder_auras = aura_ladder.english_auras()
 
 if root.get("version") != 2:
     fail(f"expected schema version 2, got {root.get('version')!r}")
@@ -196,9 +200,10 @@ for row in characters:
     if row.get("faction_en") != localized_faction(source, reference_loc_en):
         fail(f"{uid}: English faction name differs from the complete reference localization")
 
-    rune_key = source.get("EquippedRuneDescriptionKey", "")
+    source_rune_key = source.get("EquippedRuneDescriptionKey", "")
     target_key = source.get("TargetWeightDescriptionKey", "")
-    expected_rune_en = reference_loc_en.get(rune_key.upper(), "")
+    source_rune_en = reference_loc_en.get(source_rune_key.upper(), "")
+    rune_key, expected_rune_en = ladder_auras.get(uid, (source_rune_key, source_rune_en))
     expected_target_en = reference_loc_en.get(target_key.upper(), "")
     expected_fields = {
         "equipped_rune": rune_key,
@@ -209,8 +214,10 @@ for row in characters:
     for field, expected in expected_fields.items():
         if row.get(field) != expected:
             fail(f"{uid}: {field} differs from the complete reference localization")
+    if source_rune_key and not source_rune_en:
+        fail(f"{uid}: equipped rune {source_rune_key!r} has no English reference text")
     if rune_key and not expected_rune_en:
-        fail(f"{uid}: equipped rune {rune_key!r} has no English reference text")
+        fail(f"{uid}: aura {rune_key!r} has no English text in {aura_ladder.ENGLISH_HERO_TEXT.name}")
     if target_key and not expected_target_en:
         fail(f"{uid}: target weight {target_key!r} has no English reference text")
     if any(len(group.encode()) >= 24 for group in groups):
