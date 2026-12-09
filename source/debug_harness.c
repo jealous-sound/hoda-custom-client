@@ -922,6 +922,18 @@ static void DebugSeedTimedQuests(Game *game, DebugShot *shot) {
     if (DebugShotIs(shot, "goals_daily_weekly")) game->missions.scroll.offset = DEBUG_QUEST_WEEKLY_SCROLL;
 }
 
+static void DebugPrepareRosterMenu(Game *game, DebugShot *shot) {
+    Roster *roster = &game->heroes.roster;
+    int sort = EnvInt("HOD_ROSTER_SORT", -1);
+    if (sort >= 0 && sort < ROSTER_SORT_COUNT && roster->sort != (RosterSort)sort) {
+        roster->sort = (RosterSort)sort;
+        RosterRefreshOrder(roster, &game->player);
+    }
+    if (roster->menu != ROSTER_MENU_NONE) return;
+    if (DebugShotIs(shot, "heroes_filter")) RosterOpenMenu(roster, &game->player, ROSTER_MENU_FILTER);
+    if (DebugShotIs(shot, "heroes_sort")) RosterOpenMenu(roster, &game->player, ROSTER_MENU_SORT);
+}
+
 static void DebugPrepareGallery(Game *game, DebugShot *shot) {
     bool show_unit = DebugShotIs(shot, "gallery_unit");
     if (!show_unit && !DebugShotIs(shot, "gallery")) return;
@@ -1857,7 +1869,7 @@ static void DebugPrepareExpeditions(Game *game, DebugShot *shot) {
     ExpeditionsOpen(&game->expeditions);
     ExpeditionsView *v = &game->expeditions;
     if (DebugShotIs(shot, "expeditions_roster")) {
-        game->heroes.roster.filter = ROSTER_FILTER_NEWEST;
+        game->heroes.roster.sort = ROSTER_SORT_NEWEST;
         game->heroes.roster.pin_squad = false;
         RosterRefreshOrder(&game->heroes.roster, p);
     }
@@ -1918,6 +1930,7 @@ static void DebugShotPrepare(Game *game, DebugShot *shot) {
     DebugPrepareFortify(game, shot);
     DebugPrepareGear(game, shot);
     DebugPrepareGallery(game, shot);
+    DebugPrepareRosterMenu(game, shot);
     DebugSeedGoals(game, shot);
     DebugSeedMissions(game, shot);
     DebugSeedTimedQuests(game, shot);

@@ -48,7 +48,7 @@ typedef struct {
     Character *units;
     Ability *abilities;
     int count;
-    char groups[GALLERY_MAX_GROUPS][24];
+    char groups[GALLERY_MAX_GROUPS][CHARACTER_GROUP_KEY_CAPACITY];
     int group_count;
     Specialty specialties[SPECIALTY_COUNT];
     int specialty_count;
@@ -260,12 +260,6 @@ void GallerySelectionStepSubcategory(GallerySelection *selection, const GalleryC
     }
 }
 
-static bool GalleryUnitHasGroup(const Character *unit, const char *group) {
-    for (int g = 0; g < unit->group_count; g++)
-        if (!strcmp(unit->groups[g], group)) return true;
-    return false;
-}
-
 static bool GalleryUnitHasSpecialty(const Character *unit, Specialty specialty) {
     for (int s = 0; s < unit->specialty_count; s++)
         if (unit->specialties[s] == specialty) return true;
@@ -292,7 +286,7 @@ static bool GalleryUnitInFaction(const Character *unit, GalleryFaction faction) 
 bool GalleryUnitMatches(const GalleryCatalog *catalog, const GallerySelection *selection, const Character *unit) {
     switch (selection->category) {
         case GALLERY_CATEGORY_GROUP:
-            return GalleryUnitHasGroup(unit, catalog->groups[selection->group]);
+            return CharacterInGroup(unit, catalog->groups[selection->group]);
         case GALLERY_CATEGORY_RARITY:
             return unit->original_rarity == selection->rarity;
         case GALLERY_CATEGORY_FACTION:

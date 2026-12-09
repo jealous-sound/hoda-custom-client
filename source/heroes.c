@@ -14,7 +14,10 @@
 #define ROSTER_TRAY_FIXED_TOP 0.15f
 #define ROSTER_TRAY_FIXED_BOTTOM 0.15f
 #define ROSTER_TRAY_SLICES 3
-#define ROSTER_FILTER_ROW 65.0f
+#define ROSTER_MENU_ROW 65.0f
+#define ROSTER_MENU_TOP 124.0f
+#define ROSTER_MAX_GROUPS 64
+#define ROSTER_MENU_LABEL_SCALE 0.38f
 #define ROSTER_SCROLL_STEP 50.0f
 
 typedef enum {
@@ -47,46 +50,96 @@ typedef struct {
 
 typedef enum {
     ROSTER_FILTER_ALL,
-    ROSTER_FILTER_NEWEST,
     ROSTER_FILTER_RED,
     ROSTER_FILTER_BLUE,
     ROSTER_FILTER_WHITE,
     ROSTER_FILTER_BLACK,
+    ROSTER_FILTER_DUAL_FACTION,
     ROSTER_FILTER_LARGE,
     ROSTER_FILTER_COMMON,
     ROSTER_FILTER_UNCOMMON,
     ROSTER_FILTER_RARE,
+    ROSTER_FILTER_EPIC,
+    ROSTER_FILTER_LEGENDARY,
+    ROSTER_FILTER_MYTHIC,
+    ROSTER_FILTER_FORTIFIED,
+    ROSTER_FILTER_GROUP,
     ROSTER_FILTER_TUTORIAL,
     ROSTER_FILTER_COUNT
 } RosterFilter;
 
-#define ROSTER_FILTER_PICKABLE_COUNT ROSTER_FILTER_TUTORIAL
+#define ROSTER_FILTER_FIXED_CHOICES ROSTER_FILTER_GROUP
 
 static const char *const ROSTER_FILTER_KEYS[ROSTER_FILTER_COUNT] = {
     "ROSTER_FILTER_ALL_HEROES",
-    "ROSTER_FILTER_NEWEST",
     "ROSTER_FILTER_RED_FACTION",
     "ROSTER_FILTER_BLUE_FACTION",
     "ROSTER_FILTER_WHITE_FACTION",
     "ROSTER_FILTER_BLACK_FACTION",
+    "ROSTER_FILTER_DUAL_FACTION",
     "ROSTER_FILTER_LARGE_CREATURES",
     "ROSTER_FILTER_COMMON",
     "ROSTER_FILTER_UNCOMMON",
     "ROSTER_FILTER_RARE",
+    "HODA_ROSTER_FILTER_EPIC",
+    "HODA_ROSTER_FILTER_LEGENDARY",
+    "HODA_ROSTER_FILTER_MYTHIC",
+    "ROSTER_FILTER_FORTIFY",
+    "GALLERY_GROUP_TITLE",
     "ROSTER_FILTER_TUTORIAL",
 };
+
+typedef enum {
+    ROSTER_SORT_RARITY,
+    ROSTER_SORT_NEWEST,
+    ROSTER_SORT_LEVEL,
+    ROSTER_SORT_POWER,
+    ROSTER_SORT_HEALTH,
+    ROSTER_SORT_INITIATIVE,
+    ROSTER_SORT_NAME,
+    ROSTER_SORT_COUNT
+} RosterSort;
+
+static const char *const ROSTER_SORT_KEYS[ROSTER_SORT_COUNT] = {
+    "UNIT_DETAIL_RARITY",
+    "ROSTER_FILTER_NEWEST",
+    "LEADERBOARD_LEVEL",
+    "UNIT_DETAIL_POWER",
+    "UNIT_DETAIL_HEALTH",
+    "buff-type-initiative",
+    "ALLY_NAME",
+};
+
+typedef enum {
+    ROSTER_MENU_NONE,
+    ROSTER_MENU_FILTER,
+    ROSTER_MENU_SORT,
+} RosterMenu;
+
+typedef struct {
+    RosterFilter filter;
+    char group[CHARACTER_GROUP_KEY_CAPACITY];
+    int count;
+} RosterFilterRow;
+
+#define ROSTER_FILTER_ROW_CAPACITY (ROSTER_FILTER_FIXED_CHOICES + ROSTER_MAX_GROUPS)
 
 typedef struct {
     int order[PLAYER_ROSTER_CAPACITY];
     int order_count;
+    RosterSort sort;
     bool sort_reversed;
     RosterFilter filter;
-    bool filter_open;
+    char group[CHARACTER_GROUP_KEY_CAPACITY];
+    RosterMenu menu;
+    RosterFilterRow filter_rows[ROSTER_FILTER_ROW_CAPACITY];
+    int filter_row_count;
+    float menu_scroll;
     float scroll;
     bool pin_squad;
     int pinned_squad;
     int pinned_units[SQUAD_SLOT_COUNT];
-    Button category, sort;
+    Button category, sort_button;
 } Roster;
 
 typedef struct {
@@ -300,7 +353,7 @@ static Rectangle RosterTileRect(const Roster *r, int index) {
     };
 }
 
-static bool RosterFilterAccepts(RosterFilter filter, const Character *ch) {
+static bool RosterFilterAccepts(RosterFilter filter, const char *group, const Character *ch) {
     switch (filter) {
         case ROSTER_FILTER_RED:
             return !ch->giant && FactionIsRed(ch->faction);
@@ -310,14 +363,26 @@ static bool RosterFilterAccepts(RosterFilter filter, const Character *ch) {
             return !ch->giant && FactionIsWhite(ch->faction);
         case ROSTER_FILTER_BLACK:
             return !ch->giant && FactionIsBlack(ch->faction);
+        case ROSTER_FILTER_DUAL_FACTION:
+            return !ch->giant && FactionIsDual(ch->faction);
         case ROSTER_FILTER_LARGE:
             return ch->giant;
         case ROSTER_FILTER_COMMON:
-            return ch->original_rarity == RARITY_COMMON;
+            return CharacterShownRarity(ch) == RARITY_COMMON;
         case ROSTER_FILTER_UNCOMMON:
-            return ch->original_rarity == RARITY_UNCOMMON;
+            return CharacterShownRarity(ch) == RARITY_UNCOMMON;
         case ROSTER_FILTER_RARE:
-            return ch->original_rarity == RARITY_RARE;
+            return CharacterShownRarity(ch) == RARITY_RARE;
+        case ROSTER_FILTER_EPIC:
+            return CharacterShownRarity(ch) == RARITY_EPIC;
+        case ROSTER_FILTER_LEGENDARY:
+            return CharacterShownRarity(ch) == RARITY_LEGENDARY;
+        case ROSTER_FILTER_MYTHIC:
+            return CharacterShownRarity(ch) == RARITY_MYTHIC;
+        case ROSTER_FILTER_FORTIFIED:
+            return FortifyHasChildren(ch);
+        case ROSTER_FILTER_GROUP:
+            return CharacterInGroup(ch, group);
         case ROSTER_FILTER_TUTORIAL:
             return TutorialMockStoreUnit(ch);
         default:
@@ -326,31 +391,65 @@ static bool RosterFilterAccepts(RosterFilter filter, const Character *ch) {
 }
 
 static int RosterCompareOrder(const Character *a, const Character *b) {
-    if (a->original_rarity != b->original_rarity) return (int)b->original_rarity - (int)a->original_rarity;
+    Rarity a_rarity = CharacterShownRarity(a), b_rarity = CharacterShownRarity(b);
+    if (a_rarity != b_rarity) return (int)b_rarity - (int)a_rarity;
     if (a->tier != b->tier) return (int)b->tier - (int)a->tier;
     if (a->level != b->level) return b->level - a->level;
     return strcmp(a->id, b->id);
+}
+
+typedef struct {
+    int pin;
+    long long rank;
+    const char *name;
+} RosterSortKey;
+
+static long long RosterSortRank(RosterSort sort, const Character *ch) {
+    switch (sort) {
+        case ROSTER_SORT_NEWEST:
+            return (long long)ch->instance_id;
+        case ROSTER_SORT_LEVEL:
+            return ch->level;
+        case ROSTER_SORT_POWER:
+            return CharacterStatPower(ch);
+        case ROSTER_SORT_HEALTH:
+            return CharacterStatHealth(ch);
+        case ROSTER_SORT_INITIATIVE:
+            return ch->speed;
+        default:
+            return 0;
+    }
 }
 
 static int RosterPinRank(const Roster *r, const Player *p, int index) {
     return r->pin_squad && PlayerSquadFindUnit(p, p->current_squad, index) < 0;
 }
 
-static int RosterCompareEntries(const Roster *r, const Player *p, int a, int b) {
-    int pin_order = RosterPinRank(r, p, a) - RosterPinRank(r, p, b);
+static int RosterCompareEntries(const Roster *r, const Player *p, const RosterSortKey *keys, int a, int b) {
+    int pin_order = keys[a].pin - keys[b].pin;
     if (pin_order != 0) return pin_order;
-    const Character *first = &p->roster[a], *second = &p->roster[b];
-    int order = r->filter == ROSTER_FILTER_NEWEST ? (first->instance_id < second->instance_id ? 1 : -1)
-                                                  : RosterCompareOrder(first, second);
+    int order = 0;
+    if (keys[a].rank != keys[b].rank)
+        order = keys[a].rank < keys[b].rank ? 1 : -1;
+    else if (r->sort == ROSTER_SORT_NAME)
+        order = strcasecmp(keys[a].name, keys[b].name);
+    if (order == 0) order = RosterCompareOrder(&p->roster[a], &p->roster[b]);
     return r->sort_reversed ? -order : order;
 }
 
 static void RosterRefreshOrder(Roster *r, const Player *p) {
+    static RosterSortKey keys[PLAYER_ROSTER_CAPACITY];
     r->order_count = 0;
     for (int i = 0; i < p->roster_count; i++) {
-        if (!RosterFilterAccepts(r->filter, &p->roster[i])) continue;
+        const Character *ch = &p->roster[i];
+        if (!RosterFilterAccepts(r->filter, r->group, ch)) continue;
+        keys[i] = (RosterSortKey){
+            .pin = RosterPinRank(r, p, i),
+            .rank = RosterSortRank(r->sort, ch),
+            .name = r->sort == ROSTER_SORT_NAME ? CharacterName(ch) : "",
+        };
         int slot = r->order_count++;
-        while (slot > 0 && RosterCompareEntries(r, p, r->order[slot - 1], i) > 0) {
+        while (slot > 0 && RosterCompareEntries(r, p, keys, r->order[slot - 1], i) > 0) {
             r->order[slot] = r->order[slot - 1];
             slot--;
         }
@@ -374,46 +473,163 @@ static void RosterInitialize(Roster *r, const Player *p) {
     Font font = GuiFont(FNT_COOL);
     Vector2 anchor = {0.5f, 0.5f};
     r->category = ButtonLoadText(GUI_CONSUME_CATEGORY, GUI_CONSUME_CATEGORY_ON, "", font, anchor, 0.42f);
-    r->sort = ButtonLoadText(
-        GUI_CONSUME_CATEGORY, GUI_CONSUME_CATEGORY_ON, LocGet("HODA_HEROES_SORT_BUTTON"), font, anchor, 0.34f
-    );
+    r->sort_button = ButtonLoadText(GUI_CONSUME_CATEGORY, GUI_CONSUME_CATEGORY_ON, "", font, anchor, 0.38f);
     RosterRefreshOrder(r, p);
 }
 
-static void RosterDrawFilterList(Roster *r, const Player *p, bool input) {
-    Font font = GuiFont(FNT_COOL);
-    for (int i = 0; i < ROSTER_FILTER_PICKABLE_COUNT; i++) {
-        Rectangle row = RosterPx(8.0f, 124.0f + i * ROSTER_FILTER_ROW, 378.0f, 70.0f);
-        bool selected = r->filter == (RosterFilter)i;
-        UiDrawTexture(GuiTex(selected ? GUI_CONSUME_CATEGORY_ON : GUI_CONSUME_CATEGORY), row, WHITE);
-        UiDrawTextCentered(font, LocGet(ROSTER_FILTER_KEYS[i]), row, row.height * 0.42f, WHITE);
-        if (input && IsMouseButtonReleased(MOUSE_BUTTON_LEFT) && CheckCollisionPointRec(UiMouse(), row)) {
-            r->filter = (RosterFilter)i;
-            r->filter_open = false;
-            r->scroll = 0.0f;
-            RosterRefreshOrder(r, p);
-            GuiSoundPlay(SND_UI_TAB);
+static int RosterCompareGroupTitles(const void *left, const void *right) {
+    return strcasecmp(CharacterGroupTitle((const char *)left), CharacterGroupTitle((const char *)right));
+}
+
+static int RosterOwnedGroups(const Player *p, char groups[][CHARACTER_GROUP_KEY_CAPACITY]) {
+    int count = 0;
+    for (int i = 0; i < p->roster_count; i++) {
+        const Character *ch = &p->roster[i];
+        for (int g = 0; g < ch->group_count; g++) {
+            bool listed = false;
+            for (int known = 0; known < count && !listed; known++) listed = !strcmp(groups[known], ch->groups[g]);
+            if (!listed && count < ROSTER_MAX_GROUPS)
+                StrCopy(groups[count++], CHARACTER_GROUP_KEY_CAPACITY, ch->groups[g]);
         }
     }
+    qsort(groups, (size_t)count, CHARACTER_GROUP_KEY_CAPACITY, RosterCompareGroupTitles);
+    return count;
+}
+
+static void RosterAddFilterRow(Roster *r, const Player *p, RosterFilter filter, const char *group) {
+    RosterFilterRow *row = &r->filter_rows[r->filter_row_count++];
+    *row = (RosterFilterRow){.filter = filter};
+    StrCopy(row->group, sizeof(row->group), group);
+    for (int i = 0; i < p->roster_count; i++) row->count += RosterFilterAccepts(filter, group, &p->roster[i]);
+}
+
+static void RosterOpenMenu(Roster *r, const Player *p, RosterMenu menu) {
+    r->menu = menu;
+    r->menu_scroll = 0.0f;
+    if (menu != ROSTER_MENU_FILTER) return;
+    r->filter_row_count = 0;
+    for (int filter = 0; filter < ROSTER_FILTER_FIXED_CHOICES; filter++)
+        RosterAddFilterRow(r, p, (RosterFilter)filter, "");
+    char groups[ROSTER_MAX_GROUPS][CHARACTER_GROUP_KEY_CAPACITY];
+    int group_count = RosterOwnedGroups(p, groups);
+    for (int g = 0; g < group_count; g++) RosterAddFilterRow(r, p, ROSTER_FILTER_GROUP, groups[g]);
+}
+
+static void RosterToggleMenu(Roster *r, const Player *p, RosterMenu menu) {
+    if (r->menu == menu)
+        r->menu = ROSTER_MENU_NONE;
+    else
+        RosterOpenMenu(r, p, menu);
+    GuiSoundPlay(SND_UI_TAB);
+}
+
+static const char *RosterFilterTitle(RosterFilter filter, const char *group) {
+    return filter == ROSTER_FILTER_GROUP ? CharacterGroupTitle(group) : LocGet(ROSTER_FILTER_KEYS[filter]);
+}
+
+static void RosterApplyChoice(Roster *r, const Player *p) {
+    r->menu = ROSTER_MENU_NONE;
+    r->scroll = 0.0f;
+    RosterRefreshOrder(r, p);
+    GuiSoundPlay(SND_UI_TAB);
+}
+
+static void RosterPickFilter(Roster *r, const Player *p, const RosterFilterRow *row) {
+    r->filter = row->filter;
+    StrCopy(r->group, sizeof(r->group), row->group);
+    RosterApplyChoice(r, p);
+}
+
+static void RosterPickSort(Roster *r, const Player *p, RosterSort sort) {
+    r->sort_reversed = r->sort == sort && !r->sort_reversed;
+    r->sort = sort;
+    RosterApplyChoice(r, p);
+}
+
+static Rectangle RosterMenuRowRect(const Roster *r, int index) {
+    Rectangle row = RosterPx(8.0f, ROSTER_MENU_TOP + index * ROSTER_MENU_ROW, 378.0f, 70.0f);
+    row.y -= r->menu_scroll;
+    return row;
+}
+
+static void RosterDrawSortDirection(Rectangle row, bool reversed) {
+    float half = row.height * 0.14f;
+    Vector2 centre = {row.x + row.width - row.height * 0.5f, row.y + row.height * 0.5f};
+    float tip = reversed ? -half : half;
+    Vector2 left = {centre.x - half, centre.y - tip * 0.6f}, right = {centre.x + half, centre.y - tip * 0.6f};
+    Vector2 point = {centre.x, centre.y + tip * 0.6f};
+    if (reversed)
+        DrawTriangle(left, right, point, WHITE);
+    else
+        DrawTriangle(left, point, right, WHITE);
+}
+
+static void RosterDrawMenuLabel(Font font, const char *label, Rectangle row, Color tint) {
+    float size = row.height * ROSTER_MENU_LABEL_SCALE;
+    float width = MeasureTextEx(font, label, size, 1.0f).x;
+    float room = row.width * BUTTON_LABEL_MAX_WIDTH;
+    if (width > room) size *= room / width;
+    UiDrawTextCentered(font, label, row, size, tint);
+}
+
+static int RosterMenuRowCount(const Roster *r) {
+    return r->menu == ROSTER_MENU_FILTER ? r->filter_row_count : ROSTER_SORT_COUNT;
+}
+
+static void RosterDrawMenu(Roster *r, const Player *p, bool input) {
+    Font font = GuiFont(FNT_COOL);
+    Rectangle view = RosterGridView();
+    int count = RosterMenuRowCount(r);
+    float content_bottom = RosterMenuRowRect(r, count - 1).y + r->menu_scroll + RosterMenuRowRect(r, 0).height;
+    bool over = input && CheckCollisionPointRec(UiMouse(), view);
+    if (over) r->menu_scroll -= GetMouseWheelMove() * ROSTER_SCROLL_STEP;
+    r->menu_scroll = Clamp(r->menu_scroll, 0.0f, fmaxf(content_bottom - (view.y + view.height), 0.0f));
+    bool released = over && IsMouseButtonReleased(MOUSE_BUTTON_LEFT);
+
+    float ui = UiScale();
+    BeginScissorMode(0, (int)(view.y * ui), (int)(ROSTER_PANEL_WIDTH * ui), (int)(view.height * ui));
+    for (int i = 0; i < count; i++) {
+        Rectangle row = RosterMenuRowRect(r, i);
+        if (row.y + row.height < view.y || row.y > view.y + view.height) continue;
+        bool selected, enabled = true;
+        const char *label;
+        if (r->menu == ROSTER_MENU_FILTER) {
+            const RosterFilterRow *choice = &r->filter_rows[i];
+            selected = r->filter == choice->filter &&
+                       (choice->filter != ROSTER_FILTER_GROUP || !strcmp(r->group, choice->group));
+            enabled = choice->count > 0 || choice->filter == ROSTER_FILTER_ALL;
+            label = TextFormat("%s(%d)", RosterFilterTitle(choice->filter, choice->group), choice->count);
+        } else {
+            selected = r->sort == (RosterSort)i;
+            label = LocGet(ROSTER_SORT_KEYS[i]);
+        }
+        Color tint = enabled ? WHITE : GRAY;
+        UiDrawTexture(GuiTex(selected ? GUI_CONSUME_CATEGORY_ON : GUI_CONSUME_CATEGORY), row, tint);
+        RosterDrawMenuLabel(font, label, row, tint);
+        if (selected && r->menu == ROSTER_MENU_SORT) RosterDrawSortDirection(row, r->sort_reversed);
+        if (!released || !enabled || !CheckCollisionPointRec(UiMouse(), row)) continue;
+        if (r->menu == ROSTER_MENU_FILTER)
+            RosterPickFilter(r, p, &r->filter_rows[i]);
+        else
+            RosterPickSort(r, p, (RosterSort)i);
+        break;
+    }
+    EndScissorMode();
 }
 
 static int
 RosterDraw(Roster *r, const HeroCard *cards, const Player *p, bool input, RosterCardDrawFn draw, const void *context) {
     RosterDrawTray();
 
-    r->category.label = LocGet(ROSTER_FILTER_KEYS[r->filter]);
-    if (ButtonDrawEx(&r->category, RosterPx(16.0f, 56.0f, 276.0f, 68.0f), input)) {
-        r->filter_open = !r->filter_open;
-        GuiSoundPlay(SND_UI_TAB);
-    }
-    if (ButtonDrawEx(&r->sort, RosterPx(296.0f, 56.0f, 100.0f, 68.0f), input && !r->filter_open)) {
-        r->sort_reversed = !r->sort_reversed;
-        r->scroll = 0.0f;
-        RosterRefreshOrder(r, p);
-    }
+    r->category.label = RosterFilterTitle(r->filter, r->group);
+    if (ButtonDrawEx(&r->category, RosterPx(16.0f, 56.0f, 226.0f, 68.0f), input))
+        RosterToggleMenu(r, p, ROSTER_MENU_FILTER);
+    r->sort_button.label = LocGet(ROSTER_SORT_KEYS[r->sort]);
+    if (ButtonDrawEx(&r->sort_button, RosterPx(246.0f, 56.0f, 150.0f, 68.0f), input))
+        RosterToggleMenu(r, p, ROSTER_MENU_SORT);
 
-    if (r->filter_open) {
-        RosterDrawFilterList(r, p, input);
+    if (r->menu != ROSTER_MENU_NONE) {
+        RosterDrawMenu(r, p, input);
         return -1;
     }
 
