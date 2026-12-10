@@ -179,10 +179,10 @@ static void GalleryCellBuild(GalleryCell *cell, int unit_index, const GalleryCat
     Tier tier = GalleryPortraitTier(unit, record);
     const char *icon = unit->icon_prefab[tier];
     if (record && record->owned_tiers && ResourceExists(GuiPortraitRef(icon))) {
-        cell->portrait = GuiPortraitLoad(icon);
+        cell->portrait = GuiPortraitLoad(icon, PortraitRarityOf(unit));
         cell->loaded_portrait = true;
     } else {
-        cell->portrait = GuiTex(GUI_GALLERY_SHADOW_COMMON + (unit->original_rarity - RARITY_COMMON));
+        cell->portrait = GuiTex(PortraitHiddenTile(PortraitRarityOf(unit).framed));
     }
     cell->highlighted = record && (record->new_owned || record->new_fought || record->new_defeated);
     cell->in_squad = GalleryUnitInAnySquad(p, unit->id);
