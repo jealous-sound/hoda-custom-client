@@ -526,6 +526,140 @@ HODA_AURA_STEALTH_PLUS50HDWARFDEMON_PLUS10CRITALL_PLUS10STUNSLOWRESALL_ONHIT_GAI
 HODA_AURA_STEALTH_PLUS50HPSLOWRES_CHA_EXPLODE15_5BNSDMG15DMGRES_WHITE_75HPALL_SELFDTH_STUNIMMDIVINE|<color=green>은신: 타격 시 효과를 일으키지 않고 공격합니다. 교단의 체력, 힘 및 감속 저항 50% 증가. 적이 죽으면 적이 가한 대미지의 15%를 받습니다. 흰색 세력의 추가 대미지 5% 증가 및 대미지 저항 15% 증가. 죽으면 동료의 체력과 힘 75% 증가. 디바인은 기절 면역.</color>
 HODA_AURA_STEALTH_PLUS50HSTUNRES5BONUSDMGVEN_2BNSDMG_ALLYHIT_GAIN5P7DMGRESALL_ANYDEATH_SLOWIMMUNE_MINUS35PDRESINQ|<color=green>은신: 타격 시 효과를 일으키지 않고 공격합니다. 베나토리의 체력과 기절 저항 50% 증가 및 추가 대미지 5% 증가. 동료가 공격받으면 추가 대미지 2%를 획득합니다. 누가 죽든 동료의 힘 15% 증가 및 대미지 저항 7% 증가. 감속 면역.</color> <color=red>인퀴지션의 파워 드레인 저항 35% 감소.</color>
 HODA_AURA_STEALTH_PLUS60HPDSLOWRESNOBORL_CONV5PALLYATK_75PSTUNIMMLEOPOLD_FLANK_MINUS35SLOWRES|<color=green>은신: 타격 시 효과를 일으키지 않고 공격합니다. 올레이와 귀족의 체력, 파워 드레인 및 감속 저항 60% 증가. 동료가 가한 대미지의 5%를 힘으로 전환합니다. 레오폴드는 힘 75% 증가 및 기절 면역.</color> <color=orange>뒷줄을 공격할 확률이 더 높습니다.</color> <color=red>감속 저항 35% 감소.</color>
+HODA_AURA_LADDER_ADVISORCULLEN|<color=green>흰색 세력, 인퀴지션 및 고문의 체력, 힘, 저주 및 파워 드레인 저항 20% 증가 (중첩 가능). 인퀴지션의 대미지 저항 30% 증가. 공격받으면 받은 대미지의 5%를 되돌리고, 동료의 힘, 체력 30% 증가 및 기절 저항 10% 증가. 적이 죽으면 동료의 체력 30% 증가.</color> <color=red>검은색 세력의 모든 효과 저항 20% 감소.</color>
+HODA_AURA_LADDER_ADVISORLELIANA|<color=green>인퀴지션과 교단의 파워 드레인 저항 50% 증가, 힘 50% 증가, 대미지 저항 20% 증가 및 2배 대미지 확률 15% 증가. 공격받으면 적의 힘을 5% 흡수합니다. 죽으면 받은 대미지의 20%를 되돌립니다. 공격받으면 힘 10%를 획득하고 동료의 체력 10% 증가.</color> <color=red>기절 및 파워 드레인 저항 25% 감소.</color> <color=orange>체력 비율이 가장 낮은 적을 공격할 확률이 더 높습니다.</color>
+HODA_AURA_LADDER_APOSTATESOLAS|<color=green>스피릿, 엘프 및 파란색 세력의 체력과 힘 15% 증가 (중첩 가능). 동료가 죽으면 동료의 힘 75% 증가. 공격받으면 힘과 체력 30%를 획득하고 받은 대미지의 15%를 되돌립니다.</color> <color=red>적의 파워 드레인 저항 15% 감소. 서클과 교단의 힘 15% 감소.</color>
+HODA_AURA_LADDER_ARCANEGARRETTHAWKE|<color=green>동료의 체력 35% 증가, 페렐단은 25% 증가 (중첩 가능). 자신의 감속 저항 100% 증가, 동료는 50% 증가. 동료가 죽으면 동료가 힘을 많이 얻고, 이 영웅이 죽으면 동료를 크게 치유합니다. 블라이트를 상대로 추가 대미지 25% 증가. 동료가 죽으면 힘을 35% 획득합니다.</color>
+HODA_AURA_LADDER_ARCANEMARIANHAWKE|<color=green>동료의 힘 35% 증가, 페렐단은 25% 증가 (중첩 가능). 자신의 감속 저항 100% 증가, 동료는 50% 증가. 동료가 죽으면 동료가 힘을 많이 얻고, 이 영웅이 죽으면 동료를 크게 치유합니다. 블라이트를 상대로 추가 대미지 25% 증가. 동료가 죽으면 힘을 35% 획득합니다.</color>
+HODA_AURA_LADDER_ARGENT|<color=green>도적의 힘 35% 증가. 인퀴지션 동료의 기절 저항 35% 증가. 공격받으면 동료의 체력과 힘 25% 증가. 누가 죽든 적의 힘을 15% 흡수합니다.</color> <color=orange>뒷줄을 공격할 확률이 더 높습니다.</color>
+HODA_AURA_LADDER_ARVAARAD|<color=green>케토잔 및 사레바스의 체력과 힘이 35% 증가합니다. 쿠나리 동료의 기절, 감속 및 파워 드레인 저항력이 50% 증가합니다.</color> <color=red>인퀴지션과 마법사의 기절 및 저주 저항 35% 감소.</color>
+HODA_AURA_LADDER_ATHENRIL|<color=green>엘프의 체력과 힘 50% 증가. 동료가 공격받으면 힘을 조금 획득합니다.</color> <color=red>적의 힘 10% 감소.</color>
+HODA_AURA_LADDER_AVVARGOATCOMMON|<color=green>염소는 파워 흡수에 면역됩니다.</color>
+HODA_AURA_LADDER_AVVARGOATLEGENDARY|<color=green>동료가 죽으면 체력을 얻습니다. 크리처의 체력과 힘 25% 증가.</color> <color=red>적의 기절 저항 50% 감소.</color>
+HODA_AURA_LADDER_AVVARGOATUNCOMMON|<color=green>염소는 기절에 면역입니다.</color>
+HODA_AURA_LADDER_BARTRANDTETHRAS|<color=green>드워프의 기절 저항 100% 증가. 동료가 붉은 리륨에게 가하는 대미지 25% 증가.</color>
+HODA_AURA_LADDER_BATTLEMASTERGARRETTHAWKE|<color=green>동료의 체력 35% 증가, 페렐단은 25% 증가 (중첩 가능). 자신의 파워 드레인 저항 100% 증가, 동료는 50% 증가. 동료가 블라이트를 상대로 가하는 대미지와 대미지 저항 20% 증가. 동료가 죽으면 힘을 35% 획득합니다. 동료의 힘 35% 증가, 페렐단은 25% 증가 (중첩 가능).</color> <color=orange>힘이 가장 높은 대상을 공격할 확률이 훨씬 높습니다.</color>
+HODA_AURA_LADDER_BATTLEMASTERMARIANHAWKE|<color=green>동료의 힘 35% 증가, 페렐단은 25% 증가 (중첩 가능). 자신의 파워 드레인 저항 100% 증가, 동료는 50% 증가. 동료가 블라이트를 상대로 가하는 대미지와 대미지 저항 20% 증가. 동료가 죽으면 힘을 35% 획득합니다. 동료의 체력 35% 증가, 페렐단은 25% 증가 (중첩 가능).</color> <color=orange>힘이 가장 높은 대상을 공격할 확률이 훨씬 높습니다.</color>
+HODA_AURA_LADDER_BLIGHTEDFENNEC|<color=green>은신: 타격 시 효과를 일으키지 않고 공격합니다. 크리처의 체력과 힘 15% 증가, 페넥은 추가로 10% 증가. 검은색 세력의 감속 저항 10% 증가.</color>
+HODA_AURA_LADDER_BLIGHTEDHALLA|<color=green>블라이트의 체력 50% 증가 및 대미지 저항 15% 증가. 방어자 50%. 죽으면 동료에게 힘 75%를 부여합니다.</color>
+HODA_AURA_LADDER_BRIALA|<color=green>올레이와 엘프의 체력 50% 증가 및 기절, 감속, 파워 드레인 저항 25% 증가 (모두 중첩 가능). 적이 죽으면 동료의 힘 25% 증가. 동료가 공격받으면 체력과 힘을 아주 조금 획득합니다.</color> <color=red>귀족의 힘 15% 감소.</color>
+HODA_AURA_LADDER_CASSANDRAPENTAGHAST|<color=green>귀족과 교단의 체력과 힘 35% 증가. 교단의 기절 및 감속 저항 25% 증가.</color> <color=red>적의 힘 5% 감소.</color>
+HODA_AURA_LADDER_CHARTER|<color=green>인퀴지션의 체력과 힘 30% 증가. 동료가 공격받으면 체력과 힘을 아주 조금 획득합니다. 기절, 감속, 파워 드레인 및 저주 저항 25% 증가.</color> <color=red>2배 대미지 확률 10% 감소.</color> <color=orange>동료가 가장 느린 적을 공격할 확률이 더 높습니다.</color>
+HODA_AURA_LADDER_CHASINDGENERAL|<color=green>무법자의 힘이 50% 증가합니다. 어느 영웅이 죽어도 힘을 획득합니다. 동료가 공격하면 동료의 힘 10% 증가 및 추가 대미지 2% 증가.</color>
+HODA_AURA_LADDER_CHOCOLATENUG|<color=green>너그의 체력과 힘이 50% 증가합니다. 적이 죽으면 동료에게 힘을 보통 수준으로 부여합니다.</color>
+HODA_AURA_LADDER_COLE|<color=green>인퀴지션과 빨간색 세력의 체력과 힘 30% 증가. 인퀴지션의 기절 면역. 동료의 2배 대미지 확률 10% 증가. 누가 죽든 적의 힘을 15% 흡수합니다. 공격받으면 동료의 체력과 힘 25% 증가.</color>
+HODA_AURA_LADDER_CONNORGUERRIN|<color=green>악마의 체력 35% 증가. 악마의 대미지 저항 10% 증가. 동료가 공격받으면 체력을 조금 획득합니다.</color>
+HODA_AURA_LADDER_CORRUPTEDSPIDERLING|<color=green>블라이트의 힘 35% 증가 및 블라이트의 감속 저항 50% 증가. 오염된 거미 여왕과 스노우볼의 체력과 힘 25% 증가.</color> <color=red>적의 힘과 드레인 저항 15% 감소, 기절 및 체력 저주 저항 20% 감소.</color>
+HODA_AURA_LADDER_CRETAHL|<color=green>드워프의 체력과 힘 40% 증가, 샤-브라이톨은 추가로 10% 증가. 어떤 영웅이 죽으면 동료를 30% 치유하고 힘 15%를 부여합니다. 공격받으면 받은 대미지의 10%를 되돌리고 동료를 30% 치유합니다.</color> <color=red>기절 및 파워 드레인 저항 25% 감소.</color>
+HODA_AURA_LADDER_DALISHLUNARWARRIOR|<color=green>어느 영웅이 죽어도 힘을 획득합니다. 엘프의 체력과 힘이 25% 증가합니다.</color>
+HODA_AURA_LADDER_DARKREVENANTIV|<color=green>악마의 체력 35% 증가. 동료가 공격받으면 체력을 조금 획득합니다.</color>
+HODA_AURA_LADDER_DAVETH|<color=green>블라이트의 체력 35% 증가, 힘 15% 증가 및 저주 저항 35% 증가. 동료가 공격받으면 힘을 획득합니다.</color> <color=red>워든과 블라이트의 파워 드레인 저항 25% 감소.</color> <color=orange>뒷줄을 공격할 확률이 더 높습니다. 워든을 공격할 확률이 더 높습니다. 모리건을 공격할 확률이 더 낮습니다.</color>
+HODA_AURA_LADDER_DEEPSTALKERMATRIARCH|<color=green>크리처의 체력과 힘 30% 증가. 크리처의 대미지 감소 10% 증가. 은신: 타격 시 효과를 일으키지 않고 공격.</color> <color=red>기절 및 파워 드레인 저항 25% 감소.</color>
+HODA_AURA_LADDER_DIAMONDSHALE|<color=green>드워프의 체력 50% 증가, 대미지 저항 25% 증가, 체력 저주 저항 50% 증가, 2배 대미지 확률 10% 증가 및 추가 대미지 5% 증가. 방어자 50%. 받은 대미지의 10%를 동료의 체력으로 전환합니다.</color> <color=red>블라이트 적의 체력과 힘 10% 감소.</color>
+HODA_AURA_LADDER_DRAGONOFTHEELDERONE|<color=green>검은색 세력의 체력과 힘 65% 증가 및 대미지 저항 20% 증가, 엘더는 체력과 힘 25% 및 대미지 저항 5% 추가 증가. 방어자 50%. 블라이트와 붉은 리륨의 기절 및 파워 드레인 저항 50% 증가. 공격받으면 적의 힘을 5% 흡수하고 받은 대미지의 15%를 되돌립니다.</color> <color=red>모든 효과 저항 35% 감소.</color>
+HODA_AURA_LADDER_DRAGONTHRALL|<color=green>공격받으면 대미지를 소량 흡수합니다. 공격받으면 동료의 힘이 증가합니다.</color>
+HODA_AURA_LADDER_DRAKE|<color=green>빨간색 세력의 힘 35% 증가. 드레이크의 체력과 힘 25% 증가.</color>
+HODA_AURA_LADDER_DRUFFALO|<color=green>방어자 25%. 동료의 체력과 힘 25% 증가. 동료의 파워 드레인 저항 40% 증가. 어떤 영웅이 죽으면 동료를 30% 치유하고 힘 15%를 부여합니다.</color>
+HODA_AURA_LADDER_DUKECYRIL|<color=green>올레이의 체력 50% 증가 및 기절과 감속 저항 40% 증가. 탈리스와 호크를 상대로 추가 대미지 60% 증가. 듀크 프로스퍼의 힘 35% 증가.</color> <color=red>적의 감속 및 기절 저항 25% 감소.</color>
+HODA_AURA_LADDER_DUNCAN|<color=green>도적과 워든의 힘 25% 증가. 워든의 대미지 저항 10% 증가. 같이 공격받으면 동료의 AOE 대미지를 조금 흡수합니다.</color> <color=orange>주로 뒷줄을 공격합니다.</color>
+HODA_AURA_LADDER_EIRIK|<color=green>약탈자의 체력과 힘 25% 증가. 적이 죽으면 엄청난 힘을 획득합니다. 약탈자의 기절 저항 50% 증가.</color> <color=orange>분대 뒷줄을 공격할 확률이 더 높습니다.</color>
+HODA_AURA_LADDER_FAIRBANKS|<color=green>올레이와 흰색 세력의 체력과 힘 15% 증가 및 기절과 감속 저항 30% 증가 (중첩 가능). 동료가 무법자를 공격할 확률이 더 높으며, 무법자를 상대로 대미지 저항과 추가 대미지 35% 증가.</color> <color=red>힘 10% 감소.</color>
+HODA_AURA_LADDER_FENRIS|<color=green>동료의 체력과 힘 30% 증가. 적이 죽으면 모든 적의 힘을 15% 흡수합니다.</color> <color=red>적의 힘 10% 감소.</color>
+HODA_AURA_LADDER_FERELDANTEYRN|<color=green>전사의 체력 50% 증가. 동료가 죽으면 힘 75%를 획득합니다. 힘 저주 저항 50% 증가.</color>
+HODA_AURA_LADDER_FERELDENFROSTBACK|<color=green>동료의 체력, 힘 및 기절 저항 35% 증가, 드래곤과 페렐단은 두 배. 공격받으면 드래곤 동료의 체력과 힘 25% 증가. 방어자 25%. 동료가 죽으면 40% 치유합니다.</color> <color=red>악마와 인퀴지션의 힘 및 파워 드레인 저항 15% 감소.</color> <color=orange>가장 강한 적을 공격할 확률이 더 높습니다.</color>
+HODA_AURA_LADDER_FLUFFY|<color=green>동료의 체력 35% 증가. 크리처와 마법사의 감속 저항 50% 증가. 이 영웅이 죽으면 동료가 힘 50%를 얻습니다.</color>
+HODA_AURA_LADDER_FORGEMASTER|<color=green>블라이트와 검은색 세력의 체력과 힘 20% 증가 (중첩 가능). 2배 대미지 확률 25% 증가. 이 영웅이 죽으면 동료가 힘을 엄청나게 얻습니다. 공격받으면 동료의 기절 및 감속 저항 15% 증가.</color>
+HODA_AURA_LADDER_GAMORDANSTORMRIDER|<color=green>동료의 체력과 힘 35% 증가 및 감속과 기절 저항 50% 증가. 올레이의 체력과 힘 15% 증가 및 2배 대미지 확률 5% 증가. 공격받으면 적의 힘을 10% 흡수합니다. 동료가 악마와 블라이트를 상대로 받는 대미지 25% 감소.</color> <color=red>페렐단의 힘 25% 감소.</color>
+HODA_AURA_LADDER_GARAHEL|<color=green>엘프와 워든의 체력과 힘 70% 증가. 엘프의 감속 및 기절 저항 50% 증가. 워든의 대미지 저항과 추가 대미지 20% 증가. 이세야는 체력 저주 면역.</color> <color=red>감속 및 파워 드레인 저항 25% 감소.</color>
+HODA_AURA_LADDER_GASPARDDECHALONS|<color=green>올레이 및 귀족의 힘 50% 증가. 셀린 여제 상대로 가하는 대미지 35% 증가. 전사의 힘 15% 증가.</color> <color=red>적의 감속 및 기절 저항 25% 감소.</color> <color=orange>뒷줄을 공격할 확률이 더 높습니다.</color>
+HODA_AURA_LADDER_GATEGUARDIAN|<color=green>테빈터의 힘 35% 증가. 테빈터의 기절 및 감속 저항 35% 증가. 동료가 공격받으면 체력과 힘을 조금 획득합니다.</color>
+HODA_AURA_LADDER_GATT|<color=green>쿠나리, 엘프 및 불의 돌진자의 체력과 힘 25% 증가 (중첩 가능). 아이언 불의 대미지 저항 20% 증가. 동료가 붉은 리륨을 상대로 가하는 추가 대미지 25% 증가.</color>
+HODA_AURA_LADDER_GHASTLEADER|<color=green>이 영웅이 공격받으면 동료는 아주 적은 양의 힘을 획득합니다. 크리처의 체력 25% 증가. 누가 죽든 동료의 힘과 체력 15% 증가.</color> <color=orange>뒷줄을 공격할 확률이 더 높습니다.</color>
+HODA_AURA_LADDER_GOLDENNUG|<color=green>동료의 체력 25% 증가, 힘 15% 증가 및 파워 드레인 저항 25% 증가. 동료가 죽으면 동료가 힘을 조금 얻습니다. 동료가 공격받으면 소량의 체력 획득.</color>
+HODA_AURA_LADDER_GRANDENCHANTERVIVIENNE|<color=green>마법사, 서클 및 올레이의 체력과 힘 20% 증가 (중첩 가능). 저주 면역. 동료의 저주 저항 50% 증가. 누가 죽든 동료의 체력 50% 증가.</color> <color=red>적의 기절 저항 20% 감소.</color>
+HODA_AURA_LADDER_GREATBEAR|<color=green>도적과 크리처의 기절 저항 100% 증가, 파워 드레인 저항 75% 증가, 힘 50% 증가, 대미지 저항 20% 증가. 이 영웅이 공격받으면 동료가 힘을 조금 얻습니다. 죽으면 동료를 보통 수준으로 치유합니다.</color>
+HODA_AURA_LADDER_GREATDRAGON|<color=green>동료의 체력과 힘 50% 증가 및 저주 저항 30% 증가, 테린 가문은 두 배. 동료의 기절 및 감속 저항 35% 증가 및 대미지 저항 15% 증가. 공격받으면 동료의 대미지 저항 2% 증가 및 적의 힘 2%를 흡수합니다. 방어자 35%.</color> <color=red>악마와 인퀴지션의 힘 및 파워 드레인 저항 15% 감소.</color>
+HODA_AURA_LADDER_GREATERMISTRAL|<color=green>크리처와 스피릿의 체력 50% 증가, 크리처의 저주 저항 50% 증가. 동료의 기절 및 감속 저항 50% 증가. 동료가 죽으면 동료의 체력 75% 증가. 공격받으면 받은 대미지의 10%를 되돌리고 동료를 30% 치유합니다.</color> <color=red>적의 파워 드레인 저항 35% 감소.</color>
+HODA_AURA_LADDER_GREYWARDENCARVER|<color=green>워든의 힘 50% 증가. 워든의 힘 저주 저항 35% 증가. 방어자 50%.</color>
+HODA_AURA_LADDER_GREYWARDENMAGE|<color=green>공격받으면 소량의 힘을 획득합니다. 블라이트 상대로 가하는 대미지 25% 증가.</color>
+HODA_AURA_LADDER_GREYWARDENVELANNA|<color=green>엘프의 체력 60% 증가. 동료의 기절 저항 35% 증가, 엘프는 추가로 20% 증가. 페렐단을 상대로 추가 대미지 30% 증가.</color> <color=red>기사단의 힘 15% 감소 및 저주 저항 50% 감소.</color>
+HODA_AURA_LADDER_GREYWARDENWARRIOR|<color=green>공격받으면 동료의 대미지를 흡수합니다. 워든의 힘이 50% 증가합니다.</color>
+HODA_AURA_LADDER_GUARDIANOFMYTHAL|<color=green>인퀴지션, 엘프 및 플레미스의 체력과 힘 50% 증가. 기절 면역. 동료의 기절 및 체력 저주 저항 50% 증가. 방어자 25%.</color> <color=red>기절 및 저주 저항 25% 감소.</color>
+HODA_AURA_LADDER_HALL|<color=green>인퀴지션 및 엘프의 힘 35% 증가, 파워 드레인 저항 50% 증가, 감속 저항 75% 증가. 이 영웅이 죽으면 동료의 힘 35% 증가. 인퀴지션 동료가 공격하면 인퀴지션 동료의 힘 10% 증가.</color>
+HODA_AURA_LADDER_HEROOFRIVERDANE|<color=green>동료의 추가 대미지와 대미지 저항 10% 증가, 페렐단은 추가로 5% 증가. 기절 면역. 동료의 저주 및 파워 드레인 저항 40% 증가, 메릭 왕은 두 배. 적이 죽으면 동료의 체력 30% 증가.</color> <color=red>힘 20% 감소 및 기절 저항 50% 감소.</color> <color=orange>체력 비율이 가장 낮은 적을 공격할 확률이 더 높습니다.</color>
+HODA_AURA_LADDER_HIGHLANDRAVAGER|<color=green>엘프의 힘 50% 증가. 드레이크의 체력과 힘 400% 증가. 동료가 죽으면 힘을 25% 획득합니다. 공격받으면 받은 대미지의 10%를 되돌리고 동료를 30% 치유합니다.</color> <color=red>올레이 적의 힘 25% 감소.</color>
+HODA_AURA_LADDER_HYBRIS|<color=green>대미지 저항 15% 증가. 악마의 기절 저항 25% 증가 및 감속 저항 50% 증가. 영웅이 공격받으면 동료는 소량의 힘을 획득합니다.</color> <color=red>저주 저항 35% 감소.</color>
+HODA_AURA_LADDER_ICEGIANT|<color=green>에이바와 무법자의 체력 75% 증가, 힘 30% 증가 및 파워 드레인 저항 50% 증가. 이 영웅이 공격받으면 동료가 힘을 아주 조금 얻습니다. 적이 죽으면 치유하고 힘을 보통 수준으로 획득합니다. 동료가 가한 대미지의 7%를 동료의 체력과 힘으로 전환합니다.</color> <color=red>적의 기절 및 감속 저항 50% 감소.</color>
+HODA_AURA_LADDER_INFERNOGOLEM|<color=green>드워프와 블라이트의 체력과 힘 25% 증가 (중첩 가능). 잃어버린 자에 대한 대미지 저항 50% 증가.</color> <color=red>적의 2배 대미지 확률 20% 감소.</color>
+HODA_AURA_LADDER_INQUISITORAMERIDAN|<color=green>엘프의 체력 50% 증가, 인퀴지션의 힘 50% 증가, 시커의 추가 대미지 35% 증가. 방어자 50%. 엘프의 힘 저주 저항 75% 증가. 적이 죽으면 동료를 75% 치유합니다.</color> <color=red>악마와 블러드 메이지 적의 힘 15% 감소.</color>
+HODA_AURA_LADDER_ISABELA|<color=green>무법자와 도적의 체력과 힘 25% 증가 및 기절 저항 50% 증가 (중첩 가능). 쿠나리를 상대로 추가 대미지 100% 증가.</color> <color=red>쿠나리의 기절 저항 50% 감소.</color>
+HODA_AURA_LADDER_KATARI|<color=green>인퀴지션의 체력이 50% 증가하고, 붉은색 세력의 힘이 35% 증가합니다. 기절과 감속에 면역입니다.</color> <color=red>인퀴지션과 마법사의 기절 및 저주 저항 35% 감소.</color>
+HODA_AURA_LADDER_KEEPERMARETHARI|<color=green>엘프의 체력과 힘 25% 증가, 감속 및 저주 저항 50% 증가, 대미지 저항 10% 증가. 동료가 죽으면 동료의 힘 75% 증가. 공격받으면 힘과 체력 30%를 획득하고 받은 대미지의 15%를 되돌립니다.</color> <color=red>저주 저항 15% 감소.</color>
+HODA_AURA_LADDER_KETOJAN|<color=green>쿠나리의 체력이 35%, 힘이 50% 증가하며, 추가로 알바라드의 체력이 50%, 힘이 25% 증가합니다. 쿠나리 동료는 대미지를 10% 저항합니다. 공격받으면 동료를 보통 수준으로 치유합니다.</color> <color=red>올레이의 힘 15% 감소.</color>
+HODA_AURA_LADDER_KINGCALENHAD|<color=green>페렐단의 체력과 힘 60% 증가, 추가 대미지 25% 증가 및 저주 저항 50% 증가. 이 영웅이 죽으면 동료의 체력과 힘 100% 증가. 방어자 60%. 공격받으면 힘을 조금 획득합니다.</color> <color=red>검은색/빨간색 세력 적의 힘 20% 감소.</color>
+HODA_AURA_LADDER_KNIGHT_ENCHANTERVIVIENNE|<color=green>마법사와 올레이의 체력과 힘 35% 증가. 적이 쓰러지면 동료를 보통 수준으로 치유. 적이 쓰러지면 엄청난 양의 힘 획득. 동료가 공격하면 동료의 체력과 기절 저항 15% 증가 및 추가 대미지 2% 증가. 올레이의 대미지 저항 25% 증가.</color>
+HODA_AURA_LADDER_KNIGHTCOMMANDERMEREDITH|<color=green>기사단과 교단의 대미지 저항 10% 증가 (중첩 가능). 동료가 공격받으면 동료가 힘 5%를 얻습니다.</color> <color=red>마법사의 저주 저항 10% 감소.</color> <color=orange>마법사를 공격할 확률이 더 높습니다.</color>
+HODA_AURA_LADDER_KOLGRIM|<color=green>적이 죽으면 체력과 힘을 얻습니다. 약탈자의 체력과 힘 25% 증가.</color> <color=red>적의 힘 15% 감소.</color>
+HODA_AURA_LADDER_LADYOFTHEFOREST|<color=green>크리처의 체력과 힘 50% 증가. 크리처와 늑대인간의 모든 효과 저항 20% 증가 (중첩 가능). 공격받으면 받은 대미지의 10%를 적에게 되돌리고, 받은 대미지의 15%를 크리처의 체력과 힘으로 전환합니다. 죽으면 늑대인간의 힘 50% 증가.</color> <color=red>적의 측면 공격 확률이 감소합니다.</color>
+HODA_AURA_LADDER_LAMBERTVANREEVES|<color=green>시커와 기사단의 체력과 힘 25% 증가 (중첩 가능). 방어자 25%. 공격받으면 힘을 10% 획득합니다. 파워 드레인 면역. 누가 죽든 동료의 힘과 체력 25% 증가.</color>
+HODA_AURA_LADDER_LIBRARIAN|<color=green>악마의 힘 35% 증가 및 감속 저항 100% 증가. 죽으면 동료의 힘 50% 증가.</color> <color=red>적의 기절, 감속 및 파워 드레인 저항 35% 감소.</color> <color=orange>체력이 가장 낮은 대상을 공격할 확률이 더 높습니다.</color>
+HODA_AURA_LADDER_MADDOX|<color=green>서클은 기절에 면역되며, 반역자는 슬로우에 면역됩니다. 마법사의 체력 50% 증가. 적이 죽으면 모든 적이 받은 대미지의 5%를 받습니다.</color>
+HODA_AURA_LADDER_MALIPHANT|<color=green>인퀴지션 상대로 힘 35% 증가. 올레이 및 붉은 리륨의 감속 및 기절 저항 25% 증가. 죽으면 동료가 힘을 많이 얻습니다.</color>
+HODA_AURA_LADDER_MHAIRI|<color=green>워든의 체력 25% 증가 및 대미지 저항 10% 증가. 방어자 50%.</color> <color=red>적의 기절 및 감속 저항 20% 감소.</color>
+HODA_AURA_LADDER_NECROMANCERDORIAN|<color=green>스피릿, 악마, 마법사 및 인퀴지션의 체력과 힘 30% 증가 (중첩 가능). 적이나 동료가 죽으면 힘 25%를 획득합니다. 동료가 공격받으면 적의 힘을 3% 흡수합니다. 이 영웅이 공격받으면 동료의 대미지 저항 1% 증가. 인퀴지션의 기절 저항 75% 증가.</color>
+HODA_AURA_LADDER_NERIA|<color=green>엘프와 인퀴지션의 체력과 힘 25% 증가. 동료의 저주 저항 25% 증가, 엘프와 인퀴지션은 추가로 15% 증가 (중첩 가능). 동료가 죽으면 체력과 힘 50%를 획득합니다. 공격받으면 힘과 체력 30%를 획득하고 받은 대미지의 15%를 되돌립니다.</color>
+HODA_AURA_LADDER_NIGHTMARE|<color=green>악마와 스피릿의 체력과 힘 50% 증가. 악마의 대미지 저항 20% 증가. 적이 죽으면 힘을 엄청나게 획득합니다. 기절 면역. 공격받으면 모든 적의 힘을 5% 흡수하고 동료를 10% 치유합니다.</color>
+HODA_AURA_LADDER_NOBLESPIRITOFJUSTINIA|<color=green>스피릿의 체력 75% 증가 및 힘 25% 증가. 적이나 동료가 죽으면 보통 수준으로 치유하고 힘을 조금 획득합니다. 악마를 상대로 추가 대미지 25% 증가, 나이트메어를 상대로는 추가로 50% 증가. 동료가 가하거나 받은 대미지의 15%를 동료의 체력으로 전환합니다.</color>
+HODA_AURA_LADDER_NORTHERNHUNTER|<color=green>동료가 죽으면 체력이 50% 증가합니다. 동료의 체력 50% 증가. 흰색 세력의 힘 50% 증가. 공격받으면 받은 대미지의 10%를 되돌리고 동료를 30% 치유합니다.</color> <color=red>적의 측면 공격 확률이 감소합니다.</color>
+HODA_AURA_LADDER_PALA|<color=green>전사의 체력 50% 증가. 인퀴지션의 기절 저항 25% 증가. 악마 상대로 동료가 가하는 대미지 15% 증가. 동료가 죽으면 동료의 힘 50% 증가 및 체력 25% 증가.</color> <color=orange>힘이 가장 센 적을 공격할 확률이 더 높습니다.</color>
+HODA_AURA_LADDER_PLAIDEWEAVEDORIAN|<color=green>파란색 세력의 체력 30% 증가 및 흰색 세력 동료의 힘 30% 증가. 악마 상대로 동료의 대미지 저항 15% 증가. 공격하면 가한 대미지의 15%를 동료의 체력과 자신의 힘으로 전환합니다.</color>
+HODA_AURA_LADDER_PLAIDEWEAVEVIVIENNE|<color=green>흰색 세력의 체력 30% 증가 및 파란색 세력 동료의 힘 30% 증가. 반역자 상대로 동료의 대미지 저항 15% 증가. 공격하면 가한 대미지의 15%를 동료의 체력과 자신의 힘으로 전환합니다.</color>
+HODA_AURA_LADDER_PRINCEBHELEN|<color=green>드워프의 힘이 50% 증가합니다. 드워프에게 50% 추가 대미지를 가합니다. 동료가 공격받으면 힘을 조금 획득합니다.</color> <color=red>감속 및 파워 드레인 저항 25% 감소.</color> <color=orange>주로 뒷줄을 공격합니다.</color>
+HODA_AURA_LADDER_PRINCESEBASTIANVAEL|<color=green>귀족 및 교단의 체력과 힘 35% 증가. 동료가 공격하면 동료의 힘과 감속 저항 10% 증가. 기절 및 감속 저항 75% 증가.</color> <color=red>감속 및 파워 드레인 저항 25% 감소.</color>
+HODA_AURA_LADDER_PROFANE|<color=green>동료의 체력, 힘 50% 증가 및 모든 효과 저항 25% 증가. 동료가 블라이트를 상대로 가하는 추가 대미지 15% 증가.</color> <color=red>적의 힘 15% 감소.</color>
+HODA_AURA_LADDER_RAGEDEMON|<color=green>추가 대미지 7% 증가. 누가 죽든 동료의 힘과 체력 15% 증가.</color>
+HODA_AURA_LADDER_RASAAN|<color=green>쿠나리의 체력과 힘 50% 증가, 기절, 감속 및 체력 저주 저항 25% 증가. 삼두정의 대미지 저항 20% 증가, 아리쇼크 스텐은 추가로 20% 증가. 누가 죽든 동료의 추가 대미지 2% 증가 및 대미지 저항 10% 증가.</color> <color=red>이사벨라의 힘과 기절 저항 10% 감소.</color>
+HODA_AURA_LADDER_REDJENNYSERA|<color=green>동료의 체력과 힘 35% 증가. 동료의 감속 저항 50% 증가. 귀족을 상대로 동료가 가하는 대미지 25% 증가. 죽으면 받은 대미지의 35%를 적에게 되돌립니다.</color> <color=red>2배 대미지 확률 10% 감소.</color> <color=orange>힘이 가장 높은 적을 공격할 확률이 더 높습니다.</color>
+HODA_AURA_LADDER_REDLYRIUMBARTRAND|<color=green>붉은 리륨의 체력과 힘 40% 증가, 기절 저항 30% 증가 및 추가 대미지 15% 증가, 붉은 리륨 메레디스는 추가로 10% 증가. 자신의 기절 및 감속 저항 60% 증가. 동료가 공격받으면 힘을 조금 획득합니다.</color> <color=red>배릭의 힘 10% 감소.</color>
+HODA_AURA_LADDER_REDTEMPLARARCHER|<color=green>붉은 리륨 영웅은 감속에 면역이 되며 힘이 25% 증가합니다. 죽으면 적의 힘을 35% 흡수합니다.</color> <color=orange>마법사를 공격할 확률이 더 높습니다.</color>
+HODA_AURA_LADDER_REDTEMPLARGUARD|<color=green>붉은 리륨의 체력 50% 증가. 동료가 인퀴지션을 상대로 받는 대미지 10% 감소. 방어자 50%.</color>
+HODA_AURA_LADDER_SABOTEURGARRETTHAWKE|<color=green>동료의 체력 35% 증가, 페렐단은 추가로 35% 증가. 자신의 기절 저항 100% 증가, 동료는 50% 증가. 이 영웅이 공격받으면 동료가 힘을 조금 얻습니다. 동료가 죽으면 힘을 35% 획득합니다.</color> <color=red>감속 및 파워 드레인 저항 25% 감소.</color> <color=orange>힘이 가장 높은 대상을 공격할 확률이 더 높습니다.</color>
+HODA_AURA_LADDER_SABOTEURMARIANHAWKE|<color=green>동료의 힘 35% 증가, 페렐단은 추가로 35% 증가. 자신의 파워 드레인 저항 100% 증가, 동료는 50% 증가. 이 영웅이 공격받으면 동료를 조금 치유합니다. 동료가 죽으면 힘을 35% 획득합니다.</color> <color=red>감속 및 파워 드레인 저항 25% 감소.</color> <color=orange>힘이 가장 높은 대상을 공격할 확률이 더 높습니다.</color>
+HODA_AURA_LADDER_SALIT|<color=green>보통 수준의 기절 저항력을 가지며 무법자 동료의 체력과 힘이 25% 증가합니다.</color> <color=red>적의 파워 드레인 저항 20% 감소.</color>
+HODA_AURA_LADDER_SAMSON|<color=green>붉은 리륨의 힘 50% 증가 및 파워 드레인 저항 100% 증가. 동료가 공격받으면 힘 20%를 획득합니다.</color> <color=red>인퀴지션의 감속 저항 50% 감소.</color> <color=orange>마법사를 공격할 확률이 더 높습니다.</color>
+HODA_AURA_LADDER_SANDYHOWLER|<color=green>크리처와 빨간색 세력의 체력, 힘 및 감속 저항 40% 증가 (중첩 가능). 공격받으면 동료의 기절, 감속 및 대미지 저항 5% 증가. 빨간색 세력과 자신은 2000 대미지를 저항하며 파란색 세력을 상대로 추가 대미지 25%를 가합니다. 공격받으면 적의 힘을 10% 흡수합니다.</color> <color=red>파란색 세력의 모든 효과 저항 15% 감소.</color>
+HODA_AURA_LADDER_SANTABLACKWALL|<color=green>동료의 체력과 힘 25% 증가. 크리스마스 영웅의 체력 15% 증가 및 파워 드레인 저항 50% 증가. 누가 죽든 체력 25%를 획득합니다.</color>
+HODA_AURA_LADDER_SERA|<color=green>인퀴지션과 무법자의 체력과 힘 25% 증가 (중첩 가능). 동료의 기절 저항 35% 증가. 일반/고급 동료 한 명당 체력과 힘 250%를 받습니다. 죽으면 받은 대미지의 35%를 적에게 되돌립니다.</color> <color=orange>뒷줄을 공격할 확률이 더 높습니다.</color>
+HODA_AURA_LADDER_SHADOWWEREWOLF|<color=green>크리처의 체력과 힘 30% 증가. 크리처의 대미지 감소 10% 증가.</color>
+HODA_AURA_LADDER_SHAPERVALTA|<color=green>드워프의 힘 50% 증가 및 파워 드레인 저항 50% 증가. 렌의 체력 35% 증가. 블라이트 상대로 동료가 가하는 대미지 25% 증가 및 대미지 저항 15% 증가. 동료가 죽으면 동료의 힘 50% 증가 및 체력 25% 증가.</color>
+HODA_AURA_LADDER_SHAPESHIFTERMORRIGANIII|<color=green>동료의 체력, 힘 및 파워 드레인 저항 75% 증가. 동료가 귀족을 상대로 가하는 추가 대미지 25% 증가. 공격받으면 동료에게 체력 30%와 힘 20%를 부여합니다. 이 영웅이 공격받으면 적의 힘을 10% 흡수합니다. 동료가 공격하면 모든 적이 가한 대미지의 3%를 받습니다.</color>
+HODA_AURA_LADDER_SIGRUN|<color=green>드워프의 체력과 힘 25% 증가. 동료가 공격받으면 체력을 10% 획득.</color> <color=red>적의 파워 드레인 저항 15% 감소.</color>
+HODA_AURA_LADDER_SILVERHALLA|<color=green>공격받으면 동료의 AOE 대미지를 소량 흡수합니다.</color> <color=orange>크리쳐나 엘프를 공격할 확률이 낮습니다.</color>
+HODA_AURA_LADDER_SNOUFLEUR|<color=green>무법자 및 올레이의 체력과 힘 25% 증가. 스노우플루어가 죽으면, 동료는 힘을 100% 획득합니다. 공격받으면 받은 대미지의 5%를 모든 적에게 되돌립니다.</color>
+HODA_AURA_LADDER_SOLAS|<color=green>스피릿, 악마, 인퀴지션 및 파란색 세력의 체력, 힘 및 저주 저항 25% 증가 (중첩 가능). 동료가 죽으면 체력과 힘 50%를 획득합니다. 동료가 공격받으면 힘과 체력 10%를 획득합니다.</color> <color=red>악마와 블러드 메이지 적의 힘 15% 감소. 적의 파워 드레인 저항 15% 감소.</color>
+HODA_AURA_LADDER_SPIRITOFCOLE|<color=green>인퀴지션과 파란색 세력의 체력과 힘 30% 증가. 동료의 대미지 저항 5% 증가, 인퀴지션은 추가로 5% 증가. 동료가 받는 대미지의 10%를 힘으로 전환합니다. 은신: 타격 시 효과를 일으키지 않고 공격합니다. 동료의 2배 대미지 확률 10% 증가.</color> <color=orange>뒷줄을 공격할 확률이 더 높습니다.</color>
+HODA_AURA_LADDER_STENOFTHEBERESAAD|<color=green>모든 동료의 체력 15% 증가. 쿠나리의 체력과 힘 15% 증가. 공격받으면 체력 소량 획득.</color>
+HODA_AURA_LADDER_TAMAR|<color=orange>전사 및 붉은 리륨 적을 공격할 확률이 아주 높습니다.</color> <color=green>기절 저항력이 높으며, 적이 죽으면 소량의 힘을 획득합니다. 동료가 공격하면 동료의 힘 10% 증가 및 추가 대미지 2% 증가.</color>
+HODA_AURA_LADDER_TEMPLARCARVER|<color=green>동료의 체력 35% 증가. 적이 죽으면 동료의 체력 15% 증가.</color>
+HODA_AURA_LADDER_TERROR|<color=green>동료의 체력과 힘 30% 증가. 동료의 기절 저항 50% 증가. 적이 죽으면 모든 적의 힘을 15% 흡수합니다.</color>
+HODA_AURA_LADDER_TEVINTERBATTLEMAGE|<color=green>마법사의 체력 35% 증가.</color> <color=red>서클과 교단의 힘 10% 감소.</color>
+HODA_AURA_LADDER_TEVINTERLAETANMAGE|<color=green>동료의 체력과 힘 30% 증가.</color> <color=red>적의 힘 10% 감소.</color>
+HODA_AURA_LADDER_THEDARKTHEURGE|<color=green>악마의 체력과 힘 50% 증가. 동료가 에이바와 드워프를 상대로 가하는 추가 대미지 35% 증가. 적이 죽으면 동료의 힘 25% 증가, 동료가 죽으면 체력 65% 증가. 이 영웅이 죽으면 동료의 체력과 힘 75% 증가.</color> <color=red>감속 저항 50% 감소.</color>
+HODA_AURA_LADDER_THEFIRST|<color=green>블라이트의 힘 50% 증가 및 대미지 저항 10% 증가. 죽으면 동료에게 힘 75%를 부여합니다. 공격받으면 동료의 기절 및 감속 저항 15% 증가.</color>
+HODA_AURA_LADDER_THELASTINQUISITOR|<color=green>인퀴지션의 체력, 힘, 힘 저주 저항 및 파워 드레인 저항 35% 증가. 적이 죽으면 동료를 75% 치유합니다. 동료가 공격하면 동료의 체력과 기절 저항 15% 증가 및 추가 대미지 2% 증가. 누가 죽든 모든 적의 힘을 15% 흡수합니다.</color> <color=red>악마와 블러드 메이지 적의 힘 15% 감소.</color> <color=orange>힘이 가장 높은 대상을 공격할 확률이 더 높습니다.</color>
+HODA_AURA_LADDER_THEMOTHER|<color=green>블라이트의 체력과 힘 35% 증가. 블라이트의 파워 드레인, 기절 및 감속 저항 35% 증가. 동료가 죽으면 동료의 힘과 체력 25% 증가. 이 영웅이 공격받으면 적의 힘을 10% 흡수합니다.</color> <color=red>적 마법사의 힘 20% 감소.</color>
+HODA_AURA_LADDER_THORNTON|<color=green>인퀴지션의 체력과 힘이 25% 증가합니다. 이 영웅이 죽으면 동료의 힘 35% 증가. 공격받으면 적의 힘을 아주 조금 흡수합니다.</color> <color=orange>피의 마법사를 공격할 확률이 더 높습니다.</color>
+HODA_AURA_LADDER_TORPOR|<color=green>동료가 빠른 적을 상대로 가하는 추가 대미지 10% 증가 및 대미지 저항 30% 증가. 동료가 공격받으면 체력과 힘 20%를 획득합니다. 감속 면역. 동료가 죽으면 동료의 힘과 체력 25% 증가.</color> <color=red>감속 저항 50% 감소.</color> <color=orange>가장 빠른 적을 공격할 확률이 더 높습니다.</color>
+HODA_AURA_LADDER_VARRICTETHRAS|<color=green>인퀴지션의 체력 50% 증가. 비앙카의 힘 60% 증가 및 파워 드레인 저항 100% 증가. 죽으면 받은 대미지의 25%를 적에게 되돌립니다.</color> <color=orange>뒷줄을 공격할 확률이 더 높습니다.</color>
+HODA_AURA_LADDER_VARTERRAL|<color=green>엘프의 체력, 힘 및 기절 저항 60% 증가. 엘프는 처음 받는 5,000 대미지를 저항합니다.</color> <color=red>파워 드레인을 사용하는 적의 힘 20% 감소.</color>
+HODA_AURA_LADDER_VELANNA|<color=green>엘프의 체력과 힘 25% 증가, 감속 및 저주 저항 50% 증가, 대미지 저항 10% 증가. 동료가 공격받으면 체력을 얻음.</color>
+HODA_AURA_LADDER_VISCOUNTVARRIC|<color=green>귀족과 도적의 체력과 힘 50% 증가. 동료가 블라이트와 붉은 리륨을 상대로 가하는 추가 대미지 15% 증가. 동료가 공격받으면 힘을 조금 획득합니다. 누가 죽든 동료의 힘과 체력 15% 증가.</color> <color=red>감속 및 파워 드레인 저항 25% 감소.</color>
+HODA_AURA_LADDER_WARDEN_COMMANDERSOPHIA|<color=green>워든과 페렐단의 체력, 힘 및 저주 저항 35% 증가 (중첩 가능). 동료가 귀족을 상대로 가하는 추가 대미지와 대미지 저항 20% 증가. 죽으면 동료의 힘과 체력 50% 증가. 동료가 공격하면 동료의 체력, 기절 및 힘 저주 저항 15% 증가.</color> <color=red>귀족의 힘 20% 감소.</color> <color=orange>동료가 페렐단과 귀족을 공격할 확률이 더 높습니다.</color>
+HODA_AURA_LADDER_WILDSYLVAN|<color=green>크리처, 엘프 및 악마의 체력과 힘 20% 증가 (중첩 가능). 엘프의 대미지 저항 25% 증가, 메릴은 추가로 15% 증가. 공격받으면 동료의 대미지 저항 5% 증가, 적의 힘을 10% 흡수합니다.</color>
+HODA_AURA_LADDER_WINTERSENDHARLEQUIN|<color=green>통찰: 은신을 무효화합니다. 2배 대미지 확률 10% 증가. 공격받으면 대미지 저항 5% 증가 및 추가 대미지 3% 증가, 동료의 힘 10% 증가.</color>
+HODA_AURA_LADDER_WINTERSENDNUG|<color=green>공격받으면 동료의 AOE 대미지를 조금 흡수합니다. 공격받으면 소량의 힘을 획득합니다.</color>
+HODA_AURA_LADDER_WYVERN|<color=green>공격받으면 동료의 AOE 대미지를 소량 흡수합니다. 공격받으면 힘을 획득합니다.</color>
+HODA_AURA_LADDER_XENONTHEANTIQUARIAN|<color=green>동료는 체력과 힘 40% 증가 (귀족은 추가로 10% 증가), 힘 저주 저항 50% 증가, 한 번 맞을 때마다 2천 대미지를 저항합니다. 공격받으면 동료의 힘 20% 증가, 죽으면 100% 증가. 적이 공격받으면 적의 힘을 2% 흡수합니다. 동료가 가한 대미지의 7%를 동료의 힘으로 전환합니다.</color> <color=red>적의 기절, 감속, 파워 드레인 및 저주 저항 35% 감소.</color>
 HODA_CHAT_CHANNEL_GUILD|길드
 HODA_CHAT_CHANNEL_WORLD|월드
 HODA_CONSUME_FACTION_BUTTON_DESC|같은 진영

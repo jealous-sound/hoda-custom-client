@@ -9,6 +9,7 @@ from ability_metadata import infer_ability_mechanics, normalize_text
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "tools"))
 
+import aura_ladder
 import hero_retier
 
 INFO = os.path.join(HERE, "HoDA_character_info")
@@ -199,6 +200,7 @@ for uid, u in units.items():
 
 power_weight = hero_retier.health_per_power()
 characters, stat_bands = hero_retier.apply_table(characters, hero_retier.proposed_rarities_of_shipped(characters), power_weight)
+characters = aura_ladder.apply_to_rows(characters)
 with open(hero_retier.BANDS, "w", encoding="utf-8") as bands_file:
     json.dump(hero_retier.bands_document(stat_bands, power_weight), bands_file, indent=1)
     bands_file.write("\n")

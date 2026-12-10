@@ -526,6 +526,140 @@ HODA_AURA_STEALTH_PLUS50HDWARFDEMON_PLUS10CRITALL_PLUS10STUNSLOWRESALL_ONHIT_GAI
 HODA_AURA_STEALTH_PLUS50HPSLOWRES_CHA_EXPLODE15_5BNSDMG15DMGRES_WHITE_75HPALL_SELFDTH_STUNIMMDIVINE|<color=green>隐形：攻击不会触发命中效果。教会英雄增加50%生命值、力量和减速抗性。敌人死亡时，敌人承受15%已造成的伤害。白色阵营增加5%额外伤害和15%伤害抗性。死亡时，友军获得75%生命值和力量。神使对击晕免疫。</color>
 HODA_AURA_STEALTH_PLUS50HSTUNRES5BONUSDMGVEN_2BNSDMG_ALLYHIT_GAIN5P7DMGRESALL_ANYDEATH_SLOWIMMUNE_MINUS35PDRESINQ|<color=green>隐形：攻击不会触发命中效果。Venatori增加50%生命值、击晕抗性和5%额外伤害。友军遭受攻击时，获得2%额外伤害。任何英雄死亡时，友军获得15%力量和7%伤害抗性。对减速免疫。</color> <color=red>审判英雄减少35%力量吸取抗性。</color>
 HODA_AURA_STEALTH_PLUS60HPDSLOWRESNOBORL_CONV5PALLYATK_75PSTUNIMMLEOPOLD_FLANK_MINUS35SLOWRES|<color=green>隐形：攻击不会触发命中效果。Orlesian和贵族增加60%生命值、力量吸取抗性和减速抗性。将友军所造成伤害的5%转化为力量。利奥波德增加75%力量并对击晕免疫。</color><color=orange>有更大几率攻击后排。</color> <color=red>减少35%减速抗性。</color>
+HODA_AURA_LADDER_ADVISORCULLEN|<color=green>白色阵营、审判英雄和顾问增加20%生命值、力量、诅咒抗性和力量吸取抗性（效果可叠加）。审判英雄增加30%伤害抗性。遭受攻击时，反弹所受伤害的5%，同时友军获得30%力量、生命值和10%击晕抗性。敌人死亡时，友军获得30%生命值。</color> <color=red>黑色阵营减少20%所有效果抗性。</color>
+HODA_AURA_LADDER_ADVISORLELIANA|<color=green>审判英雄和教会英雄增加50%力量吸取抗性、50%力量、20%伤害抗性和15%的2倍伤害几率。遭受攻击时，吸取敌人5%的力量。死亡时，反弹所受伤害的20%。遭受攻击时，获得10%力量，并为友军赋予10%生命值。</color> <color=red>减少25%击晕和力量吸取抗性。</color> <color=orange>有更大几率攻击生命值百分比最低的敌人。</color>
+HODA_AURA_LADDER_APOSTATESOLAS|<color=green>灵魂、精灵和蓝色阵营增加15%生命值和力量（效果可叠加）。友军死亡时，友军增加75%力量。遭受攻击时，获得30%力量和生命值，并反弹所受伤害的15%。</color> <color=red>敌人减少15%力量吸取抗性。议会和教会英雄减少15%力量。</color>
+HODA_AURA_LADDER_ARCANEGARRETTHAWKE|<color=green>友军增加35%生命值，Ferelden增加25%（效果可叠加）。自身增加100%减速抗性，友军增加50%。友军死亡时，友军获得大量力量，该英雄死亡时，友军大量恢复生命值。攻击毁灭系英雄时增加25%额外伤害。友军死亡时获得35%力量。</color>
+HODA_AURA_LADDER_ARCANEMARIANHAWKE|<color=green>友军增加35%力量，Ferelden增加25%（效果可叠加）。自身增加100%减速抗性，友军增加50%。友军死亡时，友军获得大量力量，该英雄死亡时，友军大量恢复生命值。攻击毁灭系英雄时增加25%额外伤害。友军死亡时获得35%力量。</color>
+HODA_AURA_LADDER_ARGENT|<color=green>盗贼增加35%力量。审判友军增加35%击晕抗性。遭受攻击时，友军获得25%生命值和力量。任何英雄死亡时，吸取敌人15%的力量。</color> <color=orange>更大几率攻击后排敌人。</color>
+HODA_AURA_LADDER_ARVAARAD|<color=green>科托简和赛洛巴斯的力量和生命值增加35%。Qunari友军增加50%击晕、减速以及力量吸取的抗性。</color> <color=red>审判英雄和法师减少35%击晕和诅咒抗性。</color>
+HODA_AURA_LADDER_ATHENRIL|<color=green>精灵增加50%生命值和力量。友军遭受攻击时，获得少量力量。</color> <color=red>敌人减少10%力量。</color>
+HODA_AURA_LADDER_AVVARGOATCOMMON|<color=green>让山羊对力量吸收免疫。</color>
+HODA_AURA_LADDER_AVVARGOATLEGENDARY|<color=green>友军死亡时得到生命值。为生物增加25%力量和生命值。</color> <color=red>敌人减少50%击晕抗性。</color>
+HODA_AURA_LADDER_AVVARGOATUNCOMMON|<color=green>让山羊对击晕免疫。</color>
+HODA_AURA_LADDER_BARTRANDTETHRAS|<color=green>为矮人增加100%击晕抗性。友军对红伊利姆的伤害增加25%。</color>
+HODA_AURA_LADDER_BATTLEMASTERGARRETTHAWKE|<color=green>友军增加35%生命值，Ferelden增加25%（效果可叠加）。自身增加100%力量吸取抗性，友军增加50%。友军攻击毁灭系英雄时增加20%伤害抗性和额外伤害。友军死亡时获得35%力量。友军增加35%力量，Ferelden增加25%（效果可叠加）。</color> <color=orange>大幅提高攻击力量最高目标的几率。</color>
+HODA_AURA_LADDER_BATTLEMASTERMARIANHAWKE|<color=green>友军增加35%力量，Ferelden增加25%（效果可叠加）。自身增加100%力量吸取抗性，友军增加50%。友军攻击毁灭系英雄时增加20%伤害抗性和额外伤害。友军死亡时获得35%力量。友军增加35%生命值，Ferelden增加25%（效果可叠加）。</color> <color=orange>大幅提高攻击力量最高目标的几率。</color>
+HODA_AURA_LADDER_BLIGHTEDFENNEC|<color=green>隐形：攻击不会触发命中效果。生物增加15%生命值和力量，耳廓狐额外增加10%。黑色阵营增加10%减速抗性。</color>
+HODA_AURA_LADDER_BLIGHTEDHALLA|<color=green>毁灭系英雄增加50%生命值和15%伤害抗性。50%守护者。被击杀时，为友军赋予75%力量。</color>
+HODA_AURA_LADDER_BRIALA|<color=green>Orlesian和精灵增加50%生命值以及25%击晕、减速和力量吸取抗性（均可叠加）。敌人死亡时，友军获得25%力量。友军遭受攻击时，获得极少量生命值和力量。</color> <color=red>贵族减少15%力量。</color>
+HODA_AURA_LADDER_CASSANDRAPENTAGHAST|<color=green>贵族和教会英雄增加35%生命值和力量。教会英雄增加25%击晕和减速抗性。</color> <color=red>敌人减少5%力量。</color>
+HODA_AURA_LADDER_CHARTER|<color=green>审判英雄增加30%生命值和力量。友军遭受攻击时，获得极少量生命值和力量。增加25%击晕、减速、力量吸取和诅咒抗性。</color> <color=red>减少10%的2倍伤害几率。</color> <color=orange>友军有更大几率以速度最慢的敌人为目标。</color>
+HODA_AURA_LADDER_CHASINDGENERAL|<color=green>为不法之徒增加50%力量。在任何英雄死亡时获得力量。友军攻击时，友军获得10%力量和2%额外伤害。</color>
+HODA_AURA_LADDER_CHOCOLATENUG|<color=green>兔猪力量和生命值加50%。敌人死亡时，为友军赋予中等力量。</color>
+HODA_AURA_LADDER_COLE|<color=green>审判英雄和红色阵营增加30%生命值和力量。审判英雄对击晕免疫。友军增加10%的2倍伤害几率。任何英雄死亡时，吸取敌人15%的力量。遭受攻击时，友军获得25%生命值和力量。</color>
+HODA_AURA_LADDER_CONNORGUERRIN|<color=green>恶魔增加35%生命值。恶魔增加10%伤害抗性。友军遭受攻击时获得少量生命值。</color>
+HODA_AURA_LADDER_CORRUPTEDSPIDERLING|<color=green>毁灭英雄增加35%力量和50%减速抗性。败坏蜘蛛女王和雪球增加25%生命值和力量。</color> <color=red>敌人减少15%力量和吸取抗性，并减少20%击晕抗性和诅咒生命抗性。</color>
+HODA_AURA_LADDER_CRETAHL|<color=green>矮人增加40%生命值和力量，沙布莱托在此基础上额外增加10%生命值和力量。任何英雄死亡时，友军治疗30%并获得15%力量。遭受攻击时，反弹所受伤害的10%，并治疗友军30%。</color> <color=red>减少25%击晕和力量吸取抗性。</color>
+HODA_AURA_LADDER_DALISHLUNARWARRIOR|<color=green>在任何英雄死亡时获得力量。为精灵增加25%力量和生命值。</color>
+HODA_AURA_LADDER_DARKREVENANTIV|<color=green>恶魔增加35%生命值。友军遭受攻击时获得少量生命值。</color>
+HODA_AURA_LADDER_DAVETH|<color=green>毁灭系英雄增加35%生命值、15%力量和35%诅咒抗性。友军被击中时获得力量。</color> <color=red>守护者和毁灭系英雄减少25%力量吸取抗性。</color> <color=orange>有更大几率攻击后排。有更大几率攻击守护者。减少攻击莫丽甘的几率。</color>
+HODA_AURA_LADDER_DEEPSTALKERMATRIARCH|<color=green>生物增加30%生命值和力量，同时增加10%伤害缩减效果。隐形：攻击不会触发命中效果。</color> <color=red>减少25%击晕和力量吸取抗性。</color>
+HODA_AURA_LADDER_DIAMONDSHALE|<color=green>矮人增加50%生命值、25%伤害抗性、50%诅咒生命抗性、10%的2倍伤害几率和5%额外伤害。增加50%守护者。将所受伤害的10%转化为友军的生命值。</color> <color=red>毁灭系敌人减少10%生命值和力量。</color>
+HODA_AURA_LADDER_DRAGONOFTHEELDERONE|<color=green>黑色阵营增加65%生命值、力量以及20%伤害抗性，大长老额外增加25%生命值、力量和5%伤害抗性。增加50%守护者。毁灭系英雄和红伊利姆增加50%击晕和力量吸取抗性。遭受攻击时，吸取敌人5%的力量，并反弹所受伤害的15%。</color> <color=red>减少35%所有效果抗性。</color>
+HODA_AURA_LADDER_DRAGONTHRALL|<color=green>遭受攻击时吸收少量伤害。在英雄遭受攻击时，友军可得到力量。</color>
+HODA_AURA_LADDER_DRAKE|<color=green>红色阵营增加35%力量。德雷克增加25%生命值和力量。</color>
+HODA_AURA_LADDER_DRUFFALO|<color=green>25%守护者。友军增加25%生命值和力量。友军增加40%力量吸取抗性。任何英雄死亡时，友军治疗30%并获得15%力量。</color>
+HODA_AURA_LADDER_DUKECYRIL|<color=green>Orlesian增加50%生命值以及40%击晕和减速抗性。攻击塔利斯和霍克时增加60%额外伤害。帕斯柏公爵增加35%力量。</color> <color=red>敌人的减速和击晕抗性减少25%。</color>
+HODA_AURA_LADDER_DUNCAN|<color=green>盗贼和守护者增加25%力量。守护者增加10%伤害抗性。在自己和友军遭受群体攻击伤害时为友军吸收少量伤害。</color> <color=orange>通常攻击后排敌人。</color>
+HODA_AURA_LADDER_EIRIK|<color=green>掠夺者增加25%生命值和力量。敌人死亡时获得巨大力量。掠夺者增加50%的击晕抗性。</color> <color=orange>队伍有更大几率攻击后排敌人。</color>
+HODA_AURA_LADDER_FAIRBANKS|<color=green>Orlesian和白色阵营增加15%生命值和力量以及30%击晕和减速抗性（效果可叠加）。友军有更大几率攻击不法之徒，并在对抗不法之徒时增加35%伤害抗性和额外伤害。</color> <color=red>减少10%力量。</color>
+HODA_AURA_LADDER_FENRIS|<color=green>友军增加30%生命值和力量。敌人死亡时，吸取所有敌人15%的力量。</color> <color=red>敌人减少10%力量。</color>
+HODA_AURA_LADDER_FERELDANTEYRN|<color=green>战士增加50%生命值。友军死亡时，获得75%力量。增加50%诅咒力量抗性。</color>
+HODA_AURA_LADDER_FERELDENFROSTBACK|<color=green>友军增加35%生命值、力量和击晕抗性，龙和Ferelden加倍。遭受攻击时，为龙友军赋予25%生命值和力量。增加25%守护者。友军死亡时治疗40%。</color> <color=red>恶魔和审判英雄减少15%力量和力量吸取抗性。</color> <color=orange>有更大几率攻击最强的敌人。</color>
+HODA_AURA_LADDER_FLUFFY|<color=green>友军增加35%生命值。生物和法师增加50%减速抗性。该英雄死亡时，友军获得50%力量。</color>
+HODA_AURA_LADDER_FORGEMASTER|<color=green>毁灭系英雄和黑色阵营增加20%生命值和力量（效果可叠加）。增加25%的2倍伤害几率。该英雄死亡时，友军获得巨量力量。遭受攻击时，友军获得15%击晕和减速抗性。</color>
+HODA_AURA_LADDER_GAMORDANSTORMRIDER|<color=green>友军增加35%生命值和力量，增加50%减速和击晕抗性。Orlesian增加15%生命值和力量，以及5%的2倍伤害几率。遭受攻击时吸取10%敌人力量。友军对抗恶魔和毁灭系英雄时获得25%伤害抗性。</color> <color=red>Ferelden减少25%力量。</color>
+HODA_AURA_LADDER_GARAHEL|<color=green>精灵和守护者增加70%生命值和力量。精灵增加50%减速和击晕抗性。守护者增加20%伤害抗性和额外伤害。伊瑟亚对诅咒生命免疫。</color> <color=red>减少25%减速和力量吸取抗性。</color>
+HODA_AURA_LADDER_GASPARDDECHALONS|<color=green>Orlesian和贵族英雄增加50%力量。攻击塞莱内女皇时增加35%伤害。战士力量增加15%。</color> <color=red>敌人的减速和击晕抗性减少25%。</color> <color=orange>有更大几率攻击后排敌人。</color>
+HODA_AURA_LADDER_GATEGUARDIAN|<color=green>Tevinter增加35%力量。Tevinter增加35%击晕和减速抗性。友军遭受攻击时，获得少量生命值和力量。</color>
+HODA_AURA_LADDER_GATT|<color=green>Qunari、精灵和公牛冲锋队增加25%生命值和力量（效果可叠加）。铁牛增加20%伤害抗性。友军攻击红伊利姆时造成25%额外伤害。</color>
+HODA_AURA_LADDER_GHASTLEADER|<color=green>此英雄受攻击时友军获得非常少量的力量。生物增加25%生命值。任何英雄死亡时，友军获得15%力量和生命值。</color> <color=orange>更大几率攻击后排敌人。</color>
+HODA_AURA_LADDER_GOLDENNUG|<color=green>友军增加25%生命值、15%力量和25%力量吸取抗性。友军死亡时，友军获得少量力量。友军被击中时获得少量生命值。</color>
+HODA_AURA_LADDER_GRANDENCHANTERVIVIENNE|<color=green>法师、议会英雄和Orlesian增加20%生命值和力量（效果可叠加）。对诅咒免疫。友军增加50%诅咒抗性。任何英雄死亡时，为友军赋予50%生命值。</color> <color=red>敌人减少20%击晕抗性。</color>
+HODA_AURA_LADDER_GREATBEAR|<color=green>盗贼和生物增加100%击晕抗性、75%吸取力量抗性、50%力量和20%伤害抗性。该英雄遭受攻击时，友军获得少量力量。死亡时为全体友军恢复中等生命值。</color>
+HODA_AURA_LADDER_GREATDRAGON|<color=green>友军增加50%生命值和力量以及30%诅咒抗性，提林家族加倍。友军增加35%击晕和减速抗性以及15%伤害抗性。遭受攻击时，友军获得2%伤害抗性，并吸取敌人2%的力量。35%守护者。</color> <color=red>恶魔和审判英雄减少15%力量和力量吸取抗性。</color>
+HODA_AURA_LADDER_GREATERMISTRAL|<color=green>生物和灵魂增加50%生命值，生物增加50%诅咒抗性。友军增加50%击晕和减速抗性。友军死亡时，友军获得75%生命值。遭受攻击时，反弹所受伤害的10%，并治疗友军30%。</color> <color=red>敌人减少35%力量吸取抗性。</color>
+HODA_AURA_LADDER_GREYWARDENCARVER|<color=green>守护者增加50%力量。守护者增加35%诅咒力量抗性。50%守护者。</color>
+HODA_AURA_LADDER_GREYWARDENMAGE|<color=green>遭受攻击时获得少量力量。对毁灭英雄增加25%伤害。</color>
+HODA_AURA_LADDER_GREYWARDENVELANNA|<color=green>精灵增加60%生命值。友军增加35%击晕抗性，精灵额外增加20%。攻击Ferelden时增加30%额外伤害。</color> <color=red>圣殿骑士减少15%力量和50%诅咒抗性。</color>
+HODA_AURA_LADDER_GREYWARDENWARRIOR|<color=green>遭受攻击时吸收友军伤害。为守护者增加50%力量。</color>
+HODA_AURA_LADDER_GUARDIANOFMYTHAL|<color=green>审判英雄、精灵和菲勒梅丝增加50%生命值和力量。对击晕免疫。友军增加50%击晕和诅咒生命抗性。25%守护者。</color> <color=red>减少25%击晕和诅咒抗性。</color>
+HODA_AURA_LADDER_HALL|<color=green>为审判者和精灵增加35%力量、50%力量吸取抗性和75%减速抗性。该英雄死亡时，友军获得35%力量。审判友军攻击时，审判友军获得10%力量。</color>
+HODA_AURA_LADDER_HEROOFRIVERDANE|<color=green>友军增加10%额外伤害和伤害抗性，Ferelden额外增加5%。对击晕免疫。友军增加40%诅咒和力量吸取抗性，马瑞克国王加倍。敌人死亡时，友军获得30%生命值。</color> <color=red>减少20%力量和50%击晕抗性。</color> <color=orange>有更大几率攻击生命值百分比最低的敌人。</color>
+HODA_AURA_LADDER_HIGHLANDRAVAGER|<color=green>精灵增加50%力量。德雷克增加400%生命值和力量。友军死亡时获得25%力量。遭受攻击时，反弹所受伤害的10%，并治疗友军30%。</color> <color=red>敌方Orlesian英雄的力量减少25%。</color>
+HODA_AURA_LADDER_HYBRIS|<color=green>加15%伤害抗性。恶魔增加25%击晕抗性和50%减速抗性。在英雄遭受攻击时，友军可增加少许力量。</color> <color=red>减少35%诅咒抗性。</color>
+HODA_AURA_LADDER_ICEGIANT|<color=green>Avvar和不法之徒增加75%生命值、30%力量和50%力量吸取抗性。该英雄遭受攻击时，友军获得极少量力量。敌人死亡时，治疗并获得中等力量。将友军所造成伤害的7%转化为友军的生命值和力量。</color> <color=red>敌人减少50%击晕和减速抗性。</color>
+HODA_AURA_LADDER_INFERNOGOLEM|<color=green>矮人和毁灭系英雄增加25%生命值和力量（效果可叠加）。迷失者增加50%伤害抗性。</color> <color=red>敌人减少20%的2倍伤害几率。</color>
+HODA_AURA_LADDER_INQUISITORAMERIDAN|<color=green>精灵增加50%生命值，审判英雄增加50%力量，追寻者增加35%额外伤害。50%守护者。精灵增加75%诅咒力量抗性。敌人死亡时，友军治疗75%。</color> <color=red>恶魔和嗜血法师敌人减少15%力量。</color>
+HODA_AURA_LADDER_ISABELA|<color=green>不法之徒和盗贼增加25%生命值和力量以及50%击晕抗性（效果可叠加）。攻击Qunari时增加100%额外伤害。</color> <color=red>Qunari减少50%击晕抗性。</color>
+HODA_AURA_LADDER_KATARI|<color=green>审判英雄的生命值增加50%，红色阵营的力量增加35%。对击晕和减速免疫。</color> <color=red>审判英雄和法师减少35%击晕和诅咒抗性。</color>
+HODA_AURA_LADDER_KEEPERMARETHARI|<color=green>精灵增加25%生命值和力量、50%减速和诅咒抗性以及10%伤害抗性。友军死亡时，友军增加75%力量。遭受攻击时，获得30%力量和生命值，并反弹所受伤害的15%。</color> <color=red>减少15%诅咒抗性。</color>
+HODA_AURA_LADDER_KETOJAN|<color=green>Qunari增加35%生命值和50%力量，阿瓦莱德额外增加50%生命值和25%力量。Qunari友军增加10%伤害抗性。遭受攻击时，中等程度治疗友军。</color> <color=red>Orlesian减少15%力量。</color>
+HODA_AURA_LADDER_KINGCALENHAD|<color=green>Ferelden增加60%生命值和力量、25%额外伤害和50%诅咒抗性。该英雄死亡时，友军获得100%生命值和力量。60%守护者。遭受攻击时，获得少量力量。</color> <color=red>黑色/红色阵营敌人减少20%力量。</color>
+HODA_AURA_LADDER_KNIGHT_ENCHANTERVIVIENNE|<color=green>法师和Orlesian增加35%生命值和力量。敌人死亡时为友军恢复中等生命值。敌人死亡时获得大量力量。友军攻击时，友军获得15%生命值、击晕抗性和2%额外伤害。Orlesian增加25%伤害抗性。</color>
+HODA_AURA_LADDER_KNIGHTCOMMANDERMEREDITH|<color=green>圣殿骑士和教会英雄增加10%伤害抗性（效果可叠加）。友军遭受攻击时，友军获得5%力量。</color> <color=red>法师减少10%诅咒抗性。</color> <color=orange>有更大几率攻击法师。</color>
+HODA_AURA_LADDER_KOLGRIM|<color=green>杀死敌人后得到力量和生命值。掠夺者增加25%生命值和力量。</color> <color=red>敌人减少15%力量。</color>
+HODA_AURA_LADDER_LADYOFTHEFOREST|<color=green>生物增加50%生命值和力量。生物和狼人增加20%所有效果抗性（效果可叠加）。遭受攻击时，将所受伤害的10%反弹给敌人，并将所受伤害的15%转化为生物的生命值和力量。死亡时，狼人获得50%力量。</color> <color=red>降低敌人侧击的几率。</color>
+HODA_AURA_LADDER_LAMBERTVANREEVES|<color=green>追寻者和圣殿骑士增加25%生命值和力量（效果可叠加）。25%守护者。遭受攻击时获得10%力量。对力量吸取免疫。任何英雄死亡时，友军获得25%力量和生命值。</color>
+HODA_AURA_LADDER_LIBRARIAN|<color=green>恶魔增加35%力量和100%减速抗性。死亡时，友军获得50%力量。</color> <color=red>敌人减少35%击晕、减速和力量吸取抗性。</color> <color=orange>有更大几率攻击生命值最低的目标。</color>
+HODA_AURA_LADDER_MADDOX|<color=green>让议会英雄对击晕免疫，让叛徒英雄对减速免疫。为法师增加50%生命值。敌人死亡时，所有敌人承受5%所受的伤害。</color>
+HODA_AURA_LADDER_MALIPHANT|<color=green>攻击审判英雄时增加35%力量。Orlesian和红伊利姆增加25%的减速和击晕抗性。死亡时，友军获得大量力量。</color>
+HODA_AURA_LADDER_MHAIRI|<color=green>守护者增加25%生命值和10%伤害抗性。50%守护者。</color> <color=red>敌人减少20%击晕和减速抗性。</color>
+HODA_AURA_LADDER_NECROMANCERDORIAN|<color=green>灵魂、恶魔、法师和审判英雄增加30%生命值和力量（效果可叠加）。敌人或友军死亡时，获得25%力量。友军遭受攻击时，吸取敌人3%的力量。该英雄遭受攻击时，友军获得1%伤害抗性。审判英雄增加75%击晕抗性。</color>
+HODA_AURA_LADDER_NERIA|<color=green>精灵和审判英雄增加25%生命值和力量。友军增加25%诅咒抗性，精灵和审判英雄额外增加15%（效果可叠加）。友军死亡时，获得50%生命值和力量。遭受攻击时，获得30%力量和生命值，并反弹所受伤害的15%。</color>
+HODA_AURA_LADDER_NIGHTMARE|<color=green>恶魔和灵魂增加50%生命值和力量。恶魔增加20%伤害抗性。敌人死亡时，获得巨量力量。对击晕免疫。遭受攻击时，吸取所有敌人5%的力量，并治疗友军10%。</color>
+HODA_AURA_LADDER_NOBLESPIRITOFJUSTINIA|<color=green>灵魂增加75%生命值和25%力量。敌人或友军死亡时，中等程度治疗并获得少量力量。攻击恶魔时增加25%额外伤害，攻击梦魇时额外增加50%。将友军所造成或所受伤害的15%转化为友军的生命值。</color>
+HODA_AURA_LADDER_NORTHERNHUNTER|<color=green>友军死亡时获得50%生命值。友军生命值增加50%。白色阵营的力量增加50%。遭受攻击时，反弹所受伤害的10%，并治疗友军30%。</color> <color=red>降低敌人侧击的几率。</color>
+HODA_AURA_LADDER_PALA|<color=green>战士增加50%生命值。审判增加25%击晕抗性。友军对战恶魔时增加15%伤害。友军死亡时，友军获得50%力量和25%生命值。</color> <color=orange>有很高几率攻击力量最高的敌军。</color>
+HODA_AURA_LADDER_PLAIDEWEAVEDORIAN|<color=green>蓝色阵营友军增加30%生命值，白色阵营友军增加30%力量。友军在攻击恶魔时增加15%伤害抗性。攻击时，将所造成伤害的15%转化为友军的生命值和自身的力量。</color>
+HODA_AURA_LADDER_PLAIDEWEAVEVIVIENNE|<color=green>白色阵营友军增加30%生命值，蓝色阵营友军增加30%力量。友军在攻击叛徒时增加15%伤害抗性。攻击时，将所造成伤害的15%转化为友军的生命值和自身的力量。</color>
+HODA_AURA_LADDER_PRINCEBHELEN|<color=green>为矮人增加50%力量。攻击矮人时伤害增加50%。友军遭受攻击时，获得少量力量。</color> <color=red>减少25%减速和力量吸取抗性。</color> <color=orange>通常攻击后排敌人。</color>
+HODA_AURA_LADDER_PRINCESEBASTIANVAEL|<color=green>贵族和教会英雄的力量和生命值加35%。友军攻击时，友军获得10%力量和减速抗性。增加75%击晕和减速抗性。</color> <color=red>减少25%减速和力量吸取抗性。</color>
+HODA_AURA_LADDER_PROFANE|<color=green>友军增加50%生命值、力量以及25%所有效果抗性。友军攻击毁灭系英雄时造成15%额外伤害。</color> <color=red>敌人减少15%力量。</color>
+HODA_AURA_LADDER_RAGEDEMON|<color=green>增加7%额外伤害。任何英雄死亡时，友军获得15%力量和生命值。</color>
+HODA_AURA_LADDER_RASAAN|<color=green>Qunari增加50%生命值和力量，增加25%击晕、减速和诅咒生命抗性。三圣主增加20%伤害抗性，斯坦大将军额外增加20%。任何英雄死亡时，友军获得2%额外伤害和10%伤害抗性。</color> <color=red>伊莎贝拉减少10%力量和击晕抗性。</color>
+HODA_AURA_LADDER_REDJENNYSERA|<color=green>友军增加35%生命值和力量，还能增加50%减速抗性。友军在攻击贵族时增加25%伤害。死亡时，将所受伤害的35%反弹给敌人。</color> <color=orange>有更大几率攻击力量最高的敌人。</color> <color=red>减少10%的2倍伤害几率。</color>
+HODA_AURA_LADDER_REDLYRIUMBARTRAND|<color=green>红伊利姆增加40%生命值和力量、30%击晕抗性和15%额外伤害，红伊利姆梅雷迪斯额外增加10%。自身增加60%击晕和减速抗性。友军遭受攻击时，获得少量力量。</color> <color=red>菲里克减少10%力量。</color>
+HODA_AURA_LADDER_REDTEMPLARARCHER|<color=green>让红伊利姆英雄对减速免疫，并给他增加25%力量。死亡时，吸取敌人35%的力量。</color> <color=orange>有更大几率攻击法师。</color>
+HODA_AURA_LADDER_REDTEMPLARGUARD|<color=green>红伊利姆增加50%生命值。友军对抗审判英雄时增加10%伤害抗性。50%守护者。</color>
+HODA_AURA_LADDER_SABOTEURGARRETTHAWKE|<color=green>友军增加35%生命值，Ferelden额外增加35%。自身增加100%击晕抗性，友军增加50%。该英雄遭受攻击时，友军获得少量力量。友军死亡时获得35%力量。</color> <color=red>减少25%减速和力量吸取抗性。</color> <color=orange>有更大几率攻击力量最高的目标。</color>
+HODA_AURA_LADDER_SABOTEURMARIANHAWKE|<color=green>友军增加35%力量，Ferelden额外增加35%。自身增加100%力量吸取抗性，友军增加50%。该英雄遭受攻击时，友军恢复少量生命值。友军死亡时获得35%力量。</color> <color=red>减少25%减速和力量吸取抗性。</color> <color=orange>有更大几率攻击力量最高的目标。</color>
+HODA_AURA_LADDER_SALIT|<color=green>为不法之徒友军增加中等击晕抗性以及25%生命值和力量。</color> <color=red>敌人的吸取力量抗性减少20%。</color>
+HODA_AURA_LADDER_SAMSON|<color=green>红伊利姆增加50%力量和100%力量吸取抗性。友军遭受攻击时，获得20%力量。</color> <color=red>审判英雄减少50%减速抗性。</color> <color=orange>有更大几率攻击法师。</color>
+HODA_AURA_LADDER_SANDYHOWLER|<color=green>生物和红色阵营增加40%生命值、力量和减速抗性（效果可叠加）。遭受攻击时，友军获得5%击晕、减速和伤害抗性。红色阵营和自身抵挡2000点伤害，并在对抗蓝色阵营时造成25%额外伤害。遭受攻击时吸取10%敌人力量。</color> <color=red>蓝色阵营减少15%所有效果抗性。</color>
+HODA_AURA_LADDER_SANTABLACKWALL|<color=green>友军增加25%生命值和力量。圣诞英雄增加15%生命值和50%力量吸取抗性。任何英雄死亡时，获得25%生命值。</color>
+HODA_AURA_LADDER_SERA|<color=green>审判英雄和不法之徒增加25%生命值和力量（效果可叠加）。友军增加35%击晕抗性。每有一名普通/罕见友军，增加250%生命值和力量。死亡时，将所受伤害的35%反弹给敌人。</color> <color=orange>有更大几率攻击后排。</color>
+HODA_AURA_LADDER_SHADOWWEREWOLF|<color=green>生物增加30%生命值和力量，同时增加10%伤害缩减效果。</color>
+HODA_AURA_LADDER_SHAPERVALTA|<color=green>矮人增加50%力量和50%吸取力量抗性。雷恩增加35%生命值。友军增加15%伤害抗性，攻击毁灭系敌人时增加25%额外伤害。友军死亡时，友军获得50%力量和25%生命值。</color>
+HODA_AURA_LADDER_SHAPESHIFTERMORRIGANIII|<color=green>友军增加75%生命值、力量和力量吸取抗性。友军攻击贵族时造成25%额外伤害。友军遭受攻击时，为友军赋予30%生命值和20%力量。该英雄遭受攻击时，吸取敌人10%的力量。友军攻击时，所有敌人承受3%已造成的伤害。</color>
+HODA_AURA_LADDER_SIGRUN|<color=green>矮人增加25%生命值和力量。友军被击中时获得10%生命值。</color> <color=red>将敌人的吸取力量抗性减少15%。</color>
+HODA_AURA_LADDER_SILVERHALLA|<color=green>遭受攻击时为友军吸收群体攻击伤害。</color> <color=orange>减少攻击生物或精灵的几率。</color>
+HODA_AURA_LADDER_SNOUFLEUR|<color=green>不法之徒和Orlesian增加25%生命值和力量。蓝皮貘死亡时，友军获得100%力量。遭受攻击时，将所受伤害的5%反弹给所有敌人。</color>
+HODA_AURA_LADDER_SOLAS|<color=green>灵魂、恶魔、审判英雄和蓝色阵营增加25%生命值、力量和诅咒抗性（效果可叠加）。友军死亡时，获得50%生命值和力量。友军遭受攻击时，获得10%力量和生命值。</color> <color=red>恶魔和嗜血法师敌人减少15%力量。敌人减少15%力量吸取抗性。</color>
+HODA_AURA_LADDER_SPIRITOFCOLE|<color=green>审判英雄和蓝色阵营增加30%生命值和力量。友军增加5%伤害抗性，审判英雄额外增加5%。将友军所受伤害的10%转化为力量。隐形：攻击不会触发命中效果。友军增加10%的2倍伤害几率。</color> <color=orange>有更大几率攻击后排。</color>
+HODA_AURA_LADDER_STENOFTHEBERESAAD|<color=green>全体友军增加15%生命值。Qunari增加15%生命值和力量。受到攻击时获得少量生命值。</color>
+HODA_AURA_LADDER_TAMAR|<color=orange>非常有可能攻击战士和红伊利姆敌人。</color> <color=green>为自己提供高击晕抗性并在敌人死亡时获得少量力量。友军攻击时，友军获得10%力量和2%额外伤害。</color>
+HODA_AURA_LADDER_TEMPLARCARVER|<color=green>友军增加35%生命值。敌人死亡时让友军获得15%生命值。</color>
+HODA_AURA_LADDER_TERROR|<color=green>友军增加30%生命值和力量。友军增加50%击晕抗性。敌人死亡时，吸取所有敌人15%的力量。</color>
+HODA_AURA_LADDER_TEVINTERBATTLEMAGE|<color=green>法师增加35%生命值。</color> <color=red>议会和教会英雄减少10%力量。</color>
+HODA_AURA_LADDER_TEVINTERLAETANMAGE|<color=green>友军增加30%生命值和力量。</color> <color=red>敌人减少10%力量。</color>
+HODA_AURA_LADDER_THEDARKTHEURGE|<color=green>恶魔增加50%生命值和力量。友军攻击Avvar和矮人时增加35%额外伤害。敌人死亡时，友军获得25%力量；友军死亡时，友军获得65%生命值。该英雄死亡时，友军获得75%生命值和力量。</color> <color=red>减少50%减速抗性。</color>
+HODA_AURA_LADDER_THEFIRST|<color=green>毁灭增加50%力量并增加10%伤害抗性。被击杀时，为友军赋予75%力量。遭受攻击时，友军获得15%击晕和减速抗性。</color>
+HODA_AURA_LADDER_THELASTINQUISITOR|<color=green>审判英雄增加35%生命值、力量、诅咒力量抗性和力量吸取抗性。敌人死亡时，友军治疗75%。友军攻击时，友军获得15%生命值、击晕抗性和2%额外伤害。任何英雄死亡时，吸取所有敌人15%的力量。</color> <color=red>恶魔和嗜血法师敌人减少15%力量。</color> <color=orange>有更大几率攻击力量最高的目标。</color>
+HODA_AURA_LADDER_THEMOTHER|<color=green>毁灭系英雄增加35%生命值和力量。毁灭系英雄增加35%力量吸取、击晕和减速抗性。友军死亡时，友军获得25%力量和生命值。该英雄遭受攻击时，吸取敌人10%的力量。</color> <color=red>敌方法师减少20%力量。</color>
+HODA_AURA_LADDER_THORNTON|<color=green>审判英雄的力量和生命值加25%。该英雄死亡时，友军获得35%力量。遭受攻击时，吸取敌人极少量力量。</color> <color=orange>有更大几率攻击嗜血法师。</color>
+HODA_AURA_LADDER_TORPOR|<color=green>友军对抗快速敌人时增加10%额外伤害和30%伤害抗性。友军遭受攻击时，获得20%生命值和力量。对减速免疫。友军死亡时，友军获得25%力量和生命值。</color> <color=red>减少50%减速抗性。</color> <color=orange>有更大几率攻击速度最快的敌人。</color>
+HODA_AURA_LADDER_VARRICTETHRAS|<color=green>审判友军增加50%生命值。比安卡增加60%力量和100%吸取力量抗性。死亡时，将所受伤害的25%反弹给敌人。</color> <color=orange>有更大几率攻击后排敌人。</color>
+HODA_AURA_LADDER_VARTERRAL|<color=green>精灵增加60%生命值、力量和击晕抗性。精灵抵挡最初的5,000点伤害。</color> <color=red>吸取力量的敌人减少20%力量。</color>
+HODA_AURA_LADDER_VELANNA|<color=green>精灵增加25%生命值和力量、50%减速和诅咒抗性以及10%伤害抗性。友军遭受攻击时得到生命值加成。</color>
+HODA_AURA_LADDER_VISCOUNTVARRIC|<color=green>贵族和盗贼增加50%生命值和力量。友军攻击毁灭系英雄和红伊利姆时增加15%额外伤害。友军遭受攻击时，获得少量力量。任何英雄死亡时，友军获得15%力量和生命值。</color> <color=red>减少25%减速和力量吸取抗性。</color>
+HODA_AURA_LADDER_WARDEN_COMMANDERSOPHIA|<color=green>守护者和Ferelden增加35%生命值、力量和诅咒抗性（效果可叠加）。友军攻击贵族时增加20%额外伤害和伤害抗性。死亡时，友军获得50%力量和生命值。友军攻击时，友军获得15%生命值、击晕抗性和诅咒力量抗性。</color> <color=red>贵族减少20%力量。</color> <color=orange>友军有更大几率攻击Ferelden和贵族。</color>
+HODA_AURA_LADDER_WILDSYLVAN|<color=green>生物、精灵和恶魔增加20%生命值和力量（效果可叠加）。精灵增加25%伤害抗性，梅丽尔额外增加15%。遭受攻击时，友军获得5%伤害抗性，并吸取敌人10%的力量。</color>
+HODA_AURA_LADDER_WINTERSENDHARLEQUIN|<color=green>洞察：无视隐形。增加10%的2倍伤害几率。遭受攻击时，获得5%伤害抗性和3%额外伤害，同时友军获得10%力量。</color>
+HODA_AURA_LADDER_WINTERSENDNUG|<color=green>遭受攻击时为友军吸收少量群体攻击伤害。命中时获得少量力量。</color>
+HODA_AURA_LADDER_WYVERN|<color=green>遭受攻击时为友军吸收群体攻击伤害。遭受攻击时获得力量。</color>
+HODA_AURA_LADDER_XENONTHEANTIQUARIAN|<color=green>友军获得：40%生命值和力量（贵族额外增加10%），50%诅咒力量抗性，并抵挡每次攻击的2千点伤害。遭受攻击时，友军获得20%力量，死亡时获得100%。敌人遭受攻击时，吸取敌人2%的力量。将友军所造成伤害的7%转化为友军的力量。</color> <color=red>敌人减少35%击晕、减速、力量吸取和诅咒抗性。</color>
 HODA_CHAT_CHANNEL_GUILD|工会
 HODA_CHAT_CHANNEL_WORLD|世界
 HODA_CONSUME_FACTION_BUTTON_DESC|相同阵营

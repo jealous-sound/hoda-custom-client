@@ -22,6 +22,7 @@ typedef struct {
     char icon[CHALLENGE_DROP_ICON_CAPACITY];
     int weight;
     int rarity;
+    PortraitRarity portrait_rarity;
     Texture2D texture;
 } ChallengeDrop;
 
@@ -73,6 +74,7 @@ static bool ChallengeDropsResolveUnit(ChallengeDrop *drop, const cJSON *characte
     const cJSON *character = ChallengeDropsFindCharacter(characters, drop->id);
     if (!character || !JsonBool(character, "obtainable")) return false;
     drop->rarity = RarityFromString(JsonStr(character, "rarity"));
+    drop->portrait_rarity = PortraitRarityOfDefinition(character);
     StrCopy(drop->icon, sizeof(drop->icon), ChallengeDropsGrantedIcon(character));
     return drop->rarity >= RARITY_COMMON && drop->rarity <= RARITY_LEGENDARY && drop->icon[0];
 }
@@ -216,7 +218,8 @@ Texture2D ChallengeDropTexture(const ChallengeDrop *drop) {
     if (!drop) return (Texture2D){0};
     ChallengeDrop *cached = (ChallengeDrop *)drop;
     if (cached->texture.id) return cached->texture;
-    cached->texture = drop->kind == CHALLENGE_DROP_UNIT ? GuiPortraitLoad(drop->icon) : RuneIconLoad(drop->icon);
+    cached->texture = drop->kind == CHALLENGE_DROP_UNIT ? GuiPortraitLoad(drop->icon, drop->portrait_rarity)
+                                                        : RuneIconLoad(drop->icon);
     return cached->texture;
 }
 

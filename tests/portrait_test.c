@@ -1,0 +1,178 @@
+#define main hod_game_main
+#include "../source/main.c"
+#undef main
+
+#include <assert.h>
+
+#define TEST_OVERLAY_SIZE 256
+#define TEST_WINDOW_LEFT 18
+#define TEST_WINDOW_TOP 16
+#define TEST_WINDOW_RIGHT 240
+#define TEST_WINDOW_BOTTOM 184
+#define TEST_STAR_LEFT 58
+#define TEST_STAR_RIGHT 70
+#define TEST_STAR_TOP 82
+#define TEST_STAR_BOTTOM 90
+#define TEST_GREEN_ART_LEFT 14
+#define TEST_GREEN_ART_RIGHT 30
+#define TEST_SHADING_BASE 60
+#define TEST_SHADING_TOLERANCE 4
+
+static const Color TEST_ART = {150, 90, 70, 255};
+static const Color TEST_OLD_FRAME = {89, 140, 85, 255};
+static const Color TEST_PAINTED_STAR = {140, 215, 90, 255};
+static const Color TEST_NEW_FRAME = {190, 137, 46, 255};
+
+static bool TestSameColor(Color a, Color b) {
+    return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
+}
+
+static bool TestCloseColor(Color a, Color b) {
+    return abs(a.r - b.r) <= 2 && abs(a.g - b.g) <= 2 && abs(a.b - b.b) <= 2;
+}
+
+static Image TestPortrait(void) {
+    Image portrait = GenImageColor(PORTRAIT_SIZE, PORTRAIT_SIZE, TEST_OLD_FRAME);
+    for (int y = 0; y < PORTRAIT_SIZE; y++)
+        for (int x = 0; x < PORTRAIT_SIZE; x++)
+            if (PortraitInsideArt(x, y)) *PortraitPixel(portrait, x, y) = TEST_ART;
+    return portrait;
+}
+
+static bool TestInsideWindow(int x, int y) {
+    return x >= TEST_WINDOW_LEFT && x < TEST_WINDOW_RIGHT && y >= TEST_WINDOW_TOP && y < TEST_WINDOW_BOTTOM;
+}
+
+static Image TestOverlay(void) {
+    Image overlay = GenImageColor(TEST_OVERLAY_SIZE, TEST_OVERLAY_SIZE, TEST_NEW_FRAME);
+    for (int y = 0; y < TEST_OVERLAY_SIZE; y++)
+        for (int x = 0; x < TEST_OVERLAY_SIZE; x++)
+            if (TestInsideWindow(x, y)) *PortraitPixel(overlay, x, y) = BLANK;
+    return overlay;
+}
+
+static void TestAHeroIsFramedAtItsPlayedRarityWithItsCardStars(void) {
+    Character demoted = {.rarity = RARITY_RARE, .original_rarity = RARITY_LEGENDARY, .stars = 2};
+    Character epic = {.rarity = RARITY_EPIC, .original_rarity = RARITY_EPIC};
+    Character ascended = {.rarity = RARITY_RARE, .original_rarity = RARITY_LEGENDARY, .stars = 3, .ascended = true};
+    PortraitRarity from_demoted = PortraitRarityOf(&demoted);
+    assert(from_demoted.framed == RARITY_RARE && from_demoted.stars == 2);
+    assert(!strcmp(PortraitOverlayRef(from_demoted), PORTRAIT_OVERLAY_DIR "rare_2.png"));
+    assert(!strcmp(PortraitOverlayRef(PortraitRarityOf(&epic)), PORTRAIT_OVERLAY_DIR "epic_0.png"));
+    assert(!PortraitOverlayRef(PortraitRarityOf(&ascended)));
+    assert(!PortraitOverlayRef(PortraitRarityAsPainted()));
+}
+
+static void TestACatalogEntryNamesItsFrameAndStars(void) {
+    cJSON *demoted = cJSON_Parse("{\"rarity\":\"Uncommon\",\"original_rarity\":\"Legendary\",\"stars\":3}");
+    cJSON *older = cJSON_Parse("{\"rarity\":\"Rare\",\"stars\":1}");
+    PortraitRarity from_demoted = PortraitRarityOfDefinition(demoted);
+    PortraitRarity from_older = PortraitRarityOfDefinition(older);
+    assert(from_demoted.framed == RARITY_UNCOMMON && from_demoted.stars == 3);
+    assert(from_older.framed == RARITY_RARE && from_older.stars == 0);
+    cJSON_Delete(older);
+    cJSON_Delete(demoted);
+}
+
+static void TestTheWindowIsTheSeeThroughPartOfTheOverlay(void) {
+    Image overlay = TestOverlay();
+    Rectangle window = PortraitOverlayWindow(overlay);
+    assert(window.x == TEST_WINDOW_LEFT && window.y == TEST_WINDOW_TOP);
+    assert(window.width == TEST_WINDOW_RIGHT - TEST_WINDOW_LEFT);
+    assert(window.height == TEST_WINDOW_BOTTOM - TEST_WINDOW_TOP);
+    UnloadImage(overlay);
+}
+
+static void TestTheNewFrameCoversTheOldOneAndTheArtFillsTheWindow(void) {
+    Image portrait = TestPortrait();
+    Image overlay = TestOverlay();
+    Image framed = PortraitCompose(portrait, overlay, PortraitOverlayWindow(overlay));
+    assert(framed.width == TEST_OVERLAY_SIZE && framed.height == TEST_OVERLAY_SIZE);
+    for (int y = 0; y < TEST_OVERLAY_SIZE; y++) {
+        for (int x = 0; x < TEST_OVERLAY_SIZE; x++) {
+            Color pixel = *PortraitPixel(framed, x, y);
+            assert(!TestCloseColor(pixel, TEST_OLD_FRAME));
+            if (TestInsideWindow(x, y))
+                assert(TestCloseColor(pixel, TEST_ART));
+            else
+                assert(TestSameColor(pixel, TEST_NEW_FRAME));
+        }
+    }
+    UnloadImage(framed);
+    UnloadImage(overlay);
+    UnloadImage(portrait);
+}
+
+static void TestPaintedStarsArePaintedOutOfTheArt(void) {
+    Image portrait = TestPortrait();
+    for (int y = TEST_STAR_TOP; y < TEST_STAR_BOTTOM; y++)
+        for (int x = TEST_STAR_LEFT; x < TEST_STAR_RIGHT; x++) *PortraitPixel(portrait, x, y) = TEST_PAINTED_STAR;
+    PortraitPaintOverPaintedStars(&portrait, 1);
+    for (int y = TEST_STAR_TOP; y < TEST_STAR_BOTTOM; y++)
+        for (int x = TEST_STAR_LEFT; x < TEST_STAR_RIGHT; x++)
+            assert(TestCloseColor(*PortraitPixel(portrait, x, y), TEST_ART));
+    UnloadImage(portrait);
+}
+
+static void TestGreenArtAwayFromThePaintedStarsIsKept(void) {
+    Image portrait = TestPortrait();
+    for (int y = TEST_STAR_TOP; y < TEST_STAR_BOTTOM; y++)
+        for (int x = TEST_GREEN_ART_LEFT; x < TEST_GREEN_ART_RIGHT; x++)
+            *PortraitPixel(portrait, x, y) = TEST_PAINTED_STAR;
+    PortraitPaintOverPaintedStars(&portrait, 1);
+    for (int y = TEST_STAR_TOP; y < TEST_STAR_BOTTOM; y++)
+        for (int x = TEST_GREEN_ART_LEFT; x < TEST_GREEN_ART_RIGHT; x++)
+            assert(TestSameColor(*PortraitPixel(portrait, x, y), TEST_PAINTED_STAR));
+    UnloadImage(portrait);
+}
+
+static unsigned char TestShadingAt(int x) {
+    return (unsigned char)(TEST_SHADING_BASE + x);
+}
+
+static void TestTheFillFollowsTheSurroundingShading(void) {
+    Image portrait = TestPortrait();
+    for (int y = 0; y < PORTRAIT_SIZE; y++)
+        for (int x = 0; x < PORTRAIT_SIZE; x++)
+            if (PortraitInsideArt(x, y)) *PortraitPixel(portrait, x, y) = (Color){TestShadingAt(x), 90, 70, 255};
+    for (int y = TEST_STAR_TOP; y < TEST_STAR_BOTTOM; y++)
+        for (int x = TEST_STAR_LEFT; x < TEST_STAR_RIGHT; x++) *PortraitPixel(portrait, x, y) = TEST_PAINTED_STAR;
+    PortraitPaintOverPaintedStars(&portrait, 1);
+    for (int y = TEST_STAR_TOP; y < TEST_STAR_BOTTOM; y++) {
+        for (int x = TEST_STAR_LEFT; x < TEST_STAR_RIGHT; x++) {
+            Color pixel = *PortraitPixel(portrait, x, y);
+            assert(abs(pixel.r - TestShadingAt(x)) <= TEST_SHADING_TOLERANCE);
+            assert(abs(pixel.g - 90) <= 2 && abs(pixel.b - 70) <= 2);
+        }
+    }
+    UnloadImage(portrait);
+}
+
+static void TestALockedHeroShowsTheShadowTileOfItsFrame(void) {
+    assert(PortraitHiddenTile(RARITY_COMMON) == GUI_GALLERY_SHADOW_COMMON);
+    assert(PortraitHiddenTile(RARITY_EPIC) == GUI_GALLERY_SHADOW_EPIC);
+    assert(PortraitHiddenTile(RARITY_LEGENDARY) == GUI_GALLERY_SHADOW_LEGENDARY);
+    assert(PortraitHiddenTile(RARITY_MYTHIC) == GUI_GALLERY_SHADOW_LEGENDARY);
+}
+
+static void TestAPortraitOfAnotherSizeKeepsItsPaintedStars(void) {
+    Image portrait = GenImageColor(PORTRAIT_SIZE / 2, PORTRAIT_SIZE / 2, TEST_PAINTED_STAR);
+    PortraitPaintOverPaintedStars(&portrait, 1);
+    assert(TestSameColor(GetImageColor(portrait, 0, 0), TEST_PAINTED_STAR));
+    UnloadImage(portrait);
+}
+
+int main(void) {
+    SetTraceLogLevel(LOG_WARNING);
+    TestAHeroIsFramedAtItsPlayedRarityWithItsCardStars();
+    TestACatalogEntryNamesItsFrameAndStars();
+    TestTheWindowIsTheSeeThroughPartOfTheOverlay();
+    TestTheNewFrameCoversTheOldOneAndTheArtFillsTheWindow();
+    TestPaintedStarsArePaintedOutOfTheArt();
+    TestGreenArtAwayFromThePaintedStarsIsKept();
+    TestTheFillFollowsTheSurroundingShading();
+    TestAPortraitOfAnotherSizeKeepsItsPaintedStars();
+    TestALockedHeroShowsTheShadowTileOfItsFrame();
+    printf("portrait tests passed\n");
+    return 0;
+}

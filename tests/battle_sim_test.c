@@ -2817,6 +2817,9 @@ static void TestPortraitCoverage(void) {
         Character ch;
         Ability ability;
         CharacterParse(entry, &ch, &ability);
+        const char *overlay = PortraitOverlayRef(PortraitRarityOf(&ch));
+        if (overlay && !ResourceExists(overlay)) fprintf(stderr, "missing portrait frame: %s\n", overlay);
+        assert(!overlay || ResourceExists(overlay));
         for (int tier = 0; tier < TIER_COUNT; tier++) {
             assert(ch.icon_prefab[tier][0]);
             const char *ref = GuiPortraitRef(ch.icon_prefab[tier]);
