@@ -1,10 +1,13 @@
 #define PORTRAIT_SIZE 128
-#define PORTRAIT_FRAME_BORDER 8
+#define PORTRAIT_ART_LEFT 9
+#define PORTRAIT_ART_TOP 9
+#define PORTRAIT_ART_RIGHT 119
 #define PORTRAIT_ART_BOTTOM 92
-#define PORTRAIT_STAR_BAND_TOP 76
 #define PORTRAIT_STAR_MIN_GREEN 80
 #define PORTRAIT_STAR_GREEN_LEAD 15
 #define PORTRAIT_STAR_HALO 2
+#define PORTRAIT_FILL_DIAGONAL_WEIGHT 0.7f
+#define PORTRAIT_FILL_SMOOTHING_PASSES 24
 #define PORTRAIT_OVERLAY_DIR EXTRA_ASSET_DIR "gui/portrait_frames/"
 #define PORTRAIT_OVERLAY_MAX_STARS 3
 #define PORTRAIT_OVERLAY_OPAQUE_ALPHA 250
@@ -15,6 +18,10 @@ typedef struct {
     Rarity framed;
     int stars;
 } PortraitRarity;
+
+typedef struct {
+    int left, top, right, bottom;
+} PortraitZone;
 
 typedef struct {
     bool looked_up;
@@ -28,6 +35,12 @@ static const char *const PORTRAIT_OVERLAY_RARITY_NAMES[RARITY_MYTHIC + 1] = {
     [RARITY_RARE] = "rare",
     [RARITY_EPIC] = "epic",
     [RARITY_LEGENDARY] = "legendary",
+};
+
+static const PortraitZone PORTRAIT_PAINTED_STAR_ZONES[PORTRAIT_OVERLAY_MAX_STARS + 1] = {
+    [1] = {53, 79, 75, PORTRAIT_ART_BOTTOM},
+    [2] = {43, 79, 83, PORTRAIT_ART_BOTTOM},
+    [3] = {33, 74, 95, PORTRAIT_ART_BOTTOM},
 };
 
 static PortraitOverlay portrait_overlays[RARITY_MYTHIC + 1][PORTRAIT_OVERLAY_MAX_STARS + 1];
@@ -72,16 +85,15 @@ static Color *PortraitPixel(Image image, int x, int y) {
 }
 
 static bool PortraitInsideArt(int x, int y) {
-    return x >= PORTRAIT_FRAME_BORDER && x < PORTRAIT_SIZE - PORTRAIT_FRAME_BORDER && y >= PORTRAIT_FRAME_BORDER &&
-           y < PORTRAIT_ART_BOTTOM;
+    return x >= PORTRAIT_ART_LEFT && x < PORTRAIT_ART_RIGHT && y >= PORTRAIT_ART_TOP && y < PORTRAIT_ART_BOTTOM;
 }
 
 static Rectangle PortraitArtRect(void) {
     return (Rectangle){
-        PORTRAIT_FRAME_BORDER,
-        PORTRAIT_FRAME_BORDER,
-        PORTRAIT_SIZE - 2 * PORTRAIT_FRAME_BORDER,
-        PORTRAIT_ART_BOTTOM - PORTRAIT_FRAME_BORDER
+        PORTRAIT_ART_LEFT,
+        PORTRAIT_ART_TOP,
+        PORTRAIT_ART_RIGHT - PORTRAIT_ART_LEFT,
+        PORTRAIT_ART_BOTTOM - PORTRAIT_ART_TOP
     };
 }
 
@@ -106,66 +118,104 @@ static bool PortraitIsLegendaryGreen(Color pixel) {
 }
 
 typedef struct {
-    bool covered[PORTRAIT_ART_BOTTOM][PORTRAIT_SIZE];
-} PortraitStarMask;
+    PortraitZone zone;
+    bool covered[PORTRAIT_SIZE][PORTRAIT_SIZE];
+    bool known[PORTRAIT_SIZE][PORTRAIT_SIZE];
+    float color[PORTRAIT_SIZE][PORTRAIT_SIZE][3];
+} PortraitStarFill;
 
-static bool PortraitInsideStarBand(int x, int y) {
-    return y >= PORTRAIT_STAR_BAND_TOP && PortraitInsideArt(x, y);
+static bool PortraitInsideZone(PortraitZone zone, int x, int y) {
+    return x >= zone.left && x < zone.right && y >= zone.top && y < zone.bottom && PortraitInsideArt(x, y);
 }
 
-static void PortraitStarMaskCoverHalo(PortraitStarMask *mask, int star_x, int star_y) {
+static void PortraitCoverStarPixel(PortraitStarFill *fill, int star_x, int star_y) {
     for (int y = star_y - PORTRAIT_STAR_HALO; y <= star_y + PORTRAIT_STAR_HALO; y++)
         for (int x = star_x - PORTRAIT_STAR_HALO; x <= star_x + PORTRAIT_STAR_HALO; x++)
-            if (PortraitInsideStarBand(x, y)) mask->covered[y][x] = true;
+            if (PortraitInsideZone(fill->zone, x, y)) fill->covered[y][x] = true;
 }
 
-static bool PortraitIsCleanArt(const PortraitStarMask *mask, int x, int y) {
-    return PortraitInsideArt(x, y) && !mask->covered[y][x];
-}
-
-typedef struct {
-    float red, green, blue, weight;
-} PortraitBlend;
-
-static void PortraitBlendNearestCleanArt(
-    PortraitBlend *blend, Image portrait, const PortraitStarMask *mask, int x, int y, int step_x, int step_y
-) {
-    int distance = 1;
-    while (PortraitInsideArt(x + step_x * distance, y + step_y * distance) &&
-           !PortraitIsCleanArt(mask, x + step_x * distance, y + step_y * distance))
-        distance++;
-    if (!PortraitIsCleanArt(mask, x + step_x * distance, y + step_y * distance)) return;
-    Color pixel = *PortraitPixel(portrait, x + step_x * distance, y + step_y * distance);
-    float weight = 1.0f / (float)distance;
-    blend->red += pixel.r * weight;
-    blend->green += pixel.g * weight;
-    blend->blue += pixel.b * weight;
-    blend->weight += weight;
-}
-
-void PortraitPaintOverPaintedStars(Image *portrait) {
-    if (!PortraitHasPaintedLayout(*portrait)) return;
-    static PortraitStarMask mask;
-    mask = (PortraitStarMask){0};
-    for (int y = PORTRAIT_STAR_BAND_TOP; y < PORTRAIT_ART_BOTTOM; y++)
-        for (int x = PORTRAIT_FRAME_BORDER; x < PORTRAIT_SIZE - PORTRAIT_FRAME_BORDER; x++)
-            if (PortraitIsLegendaryGreen(*PortraitPixel(*portrait, x, y))) PortraitStarMaskCoverHalo(&mask, x, y);
-    Image clean = ImageCopy(*portrait);
-    for (int y = PORTRAIT_STAR_BAND_TOP; y < PORTRAIT_ART_BOTTOM; y++) {
-        for (int x = PORTRAIT_FRAME_BORDER; x < PORTRAIT_SIZE - PORTRAIT_FRAME_BORDER; x++) {
-            if (!mask.covered[y][x]) continue;
-            PortraitBlend blend = {0};
-            PortraitBlendNearestCleanArt(&blend, clean, &mask, x, y, -1, 0);
-            PortraitBlendNearestCleanArt(&blend, clean, &mask, x, y, 1, 0);
-            PortraitBlendNearestCleanArt(&blend, clean, &mask, x, y, 0, -1);
-            if (blend.weight <= 0.0f) continue;
-            Color *pixel = PortraitPixel(*portrait, x, y);
-            pixel->r = (unsigned char)(blend.red / blend.weight + 0.5f);
-            pixel->g = (unsigned char)(blend.green / blend.weight + 0.5f);
-            pixel->b = (unsigned char)(blend.blue / blend.weight + 0.5f);
+static void PortraitFillPeelFromKnownArt(PortraitStarFill *fill) {
+    static bool reached[PORTRAIT_SIZE][PORTRAIT_SIZE];
+    bool progressed = true;
+    while (progressed) {
+        progressed = false;
+        memset(reached, 0, sizeof(reached));
+        for (int y = fill->zone.top; y < fill->zone.bottom; y++) {
+            for (int x = fill->zone.left; x < fill->zone.right; x++) {
+                if (!fill->covered[y][x] || fill->known[y][x]) continue;
+                float sum[3] = {0}, weight = 0.0f;
+                for (int dy = -1; dy <= 1; dy++) {
+                    for (int dx = -1; dx <= 1; dx++) {
+                        int nx = x + dx, ny = y + dy;
+                        if ((dx == 0 && dy == 0) || !PortraitInsideArt(nx, ny) || !fill->known[ny][nx]) continue;
+                        float w = dx != 0 && dy != 0 ? PORTRAIT_FILL_DIAGONAL_WEIGHT : 1.0f;
+                        for (int c = 0; c < 3; c++) sum[c] += fill->color[ny][nx][c] * w;
+                        weight += w;
+                    }
+                }
+                if (weight <= 0.0f) continue;
+                for (int c = 0; c < 3; c++) fill->color[y][x][c] = sum[c] / weight;
+                reached[y][x] = true;
+            }
+        }
+        for (int y = fill->zone.top; y < fill->zone.bottom; y++) {
+            for (int x = fill->zone.left; x < fill->zone.right; x++) {
+                if (!reached[y][x]) continue;
+                fill->known[y][x] = true;
+                progressed = true;
+            }
         }
     }
-    UnloadImage(clean);
+}
+
+static void PortraitFillSmooth(PortraitStarFill *fill) {
+    static const int STEPS[4][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+    for (int pass = 0; pass < PORTRAIT_FILL_SMOOTHING_PASSES; pass++) {
+        for (int y = fill->zone.top; y < fill->zone.bottom; y++) {
+            for (int x = fill->zone.left; x < fill->zone.right; x++) {
+                if (!fill->covered[y][x]) continue;
+                float sum[3] = {0};
+                int count = 0;
+                for (int i = 0; i < 4; i++) {
+                    int nx = x + STEPS[i][0], ny = y + STEPS[i][1];
+                    if (!PortraitInsideArt(nx, ny)) continue;
+                    for (int c = 0; c < 3; c++) sum[c] += fill->color[ny][nx][c];
+                    count++;
+                }
+                for (int c = 0; c < 3; c++) fill->color[y][x][c] = sum[c] / (float)count;
+            }
+        }
+    }
+}
+
+void PortraitPaintOverPaintedStars(Image *portrait, int stars) {
+    if (!PortraitHasPaintedLayout(*portrait) || stars < 1 || stars > PORTRAIT_OVERLAY_MAX_STARS) return;
+    static PortraitStarFill fill;
+    memset(&fill, 0, sizeof(fill));
+    fill.zone = PORTRAIT_PAINTED_STAR_ZONES[stars];
+    for (int y = fill.zone.top; y < fill.zone.bottom; y++)
+        for (int x = fill.zone.left; x < fill.zone.right; x++)
+            if (PortraitIsLegendaryGreen(*PortraitPixel(*portrait, x, y))) PortraitCoverStarPixel(&fill, x, y);
+    for (int y = PORTRAIT_ART_TOP; y < PORTRAIT_ART_BOTTOM; y++) {
+        for (int x = PORTRAIT_ART_LEFT; x < PORTRAIT_ART_RIGHT; x++) {
+            Color pixel = *PortraitPixel(*portrait, x, y);
+            fill.color[y][x][0] = pixel.r;
+            fill.color[y][x][1] = pixel.g;
+            fill.color[y][x][2] = pixel.b;
+            fill.known[y][x] = !fill.covered[y][x];
+        }
+    }
+    PortraitFillPeelFromKnownArt(&fill);
+    PortraitFillSmooth(&fill);
+    for (int y = fill.zone.top; y < fill.zone.bottom; y++) {
+        for (int x = fill.zone.left; x < fill.zone.right; x++) {
+            if (!fill.covered[y][x] || !fill.known[y][x]) continue;
+            Color *pixel = PortraitPixel(*portrait, x, y);
+            pixel->r = (unsigned char)(fill.color[y][x][0] + 0.5f);
+            pixel->g = (unsigned char)(fill.color[y][x][1] + 0.5f);
+            pixel->b = (unsigned char)(fill.color[y][x][2] + 0.5f);
+        }
+    }
 }
 
 Image PortraitCompose(Image portrait, Image overlay, Rectangle window) {
@@ -215,7 +265,7 @@ static Texture2D PortraitLoadFramed(const char *ref, PortraitRarity rarity, cons
         UnloadImage(image);
         return painted;
     }
-    if (rarity.painted == RARITY_LEGENDARY) PortraitPaintOverPaintedStars(&image);
+    if (rarity.painted == RARITY_LEGENDARY) PortraitPaintOverPaintedStars(&image, rarity.stars);
     Image framed = PortraitCompose(image, overlay->image, overlay->window);
     UnloadImage(image);
     Texture2D texture = LoadTextureFromImage(framed);

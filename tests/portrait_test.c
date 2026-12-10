@@ -13,6 +13,10 @@
 #define TEST_STAR_RIGHT 70
 #define TEST_STAR_TOP 82
 #define TEST_STAR_BOTTOM 90
+#define TEST_GREEN_ART_LEFT 14
+#define TEST_GREEN_ART_RIGHT 30
+#define TEST_SHADING_BASE 60
+#define TEST_SHADING_TOLERANCE 4
 
 static const Color TEST_ART = {150, 90, 70, 255};
 static const Color TEST_OLD_FRAME = {89, 140, 85, 255};
@@ -103,10 +107,44 @@ static void TestPaintedStarsArePaintedOutOfTheArt(void) {
     Image portrait = TestPortrait();
     for (int y = TEST_STAR_TOP; y < TEST_STAR_BOTTOM; y++)
         for (int x = TEST_STAR_LEFT; x < TEST_STAR_RIGHT; x++) *PortraitPixel(portrait, x, y) = TEST_PAINTED_STAR;
-    PortraitPaintOverPaintedStars(&portrait);
+    PortraitPaintOverPaintedStars(&portrait, 1);
     for (int y = TEST_STAR_TOP; y < TEST_STAR_BOTTOM; y++)
         for (int x = TEST_STAR_LEFT; x < TEST_STAR_RIGHT; x++)
             assert(TestCloseColor(*PortraitPixel(portrait, x, y), TEST_ART));
+    UnloadImage(portrait);
+}
+
+static void TestGreenArtAwayFromThePaintedStarsIsKept(void) {
+    Image portrait = TestPortrait();
+    for (int y = TEST_STAR_TOP; y < TEST_STAR_BOTTOM; y++)
+        for (int x = TEST_GREEN_ART_LEFT; x < TEST_GREEN_ART_RIGHT; x++)
+            *PortraitPixel(portrait, x, y) = TEST_PAINTED_STAR;
+    PortraitPaintOverPaintedStars(&portrait, 1);
+    for (int y = TEST_STAR_TOP; y < TEST_STAR_BOTTOM; y++)
+        for (int x = TEST_GREEN_ART_LEFT; x < TEST_GREEN_ART_RIGHT; x++)
+            assert(TestSameColor(*PortraitPixel(portrait, x, y), TEST_PAINTED_STAR));
+    UnloadImage(portrait);
+}
+
+static unsigned char TestShadingAt(int x) {
+    return (unsigned char)(TEST_SHADING_BASE + x);
+}
+
+static void TestTheFillFollowsTheSurroundingShading(void) {
+    Image portrait = TestPortrait();
+    for (int y = 0; y < PORTRAIT_SIZE; y++)
+        for (int x = 0; x < PORTRAIT_SIZE; x++)
+            if (PortraitInsideArt(x, y)) *PortraitPixel(portrait, x, y) = (Color){TestShadingAt(x), 90, 70, 255};
+    for (int y = TEST_STAR_TOP; y < TEST_STAR_BOTTOM; y++)
+        for (int x = TEST_STAR_LEFT; x < TEST_STAR_RIGHT; x++) *PortraitPixel(portrait, x, y) = TEST_PAINTED_STAR;
+    PortraitPaintOverPaintedStars(&portrait, 1);
+    for (int y = TEST_STAR_TOP; y < TEST_STAR_BOTTOM; y++) {
+        for (int x = TEST_STAR_LEFT; x < TEST_STAR_RIGHT; x++) {
+            Color pixel = *PortraitPixel(portrait, x, y);
+            assert(abs(pixel.r - TestShadingAt(x)) <= TEST_SHADING_TOLERANCE);
+            assert(abs(pixel.g - 90) <= 2 && abs(pixel.b - 70) <= 2);
+        }
+    }
     UnloadImage(portrait);
 }
 
@@ -119,7 +157,7 @@ static void TestALockedHeroShowsTheShadowTileOfItsFrame(void) {
 
 static void TestAPortraitOfAnotherSizeKeepsItsPaintedStars(void) {
     Image portrait = GenImageColor(PORTRAIT_SIZE / 2, PORTRAIT_SIZE / 2, TEST_PAINTED_STAR);
-    PortraitPaintOverPaintedStars(&portrait);
+    PortraitPaintOverPaintedStars(&portrait, 1);
     assert(TestSameColor(GetImageColor(portrait, 0, 0), TEST_PAINTED_STAR));
     UnloadImage(portrait);
 }
@@ -131,6 +169,8 @@ int main(void) {
     TestTheWindowIsTheSeeThroughPartOfTheOverlay();
     TestTheNewFrameCoversTheOldOneAndTheArtFillsTheWindow();
     TestPaintedStarsArePaintedOutOfTheArt();
+    TestGreenArtAwayFromThePaintedStarsIsKept();
+    TestTheFillFollowsTheSurroundingShading();
     TestAPortraitOfAnotherSizeKeepsItsPaintedStars();
     TestALockedHeroShowsTheShadowTileOfItsFrame();
     printf("portrait tests passed\n");
