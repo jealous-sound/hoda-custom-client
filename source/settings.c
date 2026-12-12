@@ -24,6 +24,7 @@ typedef enum {
     SETTINGS_SWITCH_FULLSCREEN,
     SETTINGS_SWITCH_VSYNC,
     SETTINGS_SWITCH_SHOW_FPS,
+    SETTINGS_SWITCH_WINTER_SCENERY,
     SETTINGS_SWITCH_COUNT,
 } SettingsSwitch;
 
@@ -43,6 +44,11 @@ static const char *const SETTINGS_SWITCH_KEYS[SETTINGS_SWITCH_COUNT] = {
     [SETTINGS_SWITCH_FULLSCREEN] = "fullscreen",
     [SETTINGS_SWITCH_VSYNC] = "vsync",
     [SETTINGS_SWITCH_SHOW_FPS] = "show_fps",
+    [SETTINGS_SWITCH_WINTER_SCENERY] = "winter_scenery",
+};
+
+static const bool SETTINGS_SWITCH_DEFAULTS[SETTINGS_SWITCH_COUNT] = {
+    [SETTINGS_SWITCH_WINTER_SCENERY] = true,
 };
 
 typedef struct {
@@ -63,6 +69,7 @@ static Settings SettingsDefaults(void) {
         .loaded = true, .frame_rate_limit = SETTINGS_DEFAULT_FRAME_RATE, .ui_scale = SETTINGS_FULL_UI_SCALE
     };
     for (int i = 0; i < SETTINGS_VOLUME_COUNT; i++) defaults.volume[i] = SETTINGS_FULL_VOLUME;
+    for (int i = 0; i < SETTINGS_SWITCH_COUNT; i++) defaults.switches[i] = SETTINGS_SWITCH_DEFAULTS[i];
     return defaults;
 }
 
@@ -106,6 +113,11 @@ static float SettingsUiScaleFrom(const cJSON *root) {
     return cJSON_IsNumber(item) ? SettingsValidUiScale(item->valuedouble) : SETTINGS_FULL_UI_SCALE;
 }
 
+static bool SettingsSwitchFrom(const cJSON *root, SettingsSwitch setting) {
+    const cJSON *item = cJSON_GetObjectItemCaseSensitive(root, SETTINGS_SWITCH_KEYS[setting]);
+    return cJSON_IsBool(item) ? cJSON_IsTrue(item) : SETTINGS_SWITCH_DEFAULTS[setting];
+}
+
 static void SettingsLoad(void) {
     if (settings.loaded) return;
     settings = SettingsDefaults();
@@ -119,7 +131,7 @@ static void SettingsLoad(void) {
     StrCopy(settings.language, sizeof(settings.language), JsonStr(root, "language"));
     for (int i = 0; i < SETTINGS_VOLUME_COUNT; i++)
         settings.volume[i] = SettingsVolumeFrom(root, SETTINGS_VOLUME_FIELDS[i]);
-    for (int i = 0; i < SETTINGS_SWITCH_COUNT; i++) settings.switches[i] = JsonBool(root, SETTINGS_SWITCH_KEYS[i]);
+    for (int i = 0; i < SETTINGS_SWITCH_COUNT; i++) settings.switches[i] = SettingsSwitchFrom(root, i);
     settings.frame_rate_limit = SettingsFrameRateFrom(root);
     settings.ui_scale = SettingsUiScaleFrom(root);
     StrCopy(settings.skipped_update, sizeof(settings.skipped_update), JsonStr(root, "skipped_update"));

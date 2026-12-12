@@ -1292,6 +1292,7 @@ static bool DebugPrepareOptions(Game *game, DebugShot *shot) {
     if (shot->frames_drawn > 0) return true;
     if (update) DebugSeedClientRelease(DEBUG_UPDATE_AVAILABLE_RELEASE);
     OptionsPopupOpen(&game->options);
+    OptionsScrollColumnTo(&game->options, OPTIONS_COLUMN_DISPLAY, EnvInt("HOD_OPTIONS_SCROLL", 0));
     if (language) OptionsShowLanguages(&game->options);
     return true;
 }

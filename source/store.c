@@ -3721,6 +3721,7 @@ StoreAction StoreDraw(Store *store, Player *player, Heroes *heroes, float dt) {
     if (store->view == STORE_VIEW_OPENING || store->view == STORE_VIEW_RESULT) {
         StoreEnsureCurrentHero(store, heroes);
         PackHeroUpdate(&store->opening_hero, dt);
+        PackSceneUpdate(&store->opening_scene, dt);
     }
     if (store->view == STORE_VIEW_OPENING) {
         float phase_dt = dt;

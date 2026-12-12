@@ -77,6 +77,21 @@ static const char *const FS_HOME_ROCK =
     "  vec3 side = texture(texture1, fragTexCoord*1.5).rgb;\n"
     "  finalColor = vec4(mix(top, side, f) * (16.0*(fragColor.rgb - 0.02)) * uBright, 1.0);\n"
     "}\n";
+static const char *const FS_SNOW_BLEND =
+    SHADER_GLSL_HEADER
+    "in vec2 fragTexCoord; in vec4 fragColor; in vec3 fragNormal;\n"
+    "uniform sampler2D texture0;\n"
+    "uniform sampler2D texture1;\n"
+    "uniform sampler2D texture2;\n"
+    "uniform vec4 uBlend; uniform vec3 uTiling; uniform float uBright;\n"
+    "out vec4 finalColor;\n"
+    "void main(){\n"
+    "  float bump = texture(texture2, fragTexCoord*uTiling.z).g*2.0 - 1.0;\n"
+    "  float steep = clamp(uBlend.x*mix(bump, uBlend.y + 1.0 - normalize(fragNormal).y, uBlend.x), 0.0, 1.0);\n"
+    "  vec3 top = texture(texture0, fragTexCoord*uTiling.x).rgb;\n"
+    "  vec3 flank = texture(texture1, fragTexCoord*uTiling.y).rgb;\n"
+    "  finalColor = vec4(mix(top, flank, steep) * (uBlend.z*(uBlend.w + fragColor.rgb)) * uBright, 1.0);\n"
+    "}\n";
 static const char *const FS_HOME_DIFF =
     SHADER_GLSL_HEADER
     "in vec2 fragTexCoord; in vec4 fragColor;\n"
@@ -133,22 +148,87 @@ static const SceneWind SCENE_WIND_FLAG = {
     {1, 1, 1},
 };
 
+static const SceneWind SCENE_WIND_WINTER_GRASS = {
+    {-0.20f, 0.0f, -0.27f, 0.30f}, {1,0,-1,0}, {1,1,-1,0},
+    0.33f, 3.78f, 3.0f, 0.276f, 1.4f, 0.2f, {1,1,1},
+};
+
+#define WINTER_ART_DIR EXTRA_ASSET_DIR "winter/"
+#define WINTER_FERN_ATLAS WINTER_ART_DIR "plant_atlas_winter.png"
+#define WINTER_GRASS CACHE_RESOURCE("grass_02_winter")
+#define WINTER_SNOW_COVER CACHE_RESOURCE("terrain_snow_dif")
+
 typedef struct {
-    const char *ply, *tex;
+    const char *top, *flank, *flank_normal;
+    float hardness, ratio, vc_scale, vc_shift;
+    float top_tiling, flank_tiling, normal_tiling;
+} SnowBlend;
+
+static const SnowBlend SNOW_ON_STONE = {
+    .top = WINTER_SNOW_COVER,
+    .flank = CACHE_RESOURCE("background_layer_stone_03"),
+    .flank_normal = CACHE_RESOURCE("background_layer_stone_03_N.tga"),
+    .hardness = 1.972446f,
+    .ratio = -0.4147532f,
+    .vc_scale = 16.0f,
+    .vc_shift = -0.02f,
+    .top_tiling = 1.5f,
+    .flank_tiling = 1.5f,
+    .normal_tiling = 1.5f,
+};
+
+static Shader SnowBlendShader(const SnowBlend *blend)
+{
+    Shader sh = LoadShaderFromMemory(VS_LIT, FS_SNOW_BLEND);
+    float params[4] = { blend->hardness, blend->ratio, blend->vc_scale, blend->vc_shift };
+    float tiling[3] = { blend->top_tiling, blend->flank_tiling, blend->normal_tiling };
+    SetShaderValue(sh, GetShaderLocation(sh, "uBlend"), params, SHADER_UNIFORM_VEC4);
+    SetShaderValue(sh, GetShaderLocation(sh, "uTiling"), tiling, SHADER_UNIFORM_VEC3);
+    return sh;
+}
+
+static void SnowBlendTexturesLoad(Material *material, const SnowBlend *blend)
+{
+    material->maps[MATERIAL_MAP_DIFFUSE].texture  = LoadTiled(blend->top);
+    material->maps[MATERIAL_MAP_SPECULAR].texture = LoadTiled(blend->flank);
+    material->maps[MATERIAL_MAP_NORMAL].texture   = LoadTiled(blend->flank_normal);
+}
+
+static void SnowBlendTexturesUnload(Material material)
+{
+    SceneTexUnload(material.maps[MATERIAL_MAP_DIFFUSE].texture);
+    SceneTexUnload(material.maps[MATERIAL_MAP_SPECULAR].texture);
+    SceneTexUnload(material.maps[MATERIAL_MAP_NORMAL].texture);
+}
+
+typedef struct {
+    const char *ply, *tex, *winter_tex;
     bool mixer;
-    const SceneWind *wind;
+    const SceneWind *wind, *winter_wind;
 } ScenePiece;
 static const ScenePiece SCENE_PIECES[] = {
-    { "main_screen_scene_pre/ply_vertexcolor/ground.ply",              NULL,                                             true,  NULL        },
-    { "main_screen_scene_pre/ply_vertexcolor/main_terrain_top_04.ply", NULL,                                             true,  NULL        },
-    { "main_screen_scene_pre/ply_vertexcolor/rocks.ply",               CACHE_RESOURCE("background_layer_stone_03"),       false, NULL        },
-    { "main_screen_scene_pre/ply_vertexcolor/spikes.ply",              CACHE_RESOURCE("Sticks_barricade_Tex"),            false, NULL        },
-    { "main_screen_scene_pre/ply_vertexcolor/grass_a.ply",             CACHE_RESOURCE("grass_01"),                        false, &SCENE_WIND_GRASS },
-    { "main_screen_scene_pre/ply_vertexcolor/ferns.ply",               CACHE_RESOURCE("plant_atlas_UI"),                  false, &SCENE_WIND_FERN  },
-    { "main_screen_scene_pre/ply_vertexcolor/env_flag_cloth1.ply",     CACHE_RESOURCE("flag_Txture"),                     false, &SCENE_WIND_CLOTH1 },
-    { "main_screen_scene_pre/ply_vertexcolor/env_flag_cloth2.ply",     CACHE_RESOURCE("flag_Txture"),                     false, &SCENE_WIND_CLOTH2 },
+    { "main_screen_scene_pre/ply_vertexcolor/ground.ply",              NULL,                                       NULL,              true,  NULL,               NULL },
+    { "main_screen_scene_pre/ply_vertexcolor/main_terrain_top_04.ply", NULL,                                       NULL,              true,  NULL,               NULL },
+    { "main_screen_scene_pre/ply_vertexcolor/rocks.ply",               CACHE_RESOURCE("background_layer_stone_03"), NULL,              false, NULL,               NULL },
+    { "main_screen_scene_pre/ply_vertexcolor/spikes.ply",              CACHE_RESOURCE("Sticks_barricade_Tex"),      NULL,              false, NULL,               NULL },
+    { "main_screen_scene_pre/ply_vertexcolor/grass_a.ply",             CACHE_RESOURCE("grass_01"),                  WINTER_GRASS,      false, &SCENE_WIND_GRASS,  &SCENE_WIND_WINTER_GRASS },
+    { "main_screen_scene_pre/ply_vertexcolor/ferns.ply",               CACHE_RESOURCE("plant_atlas_UI"),            WINTER_FERN_ATLAS, false, &SCENE_WIND_FERN,   NULL },
+    { "main_screen_scene_pre/ply_vertexcolor/env_flag_cloth1.ply",     CACHE_RESOURCE("flag_Txture"),               NULL,              false, &SCENE_WIND_CLOTH1, NULL },
+    { "main_screen_scene_pre/ply_vertexcolor/env_flag_cloth2.ply",     CACHE_RESOURCE("flag_Txture"),               NULL,              false, &SCENE_WIND_CLOTH2, NULL },
 };
 #define SCENE_PIECE_COUNT ((int)(sizeof(SCENE_PIECES)/sizeof(SCENE_PIECES[0])))
+#define SCENE_ROCK_PIECE 2
+#define HOME_LIGHT_GAIN 0.25f
+
+static const char *ScenePieceTexture(const ScenePiece *piece, bool winter)
+{
+    return winter && piece->winter_tex ? piece->winter_tex : piece->tex;
+}
+
+static const SceneWind *ScenePieceWind(const ScenePiece *piece, bool winter)
+{
+    return winter && piece->winter_wind ? piece->winter_wind : piece->wind;
+}
 
 typedef struct {
     int wind, phase_a, phase_b, origin, flutter, freq, time, cutoff, vc_scale, vc_shift, tint;
@@ -503,8 +583,10 @@ static void DrawBirdFlight(Camera cam, Texture2D tex, float t, int seed)
 typedef struct {
     Shader mix_sh, plain_sh, rock_sh, diff_sh, wind_sh, mult_sh;
     WindLocs wind_loc;
+    bool winter;
+    MapSceneParticles *snow;
 
-    Texture2D stone, grass, mask, rock_top;
+    Texture2D stone, ground_cover, mask;
     Mesh     meshes[SCENE_PIECE_COUNT];
     Material mats[SCENE_PIECE_COUNT];
     Vector3  centre[SCENE_PIECE_COUNT];
@@ -569,27 +651,80 @@ static void HomeBackgroundTerrain(const HomeBackground *scene, Mesh *out) {
     for (int i = 0; i < SCENE_TERRAIN_COUNT; i++) out[i] = scene->meshes[i];
 }
 
+static float HomeBackgroundGain(void)
+{
+    return EnvFloat("HOD_GAIN", HOME_LIGHT_GAIN);
+}
+
+static void HomeBackgroundSeasonLoad(HomeBackground *scene, bool winter)
+{
+    scene->winter  = winter;
+    scene->rock_sh = winter ? SnowBlendShader(&SNOW_ON_STONE) : LoadShaderFromMemory(VS_LIT, FS_HOME_ROCK);
+    float gain = HomeBackgroundGain();
+    SetShaderValue(scene->rock_sh, GetShaderLocation(scene->rock_sh, "uBright"), &gain, SHADER_UNIFORM_FLOAT);
+    scene->ground_cover = LoadTiled(winter ? WINTER_SNOW_COVER : CACHE_RESOURCE("background_grass_01"));
+
+    Material *rock = &scene->mats[SCENE_ROCK_PIECE];
+    rock->shader = scene->rock_sh;
+    if (winter) {
+        SnowBlendTexturesLoad(rock, &SNOW_ON_STONE);
+    } else {
+        rock->maps[MATERIAL_MAP_DIFFUSE].texture  = LoadTiled(CACHE_RESOURCE("background_main_stone_02"));
+        rock->maps[MATERIAL_MAP_SPECULAR].texture = LoadTiled(SCENE_PIECES[SCENE_ROCK_PIECE].tex);
+    }
+    for (int i = 0; i < SCENE_PIECE_COUNT; i++) {
+        if (SCENE_PIECES[i].mixer) scene->mats[i].maps[MATERIAL_MAP_SPECULAR].texture = scene->ground_cover;
+        if (SCENE_PIECES[i].winter_tex)
+            scene->mats[i].maps[MATERIAL_MAP_DIFFUSE].texture = LoadTiled(ScenePieceTexture(&SCENE_PIECES[i], winter));
+    }
+    scene->snow = winter ? WinterSnowLoad("home") : NULL;
+}
+
+static void HomeBackgroundSeasonRelease(HomeBackground *scene)
+{
+    Material *rock = &scene->mats[SCENE_ROCK_PIECE];
+    if (scene->winter) {
+        SnowBlendTexturesUnload(*rock);
+    } else {
+        SceneTexUnload(rock->maps[MATERIAL_MAP_DIFFUSE].texture);
+        SceneTexUnload(rock->maps[MATERIAL_MAP_SPECULAR].texture);
+    }
+    rock->maps[MATERIAL_MAP_DIFFUSE].texture  = (Texture2D){0};
+    rock->maps[MATERIAL_MAP_SPECULAR].texture = (Texture2D){0};
+    rock->maps[MATERIAL_MAP_NORMAL].texture   = (Texture2D){0};
+    UnloadShader(scene->rock_sh);
+    SceneTexUnload(scene->ground_cover);
+    for (int i = 0; i < SCENE_PIECE_COUNT; i++)
+        if (SCENE_PIECES[i].winter_tex) SceneTexUnload(scene->mats[i].maps[MATERIAL_MAP_DIFFUSE].texture);
+    WinterSnowUnload(scene->snow);
+    scene->snow = NULL;
+}
+
+static void HomeBackgroundFollowSeason(HomeBackground *scene)
+{
+    if (scene->winter == SeasonWinter()) return;
+    HomeBackgroundSeasonRelease(scene);
+    HomeBackgroundSeasonLoad(scene, SeasonWinter());
+}
+
 void HomeBackgroundInitialize(HomeBackground *scene, const char *mesh_dir, const char *char_dir, const Player *player)
 {
     scene->mix_sh   = LoadShaderFromMemory(VS_UNLIT, FS_HOME_MIX);
-    scene->rock_sh  = LoadShaderFromMemory(VS_LIT, FS_HOME_ROCK);
     scene->diff_sh  = LoadShaderFromMemory(VS_UNLIT, FS_HOME_DIFF);
     scene->wind_sh  = LoadShaderFromMemory(VS_WIND, FS_HOME_WIND);
     scene->plain_sh = LoadShaderFromMemory(VS_UNLIT, FS_PLAIN);
     scene->mult_sh  = LoadShaderFromMemory(VS_UNLIT, FS_MULTIPLY);
     scene->wind_loc = WindLocsGet(scene->wind_sh);
 
-    float gain = EnvFloat("HOD_GAIN", 0.25f);
-    Shader gain_shaders[3] = { scene->mix_sh, scene->rock_sh, scene->diff_sh };
-    for (int i = 0; i < 3; i++)
+    float gain = HomeBackgroundGain();
+    Shader gain_shaders[] = { scene->mix_sh, scene->diff_sh };
+    for (int i = 0; i < (int)(sizeof(gain_shaders) / sizeof(gain_shaders[0])); i++)
         SetShaderValue(gain_shaders[i], GetShaderLocation(gain_shaders[i], "uBright"), &gain, SHADER_UNIFORM_FLOAT);
     float plain_bright = 1.0f;
     SetShaderValue(scene->plain_sh, GetShaderLocation(scene->plain_sh, "brightness"), &plain_bright, SHADER_UNIFORM_FLOAT);
 
     scene->stone    = LoadTiled(CACHE_RESOURCE("background_layer_stone"));
-    scene->grass    = LoadTiled(CACHE_RESOURCE("background_grass_01"));
     scene->mask     = LoadTiled(CACHE_RESOURCE("background_platform_01_mask"));
-    scene->rock_top = LoadTiled(CACHE_RESOURCE("background_main_stone_02"));
 
     for (int i = 0; i < SCENE_PIECE_COUNT; i++) {
         scene->meshes[i] = LoadPlyMesh(TextFormat("%s/%s", mesh_dir, SCENE_PIECES[i].ply));
@@ -599,20 +734,17 @@ void HomeBackgroundInitialize(HomeBackground *scene, const char *mesh_dir, const
         if (SCENE_PIECES[i].mixer) {
             scene->mats[i].shader = scene->mix_sh;
             scene->mats[i].maps[MATERIAL_MAP_DIFFUSE].texture  = scene->stone;
-            scene->mats[i].maps[MATERIAL_MAP_SPECULAR].texture = scene->grass;
             scene->mats[i].maps[MATERIAL_MAP_NORMAL].texture   = scene->mask;
         } else if (SCENE_PIECES[i].wind) {
             scene->mats[i].shader = scene->wind_sh;
-            scene->mats[i].maps[MATERIAL_MAP_DIFFUSE].texture  = LoadTiled(SCENE_PIECES[i].tex);
-        } else if (i == 2) {
-            scene->mats[i].shader = scene->rock_sh;
-            scene->mats[i].maps[MATERIAL_MAP_DIFFUSE].texture  = scene->rock_top;
-            scene->mats[i].maps[MATERIAL_MAP_SPECULAR].texture = LoadTiled(SCENE_PIECES[i].tex);
-        } else {
+            if (!SCENE_PIECES[i].winter_tex)
+                scene->mats[i].maps[MATERIAL_MAP_DIFFUSE].texture = LoadTiled(SCENE_PIECES[i].tex);
+        } else if (i != SCENE_ROCK_PIECE) {
             scene->mats[i].shader = scene->diff_sh;
             scene->mats[i].maps[MATERIAL_MAP_DIFFUSE].texture  = LoadTiled(SCENE_PIECES[i].tex);
         }
     }
+    HomeBackgroundSeasonLoad(scene, SeasonWinter());
 
     scene->bg_model = LoadModel(TextFormat("%s/main_screen_scene_pre/pPlane1.obj", mesh_dir));
     scene->bg_tex   = LoadSprite(CACHE_RESOURCE("woodfort_background"));
@@ -791,6 +923,7 @@ void HomeBackgroundUpdate(HomeBackground *scene, float dt)
     if (scene->squad_stale) HomeBackgroundReloadSquad(scene);
     DustUpdate(scene->dust, dt);
     SmokeUpdate(scene->smoke, dt);
+    WinterSnowUpdate(scene->snow, dt);
     HomeSquadUpdate(&scene->squad, dt);
     HomeSquadUnitUpdate(&scene->gallery_unit, dt);
 }
@@ -806,6 +939,7 @@ void HomeBackgroundDraw(HomeBackground *scene)
     int   n    = SCENE_PIECE_COUNT;
     Camera3D home_cam = scene->cam;
     scene->cam = HomeBackgroundViewCamera(scene);
+    HomeBackgroundFollowSeason(scene);
 
     ClearBackground(BLACK);
     BeginMode3D(scene->cam);
@@ -855,7 +989,7 @@ void HomeBackgroundDraw(HomeBackground *scene)
         BeginBlendMode(BLEND_ALPHA);
         for (int i = 0; i < n; i++) {
             if (!SCENE_PIECES[i].wind) continue;
-            SetWindUniforms(scene->wind_sh, scene->wind_loc, SCENE_PIECES[i].wind, scene->centre[i], tnow);
+            SetWindUniforms(scene->wind_sh, scene->wind_loc, ScenePieceWind(&SCENE_PIECES[i], scene->winter), scene->centre[i], tnow);
             DrawMesh(scene->meshes[i], scene->mats[i], MatrixIdentity());
         }
         EndBlendMode();
@@ -864,6 +998,8 @@ void HomeBackgroundDraw(HomeBackground *scene)
         BeginBlendMode(BLEND_ALPHA);
             SmokeDraw(scene->cam, scene->tex_smoke, scene->smoke);
         EndBlendMode();
+        WinterSnowDraw(scene->snow, scene->cam);
+        rlDisableDepthMask();
         BeginBlendMode(BLEND_ADDITIVE);
             Vector3 cam_fwd   = Vector3Normalize(Vector3Subtract(scene->cam.target, scene->cam.position));
             Vector3 cam_right = Vector3Normalize(Vector3CrossProduct(cam_fwd, scene->cam.up));
@@ -888,7 +1024,7 @@ void HomeBackgroundDraw(HomeBackground *scene)
                 rlEnd();
                 rlSetTexture(0);
             }
-            {
+            if (!scene->winter) {
                 static const float RAY_SAND_T[4]  = {0.0f, 0.209f, 0.438f, 1.0f};
                 static const float RAY_SAND_A[4]  = {0.0f, 24.0f, 24.0f, 0.0f};
                 static const float RAY_WHITE_T[6] = {0.0f, 0.191f, 0.271f, 0.385f, 0.482f, 1.0f};
@@ -932,7 +1068,7 @@ void HomeBackgroundDraw(HomeBackground *scene)
                 rlEnd();
                 rlSetTexture(0);
             }
-            DustDraw(scene->cam, scene->tex_fluff, scene->dust);
+            if (!scene->winter) DustDraw(scene->cam, scene->tex_fluff, scene->dust);
             for (int i = 0; i < 3; i++)
                 DrawFarBolt(scene->cam, scene->tex_arc, tnow, scene->bolt_pos[i], (Vector2){13.0f, 19.0f}, i);
         EndBlendMode();
@@ -951,10 +1087,11 @@ void HomeBackgroundDestroy(HomeBackground *scene)
     HomeBackgroundGalleryClear(scene);
     UnloadShader(scene->gallery_shadow_sh);
     HomeSquadDestroy(&scene->squad);
-    SceneTexUnload(scene->stone); SceneTexUnload(scene->grass); SceneTexUnload(scene->mask);
+    HomeBackgroundSeasonRelease(scene);
+    SceneTexUnload(scene->stone); SceneTexUnload(scene->mask);
     for (int i = 0; i < SCENE_PIECE_COUNT; i++) {
-        if (!SCENE_PIECES[i].mixer) SceneTexUnload(scene->mats[i].maps[MATERIAL_MAP_DIFFUSE].texture);
-        if (i == 2) SceneTexUnload(scene->mats[i].maps[MATERIAL_MAP_SPECULAR].texture);
+        bool own_diffuse = !SCENE_PIECES[i].mixer && !SCENE_PIECES[i].winter_tex && i != SCENE_ROCK_PIECE;
+        if (own_diffuse) SceneTexUnload(scene->mats[i].maps[MATERIAL_MAP_DIFFUSE].texture);
         SceneMaterialUnload(scene->mats[i]);
         UnloadMesh(scene->meshes[i]);
     }
@@ -968,6 +1105,6 @@ void HomeBackgroundDestroy(HomeBackground *scene)
     UnloadModel(scene->bg_model);
     SceneTexUnload(scene->castle_tex);
     UnloadModel(scene->castle_model);
-    UnloadShader(scene->mix_sh); UnloadShader(scene->plain_sh); UnloadShader(scene->rock_sh);
+    UnloadShader(scene->mix_sh); UnloadShader(scene->plain_sh);
     UnloadShader(scene->diff_sh); UnloadShader(scene->wind_sh); UnloadShader(scene->mult_sh);
 }

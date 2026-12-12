@@ -21,9 +21,24 @@ static void TestReloadFrom(const char *json) {
 static void TestFreshInstallPlaysEverythingAtFullVolume(void) {
     TestReloadFrom(NULL);
     for (int i = 0; i < SETTINGS_VOLUME_COUNT; i++) assert(SettingsVolumeLevel(i) == 1.0f);
-    for (int i = 0; i < SETTINGS_SWITCH_COUNT; i++) assert(!SettingsSwitchOn(i));
+    for (int i = 0; i < SETTINGS_SWITCH_COUNT; i++) assert(SettingsSwitchOn(i) == SETTINGS_SWITCH_DEFAULTS[i]);
+    assert(SettingsSwitchOn(SETTINGS_SWITCH_WINTER_SCENERY));
+    assert(!SettingsSwitchOn(SETTINGS_SWITCH_FULLSCREEN));
     assert(SettingsFrameRateLimit() == SETTINGS_DEFAULT_FRAME_RATE);
     assert(SettingsUiScale() == SETTINGS_FULL_UI_SCALE);
+}
+
+static void TestASettingsFileFromBeforeWinterSceneryKeepsItOn(void) {
+    TestReloadFrom("{\"fullscreen\":true,\"show_fps\":false}");
+    assert(SettingsSwitchOn(SETTINGS_SWITCH_WINTER_SCENERY));
+    assert(SettingsSwitchOn(SETTINGS_SWITCH_FULLSCREEN));
+}
+
+static void TestWinterSceneryTurnedOffStaysOffAfterARestart(void) {
+    TestReloadFrom(NULL);
+    SettingsSetSwitch(SETTINGS_SWITCH_WINTER_SCENERY, false);
+    settings = (Settings){0};
+    assert(!SettingsSwitchOn(SETTINGS_SWITCH_WINTER_SCENERY));
 }
 
 static void TestMusicSwitchedOffBeforeVolumesStaysSilent(void) {
@@ -132,6 +147,33 @@ static void TestTheSliderFollowsThePointerAndStopsAtItsEnds(void) {
     assert(OptionsSliderLevelAt(TEST_TROUGH, 900.0f) == 1.0f);
 }
 
+static void TestOnlyAColumnTallerThanThePanelScrolls(void) {
+    OptionsPopup popup = {0};
+    assert(OptionsColumnRowCount(OPTIONS_COLUMN_AUDIO) <= OPTIONS_VISIBLE_SECTION_ROWS);
+    OptionsScrollColumnTo(&popup, OPTIONS_COLUMN_AUDIO, 1);
+    assert(popup.section_top[OPTIONS_COLUMN_AUDIO] == 0);
+    int last = OptionsColumnRowCount(OPTIONS_COLUMN_DISPLAY) - OPTIONS_VISIBLE_SECTION_ROWS;
+    assert(last > 0);
+    OptionsScrollColumnTo(&popup, OPTIONS_COLUMN_DISPLAY, last + 3);
+    assert(popup.section_top[OPTIONS_COLUMN_DISPLAY] == last);
+    OptionsScrollColumnTo(&popup, OPTIONS_COLUMN_DISPLAY, -1);
+    assert(popup.section_top[OPTIONS_COLUMN_DISPLAY] == 0);
+}
+
+static void TestWinterSceneryScrollsIntoViewAndEveryRowCanBeReached(void) {
+    OptionsPopup popup = {0};
+    const OptionsRowSpec *winter = &OPTIONS_ROWS[OPTIONS_ROW_WINTER_SCENERY];
+    assert(winter->setting == SETTINGS_SWITCH_WINTER_SCENERY);
+    assert(!OptionsRowShown(&popup, winter));
+    OptionsScrollColumnTo(&popup, OPTIONS_COLUMN_DISPLAY, OptionsColumnRowCount(OPTIONS_COLUMN_DISPLAY));
+    assert(OptionsRowShown(&popup, winter));
+    for (int row = 0; row < OPTIONS_ROW_COUNT; row++) {
+        const OptionsRowSpec *spec = &OPTIONS_ROWS[row];
+        OptionsScrollColumnTo(&popup, spec->column, spec->slot);
+        assert(OptionsRowShown(&popup, spec));
+    }
+}
+
 int main(void) {
     char directory[] = TEST_TEMPORARY_TEMPLATE;
     assert(mkdtemp(directory));
@@ -141,6 +183,8 @@ int main(void) {
     SetTraceLogLevel(LOG_WARNING);
 
     TestFreshInstallPlaysEverythingAtFullVolume();
+    TestASettingsFileFromBeforeWinterSceneryKeepsItOn();
+    TestWinterSceneryTurnedOffStaysOffAfterARestart();
     TestMusicSwitchedOffBeforeVolumesStaysSilent();
     TestAVolumeLevelWinsOverTheOldSwitch();
     TestOutOfRangeValuesAreClamped();
@@ -151,6 +195,8 @@ int main(void) {
     TestFrameRateArrowsWalkTheListAndWrap();
     TestAnUnlistedFrameRateStepsToItsNeighbours();
     TestTheSliderFollowsThePointerAndStopsAtItsEnds();
+    TestOnlyAColumnTallerThanThePanelScrolls();
+    TestWinterSceneryScrollsIntoViewAndEveryRowCanBeReached();
 
     unlink(SETTINGS_PATH);
     assert(chdir(previous) == 0);

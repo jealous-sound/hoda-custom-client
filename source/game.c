@@ -1419,6 +1419,7 @@ bool GameInitialize(Game *g) {
     HudInitialize(&g->hud);
     HomeUIInitialize(&g->home_ui);
     LoadingScreenPresent();
+    SeasonLoad(SEASONS_PATH, ServerNow());
     HomeBackgroundInitialize(&g->scene, HOD_CACHE "meshes", HOD_CACHE "char_pack", &g->player);
     LoadingScreenPresent();
     HeroesBackgroundInitialize(&g->heroes_scene, HOD_CACHE "meshes", HOD_CACHE "char_pack", &g->player);
