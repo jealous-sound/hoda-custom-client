@@ -951,6 +951,7 @@ void HomeBackgroundDraw(HomeBackground *scene)
         rlEnableBackfaceCulling();
         rlSetCullFace(RL_CULL_FACE_FRONT);
         for (int i = 0; i < n; i++) {
+            if (!SCENE_PIECES[i].mixer) continue;
             DrawMesh(scene->meshes[i], scene->mats[i], MatrixIdentity());
         }
         rlDisableBackfaceCulling();
