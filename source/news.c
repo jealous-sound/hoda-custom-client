@@ -47,8 +47,6 @@
 #define NEWS_TICKER_TITLE_H 30.0f
 #define NEWS_TICKER_TIMER_Y 44.0f
 #define NEWS_TICKER_TIMER_H 46.0f
-#define NEWS_TICKER_SECONDS 5.0f
-#define NEWS_TICKER_FADE_SECONDS 0.25f
 #define NEWS_POPUP_TITLE_X 232.0f
 #define NEWS_POPUP_TITLE_Y 161.0f
 #define NEWS_POPUP_TITLE_W 817.0f
@@ -119,7 +117,6 @@ typedef struct {
     bool opened_from_feed;
     bool auto_shown;
     int target_event;
-    float ticker_time;
     bool pvp_event_requested;
     int featured_scroll;
     float list_scroll;
@@ -658,25 +655,23 @@ NewsAction NewsDrawOverlay(News *news, Quests *quests, const Nexus *nexus, const
     return NewsDrawMessage(news, quests, nexus);
 }
 
-static void NewsDrawPvpTicker(News *news, Color tint, bool interactive) {
+static void NewsDrawPvpTicker(News *news, bool interactive) {
     long long now = ServerNow();
     Rectangle frame = {(UiWidth() - NEWS_TICKER_W) * 0.5f, NEWS_TICKER_Y, NEWS_TICKER_W, NEWS_TICKER_H};
     UiDrawTexture(GuiTex(GUI_NEWS_TICKER), frame, WHITE);
     Rectangle image = {
         frame.x + NEWS_TICKER_IMAGE_X, frame.y + NEWS_TICKER_IMAGE_Y, NEWS_TICKER_IMAGE_SIZE, NEWS_TICKER_IMAGE_SIZE
     };
-    NewsDrawImageFit(GuiTex(GUI_PVP_BANNER), image, tint);
+    NewsDrawImageFit(GuiTex(GUI_PVP_BANNER), image, WHITE);
     Rectangle title = {
         frame.x + NEWS_TICKER_TEXT_X, frame.y + NEWS_TICKER_TITLE_Y, NEWS_TICKER_TEXT_W, NEWS_TICKER_TITLE_H
     };
-    QuestsDrawFit(
-        GuiFont(FNT_COOL), LocGet("INTERSTITIAL_TICKER_TODAYS_EVENT"), title, 24.0f, Fade(NEWS_TEXT, tint.a / 255.0f)
-    );
+    QuestsDrawFit(GuiFont(FNT_COOL), LocGet("INTERSTITIAL_TICKER_TODAYS_EVENT"), title, 24.0f, NEWS_TEXT);
     char time_text[48], timer[160];
     QuestsShortTime(time_text, sizeof(time_text), PvpEventRemaining(now));
     snprintf(timer, sizeof(timer), "%s (%s)", LocGet(PvpEventForCycle(PvpEventCycle(now))->title_key), time_text);
     Rectangle timer_box = {title.x, frame.y + NEWS_TICKER_TIMER_Y, title.width, NEWS_TICKER_TIMER_H};
-    NewsDrawTickerLine(GuiFont(FNT_MENU), timer, timer_box, 16.0f, Fade(NEWS_TITLE_COLOR, tint.a / 255.0f));
+    NewsDrawTickerLine(GuiFont(FNT_MENU), timer, timer_box, 16.0f, NEWS_TITLE_COLOR);
     if (interactive && IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && CheckCollisionPointRec(UiMouse(), frame)) {
         GuiSoundPlay(SND_UI_BIG_BUTTON);
         news->pvp_event_requested = true;
@@ -689,51 +684,10 @@ bool NewsTakePvpEventRequest(News *news) {
     return requested;
 }
 
-static void NewsDrawTicker(News *news, Quests *quests, const Nexus *nexus, bool interactive, float dt) {
-    news->ticker_time += dt;
-    int slot = (int)(news->ticker_time / NEWS_TICKER_SECONDS) % (news->featured_count + 1);
-    float phase = fmodf(news->ticker_time, NEWS_TICKER_SECONDS);
-    float fade = fminf(phase, NEWS_TICKER_SECONDS - phase) / NEWS_TICKER_FADE_SECONDS;
-    Color tint = Fade(WHITE, Clamp(fade, 0.0f, 1.0f));
-    if (slot == 0) {
-        NewsDrawPvpTicker(news, tint, interactive);
-        return;
-    }
-
-    const NewsMessage *message = &news->messages[slot - 1];
-    Rectangle frame = {(UiWidth() - NEWS_TICKER_W) * 0.5f, NEWS_TICKER_Y, NEWS_TICKER_W, NEWS_TICKER_H};
-    UiDrawTexture(GuiTex(GUI_NEWS_TICKER), frame, WHITE);
-    Rectangle image = {
-        frame.x + NEWS_TICKER_IMAGE_X, frame.y + NEWS_TICKER_IMAGE_Y, NEWS_TICKER_IMAGE_SIZE, NEWS_TICKER_IMAGE_SIZE
-    };
-    NewsDrawImageFit(NewsMessageImage(quests, message), image, tint);
-    Rectangle title = {
-        frame.x + NEWS_TICKER_TEXT_X, frame.y + NEWS_TICKER_TITLE_Y, NEWS_TICKER_TEXT_W, NEWS_TICKER_TITLE_H
-    };
-    bool announcement = NewsIsAnnouncement(message);
-    const char *heading = announcement ? LocGet("NEWSFEED_TITLE") : LocGet("INTERSTITIAL_TICKER_TODAYS_EVENT");
-    QuestsDrawFit(GuiFont(FNT_COOL), heading, title, 24.0f, Fade(NEWS_TEXT, tint.a / 255.0f));
-    char time_text[48], timer[160];
-    QuestsShortTime(time_text, sizeof(time_text), message->seconds);
-    if (announcement)
-        StrCopy(timer, sizeof(timer), NewsTitle(news, nexus, message));
-    else
-        snprintf(timer, sizeof(timer), "%s (%s)", NexusEventAt(nexus, message->event)->name, time_text);
-    Rectangle timer_box = {title.x, frame.y + NEWS_TICKER_TIMER_Y, title.width, NEWS_TICKER_TIMER_H};
-    NewsDrawTickerLine(GuiFont(FNT_MENU), timer, timer_box, 16.0f, Fade(NEWS_TITLE_COLOR, tint.a / 255.0f));
-
-    bool pressed = interactive && IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && CheckCollisionPointRec(UiMouse(), frame);
-    if (pressed) {
-        GuiSoundPlay(SND_UI_BIG_BUTTON);
-        NewsOpenMessage(news, message, false);
-    }
-}
-
-void NewsDrawHome(News *news, Quests *quests, const Nexus *nexus, Player *player, bool interactive, float dt) {
-    QuestsEnsureHubImages(quests, nexus);
+void NewsDrawHome(News *news, const Nexus *nexus, Player *player, bool interactive) {
     NewsCollect(news, nexus, player, ServerNow());
     Rectangle button = {NEWS_BUTTON_X, NEWS_BUTTON_Y, NEWS_BUTTON_SIZE, NEWS_BUTTON_SIZE};
     if (ButtonDrawEx(&news->feed_button, button, interactive)) NewsOpen(news, player);
     ButtonDrawBadge(button, news->unseen_count);
-    NewsDrawTicker(news, quests, nexus, interactive, dt);
+    NewsDrawPvpTicker(news, interactive);
 }
