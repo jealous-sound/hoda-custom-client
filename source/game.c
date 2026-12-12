@@ -2118,8 +2118,7 @@ void GameDraw(Game *g) {
                 );
                 if (guild_pressed != HOME_NONE) pressed = guild_pressed;
             }
-            if (news_allowed)
-                NewsDrawHome(&g->news, &g->quests, &g->nexus, &g->player, home_interactive && !resource_modal, dt);
+            if (news_allowed) NewsDrawHome(&g->news, &g->nexus, &g->player, home_interactive && !resource_modal);
             if (NewsTakePvpEventRequest(&g->news)) GameOpenPvpEvent(g);
             if (!news_open && NewsIsOpen(&g->news)) ProgressionSave(&g->player);
             if (news_allowed && NewsDrawOverlay(&g->news, &g->quests, &g->nexus, &g->player) == NEWS_OPEN_EVENT) {

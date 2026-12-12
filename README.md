@@ -97,7 +97,8 @@ checks that every key the C code looks up exists, and rejects Russian literals i
 
 News that is not a Nexus event goes in `data/announcements.json`: `starts_at` and `ends_at` in Unix seconds and the
 `title`, `subtitle`, `summary` and `message` keys, with the text in `data/localization/news`. An announcement leads the
-What's New feed while it runs. Clients older than v0.9.0 ignore the file.
+What's New feed while it runs and counts toward the feed button's badge. The home banner shows only the current PvP
+event, as in 4.4.0, so announcements never appear there. Clients older than v0.9.0 ignore the file.
 
 ## Server sync
 
