@@ -6139,6 +6139,36 @@ static void TestGearPacksRollInsideTheirRarityRange(void) {
     assert(rich.gold == 0 && GearInventoryTotal(&rich.gear) == GearPackAt(0)->count);
 }
 
+static const GearPackDef *GearTestPack(const char *id) {
+    for (int p = 0; p < GearPackCount(); p++)
+        if (!strcmp(GearPackAt(p)->id, id)) return GearPackAt(p);
+    return NULL;
+}
+
+static void TestGuaranteedGearPacksAlwaysGiveALegendary(void) {
+    GearTestReset();
+    const char *legendary_packs[] = {"masterwork", "armory"};
+    for (int i = 0; i < (int)(sizeof(legendary_packs) / sizeof(*legendary_packs)); i++) {
+        const GearPackDef *pack = GearTestPack(legendary_packs[i]);
+        assert(pack && pack->guaranteed_rarity == RARITY_LEGENDARY);
+        assert(GearPackItemGuaranteed(pack, pack->count - 1) && !GearPackItemGuaranteed(pack, 0));
+        int below_guarantee = 0;
+        for (int seed = 1; seed <= 400; seed++) {
+            Player p = {.gems = pack->price, .store_rng_state = (uint32_t)seed};
+            int rolled[GEAR_PACK_MAX_ROLLS];
+            assert(PlayerBuyGearPack(&p, pack, rolled));
+            assert(GearDefAt(rolled[pack->count - 1])->rarity >= RARITY_LEGENDARY);
+            for (int item = 0; item < pack->count - 1; item++)
+                below_guarantee += GearDefAt(rolled[item])->rarity < RARITY_LEGENDARY;
+        }
+        assert(below_guarantee > 0);
+    }
+    const GearPackDef *journeyman = GearTestPack("journeyman");
+    assert(
+        journeyman && journeyman->guaranteed_rarity == 0 && !GearPackItemGuaranteed(journeyman, journeyman->count - 1)
+    );
+}
+
 static void TestGearStatAurasAddThenMultiply(void) {
     GearTestReset();
     int a = GearTestDef(GEAR_STAT_POWER, 10, GEAR_ON_BATTLE, PASSIVE_SCOPE_SELF, GEAR_BASIS_BASE);
@@ -12172,6 +12202,7 @@ int main(void) {
     TestGearCategoriesUseOrAndAllSemantics();
     TestGearSellValueAndPrestigeUnlock();
     TestGearPacksRollInsideTheirRarityRange();
+    TestGuaranteedGearPacksAlwaysGiveALegendary();
     TestGearStatAurasAddThenMultiply();
     TestGearAuraRespectsGroupAndWearerFilters();
     TestGearDamageMitigationAndVersus();
