@@ -2457,10 +2457,13 @@ static StoreDropTable StoreRuneDropTable(const StorePackDef *pack) {
 static StoreDropTable StoreGearDropTable(const StorePackDef *pack) {
     const GearPackDef *gear = GearPackAt(pack->gear_pack);
     float shares[STORE_DROP_RARITY_SLOTS] = {0};
-    int total = 0;
-    for (int rarity = 0; rarity < STORE_DROP_RARITY_SLOTS; rarity++) total += GearPackRarityWeight(gear, rarity);
-    for (int rarity = 0; total > 0 && rarity < STORE_DROP_RARITY_SLOTS; rarity++)
-        shares[rarity] = (float)GearPackRarityWeight(gear, rarity) / total;
+    for (int item = 0; item < gear->count; item++) {
+        int total = 0;
+        for (int rarity = 0; rarity < STORE_DROP_RARITY_SLOTS; rarity++)
+            total += GearPackItemRarityWeight(gear, item, rarity);
+        for (int rarity = 0; total > 0 && rarity < STORE_DROP_RARITY_SLOTS; rarity++)
+            shares[rarity] += (float)GearPackItemRarityWeight(gear, item, rarity) / total / gear->count;
+    }
     return StoreDropTableFromShares(shares);
 }
 

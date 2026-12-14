@@ -714,7 +714,7 @@ bool PlayerBuyGearPack(Player *p, const GearPackDef *pack, int rolled[GEAR_PACK_
     if (!p || !pack) return false;
     if (!(pack->gems ? PlayerSpendGems(p, pack->price) : PlayerSpendGold(p, pack->price))) return false;
     for (int i = 0; i < pack->count; i++) {
-        rolled[i] = GearRollFromPack(pack, &p->store_rng_state);
+        rolled[i] = GearRollPackItem(pack, i, &p->store_rng_state);
         GearGrant(&p->gear, rolled[i]);
     }
     rolled[pack->count] = GEAR_ROLL_NONE;
