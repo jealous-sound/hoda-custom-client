@@ -4744,6 +4744,48 @@ static void TestRosterInstancesAndPersistence(void) {
     remove(temporary);
 }
 
+#define ROSTER_TEST_FULL_CAPACITY 2048
+
+static void TestFullRosterSurvivesASave(void) {
+    const char *path = "tests/full_roster_save_test.dat";
+    const char *temporary = "tests/full_roster_save_test.dat.tmp";
+    remove(path);
+    remove(temporary);
+    static Player source, loaded;
+    memset(&source, 0, sizeof(source));
+    ProgressionInitializePlayerDefaults(&source);
+    PlayerLoadRoster(&source, HOD_CACHE "characters.json", HOD_CACHE "player_starter.json");
+    assert(source.roster_capacity == ROSTER_TEST_FULL_CAPACITY);
+
+    cJSON *catalog_root = JsonLoadFile(HOD_CACHE "characters.json");
+    const cJSON *def =
+        CatalogFindCharacter(cJSON_GetObjectItemCaseSensitive(catalog_root, "characters"), "UNIT_ELVENMAGE");
+    static const cJSON *defs[ROSTER_TEST_FULL_CAPACITY];
+    int room = source.roster_capacity - source.roster_count;
+    for (int i = 0; i < room; i++) defs[i] = def;
+    int first = -1;
+    assert(def && PlayerRosterAppendDefinitions(&source, defs, room, &first));
+    assert(source.roster_count == ROSTER_TEST_FULL_CAPACITY);
+    assert(PlayerRosterHasCapacity(&source, 0) && !PlayerRosterHasCapacity(&source, 1));
+    assert(ProgressionSaveToPath(&source, path));
+
+    memset(&loaded, 0, sizeof(loaded));
+    ProgressionInitializePlayerDefaults(&loaded);
+    PlayerLoadRoster(&loaded, HOD_CACHE "characters.json", HOD_CACHE "player_starter.json");
+    assert(ProgressionLoadFromPath(&loaded, path));
+    assert(loaded.roster_count == ROSTER_TEST_FULL_CAPACITY && !PlayerRosterHasCapacity(&loaded, 1));
+    assert(
+        loaded.roster[ROSTER_TEST_FULL_CAPACITY - 1].instance_id ==
+        source.roster[ROSTER_TEST_FULL_CAPACITY - 1].instance_id
+    );
+
+    cJSON_Delete(catalog_root);
+    PlayerUnloadRoster(&loaded);
+    PlayerUnloadRoster(&source);
+    remove(path);
+    remove(temporary);
+}
+
 static Character *ConsumeTestAdd(Player *player, const cJSON *catalog, const char *id, int *index) {
     const cJSON *definition = CatalogFindCharacter(catalog, id);
     assert(definition && PlayerRosterAppendDefinitions(player, &definition, 1, index));
@@ -12422,6 +12464,7 @@ int main(void) {
     TestChallengeNodeStaysHiddenUntilTheBossFalls();
     TestProgressionPersistence();
     TestRosterInstancesAndPersistence();
+    TestFullRosterSurvivesASave();
     TestConsumeTablesAndCurves();
     TestConsumeSeedWorthAndBonuses();
     TestConsumeCommitCompactsRoster();
