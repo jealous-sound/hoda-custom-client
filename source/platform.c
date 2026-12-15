@@ -585,6 +585,7 @@ bool PlatformContinueAs(const char *executable) {
 #include <emscripten/threading.h>
 #include <emscripten/wasmfs.h>
 #include <fcntl.h>
+#include <limits.h>
 #else
 #include <curl/curl.h>
 #include <dlfcn.h>
@@ -635,7 +636,7 @@ static const char *const platform_curl_libraries[] = {"libcurl.so.4", "libcurl-g
 #define PLATFORM_WEB_LIST_TIMEOUT_SECONDS 60
 #define PLATFORM_WEB_DOWNLOAD_TIMEOUT_SECONDS 600
 #define PLATFORM_WEB_DIRECTORY_MODE 0777
-#define PLATFORM_WEB_FILE_MODE 0444
+#define PLATFORM_WEB_FILE_MODE 0644
 #define PLATFORM_WEB_HEADER_SLOTS 16
 #define PLATFORM_WEB_HEADER_CAP 512
 #define PLATFORM_WEB_PROCESSOR_CAP 16
@@ -646,6 +647,9 @@ static const char *const platform_curl_libraries[] = {"libcurl.so.4", "libcurl-g
 #define PLATFORM_WEB_PIECEMEAL_SHARE_PERCENT 50
 #define PLATFORM_WEB_RANGE_GAP_BYTES (64LL * 1024)
 #define PLATFORM_WEB_RANGE_HEADER_CAP 64
+#define PLATFORM_WEB_SHELF_NAME "game-files"
+#define PLATFORM_WEB_SHELF_DIR PLATFORM_WEB_SAVES_DIR "/" PLATFORM_WEB_SHELF_NAME
+#define PLATFORM_WEB_OBJECT_NAME_LENGTH 32
 #define PLATFORM_PERCENT 100
 #define PLATFORM_HTTP_OK 200
 #define PLATFORM_HTTP_PARTIAL_CONTENT 206
@@ -655,6 +659,7 @@ typedef struct {
     char files_url[PLATFORM_WEB_URL_CAP];
     bool prepared;
     int restored;
+    int shelved;
     volatile int finished;
 } PlatformWebFiles;
 
@@ -791,10 +796,13 @@ typedef enum {
 typedef struct {
     const char *path;
     const char *location;
+    const char *object;
     long long size;
     int state;
     int piecemeal_reads;
     long long piecemeal_bytes;
+    int shelved;
+    int pieces_shelved;
 } PlatformWebGameFile;
 
 typedef struct {
@@ -802,6 +810,8 @@ typedef struct {
     char *list;
     PlatformWebGameFile *files;
     int count;
+    PlatformWebGameFile **by_object;
+    int object_count;
 } PlatformWebGameFiles;
 
 static PlatformWebGameFiles platform_web_game_files;
@@ -917,6 +927,18 @@ static char *PlatformWebNextListField(char *field) {
     return separator + strlen(PLATFORM_WEB_LIST_SEPARATOR);
 }
 
+static bool PlatformWebObjectNameAt(const char *name) {
+    for (int i = 0; i < PLATFORM_WEB_OBJECT_NAME_LENGTH; i++)
+        if (!isdigit((unsigned char)name[i]) && (name[i] < 'a' || name[i] > 'f')) return false;
+    return true;
+}
+
+static const char *PlatformWebObjectName(const char *location) {
+    const char *slash = strrchr(location, '/');
+    const char *name = slash ? slash + 1 : location;
+    return strlen(name) == PLATFORM_WEB_OBJECT_NAME_LENGTH && PlatformWebObjectNameAt(name) ? name : NULL;
+}
+
 static long long PlatformWebListedSize(char **rest) {
     char *end = *rest;
     while (isdigit((unsigned char)*end)) end++;
@@ -946,7 +968,8 @@ static bool PlatformWebListGameFiles(PlatformWebGameFiles *game, char *list) {
             fprintf(stderr, "Platform: could not expose %s\n", path);
             return false;
         }
-        game->files[game->count++] = (PlatformWebGameFile){.path = path, .location = line, .size = size};
+        game->files[game->count++] =
+            (PlatformWebGameFile){.path = path, .location = line, .object = PlatformWebObjectName(line), .size = size};
     }
     qsort(game->files, (size_t)game->count, sizeof(*game->files), PlatformWebCompareGameFiles);
     return game->count > 0;
@@ -991,15 +1014,288 @@ static PlatformWebGameFile *PlatformWebGameFileAt(const char *path) {
 }
 
 static bool PlatformWebStoreGameFile(const char *relative, const unsigned char *data, int size) {
-    char path[PLATFORM_WEB_PATH_CAP], staged[PLATFORM_WEB_PATH_CAP];
-    if (!PlatformWebAbsolutePath(relative, path, sizeof(path)) ||
-        (size_t)snprintf(staged, sizeof(staged), "%s%s", path, PLATFORM_WEB_STAGED_SUFFIX) >= sizeof(staged))
-        return false;
-    FILE *file = fopen(staged, "wb");
+    char path[PLATFORM_WEB_PATH_CAP];
+    if (!PlatformWebAbsolutePath(relative, path, sizeof(path))) return false;
+    FILE *file = fopen(path, "wb");
     if (!file) return false;
     bool written = size == 0 || fwrite(data, 1, (size_t)size, file) == (size_t)size;
-    written = fclose(file) == 0 && written;
-    return written && rename(staged, path) == 0;
+    return fclose(file) == 0 && written;
+}
+
+static bool PlatformWebCopyFile(const char *source, const char *target) {
+    FILE *from = fopen(source, "rb");
+    FILE *to = from ? fopen(target, "wb") : NULL;
+    bool copied = from && to;
+    char buffer[PLATFORM_WEB_COPY_BYTES];
+    for (size_t read = copied ? fread(buffer, 1, sizeof(buffer), from) : 0; copied && read > 0;
+         read = fread(buffer, 1, sizeof(buffer), from))
+        copied = fwrite(buffer, 1, read, to) == read;
+    copied = copied && !ferror(from);
+    if (to && fclose(to) != 0) copied = false;
+    if (from) fclose(from);
+    return copied;
+}
+
+static int PlatformWebCompareObjects(const void *a, const void *b) {
+    return strcmp((*(PlatformWebGameFile *const *)a)->object, (*(PlatformWebGameFile *const *)b)->object);
+}
+
+static int PlatformWebFindObject(const void *name, const void *file) {
+    return strncmp(name, (*(PlatformWebGameFile *const *)file)->object, PLATFORM_WEB_OBJECT_NAME_LENGTH);
+}
+
+static bool PlatformWebIndexObjects(PlatformWebGameFiles *game) {
+    game->by_object = malloc(sizeof(*game->by_object) * (size_t)(game->count > 0 ? game->count : 1));
+    if (!game->by_object) return false;
+    for (int i = 0; i < game->count; i++)
+        if (game->files[i].object) game->by_object[game->object_count++] = &game->files[i];
+    qsort(game->by_object, (size_t)game->object_count, sizeof(*game->by_object), PlatformWebCompareObjects);
+    return true;
+}
+
+static PlatformWebGameFile **PlatformWebFilesHolding(const char *name, int *count) {
+    PlatformWebGameFiles *game = &platform_web_game_files;
+    PlatformWebGameFile **found =
+        bsearch(name, game->by_object, (size_t)game->object_count, sizeof(*game->by_object), PlatformWebFindObject);
+    *count = 0;
+    if (!found) return NULL;
+    PlatformWebGameFile **first = found, **last = found, **end = game->by_object + game->object_count;
+    while (first > game->by_object && PlatformWebFindObject(name, first - 1) == 0) first--;
+    while (last + 1 < end && PlatformWebFindObject(name, last + 1) == 0) last++;
+    *count = (int)(last - first) + 1;
+    return first;
+}
+
+typedef enum {
+    PLATFORM_WEB_SHELF_STRAY,
+    PLATFORM_WEB_SHELF_WHOLE,
+    PLATFORM_WEB_SHELF_PIECE,
+} PlatformWebShelfItem;
+
+static void PlatformWebMarkHolders(const char *object, PlatformWebShelfItem item) {
+    int holders = 0;
+    PlatformWebGameFile **files = PlatformWebFilesHolding(object, &holders);
+    for (int i = 0; i < holders; i++)
+        __atomic_store_n(
+            item == PLATFORM_WEB_SHELF_WHOLE ? &files[i]->shelved : &files[i]->pieces_shelved, 1, __ATOMIC_RELEASE
+        );
+}
+
+typedef struct PlatformWebShelfJob {
+    struct PlatformWebShelfJob *next;
+    PlatformWebGameFile *file;
+    PlatformByteSpan span;
+    unsigned char *piece;
+    int size;
+} PlatformWebShelfJob;
+
+typedef struct {
+    char **names;
+    int count;
+    int capacity;
+} PlatformWebNames;
+
+typedef struct {
+    pthread_mutex_t lock;
+    pthread_cond_t wake;
+    PlatformWebShelfJob *first;
+    PlatformWebShelfJob *last;
+    PlatformWebNames stale;
+    bool open;
+} PlatformWebShelf;
+
+static PlatformWebShelf platform_web_shelf = {
+    .lock = PTHREAD_MUTEX_INITIALIZER,
+    .wake = PTHREAD_COND_INITIALIZER,
+};
+
+static bool PlatformWebShelfName(const PlatformWebGameFile *file, char *out, size_t capacity) {
+    return file->object && (size_t)snprintf(out, capacity, "%s", file->object) < capacity;
+}
+
+static bool
+PlatformWebShelfPieceName(const PlatformWebGameFile *file, PlatformByteSpan span, char *out, size_t capacity) {
+    return file->object &&
+           (size_t)snprintf(out, capacity, "%s.%lld-%lld", file->object, span.start, span.end) < capacity;
+}
+
+static bool PlatformWebShelfPath(const char *name, char *out, size_t capacity) {
+    return (size_t)snprintf(out, capacity, "%s/%s", PLATFORM_WEB_SHELF_DIR, name) < capacity;
+}
+
+// clang-format off
+EM_ASYNC_JS(int, PlatformWebReadShelfYielding,
+            (const char *shelf, const char *name, double expected, double offset, int length, unsigned char *out), {
+    try {
+        var root = await navigator.storage.getDirectory();
+        var directory = await root.getDirectoryHandle(UTF8ToString(shelf));
+        var file = await (await directory.getFileHandle(UTF8ToString(name))).getFile();
+        if (file.size !== expected) return 0;
+        var bytes = new Uint8Array(await file.slice(offset, offset + length).arrayBuffer());
+        if (bytes.length !== length) return 0;
+        HEAPU8.set(bytes, out);
+        return 1;
+    } catch (failure) {
+        return 0;
+    }
+});
+// clang-format on
+
+static bool
+PlatformWebReadShelf(const char *name, long long expected, long long offset, int length, unsigned char *out) {
+    if (emscripten_is_main_browser_thread())
+        return PlatformWebReadShelfYielding(
+                   PLATFORM_WEB_SHELF_NAME, name, (double)expected, (double)offset, length, out
+               ) != 0;
+    char path[PLATFORM_WEB_PATH_CAP];
+    FILE *shelved = PlatformWebShelfPath(name, path, sizeof(path)) ? fopen(path, "rb") : NULL;
+    if (!shelved) return false;
+    bool read = fseek(shelved, 0, SEEK_END) == 0 && ftell(shelved) == expected &&
+                PlatformReadAt(shelved, offset, out, (size_t)length);
+    fclose(shelved);
+    return read;
+}
+
+static bool PlatformWebTakeFromShelf(PlatformWebGameFile *file) {
+    char name[PLATFORM_WEB_PATH_CAP];
+    if (!__atomic_load_n(&file->shelved, __ATOMIC_ACQUIRE) || file->size == PLATFORM_WEB_SIZE_UNKNOWN ||
+        file->size > INT_MAX || !PlatformWebShelfName(file, name, sizeof(name)))
+        return false;
+    int size = (int)file->size;
+    unsigned char *data = malloc(size > 0 ? (size_t)size : 1);
+    bool restored =
+        data && PlatformWebReadShelf(name, size, 0, size, data) && PlatformWebStoreGameFile(file->path, data, size);
+    free(data);
+    if (!restored) __atomic_store_n(&file->shelved, 0, __ATOMIC_RELEASE);
+    return restored;
+}
+
+static bool PlatformWebRangesFromShelf(PlatformWebGameFile *file, PlatformFileRange *ranges, int count) {
+    char name[PLATFORM_WEB_PATH_CAP];
+    if (!__atomic_load_n(&file->shelved, __ATOMIC_ACQUIRE) || file->size == PLATFORM_WEB_SIZE_UNKNOWN ||
+        !PlatformWebShelfName(file, name, sizeof(name)))
+        return false;
+    bool all_read = true;
+    for (int i = 0; i < count && all_read; i++) {
+        bool fits = ranges[i].size <= INT_MAX;
+        ranges[i].read =
+            fits && PlatformWebReadShelf(name, file->size, ranges[i].offset, (int)ranges[i].size, ranges[i].out);
+        all_read = ranges[i].read;
+    }
+    if (!all_read) __atomic_store_n(&file->shelved, 0, __ATOMIC_RELEASE);
+    return all_read;
+}
+
+static int PlatformWebSpanFromShelf(PlatformWebGameFile *file, PlatformByteSpan span, unsigned char **data, int *size) {
+    char name[PLATFORM_WEB_PATH_CAP];
+    long long length = span.end - span.start;
+    if (!__atomic_load_n(&file->pieces_shelved, __ATOMIC_ACQUIRE) || length > INT_MAX ||
+        !PlatformWebShelfPieceName(file, span, name, sizeof(name)))
+        return 0;
+    unsigned char *piece = malloc(length > 0 ? (size_t)length : 1);
+    if (!piece || !PlatformWebReadShelf(name, length, 0, (int)length, piece)) {
+        free(piece);
+        return 0;
+    }
+    *data = piece;
+    *size = (int)length;
+    return PLATFORM_HTTP_PARTIAL_CONTENT;
+}
+
+static void
+PlatformWebShelveLater(PlatformWebGameFile *file, PlatformByteSpan span, const unsigned char *piece, int size) {
+    PlatformWebShelf *shelf = &platform_web_shelf;
+    if (!__atomic_load_n(&shelf->open, __ATOMIC_ACQUIRE) || !file->object) return;
+    PlatformWebShelfJob *job = calloc(1, sizeof(*job));
+    if (!job) return;
+    *job = (PlatformWebShelfJob){.file = file, .span = span, .size = size};
+    if (piece) {
+        job->piece = malloc(size > 0 ? (size_t)size : 1);
+        if (!job->piece) {
+            free(job);
+            return;
+        }
+        memcpy(job->piece, piece, (size_t)size);
+    }
+    pthread_mutex_lock(&shelf->lock);
+    if (shelf->last)
+        shelf->last->next = job;
+    else
+        shelf->first = job;
+    shelf->last = job;
+    pthread_cond_signal(&shelf->wake);
+    pthread_mutex_unlock(&shelf->lock);
+}
+
+static void PlatformWebShelveWholeLater(PlatformWebGameFile *file) {
+    PlatformWebShelveLater(file, (PlatformByteSpan){0, 0}, NULL, 0);
+}
+
+static bool PlatformWebWriteShelved(const char *target, const PlatformWebShelfJob *job) {
+    if (!job->piece) {
+        char path[PLATFORM_WEB_PATH_CAP];
+        return PlatformWebAbsolutePath(job->file->path, path, sizeof(path)) && PlatformWebCopyFile(path, target);
+    }
+    FILE *out = fopen(target, "wb");
+    if (!out) return false;
+    bool written = job->size == 0 || fwrite(job->piece, 1, (size_t)job->size, out) == (size_t)job->size;
+    return fclose(out) == 0 && written;
+}
+
+static void PlatformWebShelve(const PlatformWebShelfJob *job) {
+    if (!job->piece && __atomic_load_n(&job->file->shelved, __ATOMIC_ACQUIRE)) return;
+    char name[PLATFORM_WEB_PATH_CAP], target[PLATFORM_WEB_PATH_CAP];
+    bool named = job->piece ? PlatformWebShelfPieceName(job->file, job->span, name, sizeof(name))
+                            : PlatformWebShelfName(job->file, name, sizeof(name));
+    if (!named || !PlatformWebShelfPath(name, target, sizeof(target))) return;
+    if (PlatformWebWriteShelved(target, job)) {
+        PlatformWebMarkHolders(job->file->object, job->piece ? PLATFORM_WEB_SHELF_PIECE : PLATFORM_WEB_SHELF_WHOLE);
+        return;
+    }
+    remove(target);
+}
+
+static void PlatformWebAddName(PlatformWebNames *list, const char *name) {
+    if (list->count == list->capacity) {
+        int capacity = list->capacity > 0 ? list->capacity * 2 : 64;
+        char **grown = realloc(list->names, sizeof(*grown) * (size_t)capacity);
+        if (!grown) return;
+        list->names = grown;
+        list->capacity = capacity;
+    }
+    char *copy = strdup(name);
+    if (copy) list->names[list->count++] = copy;
+}
+
+static void PlatformWebFreeNames(PlatformWebNames *list) {
+    for (int i = 0; i < list->count; i++) free(list->names[i]);
+    free(list->names);
+    *list = (PlatformWebNames){0};
+}
+
+static void PlatformWebClearStale(PlatformWebShelf *shelf) {
+    for (int i = 0; i < shelf->stale.count; i++) {
+        char path[PLATFORM_WEB_PATH_CAP];
+        if (PlatformWebShelfPath(shelf->stale.names[i], path, sizeof(path))) remove(path);
+    }
+    PlatformWebFreeNames(&shelf->stale);
+}
+
+static void *PlatformWebStockShelf(void *argument) {
+    PlatformWebShelf *shelf = argument;
+    PlatformWebClearStale(shelf);
+    for (;;) {
+        pthread_mutex_lock(&shelf->lock);
+        while (!shelf->first) pthread_cond_wait(&shelf->wake, &shelf->lock);
+        PlatformWebShelfJob *job = shelf->first;
+        shelf->first = job->next;
+        if (!shelf->first) shelf->last = NULL;
+        pthread_mutex_unlock(&shelf->lock);
+        PlatformWebShelve(job);
+        free(job->piece);
+        free(job);
+    }
+    return NULL;
 }
 
 static bool PlatformWebGameFileUrl(const PlatformWebGameFile *file, char *url, size_t capacity) {
@@ -1007,7 +1303,8 @@ static bool PlatformWebGameFileUrl(const PlatformWebGameFile *file, char *url, s
     return (size_t)snprintf(url, capacity, "%s%s", game->files_url, file->location) < capacity;
 }
 
-static bool PlatformWebLoadGameFile(const PlatformWebGameFile *file) {
+static bool PlatformWebLoadGameFile(PlatformWebGameFile *file) {
+    if (PlatformWebTakeFromShelf(file)) return true;
     char url[PLATFORM_WEB_URL_CAP];
     if (!PlatformWebGameFileUrl(file, url, sizeof(url))) return false;
     unsigned char *data = NULL;
@@ -1015,7 +1312,10 @@ static bool PlatformWebLoadGameFile(const PlatformWebGameFile *file) {
     int status = PlatformWebDownload(url, NULL, &data, &size);
     bool loaded = status >= 200 && status < 300 && PlatformWebStoreGameFile(file->path, data, size);
     free(data);
-    if (!loaded) fprintf(stderr, "Platform: could not download %s from %s (HTTP %d)\n", file->path, url, status);
+    if (loaded)
+        PlatformWebShelveWholeLater(file);
+    else
+        fprintf(stderr, "Platform: could not download %s from %s (HTTP %d)\n", file->path, url, status);
     return loaded;
 }
 
@@ -1061,7 +1361,9 @@ static bool PlatformWebEnsureGameFile(const char *path) {
 
 void PlatformExpectGameFile(const char *path) {
     PlatformWebGameFile *file = PlatformWebGameFileAt(path);
-    if (!file || file->size == PLATFORM_WEB_SIZE_UNKNOWN || PlatformWebGameFileReady(file)) return;
+    if (!file || file->size == PLATFORM_WEB_SIZE_UNKNOWN || PlatformWebGameFileReady(file) ||
+        __atomic_load_n(&file->shelved, __ATOMIC_ACQUIRE))
+        return;
     unsigned int downloaded = __atomic_load_n(&platform_web_downloaded_bytes, __ATOMIC_RELAXED);
     unsigned int expected = __atomic_load_n(&platform_web_expected_bytes, __ATOMIC_RELAXED);
     unsigned int already_counted = expected > downloaded ? expected : downloaded;
@@ -1079,8 +1381,10 @@ static bool PlatformWebPrefersWholeFile(PlatformWebGameFile *file, long long spa
 }
 
 static void PlatformWebKeepWholeFile(PlatformWebGameFile *file, const unsigned char *data, int size) {
-    if (PlatformWebClaimGameFile(file))
-        PlatformWebSettleGameFile(file, PlatformWebStoreGameFile(file->path, data, size));
+    if (!PlatformWebClaimGameFile(file)) return;
+    bool stored = PlatformWebStoreGameFile(file->path, data, size);
+    PlatformWebSettleGameFile(file, stored);
+    if (stored) PlatformWebShelveWholeLater(file);
 }
 
 static void
@@ -1090,7 +1394,12 @@ PlatformWebFetchSpan(PlatformWebGameFile *file, PlatformByteSpan span, PlatformF
     snprintf(range, sizeof(range), "bytes=%lld-%lld", span.start, span.end - 1);
     unsigned char *data = NULL;
     int size = 0;
-    int status = PlatformWebDownload(url, range, &data, &size);
+    int status = PlatformWebSpanFromShelf(file, span, &data, &size);
+    if (!status) {
+        status = PlatformWebDownload(url, range, &data, &size);
+        if (status == PLATFORM_HTTP_PARTIAL_CONTENT && size == span.end - span.start)
+            PlatformWebShelveLater(file, span, data, size);
+    }
     bool whole = status == PLATFORM_HTTP_OK, partial = status == PLATFORM_HTTP_PARTIAL_CONTENT;
     if (whole) PlatformWebKeepWholeFile(file, data, size);
     long long covered_start = whole ? 0 : span.start;
@@ -1110,7 +1419,7 @@ PlatformWebFetchSpan(PlatformWebGameFile *file, PlatformByteSpan span, PlatformF
 bool PlatformReadFileRanges(const char *path, PlatformFileRange *ranges, int count) {
     PlatformWebGameFile *file = PlatformWebGameFileAt(path);
     if (!file || PlatformWebGameFileReady(file)) return PlatformReadLocalRanges(path, ranges, count);
-    if (count == 0) return true;
+    if (count == 0 || PlatformWebRangesFromShelf(file, ranges, count)) return true;
     PlatformByteSpan *spans = malloc(sizeof(*spans) * (size_t)count);
     if (!spans) return false;
     int span_count = PlatformCoalesceRanges(ranges, count, PLATFORM_WEB_RANGE_GAP_BYTES, spans);
@@ -1148,20 +1457,6 @@ backend_t wasmfs_create_root_dir(void) {
 }
 
 static bool platform_web_saves_mounted;
-
-static bool PlatformWebCopyFile(const char *source, const char *target) {
-    FILE *from = fopen(source, "rb");
-    FILE *to = from ? fopen(target, "wb") : NULL;
-    bool copied = from && to;
-    char buffer[PLATFORM_WEB_COPY_BYTES];
-    for (size_t read = copied ? fread(buffer, 1, sizeof(buffer), from) : 0; copied && read > 0;
-         read = fread(buffer, 1, sizeof(buffer), from))
-        copied = fwrite(buffer, 1, read, to) == read;
-    copied = copied && !ferror(from);
-    if (to && fclose(to) != 0) copied = false;
-    if (from) fclose(from);
-    return copied;
-}
 
 static bool PlatformWebSavedPath(const char *path, char *out, size_t capacity) {
     if (!platform_web_saves_mounted || !path[0] || strchr(path, '/')) return false;
@@ -1271,6 +1566,63 @@ static void PlatformWebMountSaves(PlatformWebFiles *files) {
     files->restored = PlatformWebRestoreSaves();
 }
 
+static PlatformWebShelfItem PlatformWebShelfItemOf(const char *name) {
+    if (strlen(name) < PLATFORM_WEB_OBJECT_NAME_LENGTH || !PlatformWebObjectNameAt(name))
+        return PLATFORM_WEB_SHELF_STRAY;
+    const char *rest = name + PLATFORM_WEB_OBJECT_NAME_LENGTH;
+    if (!rest[0]) return PLATFORM_WEB_SHELF_WHOLE;
+    long long start = 0, end = 0;
+    char tail = 0;
+    bool piece = sscanf(rest, ".%lld-%lld%c", &start, &end, &tail) == 2 && start >= 0 && end > start;
+    return piece ? PLATFORM_WEB_SHELF_PIECE : PLATFORM_WEB_SHELF_STRAY;
+}
+
+static void PlatformWebMarkShelved(const char *name, PlatformWebShelfItem item, PlatformWebShelf *shelf, int *wholes) {
+    int holders = 0;
+    PlatformWebGameFile **files = PlatformWebFilesHolding(name, &holders);
+    bool redundant = item == PLATFORM_WEB_SHELF_PIECE && holders > 0 && files[0]->shelved;
+    if (holders == 0 || redundant) {
+        PlatformWebAddName(&shelf->stale, name);
+        return;
+    }
+    PlatformWebMarkHolders(name, item);
+    *wholes += item == PLATFORM_WEB_SHELF_WHOLE;
+}
+
+static int PlatformWebSurveyShelf(PlatformWebShelf *shelf) {
+    DIR *directory = opendir(PLATFORM_WEB_SHELF_DIR);
+    if (!directory) return 0;
+    int wholes = 0;
+    PlatformWebNames pieces = {0};
+    for (struct dirent *entry = readdir(directory); entry; entry = readdir(directory)) {
+        if (!strcmp(entry->d_name, ".") || !strcmp(entry->d_name, "..")) continue;
+        PlatformWebShelfItem item = PlatformWebShelfItemOf(entry->d_name);
+        if (item == PLATFORM_WEB_SHELF_STRAY)
+            PlatformWebAddName(&shelf->stale, entry->d_name);
+        else if (item == PLATFORM_WEB_SHELF_WHOLE)
+            PlatformWebMarkShelved(entry->d_name, item, shelf, &wholes);
+        else
+            PlatformWebAddName(&pieces, entry->d_name);
+    }
+    closedir(directory);
+    for (int i = 0; i < pieces.count; i++)
+        PlatformWebMarkShelved(pieces.names[i], PLATFORM_WEB_SHELF_PIECE, shelf, &wholes);
+    PlatformWebFreeNames(&pieces);
+    return wholes;
+}
+
+static int PlatformWebOpenShelf(PlatformWebShelf *shelf) {
+    if (!platform_web_saves_mounted) return 0;
+    if (mkdir(PLATFORM_WEB_SHELF_DIR, PLATFORM_WEB_DIRECTORY_MODE) != 0 && errno != EEXIST) return 0;
+    if (!PlatformWebIndexObjects(&platform_web_game_files)) return 0;
+    int shelved = PlatformWebSurveyShelf(shelf);
+    pthread_t keeper;
+    if (pthread_create(&keeper, NULL, PlatformWebStockShelf, shelf) != 0) return 0;
+    pthread_detach(keeper);
+    __atomic_store_n(&shelf->open, true, __ATOMIC_RELEASE);
+    return shelved;
+}
+
 static void *PlatformWebPrepare(void *argument) {
     PlatformWebFiles *files = argument;
     PlatformWebMountSaves(files);
@@ -1286,6 +1638,7 @@ static void *PlatformWebPrepare(void *argument) {
         snprintf(platform_web_game_files.files_url, sizeof(platform_web_game_files.files_url), "%s", files->files_url);
         files->prepared = response.status == 200 && PlatformWebListGameFiles(&platform_web_game_files, response.body);
         if (!files->prepared) free(response.body);
+        if (files->prepared) files->shelved = PlatformWebOpenShelf(&platform_web_shelf);
     }
     __atomic_store_n(&files->finished, 1, __ATOMIC_RELEASE);
     return NULL;
@@ -1321,11 +1674,12 @@ bool PlatformPrepareGameFiles(void) {
         return false;
     }
     printf(
-        "Platform: exposed %d game files listed in %s%s, restored %d saved files\n",
+        "Platform: exposed %d game files listed in %s%s, restored %d saved files, %d game files kept in the browser\n",
         platform_web_game_files.count,
         files.files_url,
         PLATFORM_WEB_FILE_LIST,
-        files.restored
+        files.restored,
+        files.shelved
     );
     return chdir(PLATFORM_WEB_ROOT) == 0;
 }
