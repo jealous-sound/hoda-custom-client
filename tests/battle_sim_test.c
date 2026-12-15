@@ -4953,6 +4953,29 @@ static void TestWispWorthFollowsReferenceMultipliers(void) {
     assert(ConsumeSeedBaseWorth(&hero) < wisp_worth);
 }
 
+static void TestEveryHeroLevelsToItsAscendedCap(void) {
+    cJSON *root = ProgressionLoadCharacterCatalog();
+    int checked = 0;
+    const cJSON *entry = NULL;
+    cJSON_ArrayForEach(entry, cJSON_GetObjectItemCaseSensitive(root, "characters")) {
+        Character hero;
+        Ability ability;
+        CharacterParse(entry, &hero, &ability);
+        if (!ConsumeCharacterHasProfile(&hero)) continue;
+        GearApplyAscension(&hero);
+        for (int tier = 0; tier < TIER_COUNT; tier++) {
+            if (!hero.has_tier[tier] || hero.stats[tier].catalog_max_level <= 1) continue;
+            hero.tier = (Tier)tier;
+            int cap = hero.stats[tier].max_level;
+            assert(!ConsumeHeroAtLevelCap(&hero, cap - 1) && ConsumeHeroAtLevelCap(&hero, cap));
+            assert(ConsumeHeroLevelXp(&hero, cap) > ConsumeHeroLevelXp(&hero, cap - 1));
+            checked++;
+        }
+    }
+    assert(checked > 0);
+    cJSON_Delete(root);
+}
+
 static void TestConsumeRespectsCaps(void) {
     cJSON *root = ProgressionLoadCharacterCatalog();
     const cJSON *catalog = cJSON_GetObjectItemCaseSensitive(root, "characters");
@@ -12469,6 +12492,7 @@ int main(void) {
     TestConsumeSeedWorthAndBonuses();
     TestConsumeCommitCompactsRoster();
     TestConsumeRespectsCaps();
+    TestEveryHeroLevelsToItsAscendedCap();
     TestWispWorthFollowsReferenceMultipliers();
     TestSimUsesConsumedCritChance();
     TestAllCampaignMapsAdvance();

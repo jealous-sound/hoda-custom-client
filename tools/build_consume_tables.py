@@ -32,6 +32,7 @@ LOW_RARITY_LEVEL_TABLE = 'unit-level-C-UC'
 GIANT_LEVEL_TABLE = 'giant-unit-level-1'
 DEFAULT_LEVEL_TABLE = 'unit-level-Default'
 THREE_STAR = 3
+ASCENSION_BONUS_LEVELS = 5
 
 
 def load_json(path: Path):
@@ -77,17 +78,30 @@ def fallback_level_table(character: dict) -> str:
     return DEFAULT_LEVEL_TABLE
 
 
+def highest_ascended_level(character: dict) -> int:
+    return max(stats.get('max_level') or 0 for stats in character['tiers'].values()) + ASCENSION_BONUS_LEVELS
+
+
+def hero_level_table(character: dict, known: dict | None, xp_tables: dict[str, list[int]]) -> str:
+    table = known['level_table_ref'] if known else fallback_level_table(character)
+    if table == LOW_RARITY_LEVEL_TABLE and len(xp_tables[table]) < highest_ascended_level(character):
+        return DEFAULT_LEVEL_TABLE
+    return table
+
+
 def linear_tier_worth(multiplier: float) -> list[float]:
     return [round(multiplier * TIER_FOUR_WORTH * (tier + 1) / len(TIERS), 4) for tier in range(len(TIERS))]
 
 
-def character_profile(character: dict, units: dict[tuple[str, int], dict], multiplier: float) -> dict:
+def character_profile(
+    character: dict, units: dict[tuple[str, int], dict], multiplier: float, xp_tables: dict[str, list[int]]
+) -> dict:
     rarity = RARITY_LEVELS[character['rarity']]
     rows = {tier: units.get((character['id'] + tier, rarity)) for tier in TIERS}
     known = next((row for row in rows.values() if row), None)
     single_tier = len(character['tiers']) == 1
     return {
-        'level_table': known['level_table_ref'] if known else fallback_level_table(character),
+        'level_table': hero_level_table(character, known, xp_tables),
         'consume_table': UNIQUE_TIER_TABLE
         if single_tier
         else known['consume_level_table_ref']
@@ -104,12 +118,18 @@ def build() -> dict:
     catalog = load_json(CATALOG)['characters']
     unit_data = load_json(UNIT_DATA)
     archetypes = {row['id']: [slot['target_attribute'] for slot in row['slot']] for row in load_json(TABLES / 'archetypes.json')}
+    xp_tables = build_xp_tables(load_json(TABLES / 'xp_tables.json'))
     return {
         'version': 1,
-        'xp_tables': build_xp_tables(load_json(TABLES / 'xp_tables.json')),
+        'xp_tables': xp_tables,
         'progressions': build_progressions(load_json(TABLES / 'consume_progression.json')),
         'archetypes': archetypes,
-        'characters': {character['id']: character_profile(character, units, unit_data[character['id']]['ConsumeXpWorthMultiplier']) for character in catalog},
+        'characters': {
+            character['id']: character_profile(
+                character, units, unit_data[character['id']]['ConsumeXpWorthMultiplier'], xp_tables
+            )
+            for character in catalog
+        },
     }
 
 
