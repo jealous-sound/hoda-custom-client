@@ -127,6 +127,30 @@ class GameFileWritesTest(unittest.TestCase):
         self.assertTrue(mode & 0o200)
 
 
+class PageKeyboardTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.shell = (WEB_PACKAGING / "shell.html").read_text()
+
+    def test_the_page_holds_back_typed_keys_before_the_game_starts_listening(self) -> None:
+        held_back = self.shell.index('window.addEventListener(type, hodKeepKeysFromGame, true)')
+        self.assertLess(held_back, self.shell.index("{{{ SCRIPT }}}"))
+        self.assertRegex(self.shell, r'\["keydown", "keypress", "keyup"\]\.forEach')
+
+    def test_the_game_still_hears_the_keys_that_move_between_fields_and_submit(self) -> None:
+        heard = re.search(r"HOD_KEYS_THE_GAME_HEARS = \{([^}]*)\}", self.shell).group(1)
+        self.assertEqual(set(re.findall(r"(\w+): true", heard)), {"Enter", "Tab", "Escape"})
+
+    def test_a_phone_key_tap_stays_down_until_the_game_has_drawn_a_frame_with_it(self) -> None:
+        frames = re.search(r"HOD_GAME_FRAMES_BEFORE_KEY_RELEASE = (\d+);", self.shell)
+        self.assertGreaterEqual(int(frames.group(1)), 2)
+        self.assertRegex(self.shell, r'event\.type === "keyup"\) \{\s*event\.stopImmediatePropagation\(\);\s*hodReleaseKeyAfterGameFrames')
+
+    def test_focusing_the_keyboard_input_does_not_zoom_a_phone(self) -> None:
+        style = re.search(r"#keyboard \{([^}]*)\}", self.shell).group(1)
+        self.assertGreaterEqual(int(re.search(r"font-size: (\d+)px", style).group(1)), 16)
+        self.assertIn("interactive-widget=resizes-visual", self.shell)
+
+
 class ParseRangeTest(unittest.TestCase):
     def test_open_ended_range_runs_to_the_last_byte(self) -> None:
         self.assertEqual(serve_web.parse_range("bytes=0-", FILE_SIZE), (0, FILE_SIZE - 1))

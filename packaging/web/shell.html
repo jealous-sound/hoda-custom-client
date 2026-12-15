@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, interactive-widget=resizes-visual">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -24,6 +24,9 @@ canvas.emscripten { display: block; width: 100%; height: 100%; border: 0; backgr
   background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23fbefcc' stroke-width='11'%3E%3Ccircle cx='50' cy='50' r='35' stroke-dasharray='170 50'/%3E%3Ccircle cx='50' cy='50' r='35' stroke-opacity='.45' stroke-dasharray='0 176 38 6'/%3E%3C/g%3E%3C/svg%3E");
   animation: hod-loader-turn 1s linear infinite; will-change: transform; }
 @keyframes hod-loader-turn { to { transform: rotate(-360deg); } }
+#keyboard { position: absolute; left: 0; top: 0; width: 1px; height: 1px; margin: 0; padding: 0; border: 0;
+  opacity: 0; pointer-events: none; font-size: 16px; color: transparent; background: transparent;
+  caret-color: transparent; outline: none; }
 </style>
 </head>
 <body>
@@ -31,6 +34,8 @@ canvas.emscripten { display: block; width: 100%; height: 100%; border: 0; backgr
 <canvas class="emscripten" id="canvas" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
 <div id="loader"></div>
 <div id="status">Loading…</div>
+<input id="keyboard" type="text" tabindex="-1" aria-hidden="true" autocomplete="off" autocorrect="off"
+  autocapitalize="off" spellcheck="false" enterkeyhint="done">
 </div>
 <script>
 var hodStatus = document.getElementById("status");
@@ -40,6 +45,16 @@ var hodLoaderArt = "";
 var hodStopped = false;
 var HOD_STALLED_FRAME_MS = 400;
 var HOD_BYTES_PER_MB = 1e6;
+var hodKeyboard = document.getElementById("keyboard");
+var hodTextFields = [];
+var hodTypedField = -1;
+var hodTypedSequence = 0;
+var hodComposing = false;
+var hodKeyboardFocusedAt = 0;
+var hodKeyboardPlace = "";
+var HOD_KEYBOARD_GRACE_MS = 500;
+var HOD_KEYS_THE_GAME_HEARS = { Enter: true, Tab: true, Escape: true };
+var HOD_GAME_FRAMES_BEFORE_KEY_RELEASE = 2;
 var hodTouchScreen = window.matchMedia("(pointer: coarse)");
 var hodInstalled = window.matchMedia("(display-mode: fullscreen), (display-mode: standalone)");
 var Module = {
@@ -57,6 +72,25 @@ var Module = {
     hodLoaderArt = URL.createObjectURL(art);
     hodLoader.style.backgroundImage = "url(" + hodLoaderArt + ")";
   },
+  hodTypedText: null,
+  hodShowTextFields: function (boxes, focused, field, text, masked, digitsOnly, maxRunes, applied) {
+    hodTextFields = boxes;
+    if (focused < 0) {
+      var stale = performance.now() - hodKeyboardFocusedAt > HOD_KEYBOARD_GRACE_MS;
+      if (document.activeElement === hodKeyboard && stale) hodKeyboard.blur();
+      return;
+    }
+    hodPlaceKeyboard(boxes.slice(focused * 4, focused * 4 + 4));
+    if (field !== hodTypedField) {
+      hodTypedField = field;
+      hodKeyboard.type = masked ? "password" : "text";
+      hodKeyboard.inputMode = digitsOnly ? "numeric" : "text";
+      if (maxRunes > 0) hodKeyboard.maxLength = maxRunes; else hodKeyboard.removeAttribute("maxlength");
+      hodKeyboard.value = text;
+    } else if (applied === hodTypedSequence && !hodComposing && hodKeyboard.value !== text) {
+      hodKeyboard.value = text;
+    }
+  },
   setStatus: function () {},
   monitorRunDependencies: function () {},
   onAbort: function (reason) { hodStop("The game stopped: " + reason); },
@@ -65,6 +99,66 @@ function hodStop(text) {
   hodStopped = true;
   hodLoader.hidden = true;
   hodStatus.textContent = text;
+}
+function hodPlaceKeyboard(box) {
+  var place = box.map(function (part) { return (part * 100).toFixed(2) + "%"; });
+  if (place.join() === hodKeyboardPlace) return;
+  hodKeyboardPlace = place.join();
+  hodKeyboard.style.left = place[0];
+  hodKeyboard.style.top = place[1];
+  hodKeyboard.style.width = place[2];
+  hodKeyboard.style.height = place[3];
+}
+function hodTextFieldUnder(touch) {
+  var box = Module.canvas.getBoundingClientRect();
+  if (!box.width || !box.height) return false;
+  var across = (touch.clientX - box.left) / box.width, down = (touch.clientY - box.top) / box.height;
+  var x = Module.hodPageTurned ? down : across, y = Module.hodPageTurned ? 1 - across : down;
+  for (var i = 0; i + 3 < hodTextFields.length; i += 4) {
+    var left = hodTextFields[i], top = hodTextFields[i + 1];
+    if (x >= left && x <= left + hodTextFields[i + 2] && y >= top && y <= top + hodTextFields[i + 3]) return true;
+  }
+  return false;
+}
+function hodTypeOnScreen(event) {
+  var touch = event.changedTouches && event.changedTouches[0];
+  if (!touch) return;
+  if (hodTextFieldUnder(touch)) {
+    hodKeyboardFocusedAt = performance.now();
+    hodKeyboard.focus();
+  } else if (document.activeElement === hodKeyboard) {
+    hodKeyboard.blur();
+  }
+}
+function hodShareTyping() {
+  hodTypedSequence++;
+  Module.hodTypedText = { field: hodTypedField, text: hodKeyboard.value, sequence: hodTypedSequence };
+}
+function hodKeepKeysFromGame(event) {
+  if (event.target !== hodKeyboard) return;
+  if (!HOD_KEYS_THE_GAME_HEARS[event.key]) {
+    event.stopImmediatePropagation();
+  } else if (event.type === "keyup") {
+    event.stopImmediatePropagation();
+    hodReleaseKeyAfterGameFrames(event);
+  }
+}
+function hodReleaseKeyAfterGameFrames(event) {
+  var frames = HOD_GAME_FRAMES_BEFORE_KEY_RELEASE, shown = Module.hodFrameShown;
+  function release() {
+    if (Module.hodFrameShown !== shown) {
+      shown = Module.hodFrameShown;
+      frames--;
+    }
+    if (frames > 0) {
+      requestAnimationFrame(release);
+      return;
+    }
+    var released = new KeyboardEvent("keyup", { key: event.key, code: event.code });
+    Object.defineProperty(released, "keyCode", { value: event.keyCode });
+    window.dispatchEvent(released);
+  }
+  requestAnimationFrame(release);
 }
 function hodMegabytes(bytes) {
   return (bytes / HOD_BYTES_PER_MB).toFixed(1);
@@ -105,6 +199,17 @@ function hodFillScreen() {
 }
 window.addEventListener("resize", hodLayOutStage);
 window.addEventListener("touchend", hodFillScreen, true);
+window.addEventListener("touchend", hodTypeOnScreen, true);
+["keydown", "keypress", "keyup"].forEach(function (type) {
+  window.addEventListener(type, hodKeepKeysFromGame, true);
+});
+hodKeyboard.addEventListener("input", hodShareTyping);
+hodKeyboard.addEventListener("compositionstart", function () { hodComposing = true; });
+hodKeyboard.addEventListener("compositionend", function () { hodComposing = false; });
+hodKeyboard.addEventListener("blur", function () {
+  hodTypedField = -1;
+  window.scrollTo(0, 0);
+});
 hodLayOutStage();
 window.addEventListener("error", function (event) {
   hodStop("The game stopped: " + (event.message || event.error));
