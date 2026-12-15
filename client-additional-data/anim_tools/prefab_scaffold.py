@@ -11,6 +11,8 @@ CM_PER_METER = 100.0
 EPSILON = 1e-6
 METER_RIG_NOTE = 'meter-rig _fbx wrapper (no cm fold)'
 
+UNIT_PREFAB_SUFFIX = '_pre'
+
 PrefabNode = namedtuple('PrefabNode', 'name scale y parent children')
 
 
@@ -31,7 +33,15 @@ def carries_skin(nodes, pid, bones):
     return any(node in bones for node in subtree(nodes, pid))
 
 
-def unit_root(nodes):
+def unit_prefab_root(nodes, base):
+    name = f'{UNIT_ROOT_PREFIX}{base}{UNIT_PREFAB_SUFFIX}'
+    return next((pid for pid, node in nodes.items() if node.parent == NO_PARENT and node.name == name), None)
+
+
+def unit_root(nodes, base=None):
+    named = unit_prefab_root(nodes, base) if base else None
+    if named is not None:
+        return named
     return next((pid for pid, node in nodes.items()
                  if node.parent == NO_PARENT and node.name.startswith(UNIT_ROOT_PREFIX)), None)
 
@@ -57,8 +67,8 @@ def meter_rig_scaffolding(nodes, root):
     return round(nodes[carrier].scale, 6), round(nodes[carrier].y, 6), METER_RIG_NOTE
 
 
-def display_scaffolding(nodes, bones):
-    root = unit_root(nodes)
+def display_scaffolding(nodes, bones, base=None):
+    root = unit_root(nodes, base)
     if root is None:
         return None, None, 'no unit.* root transform'
     path = cm_fold_path(nodes, root, bones)

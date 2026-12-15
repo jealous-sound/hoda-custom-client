@@ -26,24 +26,21 @@ UV.UnityVersion.from_str = classmethod(_patched_from_str)
 
 from UnityPy.helpers.MeshHelper import MeshHandler
 import glb_writer
+import prefab_renderers
+import prefab_scaffold
 
 
-def mat_from_tt(m):
-    if isinstance(m, dict):
-        return [[m[f'e{r}{c}'] for c in range(4)] for r in range(4)]
-    return [[m[r*4+c] for c in range(4)] for r in range(4)]
+def prefab_nodes(gos, trs):
+    return {pid: prefab_scaffold.PrefabNode(
+                name=gos.get(tt['m_GameObject']['m_PathID'], {}).get('m_Name', ''),
+                scale=tt['m_LocalScale']['x'],
+                y=tt['m_LocalPosition']['y'],
+                parent=tt['m_Father']['m_PathID'],
+                children=[c['m_PathID'] for c in tt['m_Children']])
+            for pid, tt in trs.items()}
 
 
-def conj_flip_x(M):
-    out = [row[:] for row in M]
-    for r in range(4):
-        for c in range(4):
-            if (r == 0) != (c == 0):
-                out[r][c] = -M[r][c]
-    return out
-
-
-def read_prefab(env):
+def read_prefab(env, base):
     gos, trs, smrs, meshes = {}, {}, [], {}
     for o in env.objects:
         if o.type.name == 'GameObject':
@@ -55,20 +52,30 @@ def read_prefab(env):
         elif o.type.name == 'Mesh':
             meshes[o.path_id] = o
 
-    best = None
+    transform_of = {tt['m_GameObject']['m_PathID']: pid for pid, tt in trs.items()}
+    handlers, readable = {}, {}
     for smr in smrs:
         mo = meshes.get(smr['m_Mesh']['m_PathID'])
         if mo is None:
             continue
-        h = MeshHandler(mo.read())
-        h.process()
+        if mo.path_id not in handlers:
+            h = MeshHandler(mo.read())
+            h.process()
+            handlers[mo.path_id] = h
+        h = handlers[mo.path_id]
         n = len(h.m_Vertices or [])
-        rank = (renders_a_material(smr), n)
-        if best is None or rank > best[4]:
-            best = (smr, mo, n, h, rank)
-    if best is None:
+        renderer = prefab_renderers.PrefabRenderer(
+            node=transform_of.get(smr['m_GameObject']['m_PathID']), mesh=mo.path_id,
+            textured=renders_a_material(smr), vertices=n)
+        readable.setdefault(renderer, (smr, mo, n, h))
+    drawn = prefab_renderers.drawn_renderers(prefab_nodes(gos, trs), list(readable), base)
+    if not drawn:
         raise ValueError('CAB has no readable skinned mesh')
-    return gos, trs, best[:4]
+    return gos, trs, [readable[renderer] for renderer in drawn]
+
+
+def numbered(name, index):
+    return f'{name}{index}' if index else name
 
 
 def renders_a_material(smr):
@@ -149,19 +156,19 @@ def rebuild_source(dirname, base, tex_png=None, reference_fbx=REFERENCE_FBX):
     if cab_key not in cab_paths:
         raise KeyError(f'{cab_key} is absent from the CAB index in {bake_all.CACHE_DIR}')
     env = UnityPy.load(cab_paths[cab_key])
-    gos, trs, best = read_prefab(env)
-    smr, mesh_obj, nverts, h = best
-    mesh_tt = mesh_obj.read_typetree()
-    print(f'{base}: using mesh "{mesh_tt["m_Name"]}" with {nverts} verts, '
-          f'{len(h.m_IndexBuffer)//3} tris, bones={len(smr["m_Bones"])}')
+    gos, trs, renderers = read_prefab(env, base)
+    mesh_tts = [mesh_obj.read_typetree() for _, mesh_obj, _, _ in renderers]
+    for (smr, _, nverts, h), mesh_tt in zip(renderers, mesh_tts):
+        print(f'{base}: using mesh "{mesh_tt["m_Name"]}" with {nverts} verts, '
+              f'{len(h.m_IndexBuffer)//3} tris, bones={len(smr["m_Bones"])}')
 
     out_dir = os.path.join(CHAR_PACK, dirname)
     os.makedirs(out_dir, exist_ok=True)
-    texture_note = 'explicit texture'
-    texture_count = 1
     if tex_png is None:
-        tex_png, texture_note, texture_count = source_textures(
-            base, mesh_tt['m_Name'], env, cab_paths, out_dir, reference_fbx)
+        sourced = [source_textures(base, mesh_tt['m_Name'], env, cab_paths, out_dir, reference_fbx)
+                   for mesh_tt in mesh_tts]
+        tex_pngs = [png for png, _, _ in sourced]
+        texture_note = '; '.join(note for _, note, _ in sourced)
     else:
         source_texture = os.path.abspath(tex_png)
         if os.path.isfile(source_texture):
@@ -171,11 +178,16 @@ def rebuild_source(dirname, base, tex_png=None, reference_fbx=REFERENCE_FBX):
             tex_png = os.path.basename(source_texture)
         elif not os.path.isfile(os.path.join(out_dir, tex_png)):
             raise FileNotFoundError(f'texture not found: {tex_png}')
+        tex_pngs = [tex_png] * len(renderers)
+        texture_note = 'explicit texture'
 
     name_of = {pid: gos.get(tt['m_GameObject']['m_PathID'], {}).get('m_Name', f'#{pid}')
                for pid, tt in trs.items()}
 
-    bone_pids = [b['m_PathID'] for b in smr['m_Bones']]
+    bone_pids, inverse_binds, joint_maps = prefab_renderers.merged_skin(
+        prefab_renderers.RendererSkin(mesh_tt['m_Name'], [bone['m_PathID'] for bone in smr['m_Bones']],
+                                      mesh_tt['m_BindPose'])
+        for (smr, _, _, _), mesh_tt in zip(renderers, mesh_tts))
     root = bone_pids[0]
     while trs[root]['m_Father']['m_PathID'] in trs:
         root = trs[root]['m_Father']['m_PathID']
@@ -222,63 +234,61 @@ def rebuild_source(dirname, base, tex_png=None, reference_fbx=REFERENCE_FBX):
         accessors.append(acc)
         return len(accessors) - 1
 
-    pos = [(-v[0], v[1], v[2]) for v in h.m_Vertices]
-    a_pos = push(pos, 'fff', 5126, 'VEC3', minmax=True)
-    a_nrm = None
-    if h.m_Normals:
-        nrm = [(-v[0], v[1], v[2]) for v in h.m_Normals]
-        a_nrm = push(nrm, 'fff', 5126, 'VEC3')
-    a_uv = None
-    if h.m_UV0:
-        uv = [(v[0], 1.0 - v[1]) for v in h.m_UV0]
-        a_uv = push(uv, 'ff', 5126, 'VEC2')
-
     def rows4(flat_or_rows):
         lst = list(flat_or_rows)
         if lst and isinstance(lst[0], (int, float)):
             return [tuple(lst[i*4:i*4+4]) for i in range(len(lst)//4)]
         return [tuple(r) for r in lst]
 
-    jrows = rows4(h.m_BoneIndices)
-    wrows = rows4(h.m_BoneWeights)
-    a_jnt = push([tuple(int(j) for j in r) for r in jrows], 'HHHH', 5123, 'VEC4')
-    a_wgt = push(wrows, 'ffff', 5126, 'VEC4')
+    def push_primitive(h, joint_map, material):
+        pos = [(-v[0], v[1], v[2]) for v in h.m_Vertices]
+        a_pos = push(pos, 'fff', 5126, 'VEC3', minmax=True)
+        a_nrm = None
+        if h.m_Normals:
+            nrm = [(-v[0], v[1], v[2]) for v in h.m_Normals]
+            a_nrm = push(nrm, 'fff', 5126, 'VEC3')
+        a_uv = None
+        if h.m_UV0:
+            uv = [(v[0], 1.0 - v[1]) for v in h.m_UV0]
+            a_uv = push(uv, 'ff', 5126, 'VEC2')
 
-    idx = list(h.m_IndexBuffer)
-    tris = [(idx[i], idx[i+2], idx[i+1]) for i in range(0, len(idx), 3)]
-    flat = [i for t in tris for i in t]
-    a_idx = push(flat, 'I', 5125, 'SCALAR')
+        jrows = rows4(h.m_BoneIndices)
+        wrows = rows4(h.m_BoneWeights)
+        a_jnt = push([tuple(joint_map[int(j)] for j in r) for r in jrows], 'HHHH', 5123, 'VEC4')
+        a_wgt = push(wrows, 'ffff', 5126, 'VEC4')
 
-    bind = mesh_tt['m_BindPose']
-    ibms = []
-    for m in bind:
-        M = conj_flip_x(mat_from_tt(m))
-        ibms.append(tuple(M[r][c] for c in range(4) for r in range(4)))
-    a_ibm = push(ibms, 'f'*16, 5126, 'MAT4')
+        idx = list(h.m_IndexBuffer)
+        tris = [(idx[i], idx[i+2], idx[i+1]) for i in range(0, len(idx), 3)]
+        flat = [i for t in tris for i in t]
+        a_idx = push(flat, 'I', 5125, 'SCALAR')
 
-    attrs = {'POSITION': a_pos, 'JOINTS_0': a_jnt, 'WEIGHTS_0': a_wgt}
-    if a_nrm is not None:
-        attrs['NORMAL'] = a_nrm
-    if a_uv is not None:
-        attrs['TEXCOORD_0'] = a_uv
+        attrs = {'POSITION': a_pos, 'JOINTS_0': a_jnt, 'WEIGHTS_0': a_wgt}
+        if a_nrm is not None:
+            attrs['NORMAL'] = a_nrm
+        if a_uv is not None:
+            attrs['TEXCOORD_0'] = a_uv
+        return {'attributes': attrs, 'indices': a_idx, 'material': material, 'mode': 4}
 
-    mesh_node = len(nodes)
-    nodes.append({'name': f'{base}_mesh', 'mesh': 0, 'skin': 0})
+    meshes, mesh_nodes = [], []
+    for index, ((_, _, _, h), mesh_tt, joint_map) in enumerate(zip(renderers, mesh_tts, joint_maps)):
+        meshes.append({'name': mesh_tt['m_Name'], 'primitives': [push_primitive(h, joint_map, index)]})
+        mesh_nodes.append(len(nodes))
+        nodes.append({'name': numbered(f'{base}_mesh', index), 'mesh': index, 'skin': 0})
+    a_ibm = push(inverse_binds, 'f'*16, 5126, 'MAT4')
 
     gltf = {
         'asset': {'version': '2.0', 'generator': 'rebuild_stub_src'},
         'scene': 0,
-        'scenes': [{'nodes': [root_idx, mesh_node]}],
+        'scenes': [{'nodes': [root_idx] + mesh_nodes}],
         'nodes': nodes,
-        'meshes': [{'name': mesh_tt['m_Name'], 'primitives': [{
-            'attributes': attrs, 'indices': a_idx, 'material': 0, 'mode': 4}]}],
+        'meshes': meshes,
         'skins': [{'inverseBindMatrices': a_ibm, 'skeleton': root_idx,
                    'joints': [node_of_pid[p] for p in bone_pids]}],
-        'materials': [{'name': f'{base}_mat', 'pbrMetallicRoughness': {
-            'baseColorTexture': {'index': 0}, 'metallicFactor': 0.0}}],
-        'textures': [{'source': 0, 'sampler': 0}],
+        'materials': [{'name': numbered(f'{base}_mat', index), 'pbrMetallicRoughness': {
+            'baseColorTexture': {'index': index}, 'metallicFactor': 0.0}} for index in range(len(meshes))],
+        'textures': [{'source': index, 'sampler': 0} for index in range(len(meshes))],
         'samplers': [{'magFilter': 9729, 'minFilter': 9987, 'wrapS': 10497, 'wrapT': 10497}],
-        'images': [{'uri': tex_png}],
+        'images': [{'uri': png} for png in tex_pngs],
         'accessors': accessors,
         'bufferViews': buffer_views,
         'buffers': [{'byteLength': len(blob)}],
@@ -289,14 +299,13 @@ def rebuild_source(dirname, base, tex_png=None, reference_fbx=REFERENCE_FBX):
         os.rename(out, out + '.stub')
     glb_writer.save_glb(out, gltf, blob)
     print(f'wrote {out} ({len(blob)} bytes bin, {len(nodes)} nodes, '
-          f'{len(bind)} bindposes, joints={len(bone_pids)}; {texture_note})')
+          f'{len(inverse_binds)} bindposes, joints={len(bone_pids)}; {texture_note})')
     return {
         'base': base,
         'path': out,
-        'mesh': mesh_tt['m_Name'],
-        'vertices': nverts,
-        'texture': tex_png,
-        'texture_count': texture_count,
+        'meshes': [mesh_tt['m_Name'] for mesh_tt in mesh_tts],
+        'vertices': sum(nverts for _, _, nverts, _ in renderers),
+        'textures': tex_pngs,
         'texture_method': texture_note,
     }
 

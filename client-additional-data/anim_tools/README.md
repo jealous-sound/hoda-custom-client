@@ -23,7 +23,11 @@ game prefers `*_rl.glb` over the raw pack GLBs.
 - `prefab_scaffold.py`: reads a unit's display scale off its prefab. A cm-folded rig scales its skeleton by 0.01
   under the `_fbx` wrapper; only a small-scaled node that carries skinned bones counts as that fold, so a VFX
   attachment under a hand bone (Ketojan, Crassius Servis, the Spirits) leaves a meter rig at its wrapper scale.
-- `rebuild_stub_src.py`: rebuilds one exact-tier source GLB from its CAB.
+- `rebuild_stub_src.py`: rebuilds one exact-tier source GLB from its CAB, with a mesh and material for every textured
+  skinned renderer under the unit's own `unit.<base>_pre` root, such as the Grey Warden Knight's rider and horse. A CAB
+  can also hold a raw FBX copy or another tier's prefab (Advisor Leliana I and II carry tier III's); their renderers
+  are left out. `bake_all.py` exports one texture per mesh: `<base>_main.png`, then `<base>_main1.png` and on.
+- `prefab_renderers.py`: picks those renderers and merges their bones into the single skin raylib reads.
 - `unit_texture.py`: bakes `_MainTex` opaque when the original material uses the built-in `Unlit/Texture` shader,
   which ignores alpha; the game's unit shader discards texels below 0.5 alpha.
 - `import_fbx.py`: imports a post-4.4 reference FBX (requires Assimp) and writes its take manifest.
