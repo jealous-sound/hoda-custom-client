@@ -1,28 +1,159 @@
 HODA_EXPEDITIONS_BUTTON|Expedities
 HODA_EXPEDITIONS_TITLE|Expedities
+HODA_EXPEDITION_AG_AYESLEIGH_DESCRIPTION|Betreed het veld van Ayesleigh, waar Garahel de Aartsdemon Andoral versloeg en de Vierde Plaag beëindigde.
+HODA_EXPEDITION_AG_AYESLEIGH_NAME|Ayesleigh
+HODA_EXPEDITION_AG_FALL_OF_ARLATHAN_DESCRIPTION|Volg de aantekeningen van broeder Genitivi naar het Arlathanwoud, waar de elfenhoofdstad viel voor het Imperium.
+HODA_EXPEDITION_AG_FALL_OF_ARLATHAN_NAME|De val van Arlathan
+HODA_EXPEDITION_AG_GOLDEN_CITY_DESCRIPTION|Zoek de verwoeste tempel waar de magisters van Tevinter hun ritueel begonnen om de Gouden Stad binnen te dringen.
+HODA_EXPEDITION_AG_GOLDEN_CITY_NAME|De Gouden Stad
+HODA_EXPEDITION_AG_MARCH_ON_THE_DALES_DESCRIPTION|Volg de mars van Red Crossing naar Halamshiral, waar het laatste thuisland van de elfen viel.
+HODA_EXPEDITION_AG_MARCH_ON_THE_DALES_NAME|De Verheven Mars op de Dalen
+HODA_EXPEDITION_AG_PYRE_AT_MINRATHOUS_DESCRIPTION|Vind het plein in Minrathous waar archon Hessarian Andraste verbrandde na het verraad van Maferath.
+HODA_EXPEDITION_AG_PYRE_AT_MINRATHOUS_NAME|De brandstapel van Minrathous
+HODA_EXPEDITION_AG_SILENT_PLAINS_DESCRIPTION|Doorkruis de Stille Vlakten, waar de Grijze Wachters Dumat versloegen en de Eerste Plaag beëindigden.
+HODA_EXPEDITION_AG_SILENT_PLAINS_NAME|De Stille Vlakten
+HODA_EXPEDITION_AG_VALARIAN_FIELDS_DESCRIPTION|Bewandel de Valariaanse Velden, waar Andraste en Shartan de legers van het Imperium versloegen.
+HODA_EXPEDITION_AG_VALARIAN_FIELDS_NAME|De Valariaanse Velden
+HODA_EXPEDITION_AG_WEISSHAUPT_DESCRIPTION|Bestudeer de stichtingsverslagen van de Grijze Wachters in vesting Weisshaupt in de Anderfels.
+HODA_EXPEDITION_AG_WEISSHAUPT_NAME|Weisshaupt
 HODA_EXPEDITION_ARBOR_WILDS_DESCRIPTION|Doorzoek de oude elfentempels verborgen in de Arborwildernis.
 HODA_EXPEDITION_ARBOR_WILDS_NAME|Ruïnes van de Arborwildernis
 HODA_EXPEDITION_AUTO_FILL|Aanvullen
+HODA_EXPEDITION_AW_AMARANTHINE_DESCRIPTION|Spoor de smokkelaars op die Amaranthine leegzuigen terwijl het duistergebroed de stad insluit.
+HODA_EXPEDITION_AW_AMARANTHINE_NAME|De weg naar Amaranthine
+HODA_EXPEDITION_AW_BLACKMARSH_DESCRIPTION|Steek de Sluier over in het verdronken dorp in het Zwartmoeras en treed de Barones tegemoet.
+HODA_EXPEDITION_AW_BLACKMARSH_NAME|Het Zwartmoeras
+HODA_EXPEDITION_AW_DRAKES_FALL_DESCRIPTION|Daal af in de grotten van Drake's Fall en vernietig de Moeder voordat haar broedsel zich verspreidt.
+HODA_EXPEDITION_AW_DRAKES_FALL_NAME|Drake's Fall
+HODA_EXPEDITION_AW_KAL_HIROL_DESCRIPTION|Vecht zij aan zij met Sigrun van het Legioen der Doden door de broedmoedernesten van Kal'Hirol.
+HODA_EXPEDITION_AW_KAL_HIROL_NAME|Kal'Hirol
+HODA_EXPEDITION_AW_SIEGE_OF_AMARANTHINE_DESCRIPTION|Houd de poorten van Amaranthine terwijl de horde van de Moeder op de stad afmarcheert.
+HODA_EXPEDITION_AW_SIEGE_OF_AMARANTHINE_NAME|Het beleg van Amaranthine
+HODA_EXPEDITION_AW_SILVERITE_MINE_DESCRIPTION|Achtervolg het duistergebroed dat Seranni, de zus van Velanna, de Zilverietmijn in sleurde.
+HODA_EXPEDITION_AW_SILVERITE_MINE_NAME|De Zilverietmijn
+HODA_EXPEDITION_AW_VIGILS_KEEP_DESCRIPTION|Doorbreek het beleg van Vigil's Keep, waar sprekend duistergebroed de muren heeft overrompeld.
+HODA_EXPEDITION_AW_VIGILS_KEEP_NAME|Vigil's Keep
+HODA_EXPEDITION_AW_WENDING_WOOD_DESCRIPTION|Vind de Daalse magiër die in het Kronkelwoud handelaars overvalt en ontdek wat haar drijft.
+HODA_EXPEDITION_AW_WENDING_WOOD_NAME|Het Kronkelwoud
 HODA_EXPEDITION_BONUS|Groot succes: {0}
+HODA_EXPEDITION_CHAIN_AGES_OF_THEDAS_NAME|Tijdperken van Thedas
+HODA_EXPEDITION_CHAIN_AWAKENING_NAME|Het Ontwaken
+HODA_EXPEDITION_CHAIN_DREAD_WOLF_NAME|De Verschrikkelijke Wolf
+HODA_EXPEDITION_CHAIN_FIFTH_BLIGHT_NAME|De Vijfde Plaag
+HODA_EXPEDITION_CHAIN_HERALD_NAME|Heraut van Andraste
+HODA_EXPEDITION_CHAIN_KIRKWALL_NAME|Kampioen van Kerkwal
+HODA_EXPEDITION_CHAIN_TALES_OF_FERELDEN_NAME|Verhalen uit Ferelden
+HODA_EXPEDITION_CHAPTER|Hoofdstuk {0}/{1}
+HODA_EXPEDITION_CHRONICLE_DONE|Kroniek voltooid
 HODA_EXPEDITION_CLAIM_FAILED|De expeditie kon niet worden opgehaald. Probeer het opnieuw.
 HODA_EXPEDITION_COLLECT_ALL|Alles ophalen
 HODA_EXPEDITION_COMPLETE_TITLE|Expeditie voltooid
+HODA_EXPEDITION_DAILY|Dagelijks
 HODA_EXPEDITION_DEEP_ROADS_DESCRIPTION|Verken een verloren thaig en berg vergeten dwergenvakmanschap.
 HODA_EXPEDITION_DEEP_ROADS_NAME|De Diepe Wegen in
+HODA_EXPEDITION_DL_CHANTRY_BOARD_DESCRIPTION|Neem de premies van het prikbord van de Fundatie in Lothering aan voordat de Plaag het dorp bereikt.
+HODA_EXPEDITION_DL_CHANTRY_BOARD_NAME|Prikbord van de Fundatie
+HODA_EXPEDITION_DL_CLOSE_RIFTS_DESCRIPTION|Dicht de kleine scheuren naar de Vervaging die langs de wegen van het Achterland steeds weer openscheuren.
+HODA_EXPEDITION_DL_CLOSE_RIFTS_NAME|Dicht de scheuren
+HODA_EXPEDITION_DL_DARKTOWN_DESCRIPTION|Loop met de wacht van kapitein Aveline door Darktown en roei de slavenhandelaars onder Kerkwal uit.
+HODA_EXPEDITION_DL_DARKTOWN_NAME|Patrouille in Darktown
+HODA_EXPEDITION_DL_DRUFFALO_DESCRIPTION|Drijf de druffalo's die van de boerderijen rond Roodklif zijn afgedwaald terug naar hun kralen.
+HODA_EXPEDITION_DL_DRUFFALO_NAME|Druffalo's bijeendrijven
+HODA_EXPEDITION_DL_ELFROOT_DESCRIPTION|Verzamel elfwortel in het Achterland voor de apothekers van de Inquisitie.
+HODA_EXPEDITION_DL_ELFROOT_NAME|Elfwortel voor de apothekers
+HODA_EXPEDITION_DL_MERCHANT_CARAVAN_DESCRIPTION|Begeleid een karavaan van het dwergse Handelsgilde over de passen van het Vriesruggebergte.
+HODA_EXPEDITION_DL_MERCHANT_CARAVAN_NAME|Karavaan van het Handelsgilde
+HODA_EXPEDITION_DL_PILGRIMS_ROAD_DESCRIPTION|Bescherm de pelgrims die de bergweg naar Haven beklimmen om de Urn van de Heilige As te zien.
+HODA_EXPEDITION_DL_PILGRIMS_ROAD_NAME|De pelgrimsweg
+HODA_EXPEDITION_DONE_THIS_WEEK|Klaar voor deze week
+HODA_EXPEDITION_DONE_TODAY|Klaar voor vandaag
+HODA_EXPEDITION_DW_BEYOND_THE_ELUVIAN_DESCRIPTION|Stap door de eluvian naar de nevelige Kruispunten, de oude elfenweg tussen de spiegels.
+HODA_EXPEDITION_DW_BEYOND_THE_ELUVIAN_NAME|Voorbij de eluvian
+HODA_EXPEDITION_DW_DARVAARAD_DESCRIPTION|Infiltreer de Darvaarad, het verborgen Qunari-bolwerk waar de Viddasala haar plannen smeedt.
+HODA_EXPEDITION_DW_DARVAARAD_NAME|De Darvaarad
+HODA_EXPEDITION_DW_DRAGONS_BREATH_DESCRIPTION|Houd de saarebas en hun gaatlok tegen voordat de Qunari toeslaan in het hart van het zuiden.
+HODA_EXPEDITION_DW_DRAGONS_BREATH_NAME|Drakenadem
+HODA_EXPEDITION_DW_EXALTED_COUNCIL_DESCRIPTION|Leg in het Winterpaleis verantwoording af aan Ferelden en Orlais, die beslissen over het lot van de Inquisitie.
+HODA_EXPEDITION_DW_EXALTED_COUNCIL_NAME|De Verheven Raad
+HODA_EXPEDITION_DW_FEN_HAREL_DESCRIPTION|Volg de eluvians naar de laatste ruïne en hoor Solas onthullen wie hij werkelijk is.
+HODA_EXPEDITION_DW_FEN_HAREL_NAME|Fen'Harel
+HODA_EXPEDITION_DW_QUNARI_IN_THE_PALACE_DESCRIPTION|Volg het spoor van de dode Qunari-krijger uit het Winterpaleis naar de eluvian waardoor hij kwam.
+HODA_EXPEDITION_DW_QUNARI_IN_THE_PALACE_NAME|Een Qunari in het paleis
 HODA_EXPEDITION_EMPRISE_DU_LION_DESCRIPTION|Doorbreek het rood-lyriumbeleg van Burcht Suledin.
 HODA_EXPEDITION_EMPRISE_DU_LION_NAME|Beleg van Emprise du Lion
 HODA_EXPEDITION_FADE_RIFT_DESCRIPTION|Dicht een scheur in de Sluier en verzamel het lyrium dat achterblijft.
 HODA_EXPEDITION_FADE_RIFT_NAME|Een scheur dichten
+HODA_EXPEDITION_FB_BRECILIAN_FOREST_DESCRIPTION|Zoek de Vrouwe van het Woud in de Breciliaanse ruïnes en verbreek de vloek die de Daal teistert.
+HODA_EXPEDITION_FB_BRECILIAN_FOREST_NAME|De aard van het beest
+HODA_EXPEDITION_FB_BROKEN_CIRCLE_DESCRIPTION|Bevrijd de toren van de Kring van Uldreds gruwelen en red de magiërs die er nog vastzitten.
+HODA_EXPEDITION_FB_BROKEN_CIRCLE_NAME|De gebroken Kring
+HODA_EXPEDITION_FB_DENERIM_DESCRIPTION|Bestorm Fort Drakon terwijl de Aartsdemon Urthemiel de hoofdstad van Ferelden in brand zet.
+HODA_EXPEDITION_FB_DENERIM_NAME|De slag om Denerim
+HODA_EXPEDITION_FB_KORCARI_WILDS_DESCRIPTION|Berg de oude verdragen van de Grijze Wachters uit een verwoeste buitenpost diep in de Korcari-wildernis.
+HODA_EXPEDITION_FB_KORCARI_WILDS_NAME|De Korcari-wildernis
+HODA_EXPEDITION_FB_ORZAMMAR_DESCRIPTION|Volg Paragon Branka door de Dode Loopgraven naar het Aambeeld van de Leegte.
+HODA_EXPEDITION_FB_ORZAMMAR_NAME|Een Paragon van haar soort
+HODA_EXPEDITION_FB_OSTAGAR_DESCRIPTION|Ontsteek het baken op de Toren van Ishal, zodat de mannen van teyrn Loghain de horde bij Ostagar aanvallen.
+HODA_EXPEDITION_FB_OSTAGAR_NAME|De Toren van Ishal
+HODA_EXPEDITION_FB_REDCLIFFE_DESCRIPTION|Verdedig het dorp Roodklif de hele nacht terwijl de wandelende doden uit het kasteel stromen.
+HODA_EXPEDITION_FB_REDCLIFFE_NAME|De arl van Roodklif
+HODA_EXPEDITION_FB_URN_OF_ASHES_DESCRIPTION|Doorsta de beproevingen in de bergen boven Haven en neem een snuifje van Andrastes as.
+HODA_EXPEDITION_FB_URN_OF_ASHES_NAME|De Urn van de Heilige As
 HODA_EXPEDITION_GREAT_SUCCESS|Groot succes!
 HODA_EXPEDITION_HERO_AWAY_MESSAGE|Deze held is op expeditie.
 HODA_EXPEDITION_HERO_XP|+{0} XP
 HODA_EXPEDITION_HINTERLANDS_DESCRIPTION|Verzamel elfwortel en zeldzame kruiden in de heuvels van het Achterland.
 HODA_EXPEDITION_HINTERLANDS_NAME|Kruiden in het Achterland
+HODA_EXPEDITION_HR_ADAMANT_DESCRIPTION|Bestorm vesting Adamant om het demonenleger van Wachtercommandant Clarel te stoppen en ontsnap uit de Vervaging.
+HODA_EXPEDITION_HR_ADAMANT_NAME|Hier ligt de afgrond
+HODA_EXPEDITION_HR_BREACH_DESCRIPTION|Vecht je een weg de berg op naar de verwoeste Tempel van de Heilige As en verzegel de scheur onder de Scheuring.
+HODA_EXPEDITION_HR_BREACH_NAME|De Scheuring
+HODA_EXPEDITION_HR_CHAMPIONS_OF_THE_JUST_DESCRIPTION|Ontmasker de demon die in de schans van Therinfal het gezicht van de Opperzoeker draagt.
+HODA_EXPEDITION_HR_CHAMPIONS_OF_THE_JUST_NAME|Kampioenen der Rechtvaardigen
+HODA_EXPEDITION_HR_CROSSROADS_DESCRIPTION|Bescherm de vluchtelingen bij het Kruispunt tegen de oorlog van magiërs en Tempeliers en win Moeder Giselles vertrouwen.
+HODA_EXPEDITION_HR_CROSSROADS_NAME|Het Kruispunt
+HODA_EXPEDITION_HR_DOOM_UPON_ALL_DESCRIPTION|Keer terug naar de verwoeste tempel waar alles begon en treed Corypheus en zijn valse Aartsdemon tegemoet.
+HODA_EXPEDITION_HR_DOOM_UPON_ALL_NAME|Onheil over de hele wereld
+HODA_EXPEDITION_HR_HAVEN_BURNS_DESCRIPTION|Verdedig Haven tegen de rode Tempeliers van de Oudere tot de dorpelingen kunnen vluchten.
+HODA_EXPEDITION_HR_HAVEN_BURNS_NAME|In je hart zal het branden
+HODA_EXPEDITION_HR_HUSHED_WHISPERS_DESCRIPTION|Confronteer magister Alexius op Kasteel Roodklif voordat zijn tijdmagie de wereld laat uiteenvallen.
+HODA_EXPEDITION_HR_HUSHED_WHISPERS_NAME|Gedempt gefluister
+HODA_EXPEDITION_HR_WINTER_PALACE_DESCRIPTION|Ontmasker de sluipmoordenaar die keizerin Celene belaagt op het gemaskerd bal in het Winterpaleis.
+HODA_EXPEDITION_HR_WINTER_PALACE_NAME|Boze ogen en boze harten
+HODA_EXPEDITION_KW_BONE_PIT_DESCRIPTION|Verdrijf de hoge draak uit Huberts mijn in de Knekelput voordat er nog meer mijnwerkers verdwijnen.
+HODA_EXPEDITION_KW_BONE_PIT_NAME|De Knekelput
+HODA_EXPEDITION_KW_DEEP_ROADS_EXPEDITION_DESCRIPTION|Sluit je aan bij Bartrands expeditie onder de Vrije Marken en bereik de Oerthaig.
+HODA_EXPEDITION_KW_DEEP_ROADS_EXPEDITION_NAME|De expeditie naar de Diepe Wegen
+HODA_EXPEDITION_KW_DEMANDS_OF_THE_QUN_DESCRIPTION|Haal het Boek van Koslun terug voordat het geduld van de Arishok opraakt.
+HODA_EXPEDITION_KW_DEMANDS_OF_THE_QUN_NAME|De eisen van de Qun
+HODA_EXPEDITION_KW_FLIGHT_FROM_LOTHERING_DESCRIPTION|Leid de familie Hawke door het door de Plaag verwoeste zuiden naar de schepen richting Kerkwal.
+HODA_EXPEDITION_KW_FLIGHT_FROM_LOTHERING_NAME|Vlucht uit Lothering
+HODA_EXPEDITION_KW_GALLOWS_DESCRIPTION|Ontmasker het misbruik door de Tempeliers in het Galgenveld nu Meredith en Orsino op open oorlog afstevenen.
+HODA_EXPEDITION_KW_GALLOWS_NAME|Het Galgenveld
+HODA_EXPEDITION_KW_LAST_STRAW_DESCRIPTION|Overleef de nacht waarin de Fundatie brandt en treed Meredith en haar zwaard van rood lyrium tegemoet.
+HODA_EXPEDITION_KW_LAST_STRAW_NAME|De laatste druppel
+HODA_EXPEDITION_KW_SUNDERMOUNT_DESCRIPTION|Breng het amulet van Flemeth naar Hoeder Marethari en draag het naar het oude altaar op de Splijtberg.
+HODA_EXPEDITION_KW_SUNDERMOUNT_NAME|De Splijtberg
+HODA_EXPEDITION_KW_WOUNDED_COAST_DESCRIPTION|Verdrijf de Tal-Vashoth-plunderaars van de Gewonde Kust om geld te verdienen voor de tocht naar de Diepe Wegen.
+HODA_EXPEDITION_KW_WOUNDED_COAST_NAME|De Gewonde Kust
 HODA_EXPEDITION_LEVEL_LOCK|Niveau {0}
 HODA_EXPEDITION_LOCKED_MESSAGE|Expedities worden ontgrendeld op spelersniveau {0}.
 HODA_EXPEDITION_LOTHERING_DESCRIPTION|Bewaak de vluchtelingenweg door Lothering en bescherm de boerderijen tegen bandieten.
 HODA_EXPEDITION_LOTHERING_NAME|Patrouille in Lothering
+HODA_EXPEDITION_MY_FORBIDDEN_OASIS_DESCRIPTION|Breek de bezweringen van een oude tempel in de Verboden Oase en trotseer Xebenkeck, een van de Verbodenen.
+HODA_EXPEDITION_MY_FORBIDDEN_OASIS_NAME|De Verboden Oase
+HODA_EXPEDITION_MY_LUSACAN_DESCRIPTION|Zoek in de diepste Diepe Wegen de gevangenis van Lusacan, de Draak van de Nacht, voor het duistergebroed hem vindt.
+HODA_EXPEDITION_MY_LUSACAN_NAME|De gevangenis van Lusacan
+HODA_EXPEDITION_MY_NIGHTMARE_DESCRIPTION|Bewandel de Vervaging, waar de Nachtmerrie teert op de gestolen angsten van de Grijze Wachters, en vind de weg terug.
+HODA_EXPEDITION_MY_NIGHTMARE_NAME|De Nachtmerrie
+HODA_EXPEDITION_MY_RAZIKALE_DESCRIPTION|Volg de dromen van Razikale, de Draak van het Mysterie, naar de laatste Oude God die nog slaapt.
+HODA_EXPEDITION_MY_RAZIKALE_NAME|De droom van Razikale
+HODA_EXPEDITION_MY_TITANS_HEART_DESCRIPTION|Daal af langs de laatste buitenpost van het Legioen, de lyriumaders achterna: naar het hart van een slapende Titan.
+HODA_EXPEDITION_MY_TITANS_HEART_NAME|Het Titanenhart
+HODA_EXPEDITION_MY_WELL_OF_SORROWS_DESCRIPTION|Passeer de wachters van de Tempel van Mythal en hoor de stemmen van de Bron van Smarten.
+HODA_EXPEDITION_MY_WELL_OF_SORROWS_NAME|De Bron van Smarten
 HODA_EXPEDITION_NEEDS|Vereist {0}
+HODA_EXPEDITION_NEW_IN|Nieuwe over {0}
 HODA_EXPEDITION_NEXT_SLOT|Nog een groep op niveau {0}
 HODA_EXPEDITION_NO_SLOT|Geen groep vrij
 HODA_EXPEDITION_ORLAIS_DESCRIPTION|Speel het Spel in het Winterpaleis voor goud, gunsten en geschenken.
@@ -40,9 +171,44 @@ HODA_EXPEDITION_SLOTS|Groepen op pad: {0}/{1}
 HODA_EXPEDITION_SQUAD_HINT|Helden in een squad blijven thuis.
 HODA_EXPEDITION_STORM_COAST_DESCRIPTION|Doorzoek de wrakken op de Stormkust naar wat de zee achterliet.
 HODA_EXPEDITION_STORM_COAST_NAME|Berging op de Stormkust
+HODA_EXPEDITION_TAB_BOARD|Oorlogstafel
+HODA_EXPEDITION_TAB_STORY|Kronieken
+HODA_EXPEDITION_TAB_TIMED|Dag & week
 HODA_EXPEDITION_TEVINTER_DESCRIPTION|Win agenten in Minrathous voor je zaak.
 HODA_EXPEDITION_TEVINTER_NAME|Tevinters spionnennetwerk
+HODA_EXPEDITION_TF_AMGARRAK_DESCRIPTION|Leid Brogan Dace naar de verloren thaig Amgarrak en houd de Oogster tegen.
+HODA_EXPEDITION_TF_AMGARRAK_NAME|De golems van Amgarrak
+HODA_EXPEDITION_TF_HONNLEATH_DESCRIPTION|Wek de golem die bevroren op het plein van Honnleath staat en verdrijf de demon uit Wilhelms kelder.
+HODA_EXPEDITION_TF_HONNLEATH_NAME|De stenen gevangene
+HODA_EXPEDITION_TF_LELIANAS_SONG_DESCRIPTION|Schaduw een Orlesiaanse bard door de stegen van Denerim en ontrafel het complot van Marjolaine.
+HODA_EXPEDITION_TF_LELIANAS_SONG_NAME|Het lied van Leliana
+HODA_EXPEDITION_TF_RETURN_TO_OSTAGAR_DESCRIPTION|Doorzoek het gevallen kamp bij Ostagar naar de onderdelen van koning Cailans verloren harnas.
+HODA_EXPEDITION_TF_RETURN_TO_OSTAGAR_NAME|Terug naar Ostagar
+HODA_EXPEDITION_TF_SOLDIERS_PEAK_DESCRIPTION|Herover Soldier's Peak, de spookvesting van de Grijze Wachters, en ontdek wat Avernus daar deed.
+HODA_EXPEDITION_TF_SOLDIERS_PEAK_NAME|De Wachtersvesting
+HODA_EXPEDITION_TF_WITCH_HUNT_DESCRIPTION|Volg samen met Ariane en Finn het spoor van Morrigan naar de oude spiegel die zij zoekt.
+HODA_EXPEDITION_TF_WITCH_HUNT_NAME|Heksenjacht
+HODA_EXPEDITION_TIMED_FOOTER|Voor dagelijkse en wekelijkse expedities hoeft er geen groep vrij te zijn.
 HODA_EXPEDITION_TIME_LEFT|Nog {0}
 HODA_EXPEDITION_TRAIT_COUNT|{0}x {1}
+HODA_EXPEDITION_WEEKLY|Wekelijks
 HODA_EXPEDITION_WESTERN_APPROACH_DESCRIPTION|Volg een draak door de woestijn en rekruteer de overlevenden die je redt.
 HODA_EXPEDITION_WESTERN_APPROACH_NAME|Jacht in de Westelijke Toegang
+HODA_EXPEDITION_WK_APOSTATE_HUNT_DESCRIPTION|Vind de bloedmagiërs in de Vrije Marken voordat de Tempeliers het dorp platbranden dat hen onderdak gaf.
+HODA_EXPEDITION_WK_APOSTATE_HUNT_NAME|Jacht op afvalligen
+HODA_EXPEDITION_WK_AVVAR_RAID_DESCRIPTION|Sla een rooftocht van de Avvaranen af die uit het Vriesruggebergte naar beneden trekt.
+HODA_EXPEDITION_WK_AVVAR_RAID_NAME|De Avvaraanse rooftocht
+HODA_EXPEDITION_WK_BLADES_OF_HESSARIAN_DESCRIPTION|Daag de leider van de Klingen van Hessarian uit op de Stormkust en win hun zwaarden voor je zaak.
+HODA_EXPEDITION_WK_BLADES_OF_HESSARIAN_NAME|De Klingen van Hessarian
+HODA_EXPEDITION_WK_CROWS_CONTRACT_DESCRIPTION|Bescherm een Orlesiaanse gezant tegen de Antivaanse Kraaien, die een contract op zijn leven hebben aangenomen.
+HODA_EXPEDITION_WK_CROWS_CONTRACT_NAME|Een contract van de Kraaien
+HODA_EXPEDITION_WK_HIGH_DRAGON_DESCRIPTION|Volg een hoge draak naar zijn nest op de Stormkust en neem zijn schubben mee.
+HODA_EXPEDITION_WK_HIGH_DRAGON_NAME|Jacht op de hoge draak
+HODA_EXPEDITION_WK_LEGION_PATROL_DESCRIPTION|Trek op met het Legioen der Doden om een nest van duistergebroed in de Diepe Wegen uit te branden.
+HODA_EXPEDITION_WK_LEGION_PATROL_NAME|Patrouille van het Legioen
+HODA_EXPEDITION_WK_RED_LYRIUM_DESCRIPTION|Breek de Carta-bende die rood lyrium uit de Diepe Wegen smokkelt.
+HODA_EXPEDITION_WK_RED_LYRIUM_NAME|Rood-lyriumsmokkelaars
+HODA_EXPEDITION_WK_RED_TEMPLAR_QUARRY_DESCRIPTION|Leg de groeven van rood lyrium stil waar de rode Tempeliers werken in Emprise du Lion.
+HODA_EXPEDITION_WK_RED_TEMPLAR_QUARRY_NAME|Groeve van de rode Tempeliers
+HODA_EXPEDITION_WK_VENATORI_DESCRIPTION|Jaag op de Venatori die de Westelijke Toegang afzoeken naar oude Tevinteraanse relikwieën.
+HODA_EXPEDITION_WK_VENATORI_NAME|Venatori-cel

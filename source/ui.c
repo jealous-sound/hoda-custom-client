@@ -128,6 +128,15 @@ void UiDrawTextCentered(Font font, const char *text, Rectangle rect, float size,
     DrawTextEx(font, text, at, size, 1.0f, color);
 }
 
+float UiFitTextSize(Font font, const char *text, float size, float spacing, float width) {
+    float measured = MeasureTextEx(font, text, size, spacing).x;
+    if (measured <= width) return size;
+    float gaps = spacing * (float)(GetCodepointCount(text) - 1);
+    float glyphs = measured - gaps;
+    if (glyphs <= 0.0f) return size;
+    return size * fmaxf(width - gaps, 0.0f) / glyphs;
+}
+
 void UiDrawTextLeftMiddle(Font font, const char *text, Rectangle rect, float size, Color color) {
     Vector2 measured = MeasureTextEx(font, text, size, 1.0f);
     DrawTextEx(font, text, (Vector2){rect.x, rect.y + (rect.height - measured.y) * 0.5f}, size, 1.0f, color);
