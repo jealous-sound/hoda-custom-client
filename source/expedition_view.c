@@ -21,8 +21,53 @@
 #define EXPEDITIONS_REWARD_ICON_SIZE 64.0f
 #define EXPEDITIONS_TEXT_CAPACITY 192
 #define EXPEDITIONS_BOARD_ART "gui/expeditions/board.png"
+#define EXPEDITIONS_TABS_TOP 80.0f
+#define EXPEDITIONS_TABS_HEIGHT 54.0f
+#define EXPEDITIONS_TABS_GAP 9.0f
+#define EXPEDITIONS_TABS_BELOW 6.0f
+#define EXPEDITIONS_TAB_LABEL_SCALE 0.36f
+#define EXPEDITIONS_TAB_LABEL_ROOM 0.6f
+#define EXPEDITIONS_SECTION_HEIGHT 38.0f
+#define EXPEDITIONS_LIST_CAPACITY (EXPEDITION_CAPACITY + EXPEDITION_CHAIN_CAPACITY + EXPEDITION_KIND_MYTHIC)
+#define EXPEDITIONS_DETAILS_TOP 32.0f
+#define EXPEDITIONS_STORY_DETAILS_TOP 46.0f
+#define EXPEDITIONS_DETAIL_LINE 20.0f
+#define EXPEDITIONS_STORY_DETAIL_LINE 18.0f
+#define EXPEDITIONS_BAR_HEIGHT 22.0f
+#define EXPEDITIONS_PILL_HEIGHT 20.0f
+#define EXPEDITIONS_PILL_TEXT 14.0f
+#define EXPEDITIONS_PILL_PADDING 9.0f
+#define EXPEDITIONS_PIP_BAND 16.0f
+#define EXPEDITIONS_PIP_STEP 14.0f
+#define EXPEDITIONS_PIP_RADIUS 4.0f
+#define EXPEDITIONS_BOOKMARK_WIDTH 24.0f
+#define EXPEDITIONS_BOOKMARK_HEIGHT 34.0f
+#define EXPEDITIONS_BOOKMARK_NOTCH 8.0f
+#define EXPEDITIONS_ROUND_SEGMENTS 12
+#define EXPEDITIONS_MYTHIC_RADIUS 16.0f
+#define EXPEDITIONS_MYTHIC_ART_RADIUS 12.0f
+#define EXPEDITIONS_MYTHIC_CORNER_REACH 1.5f
+#define EXPEDITIONS_MYTHIC_GLOW_LAYERS 4
+#define EXPEDITIONS_MYTHIC_GLOW_STEP 1.5f
+#define EXPEDITIONS_MYTHIC_GLOW_BASE 0.34f
+#define EXPEDITIONS_MYTHIC_GLOW_PULSE 0.3f
+#define EXPEDITIONS_MYTHIC_PULSE_SPEED 2.2f
+#define EXPEDITIONS_MYTHIC_SHEEN 0.12f
 
 typedef enum { EXPEDITIONS_NONE = 0, EXPEDITIONS_CLOSE } ExpeditionsAction;
+typedef enum {
+    EXPEDITIONS_TAB_BOARD,
+    EXPEDITIONS_TAB_STORY,
+    EXPEDITIONS_TAB_TIMED,
+    EXPEDITIONS_TAB_MYTHIC,
+    EXPEDITIONS_TAB_COUNT
+} ExpeditionsTab;
+typedef enum { EXPEDITIONS_ITEM_ROW, EXPEDITIONS_ITEM_CHAIN, EXPEDITIONS_ITEM_SECTION } ExpeditionsItemKind;
+
+typedef struct {
+    ExpeditionsItemKind kind;
+    int index;
+} ExpeditionsItem;
 typedef enum { EXPEDITIONS_MODE_BOARD, EXPEDITIONS_MODE_PARTY } ExpeditionsMode;
 typedef enum {
     EXPEDITIONS_DIALOG_NONE,
@@ -35,6 +80,7 @@ typedef enum {
     EXPEDITION_ROW_LOCKED,
     EXPEDITION_ROW_OPEN,
     EXPEDITION_ROW_NO_SLOT,
+    EXPEDITION_ROW_DONE,
     EXPEDITION_ROW_AWAY,
     EXPEDITION_ROW_READY,
 } ExpeditionRowState;
@@ -46,11 +92,32 @@ static const Color EXPEDITIONS_GOOD = {150, 225, 120, 255};
 static const Color EXPEDITIONS_BAD = {240, 120, 100, 255};
 static const Color EXPEDITIONS_SHADE = {0, 0, 0, 120};
 static const Color EXPEDITIONS_ART_BORDER = {120, 98, 60, 255};
+static const Color EXPEDITIONS_DIM_TINT = {150, 150, 150, 255};
+static const Color EXPEDITIONS_DAILY = {52, 166, 160, 255};
+static const Color EXPEDITIONS_WEEKLY = {206, 142, 48, 255};
+static const Color EXPEDITIONS_MYTHIC = {152, 88, 236, 255};
+static const Color EXPEDITIONS_MYTHIC_EDGE = {204, 152, 255, 255};
+static const Color EXPEDITIONS_MYTHIC_TEXT = {230, 212, 255, 255};
+static const Color EXPEDITIONS_MYTHIC_CARD = {23, 18, 30, 255};
+static const Color EXPEDITIONS_MYTHIC_CARD_DIM = {22, 20, 25, 255};
+static const Color EXPEDITIONS_BOOKMARK = {146, 30, 38, 255};
+static const Color EXPEDITIONS_BOOKMARK_DONE = {190, 146, 58, 255};
+static const Color EXPEDITIONS_PIP_CURRENT = {74, 62, 42, 255};
+static const Color EXPEDITIONS_PIP_FUTURE = {92, 88, 82, 255};
+static const Color EXPEDITIONS_BAND = {0, 0, 0, 150};
+
+static const char *const EXPEDITIONS_TAB_KEYS[EXPEDITIONS_TAB_COUNT] = {
+    [EXPEDITIONS_TAB_BOARD] = "HODA_EXPEDITION_TAB_BOARD",
+    [EXPEDITIONS_TAB_STORY] = "HODA_EXPEDITION_TAB_STORY",
+    [EXPEDITIONS_TAB_TIMED] = "HODA_EXPEDITION_TAB_TIMED",
+    [EXPEDITIONS_TAB_MYTHIC] = "HODA_EXPEDITION_TAB_MYTHIC",
+};
 
 typedef struct {
     Font font;
     Font body;
     Button close;
+    Button tabs[EXPEDITIONS_TAB_COUNT];
     Button rows[EXPEDITION_CAPACITY];
     Button collect_all;
     Button cancel;
@@ -63,6 +130,7 @@ typedef struct {
     Button claim_template;
     Button recall_template;
     ExpeditionsMode mode;
+    ExpeditionsTab tab;
     ExpeditionsDialog dialog;
     int selected;
     int party[EXPEDITION_PARTY_CAPACITY];
@@ -109,6 +177,18 @@ void ExpeditionsInitialize(ExpeditionsView *v) {
     );
     v->yes = ButtonLoadText(GUI_BTN_GOLD, GUI_BTN_GOLD_ON, LocGet("CONFIRM_DIALOG_YES"), v->font, centre, 0.4f);
     v->no = ButtonLoadText(GUI_BTN_GREY, GUI_BTN_GREY_ON, LocGet("CONFIRM_DIALOG_NO"), v->font, centre, 0.4f);
+    for (int tab = 0; tab < EXPEDITIONS_TAB_COUNT; tab++) {
+        v->tabs[tab] = ButtonLoadText(
+            GUI_GOALS_TAB,
+            GUI_GOALS_TAB_ON,
+            LocGet(EXPEDITIONS_TAB_KEYS[tab]),
+            v->font,
+            centre,
+            EXPEDITIONS_TAB_LABEL_SCALE
+        );
+        ButtonSetClickSound(&v->tabs[tab], SND_UI_TAB);
+        ButtonSetLabelRoom(&v->tabs[tab], EXPEDITIONS_TAB_LABEL_ROOM);
+    }
     v->selected = EXPEDITION_NONE;
 }
 
@@ -164,6 +244,169 @@ static void ExpeditionsDrawArt(const ExpeditionDef *def, Rectangle dst, bool dim
     DrawRectangleLinesEx(dst, 2.0f, EXPEDITIONS_ART_BORDER);
 }
 
+static float ExpeditionsRoundness(Rectangle rect, float radius) {
+    float shorter = fminf(rect.width, rect.height);
+    return shorter > 0.0f ? fminf(1.0f, radius * 2.0f / shorter) : 0.0f;
+}
+
+static float ExpeditionsMythicPulse(bool dim) {
+    return dim ? 0.0f : 0.5f + 0.5f * sinf((float)GetTime() * EXPEDITIONS_MYTHIC_PULSE_SPEED);
+}
+
+static void ExpeditionsDrawMythicCard(Rectangle row, bool dim) {
+    float pulse = ExpeditionsMythicPulse(dim);
+    for (int layer = EXPEDITIONS_MYTHIC_GLOW_LAYERS; layer >= 1; layer--) {
+        float grow = layer * EXPEDITIONS_MYTHIC_GLOW_STEP;
+        Rectangle halo = {row.x - grow, row.y - grow, row.width + grow * 2.0f, row.height + grow * 2.0f};
+        float alpha = (EXPEDITIONS_MYTHIC_GLOW_BASE + EXPEDITIONS_MYTHIC_GLOW_PULSE * pulse) / layer;
+        DrawRectangleRounded(
+            halo,
+            ExpeditionsRoundness(halo, EXPEDITIONS_MYTHIC_RADIUS + grow),
+            EXPEDITIONS_ROUND_SEGMENTS,
+            Fade(EXPEDITIONS_MYTHIC, dim ? alpha * 0.4f : alpha)
+        );
+    }
+    float roundness = ExpeditionsRoundness(row, EXPEDITIONS_MYTHIC_RADIUS);
+    DrawRectangleRounded(
+        row, roundness, EXPEDITIONS_ROUND_SEGMENTS, dim ? EXPEDITIONS_MYTHIC_CARD_DIM : EXPEDITIONS_MYTHIC_CARD
+    );
+    Rectangle sheen = {
+        row.x + EXPEDITIONS_MYTHIC_RADIUS,
+        row.y + 3.0f,
+        row.width - EXPEDITIONS_MYTHIC_RADIUS * 2.0f,
+        row.height * 0.45f
+    };
+    DrawRectangleGradientV(
+        (int)sheen.x,
+        (int)sheen.y,
+        (int)sheen.width,
+        (int)sheen.height,
+        Fade(EXPEDITIONS_MYTHIC, EXPEDITIONS_MYTHIC_SHEEN * (dim ? 0.4f : 1.0f)),
+        Fade(EXPEDITIONS_MYTHIC, 0.0f)
+    );
+    DrawRectangleRoundedLinesEx(
+        row, roundness, EXPEDITIONS_ROUND_SEGMENTS, 2.0f, Fade(EXPEDITIONS_MYTHIC_EDGE, 0.55f + 0.45f * pulse)
+    );
+    Rectangle inner = {row.x + 5.0f, row.y + 5.0f, row.width - 10.0f, row.height - 10.0f};
+    DrawRectangleRoundedLinesEx(
+        inner,
+        ExpeditionsRoundness(inner, EXPEDITIONS_MYTHIC_RADIUS - 5.0f),
+        EXPEDITIONS_ROUND_SEGMENTS,
+        1.0f,
+        Fade(EXPEDITIONS_MYTHIC, 0.45f)
+    );
+}
+
+static void ExpeditionsDrawMythicArt(const ExpeditionDef *def, Rectangle art, bool dim) {
+    ExpeditionsDrawCover(ExpeditionTexture(def->art), art, dim ? (Color){90, 90, 90, 255} : WHITE);
+    float r = EXPEDITIONS_MYTHIC_ART_RADIUS;
+    const struct {
+        Vector2 centre;
+        float start;
+    } corners[] = {
+        {{art.x + r, art.y + r}, 180.0f},
+        {{art.x + art.width - r, art.y + r}, 270.0f},
+        {{art.x + art.width - r, art.y + art.height - r}, 0.0f},
+        {{art.x + r, art.y + art.height - r}, 90.0f},
+    };
+    Color card = dim ? EXPEDITIONS_MYTHIC_CARD_DIM : EXPEDITIONS_MYTHIC_CARD;
+    for (int i = 0; i < (int)(sizeof(corners) / sizeof(corners[0])); i++)
+        DrawRing(
+            corners[i].centre,
+            r,
+            r * EXPEDITIONS_MYTHIC_CORNER_REACH,
+            corners[i].start,
+            corners[i].start + 90.0f,
+            EXPEDITIONS_ROUND_SEGMENTS,
+            card
+        );
+    DrawRectangleRoundedLinesEx(
+        art, ExpeditionsRoundness(art, r), EXPEDITIONS_ROUND_SEGMENTS, 2.0f, EXPEDITIONS_MYTHIC_EDGE
+    );
+}
+
+static void ExpeditionsDrawLeftFit(Font font, const char *text, Rectangle rect, float size, Color color) {
+    UiDrawTextLeftMiddle(font, text, rect, UiFitTextSize(font, text, size, 1.0f, rect.width), color);
+}
+
+static void ExpeditionsDrawPill(const ExpeditionsView *v, const char *key, Rectangle art, Color color) {
+    const char *label = LocGet(key);
+    float width = MeasureTextEx(v->font, label, EXPEDITIONS_PILL_TEXT, 1.0f).x + EXPEDITIONS_PILL_PADDING * 2.0f;
+    Rectangle pill = {art.x + 6.0f, art.y + 6.0f, fminf(width, art.width - 12.0f), EXPEDITIONS_PILL_HEIGHT};
+    DrawRectangleRounded(pill, 1.0f, EXPEDITIONS_ROUND_SEGMENTS, color);
+    DrawRectangleRoundedLinesEx(pill, 1.0f, EXPEDITIONS_ROUND_SEGMENTS, 1.0f, Fade(WHITE, 0.55f));
+    QuestsDrawFit(v->font, label, UiRect(pill, 0.5f, 0.5f, pill.width - 8.0f, 1.0f), EXPEDITIONS_PILL_TEXT, WHITE);
+}
+
+static void ExpeditionsDrawBookmark(const ExpeditionsView *v, Rectangle art, int chapter, bool done) {
+    Color color = done ? EXPEDITIONS_BOOKMARK_DONE : EXPEDITIONS_BOOKMARK;
+    float x = art.x + 8.0f, top = art.y, width = EXPEDITIONS_BOOKMARK_WIDTH;
+    float body = EXPEDITIONS_BOOKMARK_HEIGHT - EXPEDITIONS_BOOKMARK_NOTCH;
+    float tip = top + EXPEDITIONS_BOOKMARK_HEIGHT;
+    DrawRectangleRec((Rectangle){x, top, width, body}, color);
+    DrawTriangle((Vector2){x, top + body}, (Vector2){x, tip}, (Vector2){x + width * 0.5f, top + body}, color);
+    DrawTriangle(
+        (Vector2){x + width * 0.5f, top + body}, (Vector2){x + width, tip}, (Vector2){x + width, top + body}, color
+    );
+    DrawRectangleRec((Rectangle){x, top, width, 2.0f}, Fade(BLACK, 0.35f));
+    UiDrawTextCentered(
+        v->font, TextFormat("%d", chapter), (Rectangle){x, top + 2.0f, width, body - 2.0f}, 17.0f, WHITE
+    );
+}
+
+static void ExpeditionsDrawPips(const Player *p, int chain_index, Rectangle art) {
+    const ExpeditionChain *chain = ExpeditionChainAt(chain_index);
+    if (!chain || chain->chapter_count == 0) return;
+    Rectangle band = {
+        art.x + 2.0f, art.y + art.height - EXPEDITIONS_PIP_BAND, art.width - 4.0f, EXPEDITIONS_PIP_BAND - 2.0f
+    };
+    DrawRectangleRec(band, EXPEDITIONS_BAND);
+    int current = ExpeditionChainCurrent(&p->expeditions, chain_index);
+    float step = fminf(EXPEDITIONS_PIP_STEP, band.width / chain->chapter_count);
+    float x = band.x + (band.width - step * chain->chapter_count) * 0.5f + step * 0.5f;
+    for (int i = 0; i < chain->chapter_count; i++) {
+        Vector2 centre = {x + i * step, band.y + band.height * 0.5f};
+        int def = chain->chapters[i];
+        if (p->expeditions.completed[def]) {
+            DrawCircleV(centre, EXPEDITIONS_PIP_RADIUS, EXPEDITIONS_GOLD);
+        } else if (def == current) {
+            DrawCircleV(centre, EXPEDITIONS_PIP_RADIUS, EXPEDITIONS_PIP_CURRENT);
+            DrawRing(
+                centre,
+                EXPEDITIONS_PIP_RADIUS - 1.5f,
+                EXPEDITIONS_PIP_RADIUS,
+                0.0f,
+                360.0f,
+                EXPEDITIONS_ROUND_SEGMENTS,
+                WHITE
+            );
+        } else {
+            DrawCircleV(centre, EXPEDITIONS_PIP_RADIUS * 0.7f, EXPEDITIONS_PIP_FUTURE);
+        }
+    }
+}
+
+static void
+ExpeditionsDrawKindMark(const ExpeditionsView *v, const Player *p, const ExpeditionDef *def, Rectangle art) {
+    switch (def->kind) {
+        case EXPEDITION_KIND_STORY:
+            ExpeditionsDrawBookmark(v, art, def->chapter + 1, false);
+            ExpeditionsDrawPips(p, def->chain, art);
+            break;
+        case EXPEDITION_KIND_DAILY:
+            ExpeditionsDrawPill(v, "HODA_EXPEDITION_DAILY", art, EXPEDITIONS_DAILY);
+            break;
+        case EXPEDITION_KIND_WEEKLY:
+            ExpeditionsDrawPill(v, "HODA_EXPEDITION_WEEKLY", art, EXPEDITIONS_WEEKLY);
+            break;
+        case EXPEDITION_KIND_MYTHIC:
+            ExpeditionsDrawPill(v, "HODA_EXPEDITION_MYTHIC", art, EXPEDITIONS_MYTHIC);
+            break;
+        default:
+            break;
+    }
+}
+
 static void ExpeditionsDrawFit(Texture2D texture, Rectangle dst, Color tint) {
     if (texture.id == 0 || texture.width <= 0 || texture.height <= 0) return;
     float scale = fminf(dst.width / texture.width, dst.height / texture.height);
@@ -200,11 +443,9 @@ static const char *ExpeditionsFactionKey(Faction faction) {
 
 static void ExpeditionsTraitText(char *out, int size, const ExpeditionTrait *trait) {
     char name[EXPEDITIONS_TEXT_CAPACITY] = "";
-    char key[EXPEDITIONS_TEXT_CAPACITY];
     switch (trait->kind) {
         case EXPEDITION_TRAIT_GROUP:
-            GalleryUpperKey(key, sizeof(key), "GALLERY_%s_TITLE", trait->group);
-            StrCopy(name, sizeof(name), LocGet(key));
+            StrCopy(name, sizeof(name), CharacterGroupTitle(trait->group));
             break;
         case EXPEDITION_TRAIT_FACTION:
             StrCopy(name, sizeof(name), LocGet(ExpeditionsFactionKey(trait->faction)));
@@ -310,20 +551,22 @@ static ExpeditionRowState ExpeditionsRowState(const Player *p, int def_index, lo
     if (active >= 0)
         return ExpeditionReady(&p->expeditions.active[active], now) ? EXPEDITION_ROW_READY : EXPEDITION_ROW_AWAY;
     if (!ExpeditionUnlocked(def, p->level)) return EXPEDITION_ROW_LOCKED;
-    return ExpeditionCanStart(p, def_index) ? EXPEDITION_ROW_OPEN : EXPEDITION_ROW_NO_SLOT;
+    if (ExpeditionDoneThisPeriod(&p->expeditions, def_index, now)) return EXPEDITION_ROW_DONE;
+    if (!ExpeditionOpen(p, def_index, now)) return EXPEDITION_ROW_LOCKED;
+    return ExpeditionCanStart(p, def_index, now) ? EXPEDITION_ROW_OPEN : EXPEDITION_ROW_NO_SLOT;
 }
 
 static void ExpeditionsDrawPartyPortraits(
     const Heroes *heroes, const Player *p, const PlayerExpedition *expedition, Rectangle area
 ) {
-    Rectangle portrait = {area.x, area.y, EXPEDITIONS_MINI_PORTRAIT, EXPEDITIONS_MINI_PORTRAIT};
+    Rectangle portrait = {area.x, area.y, area.height, area.height};
     for (int i = 0; i < expedition->hero_count; i++) {
         int index = ExpeditionRosterIndexOf(p, expedition->heroes[i]);
         if (index >= 0 && index < heroes->card_count) {
             UiDrawTexture(heroes->cards[index].portrait, portrait, WHITE);
             DrawRectangleLinesEx(portrait, 1.0f, EXPEDITIONS_ART_BORDER);
         }
-        portrait.x += EXPEDITIONS_MINI_PORTRAIT + 4.0f;
+        portrait.x += area.height + 4.0f;
     }
 }
 
@@ -345,30 +588,66 @@ ExpeditionsDrawProgressBar(const ExpeditionsView *v, const PlayerExpedition *exp
     UiDrawTextCentered(v->body, text, bar, bar.height * 0.8f, WHITE);
 }
 
-static void ExpeditionsDrawRowDetails(const ExpeditionsView *v, const ExpeditionDef *def, Rectangle text, bool dim) {
+static void ExpeditionsNeedsText(char *out, int size, const ExpeditionDef *def) {
+    char traits[EXPEDITIONS_TEXT_CAPACITY] = "", trait[EXPEDITIONS_TEXT_CAPACITY];
+    char joined[EXPEDITIONS_TEXT_CAPACITY * 2];
+    for (int i = 0; i < def->requirement_count; i++) {
+        ExpeditionsTraitText(trait, sizeof(trait), &def->requirements[i]);
+        snprintf(joined, sizeof(joined), "%s%s%s", traits, i > 0 ? ", " : "", trait);
+        StrCopy(traits, sizeof(traits), joined);
+    }
+    LocFormat1(out, (size_t)size, "HODA_EXPEDITION_NEEDS", traits);
+}
+
+static void ExpeditionsDrawRowDetails(const ExpeditionsView *v, const ExpeditionDef *def, Rectangle area, bool dim) {
     Color body = dim ? EXPEDITIONS_TEXT_DIM : EXPEDITIONS_TEXT;
+    float step = def->kind == EXPEDITION_KIND_STORY ? EXPEDITIONS_STORY_DETAIL_LINE : EXPEDITIONS_DETAIL_LINE;
     char duration[64], party[64], line[EXPEDITIONS_TEXT_CAPACITY], trait[EXPEDITIONS_TEXT_CAPACITY];
     ExpeditionsDuration(duration, sizeof(duration), def);
     ExpeditionsPartySizeText(party, sizeof(party), def);
-    Rectangle info = {text.x, text.y + 32.0f, text.width, 20.0f};
-    ExpeditionsDrawFit(GuiTex(GUI_STORE_TIMER_ICON), (Rectangle){info.x, info.y, 20.0f, 20.0f}, WHITE);
+    Rectangle info = {area.x, area.y, area.width, step};
+    ExpeditionsDrawFit(GuiTex(GUI_STORE_TIMER_ICON), (Rectangle){info.x, info.y, step, step}, WHITE);
     UiDrawTextLeftMiddle(
         v->body,
         TextFormat("%s   %s", duration, party),
-        (Rectangle){info.x + 26.0f, info.y, info.width - 26.0f, info.height},
+        (Rectangle){info.x + step + 6.0f, info.y, info.width - step - 6.0f, info.height},
         18.0f,
         body
     );
-    float y = info.y + 22.0f;
-    for (int i = 0; i < def->requirement_count; i++) {
-        ExpeditionsTraitText(trait, sizeof(trait), &def->requirements[i]);
-        LocFormat1(line, sizeof(line), "HODA_EXPEDITION_NEEDS", trait);
-        UiDrawTextLeftMiddle(v->body, line, (Rectangle){text.x, y, text.width, 20.0f}, 17.0f, body);
-        y += 20.0f;
+    float y = info.y + step;
+    if (def->requirement_count > 0) {
+        ExpeditionsNeedsText(line, sizeof(line), def);
+        ExpeditionsDrawLeftFit(v->body, line, (Rectangle){area.x, y, area.width, step}, 17.0f, body);
+        y += step;
     }
     ExpeditionsTraitText(trait, sizeof(trait), &def->bonus);
     LocFormat1(line, sizeof(line), "HODA_EXPEDITION_BONUS", trait);
-    UiDrawTextLeftMiddle(v->body, line, (Rectangle){text.x, y, text.width, 20.0f}, 17.0f, EXPEDITIONS_GOLD);
+    ExpeditionsDrawLeftFit(v->body, line, (Rectangle){area.x, y, area.width, step}, 17.0f, EXPEDITIONS_GOLD);
+}
+
+static float ExpeditionsDrawRowTitle(const ExpeditionsView *v, const ExpeditionDef *def, Rectangle text) {
+    Color title = def->kind == EXPEDITION_KIND_MYTHIC ? EXPEDITIONS_MYTHIC_TEXT : EXPEDITIONS_TEXT;
+    const ExpeditionChain *chain = ExpeditionChainAt(def->chain);
+    if (def->kind != EXPEDITION_KIND_STORY || !chain) {
+        ExpeditionsDrawLeftFit(
+            v->font, LocGet(def->name_key), (Rectangle){text.x, text.y, text.width, 28.0f}, 23.0f, title
+        );
+        return EXPEDITIONS_DETAILS_TOP;
+    }
+    char chapter[64], heading[EXPEDITIONS_TEXT_CAPACITY];
+    LocFormat2(
+        chapter,
+        sizeof(chapter),
+        "HODA_EXPEDITION_CHAPTER",
+        TextFormat("%d", def->chapter + 1),
+        TextFormat("%d", chain->chapter_count)
+    );
+    snprintf(heading, sizeof(heading), "%s  -  %s", LocGet(chain->name_key), chapter);
+    ExpeditionsDrawLeftFit(v->font, heading, (Rectangle){text.x, text.y, text.width, 18.0f}, 16.0f, EXPEDITIONS_GOLD);
+    ExpeditionsDrawLeftFit(
+        v->font, LocGet(def->name_key), (Rectangle){text.x, text.y + 18.0f, text.width, 26.0f}, 22.0f, title
+    );
+    return EXPEDITIONS_STORY_DETAILS_TOP;
 }
 
 static Button *ExpeditionsRowButton(ExpeditionsView *v, int def_index, ExpeditionRowState state) {
@@ -400,14 +679,23 @@ static ExpeditionRowPress ExpeditionsDrawRow(
     const ExpeditionDef *def = ExpeditionAt(def_index);
     ExpeditionRowState state = ExpeditionsRowState(p, def_index, now);
     bool locked = state == EXPEDITION_ROW_LOCKED;
-    UiDrawTexture(GuiTex(GUI_MISSION_ROW), row, locked ? (Color){150, 150, 150, 255} : WHITE);
+    bool dim = locked || state == EXPEDITION_ROW_DONE;
+    bool mythic = def->kind == EXPEDITION_KIND_MYTHIC;
+    if (mythic)
+        ExpeditionsDrawMythicCard(row, dim);
+    else
+        UiDrawTexture(GuiTex(GUI_MISSION_ROW), row, dim ? EXPEDITIONS_DIM_TINT : WHITE);
     Rectangle art = {
         row.x + 8.0f,
         row.y + (row.height - EXPEDITIONS_ART_HEIGHT) * 0.5f,
         EXPEDITIONS_ART_WIDTH,
         EXPEDITIONS_ART_HEIGHT
     };
-    ExpeditionsDrawArt(def, art, locked);
+    if (mythic)
+        ExpeditionsDrawMythicArt(def, art, dim);
+    else
+        ExpeditionsDrawArt(def, art, dim);
+    ExpeditionsDrawKindMark(v, p, def, art);
     if (locked) {
         char level[64];
         LocFormat1(level, sizeof(level), "HODA_EXPEDITION_LEVEL_LOCK", TextFormat("%d", def->level));
@@ -418,29 +706,24 @@ static ExpeditionRowPress ExpeditionsDrawRow(
     float action_x = row.x + row.width - EXPEDITIONS_ACTION_WIDTH - 10.0f;
     float reward_x = action_x - EXPEDITIONS_REWARD_WIDTH;
     Rectangle text = {text_x, row.y + 6.0f, reward_x - text_x - 10.0f, row.height - 12.0f};
-    UiDrawTextLeftMiddle(
-        v->font, LocGet(def->name_key), (Rectangle){text.x, text.y, text.width, 28.0f}, 23.0f, EXPEDITIONS_TEXT
-    );
+    float top = ExpeditionsDrawRowTitle(v, def, text);
 
     int active = ExpeditionsFind(&p->expeditions, def_index);
     bool great = active >= 0 && ExpeditionActiveGreatSuccess(p, &p->expeditions.active[active]);
     if (active >= 0) {
         const PlayerExpedition *expedition = &p->expeditions.active[active];
-        ExpeditionsDrawPartyPortraits(
-            heroes, p, expedition, (Rectangle){text.x, text.y + 32.0f, text.width, EXPEDITIONS_MINI_PORTRAIT}
-        );
-        Rectangle bar = {text.x, text.y + text.height - 24.0f, text.width, 22.0f};
+        Rectangle bar = {
+            text.x, text.y + text.height - EXPEDITIONS_BAR_HEIGHT - 2.0f, text.width, EXPEDITIONS_BAR_HEIGHT
+        };
+        Rectangle portraits = {
+            text.x, text.y + top, text.width, fminf(EXPEDITIONS_MINI_PORTRAIT, bar.y - (text.y + top) - 4.0f)
+        };
+        ExpeditionsDrawPartyPortraits(heroes, p, expedition, portraits);
         ExpeditionsDrawProgressBar(v, expedition, bar, now);
         if (great)
-            UiDrawTextRight(
-                v->font,
-                LocGet("HODA_EXPEDITION_GREAT_SUCCESS"),
-                (Rectangle){text.x, text.y + 32.0f, text.width, EXPEDITIONS_MINI_PORTRAIT},
-                18.0f,
-                EXPEDITIONS_GOLD
-            );
+            UiDrawTextRight(v->font, LocGet("HODA_EXPEDITION_GREAT_SUCCESS"), portraits, 18.0f, EXPEDITIONS_GOLD);
     } else {
-        ExpeditionsDrawRowDetails(v, def, text, locked);
+        ExpeditionsDrawRowDetails(v, def, (Rectangle){text.x, text.y + top, text.width, text.height - top}, dim);
     }
     ExpeditionsDrawRewards(
         v, def, (Rectangle){reward_x, row.y + 10.0f, EXPEDITIONS_REWARD_WIDTH - 10.0f, row.height - 20.0f}, great
@@ -453,15 +736,12 @@ static ExpeditionRowPress ExpeditionsDrawRow(
         EXPEDITIONS_ACTION_WIDTH,
         EXPEDITIONS_BUTTON_HEIGHT
     };
-    if (state == EXPEDITION_ROW_NO_SLOT) {
+    if (state == EXPEDITION_ROW_NO_SLOT || state == EXPEDITION_ROW_DONE) {
+        const char *key = state == EXPEDITION_ROW_NO_SLOT       ? "HODA_EXPEDITION_NO_SLOT"
+                          : def->kind == EXPEDITION_KIND_WEEKLY ? "HODA_EXPEDITION_DONE_THIS_WEEK"
+                                                                : "HODA_EXPEDITION_DONE_TODAY";
         UiDrawTexture(GuiTex(GUI_BTN_GREY), button, (Color){120, 120, 120, 255});
-        QuestsDrawFit(
-            v->body,
-            LocGet("HODA_EXPEDITION_NO_SLOT"),
-            UiRect(button, 0.5f, 0.5f, 0.86f, 1.0f),
-            16.0f,
-            EXPEDITIONS_TEXT_DIM
-        );
+        QuestsDrawFit(v->body, LocGet(key), UiRect(button, 0.5f, 0.5f, 0.86f, 1.0f), 16.0f, EXPEDITIONS_TEXT_DIM);
         return EXPEDITION_ROW_PRESS_NONE;
     }
     bool visible = CheckCollisionPointRec(UiMouse(), clip);
@@ -696,7 +976,8 @@ static void ExpeditionsDrawParty(
         return;
     }
     if (ButtonDrawEx(&v->auto_fill, fill, interactive)) v->party_count = ExpeditionAutoFill(p, v->selected, v->party);
-    bool ready = ExpeditionPartyValid(p, v->selected, v->party, v->party_count) && ExpeditionCanStart(p, v->selected);
+    bool ready = ExpeditionPartyValid(p, v->selected, v->party, v->party_count) &&
+                 ExpeditionCanStart(p, v->selected, ServerNow());
     if (!ready) {
         UiDrawTexture(GuiTex(GUI_BTN_GOLD), dispatch, (Color){110, 110, 110, 255});
         QuestsDrawFit(v->font, LocGet("HODA_EXPEDITION_SEND"), dispatch, dispatch.height * 0.4f, EXPEDITIONS_TEXT_DIM);
@@ -764,7 +1045,7 @@ void ExpeditionsTakeClaimReply(ExpeditionsView *v, Heroes *heroes, const Player 
 
 static void ExpeditionsRecall(ExpeditionsView *v, Player *p) {
     cJSON *action = ExpeditionRecallAction(v->selected);
-    if (!ExpeditionRecall(p, v->selected)) {
+    if (!ExpeditionRecall(p, v->selected, ServerNow())) {
         cJSON_Delete(action);
         return;
     }
@@ -773,45 +1054,208 @@ static void ExpeditionsRecall(ExpeditionsView *v, Player *p) {
     v->selected = EXPEDITION_NONE;
 }
 
+static ExpeditionsTab ExpeditionsTabOf(const ExpeditionDef *def) {
+    switch (def ? def->kind : EXPEDITION_KIND_CLASSIC) {
+        case EXPEDITION_KIND_STORY:
+            return EXPEDITIONS_TAB_STORY;
+        case EXPEDITION_KIND_DAILY:
+        case EXPEDITION_KIND_WEEKLY:
+            return EXPEDITIONS_TAB_TIMED;
+        case EXPEDITION_KIND_MYTHIC:
+            return EXPEDITIONS_TAB_MYTHIC;
+        default:
+            return EXPEDITIONS_TAB_BOARD;
+    }
+}
+
+void ExpeditionsSelectTab(ExpeditionsView *v, ExpeditionsTab tab) {
+    v->tab = tab;
+    GoalsScrollReset(&v->board_scroll);
+}
+
+static void ExpeditionsDrawTabs(ExpeditionsView *v, const Player *p, Rectangle bar, bool interactive, long long now) {
+    int ready[EXPEDITIONS_TAB_COUNT] = {0};
+    for (int i = 0; i < p->expeditions.count; i++)
+        ready[ExpeditionsTabOf(ExpeditionAt(p->expeditions.active[i].def))] +=
+            ExpeditionReady(&p->expeditions.active[i], now);
+    float width = (bar.width - EXPEDITIONS_TABS_GAP * (EXPEDITIONS_TAB_COUNT - 1)) / EXPEDITIONS_TAB_COUNT;
+    for (int tab = 0; tab < EXPEDITIONS_TAB_COUNT; tab++) {
+        Rectangle slot = {bar.x + tab * (width + EXPEDITIONS_TABS_GAP), bar.y, width, bar.height};
+        if (tab == (int)v->tab)
+            ButtonDrawSelected(&v->tabs[tab], slot);
+        else if (ButtonDrawEx(&v->tabs[tab], slot, interactive))
+            ExpeditionsSelectTab(v, (ExpeditionsTab)tab);
+        ButtonDrawBadge(slot, ready[tab]);
+    }
+}
+
 static void ExpeditionsDrawFooter(ExpeditionsView *v, Heroes *heroes, Player *p, Rectangle footer, bool interactive) {
     DrawRectangleRec(footer, EXPEDITIONS_SHADE);
-    int slots = ExpeditionSlotsUnlocked(p->level);
-    char text[EXPEDITIONS_TEXT_CAPACITY], next[EXPEDITIONS_TEXT_CAPACITY] = "";
-    LocFormat2(
-        text, sizeof(text), "HODA_EXPEDITION_SLOTS", TextFormat("%d", p->expeditions.count), TextFormat("%d", slots)
-    );
-    int next_level = ExpeditionNextSlotLevel(p->level);
-    if (next_level > 0) LocFormat1(next, sizeof(next), "HODA_EXPEDITION_NEXT_SLOT", TextFormat("%d", next_level));
-    UiDrawTextLeftMiddle(
-        v->font, text, (Rectangle){footer.x + 16.0f, footer.y, 260.0f, footer.height}, 21.0f, EXPEDITIONS_TEXT
-    );
-    UiDrawTextLeftMiddle(
-        v->body, next, (Rectangle){footer.x + 280.0f, footer.y, 300.0f, footer.height}, 18.0f, EXPEDITIONS_TEXT_DIM
-    );
-    int defs[EXPEDITION_SLOT_CAPACITY];
+    float collect_width = 200.0f;
+    if (v->tab == EXPEDITIONS_TAB_TIMED) {
+        ExpeditionsDrawLeftFit(
+            v->body,
+            LocGet("HODA_EXPEDITION_TIMED_FOOTER"),
+            (Rectangle){footer.x + 16.0f, footer.y, footer.width - collect_width - 32.0f, footer.height},
+            18.0f,
+            EXPEDITIONS_TEXT_DIM
+        );
+    } else {
+        int slots = ExpeditionSlotsUnlocked(p->level);
+        char text[EXPEDITIONS_TEXT_CAPACITY], next[EXPEDITIONS_TEXT_CAPACITY] = "";
+        LocFormat2(
+            text,
+            sizeof(text),
+            "HODA_EXPEDITION_SLOTS",
+            TextFormat("%d", ExpeditionsInSlots(&p->expeditions)),
+            TextFormat("%d", slots)
+        );
+        int next_level = ExpeditionNextSlotLevel(p->level);
+        if (next_level > 0) LocFormat1(next, sizeof(next), "HODA_EXPEDITION_NEXT_SLOT", TextFormat("%d", next_level));
+        UiDrawTextLeftMiddle(
+            v->font, text, (Rectangle){footer.x + 16.0f, footer.y, 260.0f, footer.height}, 21.0f, EXPEDITIONS_TEXT
+        );
+        UiDrawTextLeftMiddle(
+            v->body, next, (Rectangle){footer.x + 280.0f, footer.y, 300.0f, footer.height}, 18.0f, EXPEDITIONS_TEXT_DIM
+        );
+    }
+    int defs[EXPEDITION_ACTIVE_CAPACITY];
     int ready = ExpeditionReadyDefs(p, ServerNow(), defs);
     if (ready < 1) return;
-    Rectangle button = {footer.x + footer.width - 200.0f, footer.y + 5.0f, 190.0f, footer.height - 10.0f};
+    Rectangle button = {
+        footer.x + footer.width - collect_width, footer.y + 5.0f, collect_width - 10.0f, footer.height - 10.0f
+    };
     if (ButtonDrawEx(&v->collect_all, button, interactive)) ExpeditionsBeginClaim(v, heroes, p, defs, ready);
+}
+
+static int ExpeditionsAddKind(ExpeditionKind kind, ExpeditionsItem *items, int count) {
+    for (int def = 0; def < ExpeditionCount(); def++)
+        if (ExpeditionAt(def)->kind == kind) items[count++] = (ExpeditionsItem){EXPEDITIONS_ITEM_ROW, def};
+    return count;
+}
+
+static int ExpeditionsAddTimed(const Player *p, ExpeditionKind kind, long long now, ExpeditionsItem *items, int count) {
+    items[count++] = (ExpeditionsItem){EXPEDITIONS_ITEM_SECTION, (int)kind};
+    int offered[EXPEDITION_POOL_CAPACITY];
+    int offered_count = ExpeditionOffer(kind, now, offered);
+    for (int i = 0; i < offered_count; i++) items[count++] = (ExpeditionsItem){EXPEDITIONS_ITEM_ROW, offered[i]};
+    for (int i = 0; i < p->expeditions.count; i++) {
+        int def = p->expeditions.active[i].def;
+        if (ExpeditionAt(def)->kind == kind && !ExpeditionOffered(def, now))
+            items[count++] = (ExpeditionsItem){EXPEDITIONS_ITEM_ROW, def};
+    }
+    return count;
+}
+
+static int ExpeditionsBuildList(const ExpeditionsView *v, const Player *p, long long now, ExpeditionsItem *items) {
+    switch (v->tab) {
+        case EXPEDITIONS_TAB_STORY:
+            for (int chain = 0; chain < ExpeditionChainCount(); chain++)
+                items[chain] = (ExpeditionsItem){EXPEDITIONS_ITEM_CHAIN, chain};
+            return ExpeditionChainCount();
+        case EXPEDITIONS_TAB_TIMED: {
+            int daily = ExpeditionsAddTimed(p, EXPEDITION_KIND_DAILY, now, items, 0);
+            return ExpeditionsAddTimed(p, EXPEDITION_KIND_WEEKLY, now, items, daily);
+        }
+        case EXPEDITIONS_TAB_MYTHIC:
+            return ExpeditionsAddKind(EXPEDITION_KIND_MYTHIC, items, 0);
+        default:
+            return ExpeditionsAddKind(EXPEDITION_KIND_CLASSIC, items, 0);
+    }
+}
+
+static float ExpeditionsItemHeight(const ExpeditionsItem *item) {
+    return item->kind == EXPEDITIONS_ITEM_SECTION ? EXPEDITIONS_SECTION_HEIGHT : EXPEDITIONS_ROW_HEIGHT;
+}
+
+static void ExpeditionsDrawSection(const ExpeditionsView *v, ExpeditionKind kind, Rectangle area, long long now) {
+    bool weekly = kind == EXPEDITION_KIND_WEEKLY;
+    Color accent = weekly ? EXPEDITIONS_WEEKLY : EXPEDITIONS_DAILY;
+    DrawRectangleRec((Rectangle){area.x, area.y + area.height - 4.0f, area.width, 2.0f}, Fade(accent, 0.8f));
+    DrawRectangleRec((Rectangle){area.x, area.y + 8.0f, 4.0f, area.height - 14.0f}, accent);
+    UiDrawTextLeftMiddle(
+        v->font,
+        LocGet(weekly ? "HODA_EXPEDITION_WEEKLY" : "HODA_EXPEDITION_DAILY"),
+        (Rectangle){area.x + 14.0f, area.y, area.width * 0.5f, area.height - 4.0f},
+        24.0f,
+        EXPEDITIONS_TEXT
+    );
+    char left[64], text[EXPEDITIONS_TEXT_CAPACITY];
+    QuestsShortTime(left, sizeof(left), ExpeditionNewIn(kind, now));
+    LocFormat1(text, sizeof(text), "HODA_EXPEDITION_NEW_IN", left);
+    UiDrawTextRight(
+        v->body, text, (Rectangle){area.x, area.y, area.width - 10.0f, area.height - 4.0f}, 18.0f, EXPEDITIONS_TEXT_DIM
+    );
+}
+
+static void ExpeditionsDrawChronicleDone(const ExpeditionsView *v, const Player *p, int chain_index, Rectangle row) {
+    const ExpeditionChain *chain = ExpeditionChainAt(chain_index);
+    const ExpeditionDef *last = ExpeditionAt(chain->chapters[chain->chapter_count - 1]);
+    UiDrawTexture(GuiTex(GUI_MISSION_ROW), row, WHITE);
+    Rectangle art = {
+        row.x + 8.0f,
+        row.y + (row.height - EXPEDITIONS_ART_HEIGHT) * 0.5f,
+        EXPEDITIONS_ART_WIDTH,
+        EXPEDITIONS_ART_HEIGHT
+    };
+    ExpeditionsDrawArt(last, art, false);
+    ExpeditionsDrawBookmark(v, art, chain->chapter_count, true);
+    ExpeditionsDrawPips(p, chain_index, art);
+    float text_x = art.x + art.width + 14.0f;
+    Rectangle text = {text_x, row.y + 6.0f, row.x + row.width - text_x - 16.0f, row.height - 12.0f};
+    ExpeditionsDrawLeftFit(
+        v->font, LocGet(chain->name_key), (Rectangle){text.x, text.y, text.width, 28.0f}, 23.0f, EXPEDITIONS_GOLD
+    );
+    UiDrawTextLeftMiddle(
+        v->font,
+        LocGet("HODA_EXPEDITION_CHRONICLE_DONE"),
+        (Rectangle){text.x, text.y + 34.0f, text.width, 26.0f},
+        21.0f,
+        EXPEDITIONS_GOOD
+    );
+    ExpeditionsDrawLeftFit(
+        v->body,
+        LocGet(last->name_key),
+        (Rectangle){text.x, text.y + 64.0f, text.width, 22.0f},
+        17.0f,
+        EXPEDITIONS_TEXT_DIM
+    );
 }
 
 static void ExpeditionsDrawBoard(
     ExpeditionsView *v, Heroes *heroes, Player *p, Rectangle content, Rectangle footer, bool interactive
 ) {
     long long now = ServerNow();
-    float stride = EXPEDITIONS_ROW_HEIGHT + EXPEDITIONS_ROW_GAP;
-    GoalsScrollUpdate(&v->board_scroll, content, ExpeditionCount() * stride - EXPEDITIONS_ROW_GAP);
+    static ExpeditionsItem items[EXPEDITIONS_LIST_CAPACITY];
+    int count = ExpeditionsBuildList(v, p, now, items);
+    float total = 0.0f;
+    for (int i = 0; i < count; i++) total += ExpeditionsItemHeight(&items[i]) + EXPEDITIONS_ROW_GAP;
+    GoalsScrollUpdate(&v->board_scroll, content, total - EXPEDITIONS_ROW_GAP);
     GoalsBeginClip(content);
     int pressed_def = EXPEDITION_NONE;
     ExpeditionRowPress press = EXPEDITION_ROW_PRESS_NONE;
-    for (int i = 0; i < ExpeditionCount(); i++) {
-        float y = content.y + i * stride - v->board_scroll.offset;
-        if (y + EXPEDITIONS_ROW_HEIGHT < content.y || y > content.y + content.height) continue;
-        Rectangle row = {content.x, y, content.width, EXPEDITIONS_ROW_HEIGHT};
-        ExpeditionRowPress row_press = ExpeditionsDrawRow(v, heroes, p, i, row, content, interactive, now);
+    float y = content.y - v->board_scroll.offset;
+    for (int i = 0; i < count; i++) {
+        float height = ExpeditionsItemHeight(&items[i]);
+        Rectangle row = {content.x, y, content.width, height};
+        y += height + EXPEDITIONS_ROW_GAP;
+        if (row.y + height < content.y || row.y > content.y + content.height) continue;
+        int def = items[i].index;
+        if (items[i].kind == EXPEDITIONS_ITEM_SECTION) {
+            ExpeditionsDrawSection(v, (ExpeditionKind)items[i].index, row, now);
+            continue;
+        }
+        if (items[i].kind == EXPEDITIONS_ITEM_CHAIN) {
+            def = ExpeditionChainCurrent(&p->expeditions, items[i].index);
+            if (def == EXPEDITION_NONE) {
+                ExpeditionsDrawChronicleDone(v, p, items[i].index, row);
+                continue;
+            }
+        }
+        ExpeditionRowPress row_press = ExpeditionsDrawRow(v, heroes, p, def, row, content, interactive, now);
         if (row_press != EXPEDITION_ROW_PRESS_NONE) {
             press = row_press;
-            pressed_def = i;
+            pressed_def = def;
         }
     }
     EndScissorMode();
@@ -940,11 +1384,14 @@ ExpeditionsAction ExpeditionsDraw(ExpeditionsView *v, Heroes *heroes, Player *p)
     DrawRectangle(0, 0, root.width, root.height, (Color){0, 0, 0, 170});
     Rectangle panel = UiRect(root, 0.5f, 0.6f, EXPEDITIONS_PANEL_WIDTH, EXPEDITIONS_PANEL_HEIGHT);
     UiDrawTexture(GuiTex(GUI_QUESTS_BG), panel, WHITE);
+    bool board = v->mode == EXPEDITIONS_MODE_BOARD;
+    float top =
+        board ? EXPEDITIONS_TABS_TOP + EXPEDITIONS_TABS_HEIGHT + EXPEDITIONS_TABS_BELOW : EXPEDITIONS_CONTENT_TOP;
     Rectangle inner = {
         panel.x + EXPEDITIONS_INSET_X,
-        panel.y + EXPEDITIONS_CONTENT_TOP,
+        panel.y + top,
         panel.width - EXPEDITIONS_INSET_X * 2.0f,
-        panel.height - EXPEDITIONS_CONTENT_TOP - EXPEDITIONS_FOOTER_BOTTOM
+        panel.height - top - EXPEDITIONS_FOOTER_BOTTOM
     };
     ExpeditionsDrawCover(ExpeditionTexture(EXPEDITIONS_BOARD_ART), inner, (Color){90, 90, 90, 255});
     UiDrawTextCentered(
@@ -960,10 +1407,13 @@ ExpeditionsAction ExpeditionsDraw(ExpeditionsView *v, Heroes *heroes, Player *p)
         inner.x, inner.y + inner.height - EXPEDITIONS_FOOTER_HEIGHT, inner.width, EXPEDITIONS_FOOTER_HEIGHT
     };
     Rectangle content = {inner.x, inner.y, inner.width, inner.height - EXPEDITIONS_FOOTER_HEIGHT - 8.0f};
-    if (v->mode == EXPEDITIONS_MODE_PARTY)
-        ExpeditionsDrawParty(v, heroes, p, content, footer, interactive);
-    else
+    if (board) {
+        Rectangle tabs = {inner.x, panel.y + EXPEDITIONS_TABS_TOP, inner.width, EXPEDITIONS_TABS_HEIGHT};
+        ExpeditionsDrawTabs(v, p, tabs, interactive, ServerNow());
         ExpeditionsDrawBoard(v, heroes, p, content, footer, interactive);
+    } else {
+        ExpeditionsDrawParty(v, heroes, p, content, footer, interactive);
+    }
 
     float close_size = 61.0f;
     Rectangle close = {

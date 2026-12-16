@@ -8,6 +8,7 @@ typedef struct {
     Font font;
     Vector2 label_anchor;
     float label_scale;
+    float label_room;
     Color label_color;
     Sound click;
     bool click_allow_duplicate;
@@ -37,6 +38,7 @@ Button ButtonFromTextures(
         .font = font,
         .label_anchor = label_anchor,
         .label_scale = label_scale,
+        .label_room = BUTTON_LABEL_MAX_WIDTH,
         .label_color = (Color){235, 232, 220, 255},
         .click_allow_duplicate = false,
     };
@@ -72,6 +74,10 @@ void ButtonSetLabelColor(Button *button, Color color) {
     button->label_color = color;
 }
 
+void ButtonSetLabelRoom(Button *button, float room) {
+    button->label_room = room;
+}
+
 static void ButtonDrawVisual(const Button *button, Rectangle dst, bool selected, Color tint) {
     if (dst.width == -1) dst.width = button->idle.width;
     if (dst.height == -1) dst.height = button->idle.height;
@@ -80,13 +86,10 @@ static void ButtonDrawVisual(const Button *button, Rectangle dst, bool selected,
     UiDrawTexture(texture, dst, tint);
 
     if (button->label) {
-        float size = dst.height * button->label_scale;
+        float size = UiFitTextSize(
+            button->font, button->label, dst.height * button->label_scale, 1.0f, dst.width * button->label_room
+        );
         Vector2 measured = MeasureTextEx(button->font, button->label, size, 1.0f);
-        float room = dst.width * BUTTON_LABEL_MAX_WIDTH;
-        if (measured.x > room) {
-            size *= room / measured.x;
-            measured = MeasureTextEx(button->font, button->label, size, 1.0f);
-        }
         Vector2 position = {
             dst.x + dst.width * button->label_anchor.x - measured.x * 0.5f,
             dst.y + dst.height * button->label_anchor.y - measured.y * 0.5f,

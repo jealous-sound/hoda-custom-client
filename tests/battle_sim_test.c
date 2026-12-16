@@ -10946,7 +10946,20 @@ static void TestTimedQuestsSurviveSaveAndLoad(void) {
 
 static void TestExpeditionCatalogFollowsTheTable(void) {
     assert(ExpeditionCatalogLoad(EXPEDITIONS_PATH) && ExpeditionsAvailable());
-    assert(ExpeditionCount() == 10 && ExpeditionUnlockLevel() == 3);
+    int kinds[EXPEDITION_KIND_MYTHIC + 1] = {0};
+    for (int def = 0; def < ExpeditionCount(); def++) kinds[ExpeditionAt(def)->kind]++;
+    assert(kinds[EXPEDITION_KIND_CLASSIC] == 10 && ExpeditionUnlockLevel() == 3);
+    assert(
+        kinds[EXPEDITION_KIND_STORY] >= 36 && kinds[EXPEDITION_KIND_STORY] <= 64 && kinds[EXPEDITION_KIND_MYTHIC] > 0
+    );
+    assert(ExpeditionPoolOf(EXPEDITION_KIND_DAILY)->picks == 1 && ExpeditionPoolOf(EXPEDITION_KIND_WEEKLY)->picks == 3);
+    assert(ExpeditionPoolOf(EXPEDITION_KIND_DAILY)->count == kinds[EXPEDITION_KIND_DAILY]);
+    assert(ExpeditionPoolOf(EXPEDITION_KIND_WEEKLY)->count == kinds[EXPEDITION_KIND_WEEKLY]);
+    const ExpeditionDef *ostagar = ExpeditionAt(ExpeditionTestDef("fb_ostagar"));
+    const ExpeditionDef *wilds = ExpeditionAt(ExpeditionTestDef("fb_korcari_wilds"));
+    assert(ostagar->previous == EXPEDITION_NONE && wilds->previous == ExpeditionTestDef("fb_ostagar"));
+    assert(wilds->chain == ostagar->chain && wilds->chapter == 1 && ExpeditionChainCount() > 0);
+    assert(!ExpeditionUsesSlot(ExpeditionAt(ExpeditionTestDef("dl_elfroot"))) && ExpeditionUsesSlot(ostagar));
     assert(ExpeditionSlotsUnlocked(1) == 0 && ExpeditionSlotsUnlocked(3) == 1 && ExpeditionSlotsUnlocked(8) == 2);
     assert(ExpeditionSlotsUnlocked(40) == EXPEDITION_SLOT_CAPACITY && ExpeditionNextSlotLevel(40) == 0);
     assert(ExpeditionNextSlotLevel(8) == 15);
@@ -10958,6 +10971,28 @@ static void TestExpeditionCatalogFollowsTheTable(void) {
     assert(ExpeditionHeroDropLimit(patrol) == 0);
     assert(!ExpeditionCatalogLoad("data/missing_expeditions.json") && !ExpeditionsAvailable());
     assert(ExpeditionCatalogLoad(EXPEDITIONS_PATH));
+}
+
+static void TestExpeditionGroupsHaveTitlesInEveryLanguage(void) {
+    static const char *const languages[] = {"ENG_US", "RUS_RU", "GER_DE", "JPN_JP", "CHS_CN", "POR_BR"};
+    Loc saved = loc;
+    for (int language = 0; language < (int)(sizeof(languages) / sizeof(languages[0])); language++) {
+        loc = (Loc){0};
+        LocLoad(TextFormat(ORIGINAL_LOCALIZATION_DIR "/Loc_%s.txt", languages[language]));
+        for (int def = 0; def < ExpeditionCount(); def++) {
+            const ExpeditionDef *expedition = ExpeditionAt(def);
+            assert(LocGet(expedition->name_key)[0] && LocGet(expedition->description_key)[0]);
+            for (int i = 0; i <= expedition->requirement_count; i++) {
+                const ExpeditionTrait *trait =
+                    i < expedition->requirement_count ? &expedition->requirements[i] : &expedition->bonus;
+                if (trait->kind == EXPEDITION_TRAIT_GROUP) assert(CharacterGroupTitle(trait->group) != trait->group);
+            }
+        }
+        for (int chain = 0; chain < ExpeditionChainCount(); chain++)
+            assert(LocGet(ExpeditionChainAt(chain)->name_key)[0]);
+        LocUnload();
+    }
+    loc = saved;
 }
 
 static void TestExpeditionTraitsMatchRealHeroes(void) {
@@ -11042,7 +11077,7 @@ static void TestExpeditionPartiesNeedBenchHeroesAndTheirRequirements(void) {
         assert(!FortifyPlacementAllowed(p, bench.giant, 0, party[i]));
     }
     assert(!ExpeditionStart(p, rift, party, 3, 1000));
-    assert(!ExpeditionCanStart(p, rift));
+    assert(!ExpeditionCanStart(p, rift, 1000));
 
     p->level = 3;
     int patrol[] = {bench.ferelden};
@@ -11050,7 +11085,7 @@ static void TestExpeditionPartiesNeedBenchHeroesAndTheirRequirements(void) {
         ExpeditionSlotsUnlocked(p->level) == 1 && !ExpeditionStart(p, ExpeditionTestDef("lothering"), patrol, 1, 1000)
     );
     p->level = 2;
-    assert(!ExpeditionCanStart(p, ExpeditionTestDef("storm_coast")));
+    assert(!ExpeditionCanStart(p, ExpeditionTestDef("storm_coast"), 1000));
 }
 
 static void TestExpeditionClaimPaysOnceWhenThePartyIsBack(void) {
@@ -11081,7 +11116,7 @@ static void TestExpeditionClaimPaysOnceWhenThePartyIsBack(void) {
     int storm = ExpeditionTestDef("storm_coast");
     int crew[] = {bench.dwarf, bench.red_mage};
     assert(ExpeditionStart(p, storm, crew, 2, 2000));
-    assert(ExpeditionRecall(p, storm) && !ExpeditionRecall(p, storm));
+    assert(ExpeditionRecall(p, storm, 2000) && !ExpeditionRecall(p, storm, 2000));
     assert(p->expeditions.count == 0 && !PlayerHeroAway(p, bench.dwarf) && p->gold == gold + reward.gold);
 }
 
@@ -11130,6 +11165,78 @@ static void TestExpeditionsSurviveSaveAndLoad(void) {
     cJSON_AddItemToArray(active, unknown);
     ExpeditionsLoad(json, &loaded);
     assert(loaded.count == 2);
+    cJSON_Delete(json);
+}
+
+static bool ExpeditionTestSend(Player *p, int def, long long now) {
+    int party[EXPEDITION_PARTY_CAPACITY];
+    int count = ExpeditionAutoFill(p, def, party);
+    return ExpeditionStart(p, def, party, count, now);
+}
+
+static void TestExpeditionChroniclesOpenOneChapterAtATime(void) {
+    ExpeditionBench bench = ExpeditionTestBench();
+    Player *p = &bench.player;
+    int ostagar = ExpeditionTestDef("fb_ostagar"), wilds = ExpeditionTestDef("fb_korcari_wilds");
+    int chain = ExpeditionAt(ostagar)->chain;
+    assert(!ExpeditionCanStart(p, wilds, 1000) && !ExpeditionTestSend(p, wilds, 1000));
+    assert(ExpeditionChainCurrent(&p->expeditions, chain) == ostagar);
+    assert(ExpeditionTestSend(p, ostagar, 1000));
+    long long back = 1000 + ExpeditionDurationSeconds(ExpeditionAt(ostagar));
+    assert(ExpeditionClaim(p, &ostagar, 1, back).expeditions == 1);
+    assert(p->expeditions.completed[ostagar] && ExpeditionChainCompleted(&p->expeditions, chain) == 1);
+    assert(!ExpeditionCanStart(p, ostagar, back) && ExpeditionCanStart(p, wilds, back));
+    assert(ExpeditionChainCurrent(&p->expeditions, chain) == wilds);
+    const ExpeditionChain *chronicle = ExpeditionChainAt(chain);
+    for (int i = 0; i < chronicle->chapter_count; i++) p->expeditions.completed[chronicle->chapters[i]] = true;
+    assert(ExpeditionChainCurrent(&p->expeditions, chain) == EXPEDITION_NONE);
+}
+
+static void TestExpeditionDailyAndWeeklyRotateAndNeedNoSlot(void) {
+    ExpeditionBench bench = ExpeditionTestBench();
+    Player *p = &bench.player;
+    long long monday = TIMED_QUEST_TEST_NOON, day = TIMED_QUEST_SECONDS_PER_DAY;
+    int daily[EXPEDITION_POOL_CAPACITY], weekly[EXPEDITION_POOL_CAPACITY], other[EXPEDITION_POOL_CAPACITY];
+    assert(ExpeditionOffer(EXPEDITION_KIND_DAILY, monday, daily) == 1);
+    assert(daily[0] == ExpeditionPoolOf(EXPEDITION_KIND_DAILY)->defs[0]);
+    assert(ExpeditionOffer(EXPEDITION_KIND_DAILY, monday + day, other) == 1 && other[0] != daily[0]);
+    assert(ExpeditionOffer(EXPEDITION_KIND_DAILY, monday + 7 * day, other) == 1 && other[0] == daily[0]);
+    assert(ExpeditionOffer(EXPEDITION_KIND_WEEKLY, monday, weekly) == 3);
+    assert(ExpeditionOffer(EXPEDITION_KIND_WEEKLY, monday + 7 * day, other) == 3);
+    for (int i = 0; i < 3; i++)
+        for (int j = 0; j < 3; j++) assert(weekly[i] != other[j]);
+    int tomorrow = ExpeditionPoolOf(EXPEDITION_KIND_DAILY)->defs[1];
+    assert(!ExpeditionOffered(tomorrow, monday) && !ExpeditionTestSend(p, tomorrow, monday));
+
+    p->level = 10;
+    assert(ExpeditionTestSend(p, ExpeditionTestDef("lothering"), monday));
+    assert(ExpeditionTestSend(p, ExpeditionTestDef("storm_coast"), monday));
+    assert(!ExpeditionSlotFree(p, ExpeditionTestDef("hinterlands")));
+    assert(ExpeditionTestSend(p, daily[0], monday));
+    assert(p->expeditions.count == 3 && ExpeditionsInSlots(&p->expeditions) == 2);
+    long long back = monday + ExpeditionDurationSeconds(ExpeditionAt(daily[0]));
+    assert(ExpeditionClaim(p, &daily[0], 1, back).expeditions == 1);
+    assert(ExpeditionDoneThisPeriod(&p->expeditions, daily[0], back) && !ExpeditionCanStart(p, daily[0], back));
+    assert(ExpeditionCanStart(p, daily[0], monday + 7 * day));
+
+    ExpeditionBench fresh = ExpeditionTestBench();
+    Player *q = &fresh.player;
+    assert(ExpeditionTestSend(q, weekly[0], monday) && !ExpeditionCanStart(q, weekly[0], monday + 60));
+    assert(ExpeditionRecall(q, weekly[0], monday + 60) && ExpeditionCanStart(q, weekly[0], monday + 60));
+}
+
+static void TestExpeditionProgressSurvivesSaveAndLoad(void) {
+    PlayerExpeditions saved = {0};
+    int ostagar = ExpeditionTestDef("fb_ostagar"), elfroot = ExpeditionTestDef("dl_elfroot");
+    saved.completed[ostagar] = true;
+    saved.period_starts[elfroot] = TIMED_QUEST_TEST_NOON;
+    cJSON *json = ExpeditionsSave(&saved);
+    cJSON_AddItemToArray(cJSON_GetObjectItemCaseSensitive(json, "completed"), cJSON_CreateString("lothering"));
+    cJSON_AddItemToArray(cJSON_GetObjectItemCaseSensitive(json, "completed"), cJSON_CreateString("no_such_place"));
+    cJSON_AddNumberToObject(cJSON_GetObjectItemCaseSensitive(json, "period_starts"), "fb_ostagar", 5);
+    PlayerExpeditions loaded;
+    ExpeditionsLoad(json, &loaded);
+    assert(memcmp(&loaded, &saved, sizeof(saved)) == 0);
     cJSON_Delete(json);
 }
 
@@ -12232,10 +12339,14 @@ int main(void) {
     TestPlayerFortifyConsumesTheChildren();
     TestExpeditionCatalogFollowsTheTable();
     TestExpeditionTraitsMatchRealHeroes();
+    TestExpeditionGroupsHaveTitlesInEveryLanguage();
     TestExpeditionPartiesNeedBenchHeroesAndTheirRequirements();
     TestExpeditionClaimPaysOnceWhenThePartyIsBack();
     TestExpeditionHeroDropsNeedRosterRoom();
     TestExpeditionsSurviveSaveAndLoad();
+    TestExpeditionChroniclesOpenOneChapterAtATime();
+    TestExpeditionDailyAndWeeklyRotateAndNeedNoSlot();
+    TestExpeditionProgressSurvivesSaveAndLoad();
     TestExpeditionServerActionsNameTheHeroes();
     TestTimedQuestCatalogFollowsTheTable();
     TestTimedQuestDaysTurnAtUtcMidnightAndWeeksOnMonday();

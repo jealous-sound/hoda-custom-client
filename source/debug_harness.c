@@ -17,6 +17,8 @@ typedef struct {
 #define DEBUG_EXPEDITION_LONG_AGO 3600
 #define DEBUG_EXPEDITION_HALF_WAY 7200
 #define DEBUG_EXPEDITION_JUST_LEFT 600
+#define DEBUG_EXPEDITION_MYTHIC_LEVEL 60
+#define DEBUG_EXPEDITION_CHAPTERS_DONE 3
 #define DEBUG_TUTORIAL_SELECT_FRAME 5
 #define DEBUG_PVP_TROPHIES 640
 #define DEBUG_NO_DETAIL (-1)
@@ -1817,6 +1819,46 @@ static void DebugStartExpedition(Game *game, const char *id, const char *const *
         TraceLog(LOG_WARNING, "Debug: cannot start expedition %s", id);
 }
 
+static void DebugSendExpedition(Game *game, const char *id, long long ago) {
+    Player *p = &game->player;
+    int def = ExpeditionIndexById(id), party[EXPEDITION_PARTY_CAPACITY];
+    int count = ExpeditionAutoFill(p, def, party);
+    if (!ExpeditionStart(p, def, party, count, ServerNow() - ago))
+        TraceLog(LOG_WARNING, "Debug: cannot send expedition %s", id);
+}
+
+static void DebugCompleteChapters(Player *p, const char *chain_id, int chapters) {
+    for (int chain = 0; chain < ExpeditionChainCount(); chain++) {
+        const ExpeditionChain *chronicle = ExpeditionChainAt(chain);
+        if (strcmp(chronicle->id, chain_id) != 0) continue;
+        for (int i = 0; i < chapters && i < chronicle->chapter_count; i++)
+            p->expeditions.completed[chronicle->chapters[i]] = true;
+    }
+}
+
+static void DebugPrepareExpeditionTabs(Game *game, const DebugShot *shot) {
+    Player *p = &game->player;
+    ExpeditionsView *v = &game->expeditions;
+    long long now = ServerNow();
+    if (DebugShotIs(shot, "expeditions_story")) {
+        DebugCompleteChapters(p, "fifth_blight", DEBUG_EXPEDITION_CHAPTERS_DONE);
+        DebugCompleteChapters(p, "tales_of_ferelden", EXPEDITION_CHAPTER_CAPACITY);
+        DebugCompleteChapters(p, "awakening", 1);
+        DebugSendExpedition(game, "aw_amaranthine", DEBUG_EXPEDITION_JUST_LEFT);
+        ExpeditionsSelectTab(v, EXPEDITIONS_TAB_STORY);
+    } else if (DebugShotIs(shot, "expeditions_timed")) {
+        int daily[EXPEDITION_POOL_CAPACITY], weekly[EXPEDITION_POOL_CAPACITY];
+        ExpeditionOffer(EXPEDITION_KIND_DAILY, now, daily);
+        int weeklies = ExpeditionOffer(EXPEDITION_KIND_WEEKLY, now, weekly);
+        DebugSendExpedition(game, ExpeditionAt(daily[0])->id, DEBUG_EXPEDITION_LONG_AGO * 4);
+        if (weeklies > 1) p->expeditions.period_starts[weekly[1]] = now - DEBUG_EXPEDITION_JUST_LEFT;
+        ExpeditionsSelectTab(v, EXPEDITIONS_TAB_TIMED);
+    } else if (DebugShotIs(shot, "expeditions_mythic")) {
+        p->level = EnvInt("HOD_EXPEDITION_LEVEL", DEBUG_EXPEDITION_MYTHIC_LEVEL);
+        ExpeditionsSelectTab(v, EXPEDITIONS_TAB_MYTHIC);
+    }
+}
+
 static void DebugRevealExpeditionRewards(Game *game, const DebugShot *shot) {
     Player *p = &game->player;
     ExpeditionsView *v = &game->expeditions;
@@ -1869,6 +1911,7 @@ static void DebugPrepareExpeditions(Game *game, DebugShot *shot) {
     DebugStartExpedition(game, "hinterlands", gatherers, 2, DEBUG_EXPEDITION_JUST_LEFT);
     ExpeditionsOpen(&game->expeditions);
     ExpeditionsView *v = &game->expeditions;
+    DebugPrepareExpeditionTabs(game, shot);
     if (DebugShotIs(shot, "expeditions_roster")) {
         game->heroes.roster.sort = ROSTER_SORT_NEWEST;
         game->heroes.roster.pin_squad = false;

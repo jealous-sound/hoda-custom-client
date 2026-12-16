@@ -1,28 +1,160 @@
 HODA_EXPEDITIONS_BUTTON|Экспедиции
 HODA_EXPEDITIONS_TITLE|Экспедиции
+HODA_EXPEDITION_AG_AYESLEIGH_DESCRIPTION|Встаньте на поле Айсли, где Гарахель убил Архидемона Андорала и положил конец Четвертому Мору.
+HODA_EXPEDITION_AG_AYESLEIGH_NAME|Айсли
+HODA_EXPEDITION_AG_FALL_OF_ARLATHAN_DESCRIPTION|Следуйте записям брата Генитиви в Арлатанский лес, где эльфийская столица пала под натиском Империума.
+HODA_EXPEDITION_AG_FALL_OF_ARLATHAN_NAME|Падение Арлатана
+HODA_EXPEDITION_AG_GOLDEN_CITY_DESCRIPTION|Отыщите разрушенный храм, где магистры Тевинтера начали ритуал, чтобы ворваться в Золотой Город.
+HODA_EXPEDITION_AG_GOLDEN_CITY_NAME|Золотой Город
+HODA_EXPEDITION_AG_MARCH_ON_THE_DALES_DESCRIPTION|Пройдите путем похода от Красной Переправы до Халамширала, где пала последняя родина эльфов.
+HODA_EXPEDITION_AG_MARCH_ON_THE_DALES_NAME|Священный поход на Долы
+HODA_EXPEDITION_AG_PYRE_AT_MINRATHOUS_DESCRIPTION|Найдите площадь Минратоса, где архонт Гессариан сжег Андрасте после предательства Маферата.
+HODA_EXPEDITION_AG_PYRE_AT_MINRATHOUS_NAME|Костер в Минратосе
+HODA_EXPEDITION_AG_SILENT_PLAINS_DESCRIPTION|Пересеките Безмолвные равнины, где Серые Стражи убили Думата и положили конец Первому Мору.
+HODA_EXPEDITION_AG_SILENT_PLAINS_NAME|Безмолвные равнины
+HODA_EXPEDITION_AG_VALARIAN_FIELDS_DESCRIPTION|Пройдите по Валарианским полям, где Андрасте и Шартан разбили армии Империума.
+HODA_EXPEDITION_AG_VALARIAN_FIELDS_NAME|Валарианские поля
+HODA_EXPEDITION_AG_WEISSHAUPT_DESCRIPTION|Изучите летописи основания Серых Стражей в крепости Вейсхаупт в Андерфелсе.
+HODA_EXPEDITION_AG_WEISSHAUPT_NAME|Вейсхаупт
 HODA_EXPEDITION_ARBOR_WILDS_DESCRIPTION|Обыщите древние эльфийские храмы, скрытые в Дебрях Арбора.
 HODA_EXPEDITION_ARBOR_WILDS_NAME|Руины Дебрей Арбора
 HODA_EXPEDITION_AUTO_FILL|Заполнить
+HODA_EXPEDITION_AW_AMARANTHINE_DESCRIPTION|Выследите контрабандистов, обирающих Амарантайн, пока порождения тьмы стягиваются к городу.
+HODA_EXPEDITION_AW_AMARANTHINE_NAME|Дорога в Амарантайн
+HODA_EXPEDITION_AW_BLACKMARSH_DESCRIPTION|Пройдите сквозь Завесу в утонувшей деревне Черных топей и сразитесь с Баронессой.
+HODA_EXPEDITION_AW_BLACKMARSH_NAME|Черные топи
+HODA_EXPEDITION_AW_DRAKES_FALL_DESCRIPTION|Спуститесь в пещеры Драконьей пропасти и уничтожьте Мать, пока ее выводок не расползся.
+HODA_EXPEDITION_AW_DRAKES_FALL_NAME|Драконья пропасть
+HODA_EXPEDITION_AW_KAL_HIROL_DESCRIPTION|Сражайтесь бок о бок с Сигрун из Легиона Мертвых в гнездах маток Кэл'Хирола.
+HODA_EXPEDITION_AW_KAL_HIROL_NAME|Кэл'Хирол
+HODA_EXPEDITION_AW_SIEGE_OF_AMARANTHINE_DESCRIPTION|Удержите ворота Амарантайна, когда орда Матери двинется на город.
+HODA_EXPEDITION_AW_SIEGE_OF_AMARANTHINE_NAME|Осада Амарантайна
+HODA_EXPEDITION_AW_SILVERITE_MINE_DESCRIPTION|Преследуйте порождений тьмы, утащивших Серанни, сестру Веланны, в серебритовые копи.
+HODA_EXPEDITION_AW_SILVERITE_MINE_NAME|Серебритовые копи
+HODA_EXPEDITION_AW_VIGILS_KEEP_DESCRIPTION|Прорвите осаду Башни Бдения, где стены захватили говорящие порождения тьмы.
+HODA_EXPEDITION_AW_VIGILS_KEEP_NAME|Башня Бдения
+HODA_EXPEDITION_AW_WENDING_WOOD_DESCRIPTION|Найдите долийскую чародейку, что нападает на торговцев в Петляющем лесу, и узнайте ее причины.
+HODA_EXPEDITION_AW_WENDING_WOOD_NAME|Петляющий лес
 HODA_EXPEDITION_BONUS|Большой успех: {0}
+HODA_EXPEDITION_CHAIN_AGES_OF_THEDAS_NAME|Эпохи Тедаса
+HODA_EXPEDITION_CHAIN_AWAKENING_NAME|Пробуждение
+HODA_EXPEDITION_CHAIN_DREAD_WOLF_NAME|Ужасный Волк
+HODA_EXPEDITION_CHAIN_FIFTH_BLIGHT_NAME|Пятый Мор
+HODA_EXPEDITION_CHAIN_HERALD_NAME|Вестник Андрасте
+HODA_EXPEDITION_CHAIN_KIRKWALL_NAME|Защитник Киркволла
+HODA_EXPEDITION_CHAIN_TALES_OF_FERELDEN_NAME|Сказания Ферелдена
+HODA_EXPEDITION_CHAPTER|Глава {0}/{1}
+HODA_EXPEDITION_CHRONICLE_DONE|Хроника завершена
 HODA_EXPEDITION_CLAIM_FAILED|Не удалось забрать награду экспедиции. Попробуйте ещё раз.
 HODA_EXPEDITION_COLLECT_ALL|Забрать всё
 HODA_EXPEDITION_COMPLETE_TITLE|Экспедиция завершена
+HODA_EXPEDITION_DAILY|Ежедневная
 HODA_EXPEDITION_DEEP_ROADS_DESCRIPTION|Исследуйте затерянный тейг и добудьте забытые творения гномов.
 HODA_EXPEDITION_DEEP_ROADS_NAME|На Глубинные тропы
+HODA_EXPEDITION_DL_CHANTRY_BOARD_DESCRIPTION|Возьмитесь за заказы с доски Церкви в Лотеринге, пока Мор не дошел до деревни.
+HODA_EXPEDITION_DL_CHANTRY_BOARD_NAME|Доска Церкви
+HODA_EXPEDITION_DL_CLOSE_RIFTS_DESCRIPTION|Закройте мелкие разрывы Тени, что снова и снова открываются вдоль дорог Внутренних земель.
+HODA_EXPEDITION_DL_CLOSE_RIFTS_NAME|Закрыть разрывы
+HODA_EXPEDITION_DL_DARKTOWN_DESCRIPTION|Пройдите по Клоаке со стражей капитана Авелин и выкорчуйте работорговцев под Киркволлом.
+HODA_EXPEDITION_DL_DARKTOWN_NAME|Патруль Клоаки
+HODA_EXPEDITION_DL_DRUFFALO_DESCRIPTION|Пригоните отбившихся друффало обратно на фермы близ Редклифа.
+HODA_EXPEDITION_DL_DRUFFALO_NAME|Загон друффало
+HODA_EXPEDITION_DL_ELFROOT_DESCRIPTION|Соберите эльфийский корень во Внутренних землях для аптекарей Инквизиции.
+HODA_EXPEDITION_DL_ELFROOT_NAME|Эльфийский корень
+HODA_EXPEDITION_DL_MERCHANT_CARAVAN_DESCRIPTION|Сопроводите караван гномьей Торговой гильдии через перевалы Морозных гор.
+HODA_EXPEDITION_DL_MERCHANT_CARAVAN_NAME|Караван Торговой гильдии
+HODA_EXPEDITION_DL_PILGRIMS_ROAD_DESCRIPTION|Охраняйте паломников на горной дороге в Убежище, идущих поклониться Урне со священным прахом.
+HODA_EXPEDITION_DL_PILGRIMS_ROAD_NAME|Дорога паломников
+HODA_EXPEDITION_DONE_THIS_WEEK|На этой неделе все
+HODA_EXPEDITION_DONE_TODAY|На сегодня все
+HODA_EXPEDITION_DW_BEYOND_THE_ELUVIAN_DESCRIPTION|Шагните сквозь элувиан на туманный Перекресток, древний эльфийский путь между зеркалами.
+HODA_EXPEDITION_DW_BEYOND_THE_ELUVIAN_NAME|За элувианом
+HODA_EXPEDITION_DW_DARVAARAD_DESCRIPTION|Проникните в Дарваарад, тайную крепость кунари, где строит планы Виддасала.
+HODA_EXPEDITION_DW_DARVAARAD_NAME|Дарваарад
+HODA_EXPEDITION_DW_DRAGONS_BREATH_DESCRIPTION|Остановите саарбасов с их гаатлоком, пока кунари не нанесли удар в сердце Юга.
+HODA_EXPEDITION_DW_DRAGONS_BREATH_NAME|Дыхание дракона
+HODA_EXPEDITION_DW_EXALTED_COUNCIL_DESCRIPTION|Держите ответ перед Ферелденом и Орлеем в Зимнем дворце, где решается судьба Инквизиции.
+HODA_EXPEDITION_DW_EXALTED_COUNCIL_NAME|Высший совет
+HODA_EXPEDITION_DW_FEN_HAREL_DESCRIPTION|Пройдите сквозь элувианы к последним руинам и узнайте, кем на самом деле является Солас.
+HODA_EXPEDITION_DW_FEN_HAREL_NAME|Фен'Харел
+HODA_EXPEDITION_DW_QUNARI_IN_THE_PALACE_DESCRIPTION|Выясните, откуда взялся мертвый воин-кунари в Зимнем дворце, и найдите элувиан, через который он пришел.
+HODA_EXPEDITION_DW_QUNARI_IN_THE_PALACE_NAME|Кунари во дворце
 HODA_EXPEDITION_EMPRISE_DU_LION_DESCRIPTION|Прорвите осаду красного лириума у крепости Суледин.
 HODA_EXPEDITION_EMPRISE_DU_LION_NAME|Осада Владений Льва
 HODA_EXPEDITION_FADE_RIFT_DESCRIPTION|Закройте разрыв в Завесе и соберите оставшийся лириум.
 HODA_EXPEDITION_FADE_RIFT_NAME|Закрыть разрыв
+HODA_EXPEDITION_FB_BRECILIAN_FOREST_DESCRIPTION|Найдите Хранительницу Леса в Бресилианских руинах и снимите проклятие, терзающее долийцев.
+HODA_EXPEDITION_FB_BRECILIAN_FOREST_NAME|Природа зверя
+HODA_EXPEDITION_FB_BROKEN_CIRCLE_DESCRIPTION|Освободите Башню Круга от одержимых Ульдреда и спасите магов, запертых внутри.
+HODA_EXPEDITION_FB_BROKEN_CIRCLE_NAME|Сломленный Круг
+HODA_EXPEDITION_FB_DENERIM_DESCRIPTION|Штурмуйте Форт Дракон, пока Архидемон Уртемиэль сжигает столицу Ферелдена.
+HODA_EXPEDITION_FB_DENERIM_NAME|Битва за Денерим
+HODA_EXPEDITION_FB_KORCARI_WILDS_DESCRIPTION|Отыщите древние договоры Серых Стражей в разрушенном форпосте среди Диких земель Коркари.
+HODA_EXPEDITION_FB_KORCARI_WILDS_NAME|Дикие земли Коркари
+HODA_EXPEDITION_FB_ORZAMMAR_DESCRIPTION|Пройдите по следам Совершенной Бранки через Мертвые рвы к Наковальне Пустоты.
+HODA_EXPEDITION_FB_ORZAMMAR_NAME|Путь Совершенной
+HODA_EXPEDITION_FB_OSTAGAR_DESCRIPTION|Зажгите сигнальный огонь на Башне Ишала, чтобы люди тейрна Логэйна ударили по Орде у Остагара.
+HODA_EXPEDITION_FB_OSTAGAR_NAME|Башня Ишала
+HODA_EXPEDITION_FB_REDCLIFFE_DESCRIPTION|Удержите деревню Редклиф до рассвета, пока из замка лезут восставшие мертвецы.
+HODA_EXPEDITION_FB_REDCLIFFE_NAME|Эрл Редклифа
+HODA_EXPEDITION_FB_URN_OF_ASHES_DESCRIPTION|Пройдите Испытание в горах над Убежищем и возьмите щепоть праха Андрасте.
+HODA_EXPEDITION_FB_URN_OF_ASHES_NAME|Урна со священным прахом
 HODA_EXPEDITION_GREAT_SUCCESS|Большой успех!
 HODA_EXPEDITION_HERO_AWAY_MESSAGE|Этот герой в экспедиции.
 HODA_EXPEDITION_HERO_XP|+{0} опыта
 HODA_EXPEDITION_HINTERLANDS_DESCRIPTION|Соберите эльфийский корень и редкие травы на холмах Внутренних земель.
 HODA_EXPEDITION_HINTERLANDS_NAME|Травы Внутренних земель
+HODA_EXPEDITION_HR_ADAMANT_DESCRIPTION|Штурмуйте крепость Адамант, остановите армию демонов Кларель и вырвитесь из Тени.
+HODA_EXPEDITION_HR_ADAMANT_NAME|Здесь лежит бездна
+HODA_EXPEDITION_HR_BREACH_DESCRIPTION|Пробейтесь в гору к разрушенному Храму Священного Праха и закройте разлом под Брешью.
+HODA_EXPEDITION_HR_BREACH_NAME|Брешь
+HODA_EXPEDITION_HR_CHAMPIONS_OF_THE_JUST_DESCRIPTION|Сорвите маску с демона, носящего лицо Лорда-Искателя, в Редуте Теринфаль.
+HODA_EXPEDITION_HR_CHAMPIONS_OF_THE_JUST_NAME|Поборники справедливости
+HODA_EXPEDITION_HR_CROSSROADS_DESCRIPTION|Защитите беженцев на Перекрестке от войны магов и храмовников и заслужите доверие матери Жизель.
+HODA_EXPEDITION_HR_CROSSROADS_NAME|Перекресток
+HODA_EXPEDITION_HR_DOOM_UPON_ALL_DESCRIPTION|Вернитесь к руинам храма, где все началось, и сразитесь с Корифеем и его ложным Архидемоном.
+HODA_EXPEDITION_HR_DOOM_UPON_ALL_NAME|Гибель всего мира
+HODA_EXPEDITION_HR_HAVEN_BURNS_DESCRIPTION|Удержите Убежище против красных храмовников Старейшего, пока жители спасаются бегством.
+HODA_EXPEDITION_HR_HAVEN_BURNS_NAME|В сердце твоем пламя
+HODA_EXPEDITION_HR_HUSHED_WHISPERS_DESCRIPTION|Остановите магистра Алексиуса в замке Редклиф, пока его магия времени не разорвала мир.
+HODA_EXPEDITION_HR_HUSHED_WHISPERS_NAME|Тихим шепотом
+HODA_EXPEDITION_HR_WINTER_PALACE_DESCRIPTION|Найдите убийцу, охотящегося на императрицу Селину на балу-маскараде в Зимнем дворце.
+HODA_EXPEDITION_HR_WINTER_PALACE_NAME|Злые глаза и злые сердца
+HODA_EXPEDITION_KW_BONE_PIT_DESCRIPTION|Выгоните высшего дракона из шахты Хьюберта в Костяной яме, пока не пропали новые шахтеры.
+HODA_EXPEDITION_KW_BONE_PIT_NAME|Костяная яма
+HODA_EXPEDITION_KW_DEEP_ROADS_EXPEDITION_DESCRIPTION|Присоединитесь к экспедиции Бартранда под Вольной Маркой и доберитесь до Древнего тейга.
+HODA_EXPEDITION_KW_DEEP_ROADS_EXPEDITION_NAME|Экспедиция на Глубинные тропы
+HODA_EXPEDITION_KW_DEMANDS_OF_THE_QUN_DESCRIPTION|Верните Том Кослуна, пока у Аришока не кончилось терпение.
+HODA_EXPEDITION_KW_DEMANDS_OF_THE_QUN_NAME|Требования Кун
+HODA_EXPEDITION_KW_FLIGHT_FROM_LOTHERING_DESCRIPTION|Проведите семью Хоука через опустошенный Мором юг к кораблям, идущим в Киркволл.
+HODA_EXPEDITION_KW_FLIGHT_FROM_LOTHERING_NAME|Бегство из Лотеринга
+HODA_EXPEDITION_KW_GALLOWS_DESCRIPTION|Раскройте злоупотребления храмовников в Казематах, пока Мередит и Орсино идут к открытой войне.
+HODA_EXPEDITION_KW_GALLOWS_NAME|Казематы
+HODA_EXPEDITION_KW_LAST_STRAW_DESCRIPTION|Переживите ночь, когда сгорела Церковь, и сразитесь с Мередит и ее клинком из красного лириума.
+HODA_EXPEDITION_KW_LAST_STRAW_NAME|Последняя капля
+HODA_EXPEDITION_KW_SUNDERMOUNT_DESCRIPTION|Доставьте амулет Флемет Хранительнице Маретари и отнесите его к древнему алтарю на Расколотой горе.
+HODA_EXPEDITION_KW_SUNDERMOUNT_NAME|Расколотая гора
+HODA_EXPEDITION_KW_WOUNDED_COAST_DESCRIPTION|Очистите Израненный берег от налетчиков Тал-Васгот, чтобы заработать на поход в Глубинные тропы.
+HODA_EXPEDITION_KW_WOUNDED_COAST_NAME|Израненный берег
 HODA_EXPEDITION_LEVEL_LOCK|Уровень {0}
 HODA_EXPEDITION_LOCKED_MESSAGE|Экспедиции открываются на {0} уровне игрока.
 HODA_EXPEDITION_LOTHERING_DESCRIPTION|Охраняйте дорогу беженцев через Лотеринг и защитите фермы от разбойников.
 HODA_EXPEDITION_LOTHERING_NAME|Дозор в Лотеринге
+HODA_EXPEDITION_MYTHIC|Мифическая
+HODA_EXPEDITION_MY_FORBIDDEN_OASIS_DESCRIPTION|Сломайте печати древнего храма в Запретном оазисе и сразитесь с Ксебенкеком, одним из Запретных.
+HODA_EXPEDITION_MY_FORBIDDEN_OASIS_NAME|Запретный оазис
+HODA_EXPEDITION_MY_LUSACAN_DESCRIPTION|Отыщите в самых глубоких Глубинных тропах темницу Лусакана, Дракона Ночи, раньше порождений тьмы.
+HODA_EXPEDITION_MY_LUSACAN_NAME|Темница Лусакана
+HODA_EXPEDITION_MY_NIGHTMARE_DESCRIPTION|Пройдите по Тени, где Кошмар питается украденными страхами Серых Стражей, и найдите путь назад.
+HODA_EXPEDITION_MY_NIGHTMARE_NAME|Кошмар
+HODA_EXPEDITION_MY_RAZIKALE_DESCRIPTION|Следуйте за снами Разикейла, Дракона Тайн, к последнему Древнему Богу, что еще спит.
+HODA_EXPEDITION_MY_RAZIKALE_NAME|Сны Разикейла
+HODA_EXPEDITION_MY_TITANS_HEART_DESCRIPTION|Спуститесь за последний аванпост Легиона туда, куда ведут жилы лириума, к сердцу спящего Титана.
+HODA_EXPEDITION_MY_TITANS_HEART_NAME|Сердце Титана
+HODA_EXPEDITION_MY_WELL_OF_SORROWS_DESCRIPTION|Пройдите мимо стражей Храма Митал и услышьте голоса Источника Скорби.
+HODA_EXPEDITION_MY_WELL_OF_SORROWS_NAME|Источник Скорби
 HODA_EXPEDITION_NEEDS|Нужно: {0}
+HODA_EXPEDITION_NEW_IN|Новые через {0}
 HODA_EXPEDITION_NEXT_SLOT|Ещё один отряд на уровне {0}
 HODA_EXPEDITION_NO_SLOT|Нет свободного отряда
 HODA_EXPEDITION_ORLAIS_DESCRIPTION|Сыграйте в Большую игру в Зимнем дворце ради золота, услуг и подарков.
@@ -40,9 +172,45 @@ HODA_EXPEDITION_SLOTS|Отрядов в пути: {0}/{1}
 HODA_EXPEDITION_SQUAD_HINT|Герои из отрядов остаются дома.
 HODA_EXPEDITION_STORM_COAST_DESCRIPTION|Обыщите обломки кораблей на Штормовом берегу в поисках даров моря.
 HODA_EXPEDITION_STORM_COAST_NAME|Обломки Штормового берега
+HODA_EXPEDITION_TAB_BOARD|Военный стол
+HODA_EXPEDITION_TAB_MYTHIC|Мифические
+HODA_EXPEDITION_TAB_STORY|Хроники
+HODA_EXPEDITION_TAB_TIMED|День и неделя
 HODA_EXPEDITION_TEVINTER_DESCRIPTION|Перевербуйте агентов в Минратосе и привлеките их на свою сторону.
 HODA_EXPEDITION_TEVINTER_NAME|Тевинтерская шпионская сеть
+HODA_EXPEDITION_TF_AMGARRAK_DESCRIPTION|Проведите Брогана Дэйса в забытый тейг Амгаррак и остановите Жнеца.
+HODA_EXPEDITION_TF_AMGARRAK_NAME|Големы Амгаррака
+HODA_EXPEDITION_TF_HONNLEATH_DESCRIPTION|Пробудите голема, застывшего на площади Хоннлита, и изгоните демона из подвала Вильгельма.
+HODA_EXPEDITION_TF_HONNLEATH_NAME|Каменная пленница
+HODA_EXPEDITION_TF_LELIANAS_SONG_DESCRIPTION|Проследите за орлесианским бардом в переулках Денерима и раскройте заговор Маржолайн.
+HODA_EXPEDITION_TF_LELIANAS_SONG_NAME|Песнь Лелианы
+HODA_EXPEDITION_TF_RETURN_TO_OSTAGAR_DESCRIPTION|Обыщите павший лагерь Остагара в поисках доспехов короля Кайлана.
+HODA_EXPEDITION_TF_RETURN_TO_OSTAGAR_NAME|Возвращение в Остагар
+HODA_EXPEDITION_TF_SOLDIERS_PEAK_DESCRIPTION|Верните Пик Солдата, проклятую крепость Серых Стражей, и узнайте, что там творил Авернус.
+HODA_EXPEDITION_TF_SOLDIERS_PEAK_NAME|Крепость Стража
+HODA_EXPEDITION_TF_WITCH_HUNT_DESCRIPTION|Идите по следу Морриган вместе с Арианой и Финном к древнему зеркалу, которое она ищет.
+HODA_EXPEDITION_TF_WITCH_HUNT_NAME|Охота на ведьму
+HODA_EXPEDITION_TIMED_FOOTER|Отрядам дня и недели не нужен свободный слот.
 HODA_EXPEDITION_TIME_LEFT|Осталось {0}
 HODA_EXPEDITION_TRAIT_COUNT|{0}x {1}
+HODA_EXPEDITION_WEEKLY|Еженедельная
 HODA_EXPEDITION_WESTERN_APPROACH_DESCRIPTION|Выследите дракона в пустыне и наймите спасённых выживших.
 HODA_EXPEDITION_WESTERN_APPROACH_NAME|Охота в Западном пределе
+HODA_EXPEDITION_WK_APOSTATE_HUNT_DESCRIPTION|Найдите магов крови, скрывающихся в Вольной Марке, раньше, чем храмовники сожгут приютившую их деревню.
+HODA_EXPEDITION_WK_APOSTATE_HUNT_NAME|Охота на отступников
+HODA_EXPEDITION_WK_AVVAR_RAID_DESCRIPTION|Отбейте отряд аваров, спускающийся с Морозных гор.
+HODA_EXPEDITION_WK_AVVAR_RAID_NAME|Набег аваров
+HODA_EXPEDITION_WK_BLADES_OF_HESSARIAN_DESCRIPTION|Бросьте вызов вожаку Клинков Гессариана на Штормовом берегу и приведите их под свои знамена.
+HODA_EXPEDITION_WK_BLADES_OF_HESSARIAN_NAME|Клинки Гессариана
+HODA_EXPEDITION_WK_CROWS_CONTRACT_DESCRIPTION|Защитите орлесианского посланника от Антиванских Воронов, получивших заказ на его жизнь.
+HODA_EXPEDITION_WK_CROWS_CONTRACT_NAME|Контракт Антиванских Воронов
+HODA_EXPEDITION_WK_HIGH_DRAGON_DESCRIPTION|Выследите высшего дракона до его гнезда на Штормовом берегу и добудьте его чешую.
+HODA_EXPEDITION_WK_HIGH_DRAGON_NAME|Охота на высшего дракона
+HODA_EXPEDITION_WK_LEGION_PATROL_DESCRIPTION|Пройдите с Легионом Мертвых, чтобы выжечь гнездо порождений тьмы на Глубинных тропах.
+HODA_EXPEDITION_WK_LEGION_PATROL_NAME|Дозор Легиона Мертвых
+HODA_EXPEDITION_WK_RED_LYRIUM_DESCRIPTION|Разгромите банду Хартии, вывозящую красный лириум с Глубинных троп.
+HODA_EXPEDITION_WK_RED_LYRIUM_NAME|Контрабанда красного лириума
+HODA_EXPEDITION_WK_RED_TEMPLAR_QUARRY_DESCRIPTION|Закройте карьеры красного лириума, которые разрабатывают красные храмовники в Эмприз-дю-Лион.
+HODA_EXPEDITION_WK_RED_TEMPLAR_QUARRY_NAME|Карьеры красных храмовников
+HODA_EXPEDITION_WK_VENATORI_DESCRIPTION|Выследите венатори, которые ищут в Западном пределе древние реликвии Тевинтера.
+HODA_EXPEDITION_WK_VENATORI_NAME|Ячейка венатори
