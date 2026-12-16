@@ -140,7 +140,6 @@ HODA_EXPEDITION_LEVEL_LOCK|Stufe {0}
 HODA_EXPEDITION_LOCKED_MESSAGE|Expeditionen werden ab Spielerstufe {0} freigeschaltet.
 HODA_EXPEDITION_LOTHERING_DESCRIPTION|Bewache die Flüchtlingsstraße durch Lothering und schütze die Höfe vor Banditen.
 HODA_EXPEDITION_LOTHERING_NAME|Patrouille in Lothering
-HODA_EXPEDITION_MYTHIC|Mythisch
 HODA_EXPEDITION_MY_FORBIDDEN_OASIS_DESCRIPTION|Brich die Schutzzauber eines alten Tempels in der Verbotenen Oase und stelle dich Xebenkeck, einem der Verbotenen.
 HODA_EXPEDITION_MY_FORBIDDEN_OASIS_NAME|Die Verbotene Oase
 HODA_EXPEDITION_MY_LUSACAN_DESCRIPTION|Suche in den tiefsten Tiefen Wegen das Gefängnis Lusacans, des Drachen der Nacht, ehe die Dunkle Brut es findet.

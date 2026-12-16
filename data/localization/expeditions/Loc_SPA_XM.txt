@@ -140,7 +140,6 @@ HODA_EXPEDITION_LEVEL_LOCK|Nivel {0}
 HODA_EXPEDITION_LOCKED_MESSAGE|Las expediciones se desbloquean en el nivel de jugador {0}.
 HODA_EXPEDITION_LOTHERING_DESCRIPTION|Protege el camino de los refugiados en Lothering y defiende las granjas de bandidos.
 HODA_EXPEDITION_LOTHERING_NAME|Patrulla de Lothering
-HODA_EXPEDITION_MYTHIC|Mítica
 HODA_EXPEDITION_MY_FORBIDDEN_OASIS_DESCRIPTION|Rompe los sellos de un templo antiguo en el Oasis Prohibido y enfréntate a Xebenkeck, uno de los Prohibidos.
 HODA_EXPEDITION_MY_FORBIDDEN_OASIS_NAME|El Oasis Prohibido
 HODA_EXPEDITION_MY_LUSACAN_DESCRIPTION|Busca en los Caminos de las Profundidades la prisión de Lusacan, Dragón de la Noche, antes que los engendros.

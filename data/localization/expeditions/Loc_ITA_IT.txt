@@ -140,7 +140,6 @@ HODA_EXPEDITION_LEVEL_LOCK|Livello {0}
 HODA_EXPEDITION_LOCKED_MESSAGE|Le spedizioni si sbloccano al livello giocatore {0}.
 HODA_EXPEDITION_LOTHERING_DESCRIPTION|Proteggi la strada dei profughi a Lothering e difendi le fattorie dai banditi.
 HODA_EXPEDITION_LOTHERING_NAME|Pattuglia di Lothering
-HODA_EXPEDITION_MYTHIC|Mitica
 HODA_EXPEDITION_MY_FORBIDDEN_OASIS_DESCRIPTION|Spezza le protezioni di un antico tempio nell'Oasi Proibita e affronta Xebenkeck, uno dei Proibiti.
 HODA_EXPEDITION_MY_FORBIDDEN_OASIS_NAME|L'Oasi Proibita
 HODA_EXPEDITION_MY_LUSACAN_DESCRIPTION|Cerca nelle Vie Profonde più remote la prigione di Lusacan, il Drago della Notte, prima della Prole Oscura.

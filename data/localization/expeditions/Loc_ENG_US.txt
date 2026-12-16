@@ -140,7 +140,6 @@ HODA_EXPEDITION_LEVEL_LOCK|Level {0}
 HODA_EXPEDITION_LOCKED_MESSAGE|Expeditions open at player level {0}.
 HODA_EXPEDITION_LOTHERING_DESCRIPTION|Guard the refugee road through Lothering and keep the farms safe from bandits.
 HODA_EXPEDITION_LOTHERING_NAME|Lothering Patrol
-HODA_EXPEDITION_MYTHIC|Mythic
 HODA_EXPEDITION_MY_FORBIDDEN_OASIS_DESCRIPTION|Break the wards of an ancient temple in the Forbidden Oasis and face Xebenkeck, one of the Forbidden Ones.
 HODA_EXPEDITION_MY_FORBIDDEN_OASIS_NAME|The Forbidden Oasis
 HODA_EXPEDITION_MY_LUSACAN_DESCRIPTION|Search the deepest Deep Roads for the prison of Lusacan, the Dragon of Night, before the darkspawn find it.

@@ -6,6 +6,7 @@
 #define EXPEDITIONS_FOOTER_BOTTOM 30.0f
 #define EXPEDITIONS_ROW_HEIGHT 112.0f
 #define EXPEDITIONS_ROW_GAP 6.0f
+#define EXPEDITIONS_ROW_INSET 6.0f
 #define EXPEDITIONS_ART_WIDTH 150.0f
 #define EXPEDITIONS_ART_HEIGHT 100.0f
 #define EXPEDITIONS_ACTION_WIDTH 150.0f
@@ -44,15 +45,16 @@
 #define EXPEDITIONS_BOOKMARK_HEIGHT 34.0f
 #define EXPEDITIONS_BOOKMARK_NOTCH 8.0f
 #define EXPEDITIONS_ROUND_SEGMENTS 12
-#define EXPEDITIONS_MYTHIC_RADIUS 16.0f
-#define EXPEDITIONS_MYTHIC_ART_RADIUS 12.0f
-#define EXPEDITIONS_MYTHIC_CORNER_REACH 1.5f
-#define EXPEDITIONS_MYTHIC_GLOW_LAYERS 4
-#define EXPEDITIONS_MYTHIC_GLOW_STEP 1.5f
-#define EXPEDITIONS_MYTHIC_GLOW_BASE 0.34f
-#define EXPEDITIONS_MYTHIC_GLOW_PULSE 0.3f
-#define EXPEDITIONS_MYTHIC_PULSE_SPEED 2.2f
-#define EXPEDITIONS_MYTHIC_SHEEN 0.12f
+#define EXPEDITIONS_PLAQUE_CAP 96.0f
+#define EXPEDITIONS_PLAQUE_BAND 32.0f
+#define EXPEDITIONS_MYTHIC_ROW_HEIGHT 128.0f
+#define EXPEDITIONS_MYTHIC_BORDER_SCALE 0.56f
+#define EXPEDITIONS_MYTHIC_CONTENT_INSET 18.0f
+#define EXPEDITIONS_MYTHIC_SWEEP_PERIOD 5.0f
+#define EXPEDITIONS_MYTHIC_SWEEP_WIDTH 160.0f
+#define EXPEDITIONS_MYTHIC_SWEEP_ALPHA 0.16f
+#define EXPEDITIONS_MYTHIC_SWEEP_STAGGER 0.004f
+#define EXPEDITIONS_MYTHIC_ART_FRAME 3.0f
 
 typedef enum { EXPEDITIONS_NONE = 0, EXPEDITIONS_CLOSE } ExpeditionsAction;
 typedef enum {
@@ -98,8 +100,8 @@ static const Color EXPEDITIONS_WEEKLY = {206, 142, 48, 255};
 static const Color EXPEDITIONS_MYTHIC = {152, 88, 236, 255};
 static const Color EXPEDITIONS_MYTHIC_EDGE = {204, 152, 255, 255};
 static const Color EXPEDITIONS_MYTHIC_TEXT = {230, 212, 255, 255};
-static const Color EXPEDITIONS_MYTHIC_CARD = {23, 18, 30, 255};
-static const Color EXPEDITIONS_MYTHIC_CARD_DIM = {22, 20, 25, 255};
+static const Color EXPEDITIONS_MYTHIC_METAL = {150, 146, 160, 255};
+static const Color EXPEDITIONS_MYTHIC_ART_SHADOW = {8, 4, 12, 220};
 static const Color EXPEDITIONS_BOOKMARK = {146, 30, 38, 255};
 static const Color EXPEDITIONS_BOOKMARK_DONE = {190, 146, 58, 255};
 static const Color EXPEDITIONS_PIP_CURRENT = {74, 62, 42, 255};
@@ -244,84 +246,71 @@ static void ExpeditionsDrawArt(const ExpeditionDef *def, Rectangle dst, bool dim
     DrawRectangleLinesEx(dst, 2.0f, EXPEDITIONS_ART_BORDER);
 }
 
-static float ExpeditionsRoundness(Rectangle rect, float radius) {
-    float shorter = fminf(rect.width, rect.height);
-    return shorter > 0.0f ? fminf(1.0f, radius * 2.0f / shorter) : 0.0f;
+static void ExpeditionsDrawPlaque(Texture2D texture, Rectangle dst, float border_scale, Color tint) {
+    if (texture.id == 0 || texture.width <= 0 || texture.height <= 0) return;
+    float cap = fminf(EXPEDITIONS_PLAQUE_CAP * border_scale, dst.width * 0.5f);
+    float band = fminf(EXPEDITIONS_PLAQUE_BAND * border_scale, dst.height * 0.5f);
+    float source_cap = cap / border_scale, source_band = band / border_scale;
+    float source_x[] = {0.0f, source_cap, (float)texture.width - source_cap, (float)texture.width};
+    float source_y[] = {0.0f, source_band, (float)texture.height - source_band, (float)texture.height};
+    float dest_x[] = {dst.x, dst.x + cap, dst.x + dst.width - cap, dst.x + dst.width};
+    float dest_y[] = {dst.y, dst.y + band, dst.y + dst.height - band, dst.y + dst.height};
+    for (int row = 0; row < 3; row++)
+        for (int column = 0; column < 3; column++)
+            DrawTexturePro(
+                texture,
+                (Rectangle){
+                    source_x[column],
+                    source_y[row],
+                    source_x[column + 1] - source_x[column],
+                    source_y[row + 1] - source_y[row]
+                },
+                (Rectangle){
+                    dest_x[column], dest_y[row], dest_x[column + 1] - dest_x[column], dest_y[row + 1] - dest_y[row]
+                },
+                (Vector2){0.0f, 0.0f},
+                0.0f,
+                tint
+            );
 }
 
-static float ExpeditionsMythicPulse(bool dim) {
-    return dim ? 0.0f : 0.5f + 0.5f * sinf((float)GetTime() * EXPEDITIONS_MYTHIC_PULSE_SPEED);
+static void ExpeditionsDrawMythicSweep(Rectangle row) {
+    float inset = EXPEDITIONS_MYTHIC_CONTENT_INSET;
+    Rectangle inner = {row.x + inset, row.y + inset, row.width - inset * 2.0f, row.height - inset * 2.0f};
+    float half = EXPEDITIONS_MYTHIC_SWEEP_WIDTH * 0.5f;
+    float time = (float)GetTime() + row.y * EXPEDITIONS_MYTHIC_SWEEP_STAGGER;
+    float phase = fmodf(time, EXPEDITIONS_MYTHIC_SWEEP_PERIOD) / EXPEDITIONS_MYTHIC_SWEEP_PERIOD;
+    float centre = inner.x - half + phase * (inner.width + half * 2.0f);
+    float left = fmaxf(inner.x, centre - half), right = fminf(inner.x + inner.width, centre + half);
+    Color light = Fade(EXPEDITIONS_MYTHIC_EDGE, EXPEDITIONS_MYTHIC_SWEEP_ALPHA),
+          clear = Fade(EXPEDITIONS_MYTHIC_EDGE, 0.0f);
+    BeginBlendMode(BLEND_ADDITIVE);
+    if (centre > left)
+        DrawRectangleGradientH((int)left, (int)inner.y, (int)(centre - left), (int)inner.height, clear, light);
+    if (right > centre)
+        DrawRectangleGradientH((int)centre, (int)inner.y, (int)(right - centre), (int)inner.height, light, clear);
+    EndBlendMode();
 }
 
 static void ExpeditionsDrawMythicCard(Rectangle row, bool dim) {
-    float pulse = ExpeditionsMythicPulse(dim);
-    for (int layer = EXPEDITIONS_MYTHIC_GLOW_LAYERS; layer >= 1; layer--) {
-        float grow = layer * EXPEDITIONS_MYTHIC_GLOW_STEP;
-        Rectangle halo = {row.x - grow, row.y - grow, row.width + grow * 2.0f, row.height + grow * 2.0f};
-        float alpha = (EXPEDITIONS_MYTHIC_GLOW_BASE + EXPEDITIONS_MYTHIC_GLOW_PULSE * pulse) / layer;
-        DrawRectangleRounded(
-            halo,
-            ExpeditionsRoundness(halo, EXPEDITIONS_MYTHIC_RADIUS + grow),
-            EXPEDITIONS_ROUND_SEGMENTS,
-            Fade(EXPEDITIONS_MYTHIC, dim ? alpha * 0.4f : alpha)
-        );
-    }
-    float roundness = ExpeditionsRoundness(row, EXPEDITIONS_MYTHIC_RADIUS);
-    DrawRectangleRounded(
-        row, roundness, EXPEDITIONS_ROUND_SEGMENTS, dim ? EXPEDITIONS_MYTHIC_CARD_DIM : EXPEDITIONS_MYTHIC_CARD
+    ExpeditionsDrawPlaque(
+        GuiTex(GUI_PLAQUE_MYTHIC), row, EXPEDITIONS_MYTHIC_BORDER_SCALE, dim ? EXPEDITIONS_DIM_TINT : WHITE
     );
-    Rectangle sheen = {
-        row.x + EXPEDITIONS_MYTHIC_RADIUS,
-        row.y + 3.0f,
-        row.width - EXPEDITIONS_MYTHIC_RADIUS * 2.0f,
-        row.height * 0.45f
-    };
-    DrawRectangleGradientV(
-        (int)sheen.x,
-        (int)sheen.y,
-        (int)sheen.width,
-        (int)sheen.height,
-        Fade(EXPEDITIONS_MYTHIC, EXPEDITIONS_MYTHIC_SHEEN * (dim ? 0.4f : 1.0f)),
-        Fade(EXPEDITIONS_MYTHIC, 0.0f)
-    );
-    DrawRectangleRoundedLinesEx(
-        row, roundness, EXPEDITIONS_ROUND_SEGMENTS, 2.0f, Fade(EXPEDITIONS_MYTHIC_EDGE, 0.55f + 0.45f * pulse)
-    );
-    Rectangle inner = {row.x + 5.0f, row.y + 5.0f, row.width - 10.0f, row.height - 10.0f};
-    DrawRectangleRoundedLinesEx(
-        inner,
-        ExpeditionsRoundness(inner, EXPEDITIONS_MYTHIC_RADIUS - 5.0f),
-        EXPEDITIONS_ROUND_SEGMENTS,
-        1.0f,
-        Fade(EXPEDITIONS_MYTHIC, 0.45f)
-    );
+    if (!dim) ExpeditionsDrawMythicSweep(row);
 }
 
 static void ExpeditionsDrawMythicArt(const ExpeditionDef *def, Rectangle art, bool dim) {
+    float frame = EXPEDITIONS_MYTHIC_ART_FRAME;
+    DrawRectangleRec(
+        (Rectangle){art.x - frame, art.y - frame, art.width + frame * 2.0f, art.height + frame * 2.0f},
+        EXPEDITIONS_MYTHIC_ART_SHADOW
+    );
     ExpeditionsDrawCover(ExpeditionTexture(def->art), art, dim ? (Color){90, 90, 90, 255} : WHITE);
-    float r = EXPEDITIONS_MYTHIC_ART_RADIUS;
-    const struct {
-        Vector2 centre;
-        float start;
-    } corners[] = {
-        {{art.x + r, art.y + r}, 180.0f},
-        {{art.x + art.width - r, art.y + r}, 270.0f},
-        {{art.x + art.width - r, art.y + art.height - r}, 0.0f},
-        {{art.x + r, art.y + art.height - r}, 90.0f},
-    };
-    Color card = dim ? EXPEDITIONS_MYTHIC_CARD_DIM : EXPEDITIONS_MYTHIC_CARD;
-    for (int i = 0; i < (int)(sizeof(corners) / sizeof(corners[0])); i++)
-        DrawRing(
-            corners[i].centre,
-            r,
-            r * EXPEDITIONS_MYTHIC_CORNER_REACH,
-            corners[i].start,
-            corners[i].start + 90.0f,
-            EXPEDITIONS_ROUND_SEGMENTS,
-            card
-        );
-    DrawRectangleRoundedLinesEx(
-        art, ExpeditionsRoundness(art, r), EXPEDITIONS_ROUND_SEGMENTS, 2.0f, EXPEDITIONS_MYTHIC_EDGE
+    DrawRectangleLinesEx(art, 2.0f, EXPEDITIONS_MYTHIC_METAL);
+    DrawRectangleLinesEx(
+        (Rectangle){art.x + 2.0f, art.y + 2.0f, art.width - 4.0f, art.height - 4.0f},
+        1.0f,
+        Fade(EXPEDITIONS_MYTHIC, dim ? 0.4f : 0.9f)
     );
 }
 
@@ -398,9 +387,6 @@ ExpeditionsDrawKindMark(const ExpeditionsView *v, const Player *p, const Expedit
             break;
         case EXPEDITION_KIND_WEEKLY:
             ExpeditionsDrawPill(v, "HODA_EXPEDITION_WEEKLY", art, EXPEDITIONS_WEEKLY);
-            break;
-        case EXPEDITION_KIND_MYTHIC:
-            ExpeditionsDrawPill(v, "HODA_EXPEDITION_MYTHIC", art, EXPEDITIONS_MYTHIC);
             break;
         default:
             break;
@@ -705,7 +691,8 @@ static ExpeditionRowPress ExpeditionsDrawRow(
     float text_x = art.x + art.width + 14.0f;
     float action_x = row.x + row.width - EXPEDITIONS_ACTION_WIDTH - 10.0f;
     float reward_x = action_x - EXPEDITIONS_REWARD_WIDTH;
-    Rectangle text = {text_x, row.y + 6.0f, reward_x - text_x - 10.0f, row.height - 12.0f};
+    float inset = mythic ? EXPEDITIONS_MYTHIC_CONTENT_INSET : EXPEDITIONS_ROW_INSET;
+    Rectangle text = {text_x, row.y + inset, reward_x - text_x - 10.0f, row.height - inset * 2.0f};
     float top = ExpeditionsDrawRowTitle(v, def, text);
 
     int active = ExpeditionsFind(&p->expeditions, def_index);
@@ -726,7 +713,10 @@ static ExpeditionRowPress ExpeditionsDrawRow(
         ExpeditionsDrawRowDetails(v, def, (Rectangle){text.x, text.y + top, text.width, text.height - top}, dim);
     }
     ExpeditionsDrawRewards(
-        v, def, (Rectangle){reward_x, row.y + 10.0f, EXPEDITIONS_REWARD_WIDTH - 10.0f, row.height - 20.0f}, great
+        v,
+        def,
+        (Rectangle){reward_x, row.y + inset + 4.0f, EXPEDITIONS_REWARD_WIDTH - 10.0f, row.height - inset * 2.0f - 8.0f},
+        great
     );
 
     if (locked) return EXPEDITION_ROW_PRESS_NONE;
@@ -1165,7 +1155,9 @@ static int ExpeditionsBuildList(const ExpeditionsView *v, const Player *p, long 
 }
 
 static float ExpeditionsItemHeight(const ExpeditionsItem *item) {
-    return item->kind == EXPEDITIONS_ITEM_SECTION ? EXPEDITIONS_SECTION_HEIGHT : EXPEDITIONS_ROW_HEIGHT;
+    if (item->kind == EXPEDITIONS_ITEM_SECTION) return EXPEDITIONS_SECTION_HEIGHT;
+    bool mythic = item->kind == EXPEDITIONS_ITEM_ROW && ExpeditionAt(item->index)->kind == EXPEDITION_KIND_MYTHIC;
+    return mythic ? EXPEDITIONS_MYTHIC_ROW_HEIGHT : EXPEDITIONS_ROW_HEIGHT;
 }
 
 static void ExpeditionsDrawSection(const ExpeditionsView *v, ExpeditionKind kind, Rectangle area, long long now) {

@@ -140,7 +140,6 @@ HODA_EXPEDITION_LEVEL_LOCK|Niveau {0}
 HODA_EXPEDITION_LOCKED_MESSAGE|Expedities worden ontgrendeld op spelersniveau {0}.
 HODA_EXPEDITION_LOTHERING_DESCRIPTION|Bewaak de vluchtelingenweg door Lothering en bescherm de boerderijen tegen bandieten.
 HODA_EXPEDITION_LOTHERING_NAME|Patrouille in Lothering
-HODA_EXPEDITION_MYTHIC|Mythisch
 HODA_EXPEDITION_MY_FORBIDDEN_OASIS_DESCRIPTION|Breek de bezweringen van een oude tempel in de Verboden Oase en trotseer Xebenkeck, een van de Verbodenen.
 HODA_EXPEDITION_MY_FORBIDDEN_OASIS_NAME|De Verboden Oase
 HODA_EXPEDITION_MY_LUSACAN_DESCRIPTION|Zoek in de diepste Diepe Wegen de gevangenis van Lusacan, de Draak van de Nacht, voor het duistergebroed hem vindt.
