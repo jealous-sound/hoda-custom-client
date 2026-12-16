@@ -50,7 +50,6 @@ typedef enum {
     EXPEDITIONS_TAB_BOARD,
     EXPEDITIONS_TAB_STORY,
     EXPEDITIONS_TAB_TIMED,
-    EXPEDITIONS_TAB_MYTHIC,
     EXPEDITIONS_TAB_COUNT
 } ExpeditionsTab;
 typedef enum { EXPEDITIONS_ITEM_ROW, EXPEDITIONS_ITEM_CHAIN, EXPEDITIONS_ITEM_SECTION } ExpeditionsItemKind;
@@ -96,7 +95,6 @@ static const char *const EXPEDITIONS_TAB_KEYS[EXPEDITIONS_TAB_COUNT] = {
     [EXPEDITIONS_TAB_BOARD] = "HODA_EXPEDITION_TAB_BOARD",
     [EXPEDITIONS_TAB_STORY] = "HODA_EXPEDITION_TAB_STORY",
     [EXPEDITIONS_TAB_TIMED] = "HODA_EXPEDITION_TAB_TIMED",
-    [EXPEDITIONS_TAB_MYTHIC] = "HODA_EXPEDITION_TAB_MYTHIC",
 };
 
 typedef struct {
@@ -955,8 +953,6 @@ static ExpeditionsTab ExpeditionsTabOf(const ExpeditionDef *def) {
         case EXPEDITION_KIND_DAILY:
         case EXPEDITION_KIND_WEEKLY:
             return EXPEDITIONS_TAB_TIMED;
-        case EXPEDITION_KIND_MYTHIC:
-            return EXPEDITIONS_TAB_MYTHIC;
         default:
             return EXPEDITIONS_TAB_BOARD;
     }
@@ -1051,10 +1047,10 @@ static int ExpeditionsBuildList(const ExpeditionsView *v, const Player *p, long 
             int daily = ExpeditionsAddTimed(p, EXPEDITION_KIND_DAILY, now, items, 0);
             return ExpeditionsAddTimed(p, EXPEDITION_KIND_WEEKLY, now, items, daily);
         }
-        case EXPEDITIONS_TAB_MYTHIC:
-            return ExpeditionsAddKind(EXPEDITION_KIND_MYTHIC, items, 0);
         default:
-            return ExpeditionsAddKind(EXPEDITION_KIND_CLASSIC, items, 0);
+            return ExpeditionsAddKind(
+                EXPEDITION_KIND_MYTHIC, items, ExpeditionsAddKind(EXPEDITION_KIND_CLASSIC, items, 0)
+            );
     }
 }
 

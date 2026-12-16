@@ -172,7 +172,6 @@ HODA_EXPEDITION_SQUAD_HINT|Helden in einem Trupp bleiben daheim.
 HODA_EXPEDITION_STORM_COAST_DESCRIPTION|Durchsuche die Wracks an der Sturmküste nach allem, was das Meer zurückließ.
 HODA_EXPEDITION_STORM_COAST_NAME|Bergung an der Sturmküste
 HODA_EXPEDITION_TAB_BOARD|Kriegsrat
-HODA_EXPEDITION_TAB_MYTHIC|Mythisch
 HODA_EXPEDITION_TAB_STORY|Chroniken
 HODA_EXPEDITION_TAB_TIMED|Tag & Woche
 HODA_EXPEDITION_TEVINTER_DESCRIPTION|Gewinne Agenten in Minrathous für deine Sache.

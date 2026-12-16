@@ -172,7 +172,6 @@ HODA_EXPEDITION_SQUAD_HINT|Helden in een squad blijven thuis.
 HODA_EXPEDITION_STORM_COAST_DESCRIPTION|Doorzoek de wrakken op de Stormkust naar wat de zee achterliet.
 HODA_EXPEDITION_STORM_COAST_NAME|Berging op de Stormkust
 HODA_EXPEDITION_TAB_BOARD|Oorlogstafel
-HODA_EXPEDITION_TAB_MYTHIC|Mythisch
 HODA_EXPEDITION_TAB_STORY|Kronieken
 HODA_EXPEDITION_TAB_TIMED|Dag & week
 HODA_EXPEDITION_TEVINTER_DESCRIPTION|Win agenten in Minrathous voor je zaak.

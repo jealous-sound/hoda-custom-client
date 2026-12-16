@@ -172,7 +172,6 @@ HODA_EXPEDITION_SQUAD_HINT|Heróis em um esquadrão ficam em casa.
 HODA_EXPEDITION_STORM_COAST_DESCRIPTION|Vasculhe os naufrágios da Costa da Tempestade atrás do que o mar deixou.
 HODA_EXPEDITION_STORM_COAST_NAME|Destroços da Costa da Tempestade
 HODA_EXPEDITION_TAB_BOARD|Mesa de Guerra
-HODA_EXPEDITION_TAB_MYTHIC|Míticas
 HODA_EXPEDITION_TAB_STORY|Crônicas
 HODA_EXPEDITION_TAB_TIMED|Diárias e semanais
 HODA_EXPEDITION_TEVINTER_DESCRIPTION|Recrute agentes em Minrathous e traga-os para a sua causa.

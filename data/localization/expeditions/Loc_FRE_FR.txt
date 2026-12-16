@@ -172,7 +172,6 @@ HODA_EXPEDITION_SQUAD_HINT|Les héros d'une escouade restent au camp.
 HODA_EXPEDITION_STORM_COAST_DESCRIPTION|Fouillez les épaves de la Côte Orageuse pour trouver ce que la mer a rejeté.
 HODA_EXPEDITION_STORM_COAST_NAME|Épaves de la Côte Orageuse
 HODA_EXPEDITION_TAB_BOARD|Table d'état-major
-HODA_EXPEDITION_TAB_MYTHIC|Mythiques
 HODA_EXPEDITION_TAB_STORY|Chroniques
 HODA_EXPEDITION_TAB_TIMED|Jour et semaine
 HODA_EXPEDITION_TEVINTER_DESCRIPTION|Retournez des agents à Minrathous et ralliez-les à votre cause.

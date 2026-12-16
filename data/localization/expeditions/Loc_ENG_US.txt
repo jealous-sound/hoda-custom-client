@@ -172,7 +172,6 @@ HODA_EXPEDITION_SQUAD_HINT|Heroes in a squad stay home.
 HODA_EXPEDITION_STORM_COAST_DESCRIPTION|Comb the wrecks along the Storm Coast for whatever the sea left behind.
 HODA_EXPEDITION_STORM_COAST_NAME|Storm Coast Salvage
 HODA_EXPEDITION_TAB_BOARD|War Table
-HODA_EXPEDITION_TAB_MYTHIC|Mythic
 HODA_EXPEDITION_TAB_STORY|Chronicles
 HODA_EXPEDITION_TAB_TIMED|Daily & Weekly
 HODA_EXPEDITION_TEVINTER_DESCRIPTION|Turn agents in Minrathous and bring them home to your cause.

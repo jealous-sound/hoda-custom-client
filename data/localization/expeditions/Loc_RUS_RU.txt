@@ -172,7 +172,6 @@ HODA_EXPEDITION_SQUAD_HINT|Герои из отрядов остаются до�
 HODA_EXPEDITION_STORM_COAST_DESCRIPTION|Обыщите обломки кораблей на Штормовом берегу в поисках даров моря.
 HODA_EXPEDITION_STORM_COAST_NAME|Обломки Штормового берега
 HODA_EXPEDITION_TAB_BOARD|Военный стол
-HODA_EXPEDITION_TAB_MYTHIC|Мифические
 HODA_EXPEDITION_TAB_STORY|Хроники
 HODA_EXPEDITION_TAB_TIMED|День и неделя
 HODA_EXPEDITION_TEVINTER_DESCRIPTION|Перевербуйте агентов в Минратосе и привлеките их на свою сторону.

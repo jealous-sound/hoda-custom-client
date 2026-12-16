@@ -18,6 +18,7 @@ typedef struct {
 #define DEBUG_EXPEDITION_HALF_WAY 7200
 #define DEBUG_EXPEDITION_JUST_LEFT 600
 #define DEBUG_EXPEDITION_MYTHIC_LEVEL 60
+#define DEBUG_EXPEDITION_SCROLL_TO_END 1.0e6f
 #define DEBUG_EXPEDITION_CHAPTERS_DONE 3
 #define DEBUG_TUTORIAL_SELECT_FRAME 5
 #define DEBUG_PVP_TROPHIES 640
@@ -1855,7 +1856,8 @@ static void DebugPrepareExpeditionTabs(Game *game, const DebugShot *shot) {
         ExpeditionsSelectTab(v, EXPEDITIONS_TAB_TIMED);
     } else if (DebugShotIs(shot, "expeditions_mythic")) {
         p->level = EnvInt("HOD_EXPEDITION_LEVEL", DEBUG_EXPEDITION_MYTHIC_LEVEL);
-        ExpeditionsSelectTab(v, EXPEDITIONS_TAB_MYTHIC);
+        ExpeditionsSelectTab(v, EXPEDITIONS_TAB_BOARD);
+        v->board_scroll.offset = DEBUG_EXPEDITION_SCROLL_TO_END;
     }
 }
 

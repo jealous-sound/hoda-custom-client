@@ -172,7 +172,6 @@ HODA_EXPEDITION_SQUAD_HINT|Gli eroi in una squadra restano a casa.
 HODA_EXPEDITION_STORM_COAST_DESCRIPTION|Setaccia i relitti della Costa Tempestosa in cerca di ciò che il mare ha lasciato.
 HODA_EXPEDITION_STORM_COAST_NAME|Relitti della Costa Tempestosa
 HODA_EXPEDITION_TAB_BOARD|Tavolo di guerra
-HODA_EXPEDITION_TAB_MYTHIC|Mitiche
 HODA_EXPEDITION_TAB_STORY|Cronache
 HODA_EXPEDITION_TAB_TIMED|Giorno e settimana
 HODA_EXPEDITION_TEVINTER_DESCRIPTION|Recluta agenti a Minrathous e portali dalla tua parte.
