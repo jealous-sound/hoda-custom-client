@@ -576,7 +576,7 @@ static bool GuildViewDrawFrame(GuildView *v, bool interactive) {
         UiDrawTexture(GuiTex(GUI_GUILD_BUTTON), title_icon, WHITE);
     bool closed = !v->report_open && ButtonDrawEx(&v->close, GuildRect(1188.0f, 86.0f, 74.0f, 74.0f), interactive);
     Vector2 mouse = UiMouse();
-    Rectangle top = {0.0f, 0.0f, UiWidth(), 72.0f};
+    Rectangle top = {0.0f, 0.0f, UiWidth(), UiUnfittedLength(72.0f)};
     bool outside = !CheckCollisionPointRec(mouse, frame) && !CheckCollisionPointRec(mouse, top);
     if (!interactive) {
         v->scrim_armed = false;
@@ -2595,7 +2595,7 @@ static bool GuildViewPageValid(GuildView *v, Guild *g) {
     return false;
 }
 
-GuildViewAction GuildViewDraw(GuildView *v, Guild *g, Player *p) {
+static GuildViewAction GuildViewDrawWindow(GuildView *v, Guild *g, Player *p) {
     if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) v->press_point = UiPointer();
     GuildResult result;
     while (GuildTakeResult(g, &result)) GuildViewHandleResult(v, g, &result);
@@ -2627,6 +2627,13 @@ GuildViewAction GuildViewDraw(GuildView *v, Guild *g, Player *p) {
     if (action == GUILD_VIEW_NONE && v->pending != GUILD_VIEW_NONE) action = v->pending;
     v->pending = GUILD_VIEW_NONE;
     if (action != GUILD_VIEW_NONE) GuildViewLeave(v, g);
+    return action;
+}
+
+GuildViewAction GuildViewDraw(GuildView *v, Guild *g, Player *p) {
+    UiFitWidthBegin(UI_DESIGN_W);
+    GuildViewAction action = GuildViewDrawWindow(v, g, p);
+    UiFitWidthEnd();
     return action;
 }
 
