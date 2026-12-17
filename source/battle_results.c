@@ -45,6 +45,12 @@ typedef struct {
     PvpPayout event_payout;
     ChallengeDropAward challenge_drop;
     BattleSquadLeveling squad;
+    bool boss;
+    bool boss_slain;
+    long long boss_damage;
+    long long boss_health;
+    long long boss_left;
+    long long boss_week_damage;
 } BattleResultsPresentation;
 
 typedef enum {
@@ -969,6 +975,7 @@ BattleResultsDrawCurrencyParticles(Texture2D texture, Vector2 start, Vector2 end
 }
 
 static const char *BattleResultsContinueLabel(const BattleResultsPresentation *p) {
+    if (p->boss) return LocGet("HODA_GUILD_BOSS_BACK_BUTTON");
     if (p->pvp) return LocGet("BUTTON_MATCHMAKING_NEXT");
     if (!p->victory) return LocGet("BUTTON_BATTLERESULTS_RETRYQUEST");
     if (p->first_win || p->mastered) return LocGet("BUTTON_BATTLERESULTS_NEXTQUEST");
@@ -1102,6 +1109,50 @@ static void BattleResultsDrawRoster(
 }
 
 static void
+BattleResultsDrawBossOutcome(const BattleResultsPresentation *p, Rectangle title, Rectangle area, float popup_fade) {
+    Color gold = {244, 204, 99, 255};
+    BattleResultsDrawTextInRect(
+        GuiFont(FNT_COOL),
+        LocGet(p->boss_slain ? "HODA_GUILD_BOSS_SLAIN" : "HODA_GUILD_BOSS_BATTLE_OVER"),
+        title,
+        24.0f * BattleResultsPopupScale(),
+        BattleResultsAlpha(p->boss_slain ? gold : WHITE, popup_fade),
+        false
+    );
+    char damage[GUILD_BOSS_NUMBER_TEXT], left[GUILD_BOSS_NUMBER_TEXT], health[GUILD_BOSS_NUMBER_TEXT];
+    char week[GUILD_BOSS_NUMBER_TEXT];
+    GuildBossGrouped(damage, sizeof(damage), p->boss_damage);
+    GuildBossGrouped(left, sizeof(left), p->boss_left);
+    GuildBossCompact(health, sizeof(health), p->boss_health);
+    GuildBossCompact(week, sizeof(week), p->boss_week_damage);
+    char lines[3][128];
+    const char *damage_args[] = {damage};
+    const char *health_args[] = {left, health};
+    const char *week_args[] = {week};
+    LocFormatArgs(lines[0], sizeof(lines[0]), "HODA_GUILD_BOSS_RESULT_DAMAGE", damage_args, 1);
+    LocFormatArgs(
+        lines[1],
+        sizeof(lines[1]),
+        p->boss_left > 0 ? "HODA_GUILD_BOSS_HEALTH_LEFT" : "HODA_GUILD_BOSS_GUILD_SLAIN",
+        health_args,
+        2
+    );
+    LocFormatArgs(lines[2], sizeof(lines[2]), "HODA_GUILD_BOSS_RESULT_WEEK", week_args, 1);
+    float row = area.height / 3.0f;
+    for (int i = 0; i < 3; i++) {
+        Rectangle line = {area.x, area.y + row * (float)i, area.width, row};
+        BattleResultsDrawTextInRect(
+            GuiFont(FNT_COOL),
+            lines[i],
+            line,
+            (i == 0 ? 26.0f : 20.0f) * BattleResultsPopupScale(),
+            BattleResultsAlpha(i == 0 ? gold : WHITE, popup_fade),
+            true
+        );
+    }
+}
+
+static void
 BattleResultsDrawRewards(const BattleResultsFlow *flow, const Player *player, const Heroes *heroes, int squad_index) {
     const BattleResultsPresentation *p = &flow->presentation;
     float popup_fade = BattleResultsClamp01(flow->stage_time / 0.2f);
@@ -1125,14 +1176,18 @@ BattleResultsDrawRewards(const BattleResultsFlow *flow, const Player *player, co
         TEXT_ALIGN_CENTER,
         TEXT_ALIGN_END
     );
-    BattleResultsDrawTextInRect(
-        GuiFont(FNT_COOL),
-        LocGet(p->victory ? "BUTTON_BATTLERESULTS_VICTORY" : "BUTTON_BATTLERESULTS_DEFEATED"),
-        result_title,
-        24.0f * BattleResultsPopupScale(),
-        BattleResultsAlpha(p->victory ? WHITE : (Color){205, 53, 43, 255}, popup_fade),
-        false
-    );
+    if (p->boss) {
+        BattleResultsDrawBossOutcome(p, result_title, rewards_rect, popup_fade);
+    } else {
+        BattleResultsDrawTextInRect(
+            GuiFont(FNT_COOL),
+            LocGet(p->victory ? "BUTTON_BATTLERESULTS_VICTORY" : "BUTTON_BATTLERESULTS_DEFEATED"),
+            result_title,
+            24.0f * BattleResultsPopupScale(),
+            BattleResultsAlpha(p->victory ? WHITE : (Color){205, 53, 43, 255}, popup_fade),
+            false
+        );
+    }
 
     BattleResultsReward rewards[BATTLE_RESULTS_MAX_REWARDS];
     int count = BattleResultsBuildRewards(p, rewards);

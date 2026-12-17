@@ -1,0 +1,33 @@
+HODA_GUILD_TABS_BOSS_BUTTON|Босс
+HODA_GUILD_BOSS_TITLE|Босс гильдии
+HODA_GUILD_BOSS_ATTACK_BUTTON|Атаковать
+HODA_GUILD_BOSS_ENDS_IN|До конца: {0}
+HODA_GUILD_BOSS_ATTACKS_LEFT|Атаки сегодня: {0}/{1}
+HODA_GUILD_BOSS_NEXT_ATTACKS|Новые атаки через {0}
+HODA_GUILD_BOSS_MY_DAMAGE|Ваш урон: {0}   Лучший удар: {1}
+HODA_GUILD_BOSS_GUILD_ROW|Сундуки {0} — осталось {1}%
+HODA_GUILD_BOSS_GUILDS_TITLE|Гильдии
+HODA_GUILD_BOSS_MEMBERS_TITLE|Участники
+HODA_GUILD_BOSS_NO_ATTACKS_YET|На этой неделе босса ещё никто не атаковал.
+HODA_GUILD_BOSS_GUILD_TIER|Сундуки {0}/{1}
+HODA_GUILD_BOSS_HEALTH_LEFT|Здоровье босса: {0} / {1}
+HODA_GUILD_BOSS_GUILD_SLAIN|Босс повержен!
+HODA_GUILD_BOSS_MILESTONES_TITLE|Ваши рубежи
+HODA_GUILD_BOSS_TIERS_TITLE|Сундуки гильдии (после конца недели)
+HODA_GUILD_BOSS_MILESTONE_ROW|{0} урона
+HODA_GUILD_BOSS_TIER_ROW|Сундук {0}: {1} урона
+HODA_GUILD_BOSS_TIER_KILL|Сундук {0}: убить босса ({1})
+HODA_GUILD_BOSS_NEEDS_UPDATE|Обновите игру, чтобы сразиться с боссом гильдии.
+HODA_GUILD_BOSS_SLAIN|Повержен!
+HODA_GUILD_BOSS_BATTLE_OVER|Бой окончен
+HODA_GUILD_BOSS_RESULT_DAMAGE|Нанесено урона: {0}
+HODA_GUILD_BOSS_RESULT_WEEK|Ваш урон за неделю: {0}
+HODA_GUILD_BOSS_BACK_BUTTON|Назад в гильдию
+HODA_GUILD_BOSS_FAVOURED_WARDENS_TEMPLARS|Серые Стражи и Храмовники получают +50% силы
+HODA_GUILD_BOSS_FAVOURED_DWARVES_QUNARI|Гномы и Кунари получают +50% силы
+HODA_GUILD_BOSS_FAVOURED_FERELDEN_ELVES|Ферелден и Эльфы получают +50% силы
+HODA_GUILD_BOSS_FAVOURED_INQUISITION_CIRCLE|Инквизиция и Круг получают +50% силы
+HODA_GUILD_CHAT_EVENT_BOSS_TIER_TITLE|Босс гильдии
+HODA_GUILD_CHAT_EVENT_BOSS_TIER_MESSAGE|{0}: открыт сундук босса {1} для гильдии!
+HODA_GUILD_CHAT_EVENT_BOSS_SLAIN_TITLE|Босс гильдии
+HODA_GUILD_CHAT_EVENT_BOSS_SLAIN_MESSAGE|{0}: последний удар! Босс гильдии повержен!

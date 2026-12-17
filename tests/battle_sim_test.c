@@ -483,6 +483,27 @@ static void TestPowerDrain(void) {
     assert(RecordedPowerDelta(&s, SQUAD_SLOT_COUNT + 1) == -130);
 }
 
+static void TestAHealOnAHugeHealthPoolStopsAtTheMaximum(void) {
+    BattleSim s = {.rng = 7};
+    Character boss;
+    Ability boss_ability;
+    TestCharacter(&boss, &boss_ability, "boss", "ABILITY_DAMAGE_ONE", TARGET_ONE, 100, 10000);
+    SimUnitInit(&s, 1, 0, &boss);
+    SimUnit *unit = &s.units[SQUAD_SLOT_COUNT];
+    unit->max_health = INT_MAX - 5;
+    unit->health = INT_MAX - 50;
+    BattleSimAction *action = SimEmit(&s, SQUAD_SLOT_COUNT);
+    SimApplyTarget(&s, action, &(BattleSimTarget){.unit = SQUAD_SLOT_COUNT, .health_delta = 1000000});
+    assert(unit->alive && unit->health == INT_MAX - 5);
+    unit->health = 10;
+    SimApplyTarget(
+        &s,
+        action,
+        &(BattleSimTarget){.unit = SQUAD_SLOT_COUNT, .health_delta = INT_MIN + 1, .health_faction_delta = -100}
+    );
+    assert(!unit->alive && unit->health == 0);
+}
+
 static void TestAllyPowerGain(void) {
     BattleSim s = {.rng = 11};
     Character actor, ally_a, ally_b, enemy;
@@ -12481,6 +12502,7 @@ int main(void) {
     TestFactionChargeLogoLiesOnItsBase();
     TestDoubledRigScaleCoversEveryTierOfTheFamily();
     TestPowerDrain();
+    TestAHealOnAHugeHealthPoolStopsAtTheMaximum();
     TestAllyPowerGain();
     TestAllySlow();
     TestSlowCarriesIntoNextRound();

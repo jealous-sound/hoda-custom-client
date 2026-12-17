@@ -38,6 +38,10 @@
 #define GUILD_MESSAGES_ROUTE "guild/messages"
 #define GUILD_WORLD_MESSAGES_ROUTE "chat/world/messages"
 #define GUILD_ONSLAUGHT_CLAIM_ROUTE "guild/onslaught/claim"
+#define GUILD_BOSS_ROUTE "guild/boss"
+#define GUILD_BOSS_CLAIM_ROUTE "guild/boss/claim"
+#define GUILD_BOSS_LIMIT 100
+#define GUILD_BOSS_CLAIMABLE_CAP 8
 #define GUILD_ONSLAUGHT_LIMIT 100
 #define GUILD_ONSLAUGHT_MEMBER_CAP (GUILD_MAX_MEMBERS * 2)
 #define GUILD_DUEL_RUNE_CAP 3
@@ -128,6 +132,8 @@ static const GuildEventColor GUILD_EVENT_COLORS[] = {
     {"GUILD_CHAT_EVENT_GUILD_DESCRIPTION_CHANGED_MESSAGE", GUILD_EVENT_BLUE},
     {"GUILD_CHAT_EVENT_GUILD_MOTD_CHANGED_MESSAGE", GUILD_EVENT_BLUE},
     {"GUILD_CHAT_EVENT_SETTINGS_CHANGED_MESSAGE", GUILD_EVENT_BLUE},
+    {"HODA_GUILD_CHAT_EVENT_BOSS_TIER_MESSAGE", GUILD_EVENT_GOLD},
+    {"HODA_GUILD_CHAT_EVENT_BOSS_SLAIN_MESSAGE", GUILD_EVENT_GOLD},
 };
 
 typedef struct {
@@ -235,6 +241,7 @@ typedef enum {
     GUILD_REQUEST_LADDER,
     GUILD_REQUEST_EVENT_LADDER,
     GUILD_REQUEST_RIVAL,
+    GUILD_REQUEST_BOSS,
 } GuildRequestKind;
 
 typedef enum {
@@ -287,6 +294,65 @@ typedef struct {
     int award_rank;
     bool claimed;
 } GuildOnslaught;
+
+typedef struct {
+    char id[GUILD_ID_CAP];
+    char name[GUILD_NAME_CAP];
+    int icon;
+    int tiers;
+    long long damage;
+    long long health;
+    int active;
+    int rank;
+} GuildBossStanding;
+
+typedef struct {
+    char id[GUILD_ID_CAP];
+    char name[PLAYER_NAME_CAPACITY];
+    long long damage;
+    int attacks;
+    int rank;
+    int renown_rank;
+    int vault_tier;
+} GuildBossMember;
+
+typedef struct {
+    long long week;
+    int milestones;
+    int tiers;
+} GuildBossClaimable;
+
+typedef struct {
+    bool ready;
+    bool failed;
+    long long week;
+    long long week_end;
+    long long next_day;
+    int boss;
+    int attacks_left;
+    int attacks_per_day;
+    bool in_guild;
+    long long damage;
+    long long guild_damage;
+    long long best;
+    int attacks;
+    int milestones_paid;
+    int tiers_paid;
+    bool has_guild;
+    GuildBossStanding guild;
+    int active;
+    long long health;
+    long long member_cap;
+    long long tiers[GUILD_BOSS_REWARD_CAPACITY];
+    int tier_count;
+    GuildBossMember members[GUILD_ONSLAUGHT_MEMBER_CAP];
+    int member_count;
+    int total_guilds;
+    GuildBossStanding guilds[GUILD_BOSS_LIMIT];
+    int guild_count;
+    GuildBossClaimable claimable[GUILD_BOSS_CLAIMABLE_CAP];
+    int claimable_count;
+} GuildBoss;
 
 typedef struct {
     int slot;
@@ -356,6 +422,8 @@ typedef struct {
     GuildDuel duel;
     GuildRivalState rival;
     int claim_ticket;
+    GuildBoss boss;
+    int boss_claim_ticket;
 } Guild;
 
 void GuildInitialize(Guild *g) {
@@ -364,6 +432,7 @@ void GuildInitialize(Guild *g) {
     g->current.cycle = -1;
     g->previous.cycle = -1;
     g->claim_ticket = BACKEND_NO_TICKET;
+    g->boss_claim_ticket = BACKEND_NO_TICKET;
 }
 
 bool GuildIsMember(const Guild *g) {
@@ -706,7 +775,7 @@ bool GuildTakeNotice(Guild *g, GuildNotice *out) {
 
 bool GuildBusy(const Guild *g) {
     return g->inflight != GUILD_REQUEST_NONE || g->queue_count > 0 || g->create_ticket != BACKEND_NO_TICKET ||
-           g->claim_ticket != BACKEND_NO_TICKET;
+           g->claim_ticket != BACKEND_NO_TICKET || g->boss_claim_ticket != BACKEND_NO_TICKET;
 }
 
 static long long GuildNowCycle(void) {
@@ -841,6 +910,139 @@ static void GuildPollClaim(Guild *g, Player *p) {
         GuildRequestOnslaught(g, g->previous.cycle);
     }
     cJSON_Delete(response);
+}
+
+void GuildRequestBoss(Guild *g) {
+    if (GuildQueued(g, GUILD_REQUEST_BOSS)) return;
+    GuildEnqueue(g, GUILD_REQUEST_BOSS, "GET", GUILD_BOSS_ROUTE, NULL);
+}
+
+static void GuildParseBossStanding(GuildBossStanding *out, const cJSON *json) {
+    memset(out, 0, sizeof(*out));
+    StrCopy(out->id, sizeof(out->id), JsonStr(json, "id"));
+    StrCopy(out->name, sizeof(out->name), JsonStr(json, "name"));
+    out->icon = JsonInt(json, "icon");
+    out->tiers = JsonInt(json, "tiers");
+    out->damage = GuildJsonLong(json, "damage");
+    out->health = GuildJsonLong(json, "health");
+    out->active = JsonInt(json, "active");
+    out->rank = JsonInt(json, "rank");
+}
+
+static void GuildRankBossMembers(GuildBoss *b) {
+    int rank = 1;
+    for (int i = 0; i < b->member_count; i++) {
+        if (i > 0 && b->members[i].damage < b->members[i - 1].damage) rank = i + 1;
+        b->members[i].rank = rank;
+    }
+}
+
+static void GuildHandleBoss(Guild *g, const cJSON *json) {
+    GuildBoss *b = &g->boss;
+    memset(b, 0, sizeof(*b));
+    b->ready = true;
+    b->week = GuildJsonLong(json, "week");
+    b->week_end = GuildJsonLong(json, "week_end");
+    b->next_day = GuildJsonLong(json, "next_day");
+    b->boss = JsonInt(json, "boss");
+    b->attacks_left = JsonInt(json, "attacks_left");
+    b->attacks_per_day = JsonInt(json, "attacks_per_day");
+    b->in_guild = JsonBool(json, "in_guild");
+    const cJSON *me = cJSON_GetObjectItemCaseSensitive(json, "me");
+    b->damage = GuildJsonLong(me, "damage");
+    b->guild_damage = GuildJsonLong(me, "guild_damage");
+    b->best = GuildJsonLong(me, "best");
+    b->attacks = JsonInt(me, "attacks");
+    b->milestones_paid = JsonInt(me, "milestones_paid");
+    b->tiers_paid = JsonInt(me, "tiers_paid");
+    const cJSON *mine = cJSON_GetObjectItemCaseSensitive(json, "guild");
+    b->has_guild = cJSON_IsObject(mine);
+    if (b->has_guild) GuildParseBossStanding(&b->guild, mine);
+    b->active = JsonInt(json, "active");
+    b->health = GuildJsonLong(json, "health");
+    b->member_cap = GuildJsonLong(json, "member_cap");
+    if (!b->has_guild) b->guild = (GuildBossStanding){.health = b->health, .active = b->active};
+    const cJSON *entry = NULL;
+    cJSON_ArrayForEach(entry, cJSON_GetObjectItemCaseSensitive(json, "tiers")) {
+        if (b->tier_count >= GUILD_BOSS_REWARD_CAPACITY) break;
+        b->tiers[b->tier_count++] = cJSON_IsNumber(entry) ? (long long)entry->valuedouble : 0;
+    }
+    cJSON_ArrayForEach(entry, cJSON_GetObjectItemCaseSensitive(json, "members")) {
+        if (b->member_count >= GUILD_ONSLAUGHT_MEMBER_CAP) break;
+        GuildBossMember *m = &b->members[b->member_count++];
+        StrCopy(m->id, sizeof(m->id), JsonStr(entry, "id"));
+        StrCopy(m->name, sizeof(m->name), JsonStr(entry, "name"));
+        m->damage = GuildJsonLong(entry, "damage");
+        m->attacks = JsonInt(entry, "attacks");
+        m->renown_rank = RenownRankOfListedPlayer(entry);
+        m->vault_tier = VaultTierOfListedPlayer(entry);
+    }
+    GuildRankBossMembers(b);
+    b->total_guilds = JsonInt(json, "total_guilds");
+    cJSON_ArrayForEach(entry, cJSON_GetObjectItemCaseSensitive(json, "guilds")) {
+        if (b->guild_count >= GUILD_BOSS_LIMIT) break;
+        GuildParseBossStanding(&b->guilds[b->guild_count++], entry);
+    }
+    cJSON_ArrayForEach(entry, cJSON_GetObjectItemCaseSensitive(json, "claimable")) {
+        if (b->claimable_count >= GUILD_BOSS_CLAIMABLE_CAP) break;
+        b->claimable[b->claimable_count++] = (GuildBossClaimable){
+            .week = GuildJsonLong(entry, "week"),
+            .milestones = JsonInt(entry, "milestones"),
+            .tiers = JsonInt(entry, "tiers"),
+        };
+    }
+}
+
+static void GuildBossFailed(Guild *g) {
+    g->boss.failed = true;
+}
+
+long long GuildBossHealthLeft(const GuildBoss *b) {
+    long long left = b->guild.health - b->guild.damage;
+    return left > 0 ? left : 0;
+}
+
+GuildBossFight GuildBossFightOf(const GuildBoss *b) {
+    return (GuildBossFight){
+        .health = b->guild.health,
+        .left = GuildBossHealthLeft(b),
+        .counted_before = b->guild_damage,
+        .member_cap = b->member_cap,
+    };
+}
+
+bool GuildBossClaimAvailable(const Guild *g) {
+    return g->boss.ready && g->boss.claimable_count > 0 && g->boss_claim_ticket == BACKEND_NO_TICKET;
+}
+
+bool GuildClaimBoss(Guild *g, Player *p) {
+    if (!GuildBossClaimAvailable(g)) return false;
+    if (!ProgressionSave(p)) return false;
+    cJSON *fields = cJSON_CreateObject();
+    cJSON_AddNumberToObject(fields, "week", (double)g->boss.claimable[0].week);
+    g->boss_claim_ticket = BackendBeginAction(GUILD_BOSS_CLAIM_ROUTE, fields);
+    cJSON_Delete(fields);
+    return g->boss_claim_ticket != BACKEND_NO_TICKET;
+}
+
+bool GuildBossClaimPending(const Guild *g) {
+    return g->boss_claim_ticket != BACKEND_NO_TICKET;
+}
+
+static void GuildPollBossClaim(Guild *g, Player *p) {
+    if (g->boss_claim_ticket == BACKEND_NO_TICKET) return;
+    cJSON *response = NULL;
+    BackendActionState state = BackendPollAction(g->boss_claim_ticket, &response);
+    if (state == BACKEND_ACTION_PENDING) return;
+    g->boss_claim_ticket = BACKEND_NO_TICKET;
+    if (state == BACKEND_ACTION_APPLIED) {
+        ProgressionAdoptServerProfile(p, response);
+        GuiSoundPlay(SND_MISSION_COLLECT);
+    } else if (state == BACKEND_ACTION_REFUSED && cJSON_GetObjectItemCaseSensitive(response, "profile")) {
+        ProgressionAdoptServerProfile(p, response);
+    }
+    cJSON_Delete(response);
+    GuildRequestBoss(g);
 }
 
 void GuildRequestDuel(Guild *g, const char *member_id) {
@@ -1116,6 +1318,10 @@ static void GuildHandleAnswer(Guild *g, GuildRequestKind kind, int status, const
             GuildOnslaughtFailed(g);
             return;
         }
+        if (kind == GUILD_REQUEST_BOSS) {
+            GuildBossFailed(g);
+            return;
+        }
         if (GuildRequestListsALadder(kind)) return;
         if (kind == GUILD_REQUEST_RIVAL) {
             g->rival = GUILD_RIVAL_UNAVAILABLE;
@@ -1148,6 +1354,9 @@ static void GuildHandleAnswer(Guild *g, GuildRequestKind kind, int status, const
             break;
         case GUILD_REQUEST_ONSLAUGHT:
             GuildHandleOnslaught(g, json);
+            return;
+        case GUILD_REQUEST_BOSS:
+            GuildHandleBoss(g, json);
             return;
         case GUILD_REQUEST_DUEL:
             GuildHandleDuel(g, json);
@@ -1191,6 +1400,8 @@ static void GuildPollInflight(Guild *g) {
         g->next_state_at = GetTime() + GUILD_RETRY_SECONDS;
     } else if (kind == GUILD_REQUEST_ONSLAUGHT) {
         GuildOnslaughtFailed(g);
+    } else if (kind == GUILD_REQUEST_BOSS) {
+        GuildBossFailed(g);
     } else if (kind == GUILD_REQUEST_RIVAL) {
         g->rival = GUILD_RIVAL_UNAVAILABLE;
     } else if (!GuildRequestListsALadder(kind)) {
@@ -1238,6 +1449,7 @@ void GuildUpdate(Guild *g, Player *p) {
     if (!GuildAvailable()) return;
     GuildPollCreate(g, p);
     GuildPollClaim(g, p);
+    GuildPollBossClaim(g, p);
     GuildPollInflight(g);
     PvpEventLadderRankResults(&pvp_event_ladder, &p->pvp);
     bool ladder_week_due = PvpLadderTakeWeekCheck(&pvp_ladder, ServerNow());

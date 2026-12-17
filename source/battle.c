@@ -3358,6 +3358,13 @@ void BattleEnterPvp(Battle *b, const Player *player, const PvpOpponent *opponent
     BattleEnterLoadedRoster(b, player);
 }
 
+bool BattleEnterGuildBoss(Battle *b, const Player *player, const GuildBossDef *boss) {
+    BattleExitNode(b);
+    if (!GuildBossRoster(&b->enemy_roster, boss)) return false;
+    BattleEnterLoadedRoster(b, player);
+    return true;
+}
+
 void BattleEnterNodeFrom(Battle *b, const Player *player, const char *rosters_path, const char *map_id, int step) {
     BattleExitNode(b);
     BattleRosterLoad(&b->enemy_roster, rosters_path, HOD_CACHE "characters.json", map_id, step);

@@ -146,6 +146,7 @@ typedef struct {
     float gold_counter_alpha;
     float reward_anim_t;
     bool reward_anim_active;
+    bool crit_gold_unpaid;
     bool won, over;
 } BattlePlay;
 
@@ -551,7 +552,7 @@ static void BpApplyAction(BattlePlay *bp, Battle *b, const BattleSimAction *a) {
         bp->shake_amp = 0.5f;
     }
 
-    if (!a->newround && !a->same_swing && a->actor >= 0 && a->actor / SQUAD_SLOT_COUNT == 0 &&
+    if (!bp->crit_gold_unpaid && !a->newround && !a->same_swing && a->actor >= 0 && a->actor / SQUAD_SLOT_COUNT == 0 &&
         BpSwingAwardsCritGold(bp, a)) {
         char amount[16];
         snprintf(amount, sizeof(amount), "+ %d ", BP_CRIT_GOLD_REWARD);

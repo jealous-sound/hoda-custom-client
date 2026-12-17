@@ -1,0 +1,33 @@
+HODA_GUILD_TABS_BOSS_BUTTON|Boss
+HODA_GUILD_BOSS_TITLE|Boss de guilde
+HODA_GUILD_BOSS_ATTACK_BUTTON|Attaquer
+HODA_GUILD_BOSS_ENDS_IN|Fin dans {0}
+HODA_GUILD_BOSS_ATTACKS_LEFT|Attaques du jour : {0}/{1}
+HODA_GUILD_BOSS_NEXT_ATTACKS|Nouvelles attaques dans {0}
+HODA_GUILD_BOSS_MY_DAMAGE|Vos dégâts : {0}   Meilleur coup : {1}
+HODA_GUILD_BOSS_GUILD_ROW|Coffres {0} — {1} % restants
+HODA_GUILD_BOSS_GUILDS_TITLE|Guildes
+HODA_GUILD_BOSS_MEMBERS_TITLE|Membres
+HODA_GUILD_BOSS_NO_ATTACKS_YET|Personne n'a encore attaqué le boss cette semaine.
+HODA_GUILD_BOSS_GUILD_TIER|Coffres {0}/{1}
+HODA_GUILD_BOSS_HEALTH_LEFT|Santé du boss : {0} / {1}
+HODA_GUILD_BOSS_GUILD_SLAIN|Le boss est terrassé !
+HODA_GUILD_BOSS_MILESTONES_TITLE|Vos paliers
+HODA_GUILD_BOSS_TIERS_TITLE|Coffres de guilde (après la semaine)
+HODA_GUILD_BOSS_MILESTONE_ROW|{0} dégâts
+HODA_GUILD_BOSS_TIER_ROW|Coffre {0} : {1} dégâts
+HODA_GUILD_BOSS_TIER_KILL|Coffre {0} : terrasser le boss ({1})
+HODA_GUILD_BOSS_NEEDS_UPDATE|Mettez le jeu à jour pour affronter le boss de guilde.
+HODA_GUILD_BOSS_SLAIN|Terrassé !
+HODA_GUILD_BOSS_BATTLE_OVER|Combat terminé
+HODA_GUILD_BOSS_RESULT_DAMAGE|Dégâts infligés : {0}
+HODA_GUILD_BOSS_RESULT_WEEK|Vos dégâts cette semaine : {0}
+HODA_GUILD_BOSS_BACK_BUTTON|Retour à la guilde
+HODA_GUILD_BOSS_FAVOURED_WARDENS_TEMPLARS|Gardes et Templiers gagnent +50 % de puissance
+HODA_GUILD_BOSS_FAVOURED_DWARVES_QUNARI|Nains et Qunari gagnent +50 % de puissance
+HODA_GUILD_BOSS_FAVOURED_FERELDEN_ELVES|Férelden et Elfes gagnent +50 % de puissance
+HODA_GUILD_BOSS_FAVOURED_INQUISITION_CIRCLE|Inquisition et Le Cercle gagnent +50 % de puissance
+HODA_GUILD_CHAT_EVENT_BOSS_TIER_TITLE|Boss de guilde
+HODA_GUILD_CHAT_EVENT_BOSS_TIER_MESSAGE|{0} a ouvert le coffre de boss {1} pour la guilde !
+HODA_GUILD_CHAT_EVENT_BOSS_SLAIN_TITLE|Boss de guilde
+HODA_GUILD_CHAT_EVENT_BOSS_SLAIN_MESSAGE|{0} a porté le coup final. Le boss de guilde est terrassé !
