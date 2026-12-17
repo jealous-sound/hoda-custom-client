@@ -5544,6 +5544,58 @@ static void TestKeyedEventsAwardOnlyTheHeroesTheyList(void) {
     assert(listed_events == (int)(sizeof(listing) / sizeof(listing[0])));
 }
 
+static void TestNexusLootRowsStayInsideTheLorePanelBody(void) {
+    Rectangle lore = {0.0f, NEXUS_LORE_PANEL_Y, 400.0f, 360.0f};
+    for (int rows = 1; rows <= 4; rows++) {
+        float previous_bottom = lore.y + NEXUS_LOOT_AREA_TOP;
+        for (int row = 0; row < rows; row++) {
+            Rectangle icon = NexusLootIconRect(lore, row, rows);
+            assert(icon.y >= previous_bottom && icon.width == icon.height);
+            assert(icon.height >= NEXUS_LOOT_ICON_SIZE - NEXUS_LOOT_ICON_GAP);
+            previous_bottom = icon.y + icon.height;
+        }
+        assert(previous_bottom <= lore.y + NEXUS_LOOT_AREA_BOTTOM);
+    }
+}
+
+static int TestNexusFlyersOfKind(const Nexus *nexus, NexusLootKind kind) {
+    int count = 0;
+    for (int i = 0; i < nexus->flyer_count; i++) count += nexus->flyers[i].kind == kind;
+    return count;
+}
+
+static void TestNexusLootFliesOnlyWhatTheBattleWon(void) {
+    static Nexus nexus;
+    memset(&nexus, 0, sizeof(nexus));
+    PlayerNexusRun run = {.escrow_gold = 1400, .escrow_xp = 400};
+    run.escrow_units[RARITY_RARE] = 1;
+    assert(NexusLaunchLootFlight(&nexus, &run, 1) == 0);
+
+    NexusRememberLoot(&nexus, &run);
+    run.escrow_gold += 1400;
+    run.escrow_xp += 400;
+    run.escrow_units[RARITY_RARE]++;
+    run.escrow_units[RARITY_EPIC]++;
+    run.escrow_potions = 2;
+    assert(NexusLaunchLootFlight(&nexus, &run, 1) == 2 + 2 + NEXUS_LOOT_FLY_COINS);
+    assert(TestNexusFlyersOfKind(&nexus, NEXUS_LOOT_HEROES) == 2);
+    assert(TestNexusFlyersOfKind(&nexus, NEXUS_LOOT_POTIONS) == 2);
+    assert(TestNexusFlyersOfKind(&nexus, NEXUS_LOOT_GOLD) == NEXUS_LOOT_FLY_COINS);
+    assert(nexus.flyers[0].rarity == RARITY_RARE && nexus.flyers[1].rarity == RARITY_EPIC);
+    assert(nexus.flyers[1].delay == NEXUS_LOOT_FLY_STAGGER);
+
+    float longest = NEXUS_LOOT_FLY_ITEM_TIME + NEXUS_LOOT_FLY_STAGGER;
+    NexusUpdateLootFlight(&nexus, longest - 0.05f);
+    assert(nexus.flyer_count > 0);
+    NexusUpdateLootFlight(&nexus, 0.1f);
+    assert(nexus.flyer_count == 0);
+
+    NexusRememberLoot(&nexus, &run);
+    run.escrow_xp += 400;
+    assert(NexusLaunchLootFlight(&nexus, &run, 2) == 0);
+    assert(NexusLaunchLootFlight(&nexus, &run, 2) == 0);
+}
+
 static void TestServerActionsStayLocalWithoutABackend(void) {
     ServerActionSubmit(ServerActionCreate("battle"));
     assert(ServerActionsDrained());
@@ -12537,6 +12589,8 @@ int main(void) {
     TestFactionDailiesOnlyAwardHeroesOfTheirFaction();
     TestTheWispDailyAwardsOnlyWispsLegendaryIncluded();
     TestKeyedEventsAwardOnlyTheHeroesTheyList();
+    TestNexusLootRowsStayInsideTheLorePanelBody();
+    TestNexusLootFliesOnlyWhatTheBattleWon();
     TestRuneBonusStacksAndScalesRewards();
     TestRuneMitigationAndRetaliation();
     TestRuneResistsBlockAilments();

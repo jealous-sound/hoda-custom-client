@@ -8,10 +8,14 @@
 #define NEXUS_PREVIEW_FADE_OUT_AT 1.75f
 #define NEXUS_PREVIEW_PERIOD 2.25f
 #define NEXUS_PREVIEW_CAPACITY (RARITY_MYTHIC + 2)
-#define NEXUS_LOOT_ROWS_TOP 220.0f
-#define NEXUS_LOOT_ROWS_BOTTOM 358.0f
+#define NEXUS_LOOT_AREA_TOP 166.0f
+#define NEXUS_LOOT_AREA_BOTTOM 302.0f
 #define NEXUS_LOOT_ROW_STEP 40.0f
 #define NEXUS_LOOT_ICON_SIZE 34.0f
+#define NEXUS_LOOT_ICON_GAP 4.0f
+#define NEXUS_LOOT_ICON_X 30.0f
+#define NEXUS_LOOT_TEXT_GAP 10.0f
+#define NEXUS_LOOT_TEXT_SIZE 24.0f
 #define NEXUS_DRAG_GAIN 10.0f
 #define NEXUS_WHEEL_STEP 0.07f
 #define NEXUS_EDGE_BUFFER 3.0f
@@ -46,6 +50,19 @@
 #define NEXUS_DIALOG_AMOUNT_TOP 128.0f
 #define NEXUS_COMPLETE_BANNER_DELAY 1.3f
 #define NEXUS_COMPLETE_LOOT_DELAY_PER_ITEM 0.1f
+#define NEXUS_LOOT_FLY_DELAY 1.3f
+#define NEXUS_LOOT_FLY_FADE_IN 0.15f
+#define NEXUS_LOOT_FLY_FADE_OUT 0.2f
+#define NEXUS_LOOT_FLY_STAGGER 0.1f
+#define NEXUS_LOOT_FLY_ITEM_TIME 1.3f
+#define NEXUS_LOOT_FLY_ITEM_SCALE 1.3f
+#define NEXUS_LOOT_FLY_COIN_TIME 0.8f
+#define NEXUS_LOOT_FLY_COIN_SCALE 1.5f
+#define NEXUS_LOOT_FLY_COIN_JITTER 0.05f
+#define NEXUS_LOOT_FLY_COINS 5
+#define NEXUS_LOOT_FLY_COIN_SOUNDS 6
+#define NEXUS_LOOT_FLY_MAX 32
+#define NEXUS_LOOT_FLY_RANDOM_STEPS 1000
 #define NEXUS_COMPLETE_BANNER_TIME 2.0f
 #define NEXUS_COMPLETE_BANNER_FADE_TIME 0.3f
 
@@ -107,6 +124,25 @@ typedef struct {
     NexusDifficulty difficulties[NEXUS_MAX_DIFFICULTIES];
 } NexusEvent;
 
+typedef enum {
+    NEXUS_LOOT_HEROES,
+    NEXUS_LOOT_POTIONS,
+    NEXUS_LOOT_GOLD,
+} NexusLootKind;
+
+typedef struct {
+    NexusLootKind kind;
+    int rarity;
+    float delay;
+    float duration;
+    float start_scale;
+    Vector2 offset;
+} NexusLootFlyer;
+
+typedef struct {
+    int rows, heroes, potions, gold, xp;
+} NexusLootRows;
+
 typedef struct {
     Font font;
     int event_count;
@@ -126,7 +162,7 @@ typedef struct {
     int revive_ticket;
     float ring_angle;
     Texture2D lore, progress_bar, energy_plate, energy_flask;
-    Texture2D gold_icon, xp_icon, potion_icon, reward_tag, divider, timer_plate;
+    Texture2D gold_icon, xp_icon, potion_icon, coin_icon, reward_tag, divider, timer_plate;
     Texture2D glow, ring;
     CampaignIcons icons;
 
@@ -145,7 +181,17 @@ typedef struct {
     bool anim_active;
     float anim_time;
     int anim_from, anim_to;
+    bool anim_flip_sound_played;
     bool anim_sound_played;
+
+    int loot_before_units[RARITY_MYTHIC + 1];
+    int loot_before_gold, loot_before_potions;
+    bool loot_before_known;
+    NexusLootFlyer flyers[NEXUS_LOOT_FLY_MAX];
+    int flyer_count;
+    float fly_time;
+    int fly_node;
+    int last_coin_sound;
 
     bool final_complete;
     float complete_time;
@@ -235,6 +281,7 @@ void NexusInitialize(Nexus *n, const char *maps_path) {
     n->gold_icon = GuiTex(GUI_HUD_GOLD);
     n->xp_icon = GuiTex(GUI_HUD_XP);
     n->potion_icon = GuiTex(GUI_NEXUS_POTION);
+    n->coin_icon = GuiTex(GUI_NEXUS_LOOT_COIN);
     n->reward_tag = GuiTex(GUI_MAP_REWARD_TAG);
     n->divider = GuiTex(GUI_NEXUS_DIVIDER);
     n->timer_plate = GuiTex(GUI_NEXUS_TIMER_PLATE);
@@ -654,6 +701,7 @@ bool NexusEnterMap(Nexus *n, Player *player, int event, int difficulty) {
     n->complete_sound_played = false;
     n->recap_requested = false;
     n->anim_active = false;
+    n->flyer_count = 0;
     n->dragged = false;
     NexusFocusNode(n, d, run->current_node_step - 1, true);
     return true;
@@ -675,11 +723,11 @@ void NexusBeginProgressionAnimation(Nexus *n, int from_step, int to_step) {
     const NexusDifficulty *d = NexusActiveDifficulty(n);
     if (!d) return;
     n->anim_active = true;
-    n->anim_time = 0.0f;
+    n->anim_time = n->flyer_count > 0 ? -NEXUS_LOOT_FLY_DELAY : 0.0f;
     n->anim_from = Clamp(from_step - 1, 0, d->node_count - 1);
     n->anim_to = Clamp(to_step - 1, 0, d->node_count - 1);
+    n->anim_flip_sound_played = false;
     n->anim_sound_played = false;
-    GuiSoundPlay(SND_PVE_NODE_TRANSITION);
     NexusFocusNode(n, d, n->anim_from, true);
     n->selected_node = n->anim_to;
 }
@@ -690,6 +738,67 @@ void NexusBeginCompletion(Nexus *n) {
     n->complete_sound_played = false;
     n->recap_requested = false;
     n->anim_active = false;
+}
+
+void NexusRememberLoot(Nexus *n, const PlayerNexusRun *run) {
+    for (int rarity = 0; rarity <= RARITY_MYTHIC; rarity++) n->loot_before_units[rarity] = run->escrow_units[rarity];
+    n->loot_before_gold = run->escrow_gold;
+    n->loot_before_potions = run->escrow_potions;
+    n->loot_before_known = true;
+}
+
+static float NexusLootFlyRandom(float lo, float hi) {
+    return lo + (hi - lo) * (float)GetRandomValue(0, NEXUS_LOOT_FLY_RANDOM_STEPS) / NEXUS_LOOT_FLY_RANDOM_STEPS;
+}
+
+static void NexusAddLootFlyer(Nexus *n, NexusLootKind kind, int rarity, int index) {
+    if (n->flyer_count == NEXUS_LOOT_FLY_MAX) return;
+    bool coin = kind == NEXUS_LOOT_GOLD;
+    float jitter = coin ? NEXUS_LOOT_FLY_COIN_JITTER * UiHeight() : 0.0f;
+    n->flyers[n->flyer_count++] = (NexusLootFlyer){
+        .kind = kind,
+        .rarity = rarity,
+        .delay = (float)index * NEXUS_LOOT_FLY_STAGGER,
+        .duration = coin ? NEXUS_LOOT_FLY_COIN_TIME : NEXUS_LOOT_FLY_ITEM_TIME,
+        .start_scale = NexusLootFlyRandom(1.0f, coin ? NEXUS_LOOT_FLY_COIN_SCALE : NEXUS_LOOT_FLY_ITEM_SCALE),
+        .offset = {NexusLootFlyRandom(-jitter, jitter), NexusLootFlyRandom(-jitter, jitter)},
+    };
+}
+
+static void NexusPlayCoinBurst(Nexus *n) {
+    int pick = GetRandomValue(0, NEXUS_LOOT_FLY_COIN_SOUNDS - 2);
+    int last = n->last_coin_sound - 1;
+    if (last >= 0 && pick >= last) pick++;
+    n->last_coin_sound = pick + 1;
+    GuiSoundPlay((SoundId)(SND_COIN_BURST_1 + pick));
+}
+
+int NexusLaunchLootFlight(Nexus *n, const PlayerNexusRun *run, int from_node) {
+    n->flyer_count = 0;
+    n->fly_time = 0.0f;
+    n->fly_node = from_node;
+    if (!n->loot_before_known) return 0;
+    n->loot_before_known = false;
+    int heroes = 0;
+    for (int rarity = RARITY_COMMON; rarity <= RARITY_MYTHIC; rarity++) {
+        for (int won = run->escrow_units[rarity] - n->loot_before_units[rarity]; won > 0; won--)
+            NexusAddLootFlyer(n, NEXUS_LOOT_HEROES, rarity, heroes++);
+    }
+    for (int potion = 0; potion < run->escrow_potions - n->loot_before_potions; potion++)
+        NexusAddLootFlyer(n, NEXUS_LOOT_POTIONS, 0, potion);
+    if (run->escrow_gold > n->loot_before_gold) {
+        for (int coin = 0; coin < NEXUS_LOOT_FLY_COINS; coin++) NexusAddLootFlyer(n, NEXUS_LOOT_GOLD, 0, coin);
+        NexusPlayCoinBurst(n);
+    }
+    return n->flyer_count;
+}
+
+static void NexusUpdateLootFlight(Nexus *n, float dt) {
+    if (n->flyer_count == 0) return;
+    n->fly_time += dt;
+    for (int i = 0; i < n->flyer_count; i++)
+        if (n->fly_time < n->flyers[i].delay + n->flyers[i].duration) return;
+    n->flyer_count = 0;
 }
 
 bool NexusCompletionActive(const Nexus *n) {
@@ -839,18 +948,65 @@ static float NexusPreviewAlpha(float time, int count) {
     return Clamp(1.0f - (t - NEXUS_PREVIEW_FADE_OUT_AT) / NEXUS_PREVIEW_FADE_TIME, 0.0f, 1.0f);
 }
 
-static float NexusLootRowStep(int rows) {
-    float room = NEXUS_LOOT_ROWS_BOTTOM - NEXUS_LOOT_ROWS_TOP - NEXUS_LOOT_ICON_SIZE;
-    return rows > 1 ? fminf(NEXUS_LOOT_ROW_STEP, room / (float)(rows - 1)) : NEXUS_LOOT_ROW_STEP;
+Rectangle NexusLootIconRect(Rectangle lore, int row, int rows) {
+    float area = NEXUS_LOOT_AREA_BOTTOM - NEXUS_LOOT_AREA_TOP;
+    float step = rows > 0 ? fminf(NEXUS_LOOT_ROW_STEP, area / (float)rows) : NEXUS_LOOT_ROW_STEP;
+    float icon = fminf(NEXUS_LOOT_ICON_SIZE, step - NEXUS_LOOT_ICON_GAP);
+    float top = lore.y + NEXUS_LOOT_AREA_TOP + (area - step * (float)rows) / 2.0f;
+    return (Rectangle){lore.x + NEXUS_LOOT_ICON_X, top + step * (float)row + (step - icon) / 2.0f, icon, icon};
 }
 
-static void NexusDrawLootRow(const Nexus *n, float x, float y, Texture2D icon, int value, float alpha) {
-    UiDrawTexture(icon, (Rectangle){x + 30.0f, y, NEXUS_LOOT_ICON_SIZE, NEXUS_LOOT_ICON_SIZE}, Fade(WHITE, alpha));
+static NexusLootRows NexusLootRowsOf(const PlayerNexusRun *run) {
+    bool heroes = false;
+    for (int rarity = RARITY_COMMON; rarity <= RARITY_MYTHIC; rarity++)
+        heroes = heroes || run->escrow_units[rarity] > 0;
+    NexusLootRows rows = {.heroes = heroes ? 0 : -1};
+    int row = heroes ? 1 : 0;
+    rows.potions = run->escrow_potions > 0 ? row++ : -1;
+    rows.gold = row++;
+    rows.xp = row++;
+    rows.rows = row;
+    return rows;
+}
+
+static float NexusEaseInQuad(float t) {
+    t = Clamp(t, 0.0f, 1.0f);
+    return t * t;
+}
+
+static void NexusDrawLootFlight(const Nexus *n, const PlayerNexusRun *run, Rectangle lore, Vector2 from) {
+    NexusLootRows rows = NexusLootRowsOf(run);
+    for (int i = 0; i < n->flyer_count; i++) {
+        const NexusLootFlyer *flyer = &n->flyers[i];
+        float t = n->fly_time - flyer->delay;
+        int row = flyer->kind == NEXUS_LOOT_HEROES    ? rows.heroes
+                  : flyer->kind == NEXUS_LOOT_POTIONS ? rows.potions
+                                                      : rows.gold;
+        if (t < 0.0f || t > flyer->duration || row < 0) continue;
+        Texture2D icon = flyer->kind == NEXUS_LOOT_HEROES    ? NexusRarityPortrait(flyer->rarity)
+                         : flyer->kind == NEXUS_LOOT_POTIONS ? n->potion_icon
+                                                             : n->coin_icon;
+        Rectangle target = NexusLootIconRect(lore, row, rows.rows);
+        Vector2 end = {target.x + target.width / 2.0f, target.y + target.height / 2.0f};
+        float eased = NexusEaseInQuad(t / flyer->duration);
+        Vector2 at = Vector2Lerp(Vector2Add(from, flyer->offset), end, eased);
+        float size = target.width * Lerp(flyer->start_scale, 1.0f, eased);
+        float alpha = fminf(t / NEXUS_LOOT_FLY_FADE_IN, 1.0f) *
+                      Clamp((flyer->duration - t) / NEXUS_LOOT_FLY_FADE_OUT, 0.0f, 1.0f);
+        UiDrawTexture(icon, (Rectangle){at.x - size / 2.0f, at.y - size / 2.0f, size, size}, Fade(WHITE, alpha));
+    }
+}
+
+static void NexusDrawLootRow(const Nexus *n, Rectangle icon_rect, Texture2D icon, int value, float alpha) {
+    UiDrawTexture(icon, icon_rect, Fade(WHITE, alpha));
     DrawTextEx(
         n->font,
         TextFormat("+%d", value),
-        (Vector2){x + 74.0f, y + 4.0f},
-        24.0f,
+        (Vector2){
+            icon_rect.x + icon_rect.width + NEXUS_LOOT_TEXT_GAP,
+            icon_rect.y + (icon_rect.height - NEXUS_LOOT_TEXT_SIZE) / 2.0f
+        },
+        NEXUS_LOOT_TEXT_SIZE,
         1.0f,
         Fade((Color){245, 244, 238, 255}, alpha)
     );
@@ -1086,6 +1242,7 @@ NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
 
     if (n->selected_node >= d->node_count) n->selected_node = d->node_count - 1;
     n->loot_time += dt;
+    NexusUpdateLootFlight(n, dt);
     n->preview_time = n->preview_node == n->selected_node ? n->preview_time + dt : 0.0f;
     n->preview_node = n->selected_node;
     if (n->recap_requested) run = &n->completed_run;
@@ -1094,6 +1251,10 @@ NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
 
     if (n->anim_active) {
         n->anim_time += dt;
+        if (!n->anim_flip_sound_played && n->anim_time >= 0.0f) {
+            GuiSoundPlay(SND_PVE_NODE_TRANSITION);
+            n->anim_flip_sound_played = true;
+        }
         if (!n->anim_sound_played && n->anim_time >= 2.0f && n->anim_to != n->anim_from) {
             GuiSoundPlay(SND_PVE_NODE_TRANSITION);
             n->anim_sound_played = true;
@@ -1281,26 +1442,25 @@ NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
     UiDrawTexture(n->divider, (Rectangle){lore.x + 24.0f, lore.y + 152.0f, lore.width - 60.0f, 10.0f}, e->highlight);
 
     if (NexusRunHasLoot(run)) {
-        Font body = GuiFont(FNT_MENU);
-        const char *header = n->final_complete ? "NEXUS_LOOT_COLLECTED" : "NEXUS_MAP_LOOT";
-        DrawTextEx(
-            body, LocGet(header), (Vector2){lore.x + 30.0f, lore.y + 190.0f}, 20.0f, 1.0f, (Color){228, 224, 212, 255}
-        );
-        float y = lore.y + NEXUS_LOOT_ROWS_TOP;
-        NexusPreviews heroes = NexusEscrowUnitPreviews(run);
-        float step = NexusLootRowStep((heroes.count > 0) + (run->escrow_potions > 0) + 2);
-        if (heroes.count > 0) {
+        NexusLootRows rows = NexusLootRowsOf(run);
+        if (rows.heroes >= 0) {
+            NexusPreviews heroes = NexusEscrowUnitPreviews(run);
             int shown = NexusPreviewShown(n->loot_time, heroes.count);
             float alpha = NexusPreviewAlpha(n->loot_time, heroes.count);
-            NexusDrawLootRow(n, lore.x, y, heroes.textures[shown], heroes.counts[shown], alpha);
-            y += step;
+            NexusDrawLootRow(
+                n, NexusLootIconRect(lore, rows.heroes, rows.rows), heroes.textures[shown], heroes.counts[shown], alpha
+            );
         }
-        if (run->escrow_potions > 0) {
-            NexusDrawLootRow(n, lore.x, y, n->potion_icon, run->escrow_potions, 1.0f);
-            y += step;
-        }
-        NexusDrawLootRow(n, lore.x, y, n->gold_icon, run->escrow_gold, 1.0f);
-        NexusDrawLootRow(n, lore.x, y + step, n->xp_icon, run->escrow_xp, 1.0f);
+        if (rows.potions >= 0)
+            NexusDrawLootRow(
+                n, NexusLootIconRect(lore, rows.potions, rows.rows), n->potion_icon, run->escrow_potions, 1.0f
+            );
+        NexusDrawLootRow(n, NexusLootIconRect(lore, rows.gold, rows.rows), n->gold_icon, run->escrow_gold, 1.0f);
+        NexusDrawLootRow(n, NexusLootIconRect(lore, rows.xp, rows.rows), n->xp_icon, run->escrow_xp, 1.0f);
+    }
+    if (n->flyer_count > 0) {
+        int from = n->fly_node < 0 ? 0 : n->fly_node >= d->node_count ? d->node_count - 1 : n->fly_node;
+        NexusDrawLootFlight(n, run, lore, node_screen[from]);
     }
 
     if (!n->final_complete) {

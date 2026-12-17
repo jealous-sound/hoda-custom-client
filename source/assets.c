@@ -236,6 +236,7 @@ typedef enum {
     GUI_NODE_SELECT_RING,
 
     GUI_NEXUS_POTION,
+    GUI_NEXUS_LOOT_COIN,
     GUI_NEXUS_DIVIDER,
     GUI_NEXUS_TIMER_PLATE,
     GUI_NEXUS_EVENT_FRAME,
@@ -495,6 +496,12 @@ typedef enum {
     SND_FORTIFY_POWER_2,
     SND_FORTIFY_TALLY_LOOP,
     SND_FORTIFY_TALLY_END,
+    SND_COIN_BURST_1,
+    SND_COIN_BURST_2,
+    SND_COIN_BURST_3,
+    SND_COIN_BURST_4,
+    SND_COIN_BURST_5,
+    SND_COIN_BURST_6,
     SND_COUNT
 } SoundId;
 
@@ -777,6 +784,7 @@ static const char *const gui_paths[GUI_COUNT] = {
     [GUI_NODE_SELECT_RING] = CACHE_RESOURCE("Ring_01"),
 
     [GUI_NEXUS_POTION] = CACHE_RESOURCE("tex.Ico_Revive"),
+    [GUI_NEXUS_LOOT_COIN] = CACHE_RESOURCE("tex.softcurrency_singlecoin"),
     [GUI_NEXUS_DIVIDER] = CACHE_RESOURCE("IconNexusDividerTone"),
     [GUI_NEXUS_TIMER_PLATE] = CACHE_RESOURCE("tex.FrameInfoTab"),
     [GUI_NEXUS_EVENT_FRAME] = CACHE_RESOURCE("NewsfeedAdSpaceFrame"),
@@ -1218,6 +1226,12 @@ static const char *const sound_paths[SND_COUNT] = {
     [SND_FORTIFY_POWER_2] = CACHE_RESOURCE("gui_fortify_slot_power_2"),
     [SND_FORTIFY_TALLY_LOOP] = CACHE_RESOURCE("gui_fortify_tally_loop"),
     [SND_FORTIFY_TALLY_END] = CACHE_RESOURCE("gui_fortify_tally end"),
+    [SND_COIN_BURST_1] = CACHE_RESOURCE("gui_add_gold1"),
+    [SND_COIN_BURST_2] = CACHE_RESOURCE("gui_add_gold2"),
+    [SND_COIN_BURST_3] = CACHE_RESOURCE("gui_add_gold3"),
+    [SND_COIN_BURST_4] = CACHE_RESOURCE("gui_add_gold4"),
+    [SND_COIN_BURST_5] = CACHE_RESOURCE("gui_add_gold5"),
+    [SND_COIN_BURST_6] = CACHE_RESOURCE("gui_add_gold6"),
 };
 
 static Texture2D gui_tex[GUI_COUNT];
