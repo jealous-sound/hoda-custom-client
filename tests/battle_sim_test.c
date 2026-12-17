@@ -5488,6 +5488,62 @@ static void TestTheWispDailyAwardsOnlyWispsLegendaryIncluded(void) {
     assert(legendary_seen);
 }
 
+static int TestNexusRewardHeroesShownAt(const NexusEvent *event, Rarity shown) {
+    cJSON *catalog_root = ProgressionLoadCharacterCatalog();
+    int count = 0;
+    const cJSON *entry = NULL;
+    cJSON_ArrayForEach(entry, cJSON_GetObjectItemCaseSensitive(catalog_root, "characters")) {
+        count += NexusRewardHeroShownAt(entry, shown, event);
+    }
+    cJSON_Delete(catalog_root);
+    return count;
+}
+
+static void TestKeyedEventsAwardOnlyTheHeroesTheyList(void) {
+    static const char *listing[] = {"BanishedPlane", "Giants2302", "GiantWisps2304"};
+    static Player player;
+    cJSON *maps = JsonLoadFile("data/nexus_maps.json");
+    assert(cJSON_IsArray(maps));
+    int listed_events = 0;
+    const cJSON *map = NULL;
+    cJSON_ArrayForEach(map, maps) {
+        NexusEvent event = {0};
+        StrCopy(event.id, sizeof(event.id), JsonStr(map, "id"));
+        NexusEventLoadRewardPool(&event, map);
+        bool expected = false;
+        for (size_t i = 0; i < sizeof(listing) / sizeof(listing[0]); i++)
+            expected = expected || !strcmp(event.id, listing[i]);
+        assert((event.reward_hero_count > 0) == expected);
+        if (!expected) continue;
+        listed_events++;
+        assert(!event.rewards_wisps && !event.rewards_one_faction);
+        int wanted = 0, droppable = 0;
+        bool rolls[RARITY_MYTHIC + 1] = {0};
+        for (int rarity = RARITY_COMMON; rarity <= RARITY_MYTHIC; rarity++) {
+            int heroes = TestNexusRewardHeroesShownAt(&event, (Rarity)rarity);
+            droppable += heroes;
+            rolls[rarity] = heroes > 0;
+            wanted += rolls[rarity];
+        }
+        assert(droppable == event.reward_hero_count);
+        for (uint32_t seed = 1; seed <= 10; seed++) {
+            memset(&player, 0, sizeof(player));
+            ProgressionInitializePlayerDefaults(&player);
+            PlayerLoadRoster(&player, HOD_CACHE "characters.json", HOD_CACHE "player_starter.json");
+            player.store_rng_state = seed;
+            player.nexus_run = (PlayerNexusRun){.committed = true};
+            for (int rarity = RARITY_COMMON; rarity <= RARITY_MYTHIC; rarity++)
+                player.nexus_run.escrow_units[rarity] = rolls[rarity];
+            NexusAward award = NexusAwardEscrow(&player, &event);
+            assert(award.unit_count == wanted);
+            for (int n = 0; n < award.unit_count; n++)
+                assert(NexusEventListsRewardHero(&event, player.roster[award.unit_roster[n]].id));
+        }
+    }
+    cJSON_Delete(maps);
+    assert(listed_events == (int)(sizeof(listing) / sizeof(listing[0])));
+}
+
 static void TestServerActionsStayLocalWithoutABackend(void) {
     ServerActionSubmit(ServerActionCreate("battle"));
     assert(ServerActionsDrained());
@@ -12480,6 +12536,7 @@ int main(void) {
     TestNexusAwardGrantsHeroesAtTheRarityTheyShow();
     TestFactionDailiesOnlyAwardHeroesOfTheirFaction();
     TestTheWispDailyAwardsOnlyWispsLegendaryIncluded();
+    TestKeyedEventsAwardOnlyTheHeroesTheyList();
     TestRuneBonusStacksAndScalesRewards();
     TestRuneMitigationAndRetaliation();
     TestRuneResistsBlockAilments();

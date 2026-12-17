@@ -2,6 +2,16 @@
 #define NEXUS_TAP_SLOP 20.0f
 #define NEXUS_GAME_CHANGERS_PATH "data/nexus_game_changers.json"
 #define NEXUS_WISP_REWARD_POOL "wisps"
+#define NEXUS_REWARD_HERO_CAPACITY 48
+#define NEXUS_REWARD_HERO_ID_CAPACITY 48
+#define NEXUS_PREVIEW_FADE_TIME 0.25f
+#define NEXUS_PREVIEW_FADE_OUT_AT 1.75f
+#define NEXUS_PREVIEW_PERIOD 2.25f
+#define NEXUS_PREVIEW_CAPACITY (RARITY_MYTHIC + 2)
+#define NEXUS_LOOT_ROWS_TOP 220.0f
+#define NEXUS_LOOT_ROWS_BOTTOM 358.0f
+#define NEXUS_LOOT_ROW_STEP 40.0f
+#define NEXUS_LOOT_ICON_SIZE 34.0f
 #define NEXUS_DRAG_GAIN 10.0f
 #define NEXUS_WHEEL_STEP 0.07f
 #define NEXUS_EDGE_BUFFER 3.0f
@@ -88,6 +98,8 @@ typedef struct {
     bool rewards_one_faction;
     Faction reward_faction;
     bool rewards_wisps;
+    char reward_heroes[NEXUS_REWARD_HERO_CAPACITY][NEXUS_REWARD_HERO_ID_CAPACITY];
+    int reward_hero_count;
     long long duration;
     long long unlock_duration;
     int node_count;
@@ -125,6 +137,10 @@ typedef struct {
     Vector2 press_pos;
     bool dragged;
     int selected_node;
+
+    float preview_time;
+    int preview_node;
+    float loot_time;
 
     bool anim_active;
     float anim_time;
@@ -185,6 +201,21 @@ static void NexusEventLoadRewardPool(NexusEvent *e, const cJSON *event_json) {
     e->rewards_one_faction = faction[0] != '\0' && FactionsOverlap(e->reward_faction, e->reward_faction);
     if (faction[0] && !e->rewards_one_faction)
         TraceLog(LOG_WARNING, "Nexus: %s rewards an unknown faction %s, using every faction", e->id, faction);
+    const cJSON *hero = NULL;
+    cJSON_ArrayForEach(hero, cJSON_GetObjectItemCaseSensitive(event_json, "reward_heroes")) {
+        const char *id = cJSON_GetStringValue(hero);
+        if (!id || strlen(id) >= NEXUS_REWARD_HERO_ID_CAPACITY || e->reward_hero_count == NEXUS_REWARD_HERO_CAPACITY) {
+            TraceLog(LOG_WARNING, "Nexus: %s lists a reward hero this client cannot hold, skipping it", e->id);
+            continue;
+        }
+        StrCopy(e->reward_heroes[e->reward_hero_count++], NEXUS_REWARD_HERO_ID_CAPACITY, id);
+    }
+}
+
+bool NexusEventListsRewardHero(const NexusEvent *e, const char *id) {
+    for (int i = 0; e && i < e->reward_hero_count; i++)
+        if (!strcmp(e->reward_heroes[i], id)) return true;
+    return false;
 }
 
 bool NexusEventRewardsFaction(const NexusEvent *e, Faction faction) {
@@ -751,6 +782,80 @@ static Rectangle NexusNodeScreenRect(const Nexus *n, Vector3 world, Vector2 unit
     return (Rectangle){fminf(a.x, b.x), fminf(a.y, b.y), fabsf(b.x - a.x), fabsf(b.y - a.y)};
 }
 
+typedef struct {
+    Texture2D textures[NEXUS_PREVIEW_CAPACITY];
+    int counts[NEXUS_PREVIEW_CAPACITY];
+    int count;
+} NexusPreviews;
+
+static Texture2D NexusRarityPortrait(int rarity) {
+    static const GuiId portraits[] = {
+        GUI_STORE_UNIT_RARITY_COMMON,
+        GUI_STORE_UNIT_RARITY_UNCOMMON,
+        GUI_STORE_UNIT_RARITY_RARE,
+        GUI_STORE_UNIT_RARITY_EPIC,
+        GUI_STORE_UNIT_RARITY_LEGENDARY,
+    };
+    int last = (int)(sizeof(portraits) / sizeof(portraits[0])) - 1;
+    int index = rarity - RARITY_COMMON;
+    return GuiTex(portraits[index < 0 ? 0 : index > last ? last : index]);
+}
+
+static void NexusPreviewsAdd(NexusPreviews *previews, Texture2D texture, int count) {
+    if (previews->count == NEXUS_PREVIEW_CAPACITY) return;
+    previews->textures[previews->count] = texture;
+    previews->counts[previews->count++] = count;
+}
+
+static NexusPreviews NexusNodeChancePreviews(const Nexus *n, const NexusNode *node) {
+    NexusPreviews previews = {0};
+    bool listed[RARITY_MYTHIC + 1] = {0};
+    for (int i = 0; i < node->reward_rarity_count; i++) {
+        int rarity = node->reward_rarity[i];
+        if (rarity < RARITY_COMMON || rarity > RARITY_MYTHIC || listed[rarity]) continue;
+        listed[rarity] = true;
+        NexusPreviewsAdd(&previews, NexusRarityPortrait(rarity), 0);
+    }
+    if (previews.count > 0 && node->potion_reward > 0) NexusPreviewsAdd(&previews, n->potion_icon, 0);
+    return previews;
+}
+
+static NexusPreviews NexusEscrowUnitPreviews(const PlayerNexusRun *run) {
+    NexusPreviews previews = {0};
+    for (int rarity = RARITY_COMMON; rarity <= RARITY_MYTHIC; rarity++)
+        if (run->escrow_units[rarity] > 0)
+            NexusPreviewsAdd(&previews, NexusRarityPortrait(rarity), run->escrow_units[rarity]);
+    return previews;
+}
+
+static int NexusPreviewShown(float time, int count) {
+    return count > 1 ? (int)(time / NEXUS_PREVIEW_PERIOD) % count : 0;
+}
+
+static float NexusPreviewAlpha(float time, int count) {
+    float t = count > 1 ? fmodf(time, NEXUS_PREVIEW_PERIOD) : fminf(time, NEXUS_PREVIEW_FADE_TIME);
+    if (t < NEXUS_PREVIEW_FADE_TIME) return t / NEXUS_PREVIEW_FADE_TIME;
+    if (t < NEXUS_PREVIEW_FADE_OUT_AT) return 1.0f;
+    return Clamp(1.0f - (t - NEXUS_PREVIEW_FADE_OUT_AT) / NEXUS_PREVIEW_FADE_TIME, 0.0f, 1.0f);
+}
+
+static float NexusLootRowStep(int rows) {
+    float room = NEXUS_LOOT_ROWS_BOTTOM - NEXUS_LOOT_ROWS_TOP - NEXUS_LOOT_ICON_SIZE;
+    return rows > 1 ? fminf(NEXUS_LOOT_ROW_STEP, room / (float)(rows - 1)) : NEXUS_LOOT_ROW_STEP;
+}
+
+static void NexusDrawLootRow(const Nexus *n, float x, float y, Texture2D icon, int value, float alpha) {
+    UiDrawTexture(icon, (Rectangle){x + 30.0f, y, NEXUS_LOOT_ICON_SIZE, NEXUS_LOOT_ICON_SIZE}, Fade(WHITE, alpha));
+    DrawTextEx(
+        n->font,
+        TextFormat("+%d", value),
+        (Vector2){x + 74.0f, y + 4.0f},
+        24.0f,
+        1.0f,
+        Fade((Color){245, 244, 238, 255}, alpha)
+    );
+}
+
 static bool NexusRunHasLoot(const PlayerNexusRun *run) {
     bool loot = run->escrow_gold > 0 || run->escrow_xp > 0 || run->escrow_potions > 0;
     for (int rarity = RARITY_COMMON; rarity <= RARITY_MYTHIC; rarity++) loot = loot || run->escrow_units[rarity] > 0;
@@ -980,6 +1085,9 @@ NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
     float screen_w = UiWidth(), screen_h = UiHeight();
 
     if (n->selected_node >= d->node_count) n->selected_node = d->node_count - 1;
+    n->loot_time += dt;
+    n->preview_time = n->preview_node == n->selected_node ? n->preview_time + dt : 0.0f;
+    n->preview_node = n->selected_node;
     if (n->recap_requested) run = &n->completed_run;
     if (NexusRunComplete(n, run)) n->final_complete = true;
     int current_step = Clamp(run->current_node_step, 1, d->node_count);
@@ -1175,11 +1283,10 @@ NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
     {
         Font body = GuiFont(FNT_MENU);
         float y = lore.y + 190.0f;
-        DrawTextEx(
-            body, LocGet("NEXUS_MAP_LOOT"), (Vector2){lore.x + 30.0f, y}, 20.0f, 1.0f, (Color){228, 224, 212, 255}
-        );
-        y += 30.0f;
-        if (run->escrow_gold == 0 && run->escrow_xp == 0) {
+        const char *header = n->final_complete ? "NEXUS_LOOT_COLLECTED" : "NEXUS_MAP_LOOT";
+        DrawTextEx(body, LocGet(header), (Vector2){lore.x + 30.0f, y}, 20.0f, 1.0f, (Color){228, 224, 212, 255});
+        y = lore.y + NEXUS_LOOT_ROWS_TOP;
+        if (!NexusRunHasLoot(run)) {
             CampaignDrawWrapped(
                 body,
                 LocGet("NEXUS_MAP_NO_LOOT_CTA"),
@@ -1191,20 +1298,20 @@ NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
                 (Color){178, 178, 178, 255}
             );
         } else {
-            Texture2D icons[2] = {n->gold_icon, n->xp_icon};
-            int values[2] = {run->escrow_gold, run->escrow_xp};
-            for (int i = 0; i < 2; i++) {
-                UiDrawTexture(icons[i], (Rectangle){lore.x + 30.0f, y, 34.0f, 34.0f}, WHITE);
-                DrawTextEx(
-                    n->font,
-                    TextFormat("+%d", values[i]),
-                    (Vector2){lore.x + 74.0f, y + 4.0f},
-                    24.0f,
-                    1.0f,
-                    (Color){245, 244, 238, 255}
-                );
-                y += 40.0f;
+            NexusPreviews heroes = NexusEscrowUnitPreviews(run);
+            float step = NexusLootRowStep((heroes.count > 0) + (run->escrow_potions > 0) + 2);
+            if (heroes.count > 0) {
+                int shown = NexusPreviewShown(n->loot_time, heroes.count);
+                float alpha = NexusPreviewAlpha(n->loot_time, heroes.count);
+                NexusDrawLootRow(n, lore.x, y, heroes.textures[shown], heroes.counts[shown], alpha);
+                y += step;
             }
+            if (run->escrow_potions > 0) {
+                NexusDrawLootRow(n, lore.x, y, n->potion_icon, run->escrow_potions, 1.0f);
+                y += step;
+            }
+            NexusDrawLootRow(n, lore.x, y, n->gold_icon, run->escrow_gold, 1.0f);
+            NexusDrawLootRow(n, lore.x, y + step, n->xp_icon, run->escrow_xp, 1.0f);
         }
     }
 
@@ -1257,9 +1364,32 @@ NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
         const NexusNode *node = &d->nodes[n->selected_node];
         Texture2D icons[2] = {n->gold_icon, n->xp_icon};
         int values[2] = {node->gold, node->xp};
+        NexusPreviews chances = NexusNodeChancePreviews(n, node);
+        int rows = chances.count > 0 ? 3 : 2;
         float icon_box = 44.0f, row_h = 42.0f, tag_w = 96.0f, tag_h = 36.0f;
         float icon_x = screen_w - 44.0f - icon_box;
-        float start_y = screen_h - 96.0f - 2 * row_h;
+        float start_y = screen_h - 96.0f - rows * row_h;
+        if (chances.count > 0) {
+            float cy = start_y + 2 * row_h + row_h / 2.0f;
+            const char *label = LocGet("REWARD_CHANCE_AT");
+            Vector2 measured = MeasureTextEx(n->font, label, 22.0f, 1.0f);
+            float chance_w = fmaxf(tag_w, measured.x + 24.0f);
+            UiDrawTexture(n->reward_tag, (Rectangle){icon_x - chance_w, cy - tag_h / 2.0f, chance_w, tag_h}, WHITE);
+            DrawTextEx(
+                n->font,
+                label,
+                (Vector2){icon_x - 6.0f - measured.x, cy - measured.y / 2.0f},
+                22.0f,
+                1.0f,
+                (Color){245, 244, 238, 255}
+            );
+            Texture2D preview = chances.textures[NexusPreviewShown(n->preview_time, chances.count)];
+            UiDrawTexture(
+                preview,
+                (Rectangle){icon_x, cy - icon_box / 2.0f, icon_box, icon_box},
+                Fade(WHITE, NexusPreviewAlpha(n->preview_time, chances.count))
+            );
+        }
         for (int i = 0; i < 2; i++) {
             float cy = start_y + i * row_h + row_h / 2.0f;
             UiDrawTexture(n->reward_tag, (Rectangle){icon_x - tag_w, cy - tag_h / 2.0f, tag_w, tag_h}, WHITE);
