@@ -1280,39 +1280,27 @@ NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
     }
     UiDrawTexture(n->divider, (Rectangle){lore.x + 24.0f, lore.y + 152.0f, lore.width - 60.0f, 10.0f}, e->highlight);
 
-    {
+    if (NexusRunHasLoot(run)) {
         Font body = GuiFont(FNT_MENU);
-        float y = lore.y + 190.0f;
         const char *header = n->final_complete ? "NEXUS_LOOT_COLLECTED" : "NEXUS_MAP_LOOT";
-        DrawTextEx(body, LocGet(header), (Vector2){lore.x + 30.0f, y}, 20.0f, 1.0f, (Color){228, 224, 212, 255});
-        y = lore.y + NEXUS_LOOT_ROWS_TOP;
-        if (!NexusRunHasLoot(run)) {
-            CampaignDrawWrapped(
-                body,
-                LocGet("NEXUS_MAP_NO_LOOT_CTA"),
-                (Vector2){lore.x + 30.0f, y},
-                17.0f,
-                1.0f,
-                4.0f,
-                lore.width - 60.0f,
-                (Color){178, 178, 178, 255}
-            );
-        } else {
-            NexusPreviews heroes = NexusEscrowUnitPreviews(run);
-            float step = NexusLootRowStep((heroes.count > 0) + (run->escrow_potions > 0) + 2);
-            if (heroes.count > 0) {
-                int shown = NexusPreviewShown(n->loot_time, heroes.count);
-                float alpha = NexusPreviewAlpha(n->loot_time, heroes.count);
-                NexusDrawLootRow(n, lore.x, y, heroes.textures[shown], heroes.counts[shown], alpha);
-                y += step;
-            }
-            if (run->escrow_potions > 0) {
-                NexusDrawLootRow(n, lore.x, y, n->potion_icon, run->escrow_potions, 1.0f);
-                y += step;
-            }
-            NexusDrawLootRow(n, lore.x, y, n->gold_icon, run->escrow_gold, 1.0f);
-            NexusDrawLootRow(n, lore.x, y + step, n->xp_icon, run->escrow_xp, 1.0f);
+        DrawTextEx(
+            body, LocGet(header), (Vector2){lore.x + 30.0f, lore.y + 190.0f}, 20.0f, 1.0f, (Color){228, 224, 212, 255}
+        );
+        float y = lore.y + NEXUS_LOOT_ROWS_TOP;
+        NexusPreviews heroes = NexusEscrowUnitPreviews(run);
+        float step = NexusLootRowStep((heroes.count > 0) + (run->escrow_potions > 0) + 2);
+        if (heroes.count > 0) {
+            int shown = NexusPreviewShown(n->loot_time, heroes.count);
+            float alpha = NexusPreviewAlpha(n->loot_time, heroes.count);
+            NexusDrawLootRow(n, lore.x, y, heroes.textures[shown], heroes.counts[shown], alpha);
+            y += step;
         }
+        if (run->escrow_potions > 0) {
+            NexusDrawLootRow(n, lore.x, y, n->potion_icon, run->escrow_potions, 1.0f);
+            y += step;
+        }
+        NexusDrawLootRow(n, lore.x, y, n->gold_icon, run->escrow_gold, 1.0f);
+        NexusDrawLootRow(n, lore.x, y + step, n->xp_icon, run->escrow_xp, 1.0f);
     }
 
     if (!n->final_complete) {
