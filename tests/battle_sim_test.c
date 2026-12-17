@@ -5383,6 +5383,33 @@ static void TestNexusAwardReadsTheServerReply(void) {
     cJSON_Delete(reply);
 }
 
+static bool TestNexusRecapTap(NexusRecap *recap, int pressed_on, int released_on) {
+    bool opened = NexusRecapTouch(recap, pressed_on, (ButtonPointer){.pressed = true, .down = true});
+    opened |= NexusRecapTouch(recap, released_on, (ButtonPointer){.released = true});
+    return opened;
+}
+
+static void TestNexusRecapTapOpensOnlyARevealedHeroCard(void) {
+    NexusRecap recap = {
+        .award = {.unit_count = 3, .unit_roster = {5, 7, 9}},
+        .tile_finished = {true, true, false},
+        .detail_card = -1,
+        .pressed_tile = NEXUS_RECAP_NO_TILE,
+    };
+    assert(TestNexusRecapTap(&recap, 1, 1) && recap.detail_card == 7);
+    assert(!TestNexusRecapTap(&recap, 1, 1) && recap.detail_card == -1);
+    assert(!TestNexusRecapTap(&recap, 2, 2) && recap.detail_card == -1);
+    assert(!TestNexusRecapTap(&recap, 0, 1) && recap.detail_card == -1);
+    assert(!TestNexusRecapTap(&recap, NEXUS_RECAP_NO_TILE, 0) && recap.detail_card == -1);
+    assert(TestNexusRecapTap(&recap, 0, 0) && recap.detail_card == 5);
+    assert(!TestNexusRecapTap(&recap, NEXUS_RECAP_NO_TILE, NEXUS_RECAP_NO_TILE) && recap.detail_card == -1);
+
+    NexusRecapTouch(&recap, 0, (ButtonPointer){.pressed = true, .down = true});
+    recap.detail_card = 9;
+    NexusRecapTouch(&recap, 0, (ButtonPointer){.released = true});
+    assert(recap.detail_card == 9);
+}
+
 static void TestNexusAwardGrantsHeroesAtTheRarityTheyShow(void) {
     static Player player;
     memset(&player, 0, sizeof(player));
@@ -12478,6 +12505,7 @@ int main(void) {
     TestServerActionsStayLocalWithoutABackend();
     TestNexusAwardReadsTheServerReply();
     TestNexusAwardGrantsHeroesAtTheRarityTheyShow();
+    TestNexusRecapTapOpensOnlyARevealedHeroCard();
     TestFactionDailiesOnlyAwardHeroesOfTheirFaction();
     TestTheWispDailyAwardsOnlyWispsLegendaryIncluded();
     TestRuneBonusStacksAndScalesRewards();
