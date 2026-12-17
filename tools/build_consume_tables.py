@@ -11,6 +11,7 @@ CLI_DESCRIPTION = 'Build data/consume_tables.json from the decoded game data tab
 ROOT = Path(__file__).resolve().parents[1]
 TABLES = ROOT / 'client-additional-data/data_tables'
 CATALOG = ROOT / 'client-additional-data/characters.json'
+CUSTOM_HEROES = ROOT / 'data/custom_heroes.json'
 OUTPUT = ROOT / 'data/consume_tables.json'
 TIERS = ('I', 'II', 'III', 'IV')
 UNIQUE_TIER_TABLE = 'consume-level-uniquetier'
@@ -113,23 +114,28 @@ def character_profile(
     }
 
 
+def custom_hero_profiles(custom_heroes: list[dict], profiles: dict[str, dict]) -> dict[str, dict]:
+    return {hero['id']: profiles[hero['stats_from']] for hero in custom_heroes}
+
+
 def build() -> dict:
     units = index_units(load_json(TABLES / 'units.json'))
     catalog = load_json(CATALOG)['characters']
     unit_data = load_json(UNIT_DATA)
     archetypes = {row['id']: [slot['target_attribute'] for slot in row['slot']] for row in load_json(TABLES / 'archetypes.json')}
     xp_tables = build_xp_tables(load_json(TABLES / 'xp_tables.json'))
+    profiles = {
+        character['id']: character_profile(
+            character, units, unit_data[character['id']]['ConsumeXpWorthMultiplier'], xp_tables
+        )
+        for character in catalog
+    }
     return {
         'version': 1,
         'xp_tables': xp_tables,
         'progressions': build_progressions(load_json(TABLES / 'consume_progression.json')),
         'archetypes': archetypes,
-        'characters': {
-            character['id']: character_profile(
-                character, units, unit_data[character['id']]['ConsumeXpWorthMultiplier'], xp_tables
-            )
-            for character in catalog
-        },
+        'characters': profiles | custom_hero_profiles(load_json(CUSTOM_HEROES)['characters'], profiles),
     }
 
 

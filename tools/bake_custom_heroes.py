@@ -12,14 +12,17 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 import original_cache
+import hero_retier
 from build_custom_heroes import (
     ANIM_TOOLS,
     CHAR_PACK,
     DISPLAY_SCALES,
     PORTRAIT_DIR,
+    ROOT,
     TIERS,
     bake_stamp,
     bake_stamp_path,
+    catalog_row,
     load_specs,
     shipped_rows,
     tier_base,
@@ -724,7 +727,14 @@ def apply_strokes(rgb, texels, rig, op):
     return out
 
 
-TEXTURE_OPS = {"recolor": apply_recolor, "gradient": apply_gradient, "strokes": apply_strokes}
+def apply_image(rgb, texels, rig, op):
+    painted = Image.open(ROOT / op["path"]).convert("RGB").resize((rgb.shape[1], rgb.shape[0]), Image.LANCZOS)
+    weight = op.get("strength", 1.0) * bone_mask(texels, rig, op.get("bones"), True)
+    weight = weight * ~bone_mask(texels, rig, op.get("exclude_bones"), False)
+    return rgb + (np.asarray(painted, np.float64) / 255.0 - rgb) * weight[..., None]
+
+
+TEXTURE_OPS = {"recolor": apply_recolor, "gradient": apply_gradient, "strokes": apply_strokes, "image": apply_image}
 
 
 def paint_texture(image, texels, rig, ops):
@@ -957,10 +967,14 @@ def cache_portrait(icon):
     return Image.open(extra).convert("RGBA") if extra.is_file() else None
 
 
-def frame_template(base_row, shipped):
+def shown_rarity(row):
+    return row.get(hero_retier.ORIGINAL_RARITY_FIELD, row["rarity"])
+
+
+def frame_template(hero_row, shipped):
     peers = [
         row for row in shipped.values()
-        if row["rarity"] == base_row["rarity"] and row["stars"] == base_row["stars"] and row.get("obtainable")
+        if shown_rarity(row) == shown_rarity(hero_row) and row["stars"] == hero_row["stars"] and row.get("obtainable")
     ][:FRAME_PEER_HEROES]
     stack = []
     for row in peers:
@@ -969,7 +983,7 @@ def frame_template(base_row, shipped):
             if image is not None:
                 stack.append(np.asarray(image, np.float64))
     if len(stack) < 4:
-        raise SystemExit(f"too few {base_row['rarity']} portraits to recover the frame")
+        raise SystemExit(f"too few {shown_rarity(hero_row)} portraits to recover the frame")
     stack = np.array(stack)
     spread = stack.std(0)[..., :3].mean(-1)
     core = Image.fromarray((spread < FRAME_STD_LIMIT).astype(np.uint8) * 255).filter(ImageFilter.MedianFilter(3))
@@ -1062,15 +1076,16 @@ def bake_tier(spec, tier, template, scales):
 
 def main():
     parser = argparse.ArgumentParser(description=CLI_DESCRIPTION)
-    parser.add_argument("--only", help="bake one custom hero id")
+    parser.add_argument("--only", nargs="+", metavar="ID", help="bake only these custom hero ids")
     args = parser.parse_args()
     shipped = shipped_rows()
+    rarities, bands = hero_retier.proposed_rarities(), hero_retier.load_bands()
     scales = json.loads(DISPLAY_SCALES.read_text())
     baked = []
     for spec in load_specs():
-        if args.only and spec["id"] != args.only:
+        if args.only and spec["id"] not in args.only:
             continue
-        template = frame_template(shipped[spec["based_on"]], shipped)
+        template = frame_template(catalog_row(spec, shipped, rarities, bands), shipped)
         for tier in TIERS:
             bake_tier(spec, tier, template, scales)
         baked.append(spec)

@@ -2592,7 +2592,12 @@ static void TestSquadMetaWeighsEvenlyOverTheFirstSquadsOnly(void) {
     assert(fabs(SquadMetaWinShare(&test_squad_meta, 0) - 0.75) < 1e-9);
 }
 
-static void TestCustomHeroesInheritTheirBaseHeroData(void) {
+static bool TestConsumeProfilesMatch(const ConsumeProfile *a, const ConsumeProfile *b) {
+    return a->level_table == b->level_table && a->consume_table == b->consume_table &&
+           a->progression == b->progression && a->archetype == b->archetype && !memcmp(a->worth, b->worth, sizeof(a->worth));
+}
+
+static void TestCustomHeroesSoundLikeTheirLookDonorAndGrowLikeTheirStatDonor(void) {
     Battle *battle = calloc(1, sizeof(*battle));
     assert(battle);
     BattleAudioManifestLoad(battle, "data/unit_audio.json");
@@ -2611,22 +2616,25 @@ static void TestCustomHeroesInheritTheirBaseHeroData(void) {
         const cJSON *base_definition = CatalogFindCharacter(catalog, custom.based_on);
         assert(base_definition);
         CharacterParse(base_definition, &base, &base_ability);
+        Character donor;
+        Ability donor_ability;
+        const cJSON *donor_definition = CatalogFindCharacter(catalog, JsonStr(custom_definition, "stats_from"));
+        assert(donor_definition);
+        CharacterParse(donor_definition, &donor, &donor_ability);
         assert(!base.based_on[0]);
         assert(!strcmp(CharacterDataId(&base), base.id));
         assert(!strcmp(CharacterDataId(&custom), base.id));
-        assert(!strcmp(custom_ability.key, base_ability.key));
-        custom.level = base.level = 1;
+        custom.level = base.level = donor.level = 1;
         for (int tier = 0; tier < TIER_COUNT; tier++) {
             if (!custom.has_tier[tier]) continue;
-            custom.tier = base.tier = (Tier)tier;
+            custom.tier = base.tier = donor.tier = (Tier)tier;
             assert(strcmp(custom.model_prefab[tier], base.model_prefab[tier]) != 0);
             assert(strcmp(custom.icon_prefab[tier], base.icon_prefab[tier]) != 0);
-            assert(ConsumeProfileFor(&custom) == ConsumeProfileFor(&base));
+            assert(TestConsumeProfilesMatch(ConsumeProfileFor(&custom), ConsumeProfileFor(&donor)));
 
             SimUnit units[2 * SQUAD_SLOT_COUNT];
             SimUnitsInit(units, 0, 0, &custom, NULL);
-            SimUnitsInit(units, 1, 0, &base, NULL);
-            assert(units[0].passives == units[SQUAD_SLOT_COUNT].passives);
+            assert(units[0].passives == PassiveManifestFind(custom.id));
 
             assert(BattleAudioBindUnit(battle, 0, 0, &custom) == BattleAudioBindUnit(battle, 1, 0, &base));
             assert(!strcmp(battle->unit_audio[0][0].unit, custom.id));
@@ -5465,6 +5473,56 @@ static void TestTheWispDailyAwardsOnlyWispsLegendaryIncluded(void) {
         }
     }
     assert(legendary_seen);
+}
+
+static void TestTheCowLevelAwardsOnlyCowsLegendaryIncluded(void) {
+    static const Rarity cow_rarities[] = {RARITY_COMMON, RARITY_RARE, RARITY_EPIC, RARITY_LEGENDARY};
+    const int cow_rarity_count = (int)(sizeof(cow_rarities) / sizeof(cow_rarities[0]));
+    static Player player;
+    cJSON *maps = JsonLoadFile("data/nexus_maps.json");
+    assert(cJSON_IsArray(maps));
+    NexusEvent cow_level = {0};
+    int pool_events = 0;
+    const cJSON *map = NULL;
+    cJSON_ArrayForEach(map, maps) {
+        NexusEvent event = {0};
+        StrCopy(event.id, sizeof(event.id), JsonStr(map, "id"));
+        NexusEventLoadRewardPool(&event, map);
+        if (!event.reward_pool[0]) continue;
+        pool_events++;
+        cow_level = event;
+    }
+    cJSON_Delete(maps);
+    assert(pool_events == 1 && !strcmp(cow_level.id, "SecretCowLevel") && !strcmp(cow_level.reward_pool, "cows"));
+    assert(!cow_level.rewards_wisps && !cow_level.rewards_one_faction);
+    bool legendary_seen = false;
+    for (uint32_t seed = 1; seed <= 10; seed++) {
+        memset(&player, 0, sizeof(player));
+        ProgressionInitializePlayerDefaults(&player);
+        PlayerLoadRoster(&player, HOD_CACHE "characters.json", HOD_CACHE "player_starter.json");
+        player.store_rng_state = seed;
+        player.nexus_run = (PlayerNexusRun){.committed = true};
+        for (int n = 0; n < cow_rarity_count; n++) player.nexus_run.escrow_units[cow_rarities[n]] = 1;
+        NexusAward award = NexusAwardEscrow(&player, &cow_level);
+        assert(award.unit_count == cow_rarity_count);
+        for (int n = 0; n < award.unit_count; n++) {
+            const Character *hero = &player.roster[award.unit_roster[n]];
+            assert(CharacterInGroup(hero, "Cow") && !hero->giant);
+            assert(CharacterShownRarity(hero) == cow_rarities[n]);
+            legendary_seen = legendary_seen || hero->rarity == RARITY_LEGENDARY;
+        }
+    }
+    assert(legendary_seen);
+    for (uint32_t seed = 1; seed <= 40; seed++) {
+        memset(&player, 0, sizeof(player));
+        ProgressionInitializePlayerDefaults(&player);
+        PlayerLoadRoster(&player, HOD_CACHE "characters.json", HOD_CACHE "player_starter.json");
+        player.store_rng_state = seed;
+        player.nexus_run = (PlayerNexusRun){.committed = true};
+        for (int n = 0; n < cow_rarity_count - 1; n++) player.nexus_run.escrow_units[cow_rarities[n]] = 1;
+        NexusAward award = NexusAwardEscrow(&player, NULL);
+        for (int n = 0; n < award.unit_count; n++) assert(!CharacterInGroup(&player.roster[award.unit_roster[n]], "Cow"));
+    }
 }
 
 static void TestServerActionsStayLocalWithoutABackend(void) {
@@ -12459,6 +12517,7 @@ int main(void) {
     TestNexusAwardGrantsHeroesAtTheRarityTheyShow();
     TestFactionDailiesOnlyAwardHeroesOfTheirFaction();
     TestTheWispDailyAwardsOnlyWispsLegendaryIncluded();
+    TestTheCowLevelAwardsOnlyCowsLegendaryIncluded();
     TestRuneBonusStacksAndScalesRewards();
     TestRuneMitigationAndRetaliation();
     TestRuneResistsBlockAilments();
@@ -12546,7 +12605,7 @@ int main(void) {
     TestSquadMetaLeansOnTheCounterOfTheMostLopsidedMatchup();
     TestSquadMetaSettlesOnASquadNothingBeats();
     TestSquadMetaWeighsEvenlyOverTheFirstSquadsOnly();
-    TestCustomHeroesInheritTheirBaseHeroData();
+    TestCustomHeroesSoundLikeTheirLookDonorAndGrowLikeTheirStatDonor();
     TestBattlesGrantTheirXpToEverySquadHero();
     TestFxPresetLiveEmitterSizes();
     TestGeneratedFxCurvesAndDragonJet();

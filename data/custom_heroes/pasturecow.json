@@ -1,0 +1,122 @@
+{
+ "id": "UNIT_PASTURECOW",
+ "based_on": "UNIT_DRUFFALO",
+ "stats_from": "UNIT_LEGIONNAIREWARRIOR",
+ "prefab": "c_pasturecow",
+ "character": {
+  "name": "Pasture Cow",
+  "name_ru": "Пастбищная Бурёнка",
+  "stars": 0,
+  "giant": false,
+  "speed": "Normal",
+  "faction": "White",
+  "faction_id": 2,
+  "faction_en": "White",
+  "groups": [
+   "Cow",
+   "Beast"
+  ],
+  "groups_en": [
+   "Cows",
+   "Creatures"
+  ],
+  "specialties": [
+   "ATTACKSINGLE",
+   "DEFENDER"
+  ],
+  "gear_slots": 4,
+  "has_prestige_slot": true,
+  "obtainable": true,
+  "reward_pool": "cows",
+  "ability": {
+   "key": "ABILITY_DAMAGE_ONE",
+   "text": "Attacks one enemy.",
+   "target": "One",
+   "mechanics": [
+    "ATTACK"
+   ]
+  },
+  "equipped_rune": "aura_plus15hp_cows_stacking_defender25",
+  "equipped_rune_text": "<color=green>+15% Health and Power for Cows (stacking). 25% Defender.</color>",
+  "target_weight": "AURA_TAUNT",
+  "target_weight_text": "<color=orange>More likely to be hit.</color>"
+ },
+ "look": {
+  "display_scale": 0.62,
+  "tiers": {
+   "I": {
+    "source": "c_druffalo_t1"
+   },
+   "II": {
+    "source": "c_druffalo_t2"
+   },
+   "III": {
+    "source": "c_druffalo_t3"
+   },
+   "IV": {
+    "source": "c_druffalo_t4"
+   }
+  },
+  "texture": [
+   {
+    "op": "image",
+    "path": "data/custom_heroes/textures/c_pasturecow.jpg"
+   }
+  ],
+  "clips": {
+   "idle": {
+    "clip": "idle"
+   },
+   "attack": {
+    "clip": "attack"
+   },
+   "hit": {
+    "clip": "hit"
+   },
+   "death": {
+    "clip": "death"
+   },
+   "cheer": {
+    "clip": "cheer"
+   }
+  },
+  "portrait": {
+   "focus_bone": "bronto_Head",
+   "focus_offset": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "distance": 4.2,
+   "yaw": 22,
+   "pitch": 6,
+   "light": [
+    0.4,
+    0.6,
+    0.8
+   ],
+   "rim": [
+    220,
+    230,
+    255
+   ],
+   "background": {
+    "top": [
+     70,
+     110,
+     60
+    ],
+    "bottom": [
+     30,
+     50,
+     26
+    ],
+    "glow": [
+     200,
+     230,
+     150
+    ]
+   }
+  }
+ }
+}

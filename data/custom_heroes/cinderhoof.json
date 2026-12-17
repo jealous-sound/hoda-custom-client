@@ -1,0 +1,133 @@
+{
+ "id": "UNIT_CINDERHOOF",
+ "based_on": "UNIT_DRUFFALO",
+ "stats_from": "UNIT_ARCANEGARRETTHAWKE",
+ "prefab": "c_cinderhoof",
+ "character": {
+  "name": "Cinderhoof",
+  "name_ru": "Пепельное Копыто",
+  "stars": 3,
+  "giant": false,
+  "speed": "Normal",
+  "faction": "Red",
+  "faction_id": 4,
+  "faction_en": "Red",
+  "groups": [
+   "Cow",
+   "Beast"
+  ],
+  "groups_en": [
+   "Cows",
+   "Creatures"
+  ],
+  "specialties": [
+   "HEAL",
+   "ATTACKSINGLE",
+   "LEVY",
+   "CURSEHEALTH",
+   "POWERGAIN"
+  ],
+  "gear_slots": 4,
+  "has_prestige_slot": true,
+  "obtainable": true,
+  "reward_pool": "cows",
+  "ability": {
+   "key": "attack_one_levy35_cursehealth_all_heal25gain25allies",
+   "text": "Attacks one enemy with 35% levy and curses health of all enemies. Grants allies 25% health and power.",
+   "target": "One",
+   "mechanics": [
+    "ATTACK",
+    "CURSE_HEALTH",
+    "HEAL_ALLIES",
+    "GAIN_POWER_ALLIES",
+    "LEVY"
+   ]
+  },
+  "equipped_rune": "aura_plus50hp_cows_stacking_slowimmune_sunhorn_fadeborn_blightmother_25bnsdmg_cows_gain20power_onhit",
+  "equipped_rune_text": "<color=green>+50% Health and Power for Cows (stacking). Slow immunity for Sunhorn Heifer, Fadeborn Heifer and Blightmother. +25% bonus damage for Cows. Gains 20% Power when hit.</color>",
+  "target_weight": "",
+  "target_weight_text": ""
+ },
+ "stat_scale": {
+  "power": 1.15,
+  "health": 1.15
+ },
+ "look": {
+  "display_scale": 0.68,
+  "tiers": {
+   "I": {
+    "source": "c_druffalo_t1"
+   },
+   "II": {
+    "source": "c_druffalo_t2"
+   },
+   "III": {
+    "source": "c_druffalo_t3"
+   },
+   "IV": {
+    "source": "c_druffalo_t4"
+   }
+  },
+  "texture": [
+   {
+    "op": "image",
+    "path": "data/custom_heroes/textures/c_cinderhoof.jpg"
+   }
+  ],
+  "clips": {
+   "idle": {
+    "clip": "idle"
+   },
+   "attack": {
+    "clip": "attack"
+   },
+   "hit": {
+    "clip": "hit"
+   },
+   "death": {
+    "clip": "death"
+   },
+   "cheer": {
+    "clip": "cheer"
+   }
+  },
+  "portrait": {
+   "focus_bone": "bronto_Head",
+   "focus_offset": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "distance": 4.2,
+   "yaw": 22,
+   "pitch": 6,
+   "light": [
+    0.4,
+    0.6,
+    0.8
+   ],
+   "rim": [
+    255,
+    170,
+    90
+   ],
+   "background": {
+    "top": [
+     100,
+     30,
+     10
+    ],
+    "bottom": [
+     36,
+     10,
+     6
+    ],
+    "glow": [
+     255,
+     120,
+     40
+    ]
+   }
+  }
+ }
+}

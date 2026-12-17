@@ -1,0 +1,188 @@
+{
+ "id": "UNIT_FADEBORNHEIFER",
+ "based_on": "UNIT_DRUFFALO",
+ "stats_from": "UNIT_ASHA'BELLANAR",
+ "prefab": "c_fadebornheifer",
+ "character": {
+  "name": "Fadeborn Heifer",
+  "name_ru": "Рождённая Тенью",
+  "stars": 3,
+  "giant": false,
+  "speed": "Normal",
+  "faction": "Blue",
+  "faction_id": 8,
+  "faction_en": "Blue",
+  "groups": [
+   "Cow",
+   "Beast"
+  ],
+  "groups_en": [
+   "Cows",
+   "Creatures"
+  ],
+  "specialties": [
+   "STUN",
+   "ATTACKALL",
+   "POWERDRAIN",
+   "HEAL",
+   "CURSEPOWER",
+   "RETALIATE",
+   "POWERGAIN",
+   "CURSEHEALTH"
+  ],
+  "gear_slots": 4,
+  "has_prestige_slot": true,
+  "obtainable": true,
+  "reward_pool": "cows",
+  "ability": {
+   "key": "attack_all_drain50_stun35curse35_heal40gain40all",
+   "text": "Attacks all enemies, drains 50% power, with 35% chance each to stun and/or curse power and health. Grants allies 40% health and power.",
+   "target": "All",
+   "mechanics": [
+    "ATTACK",
+    "POWER_DRAIN",
+    "STUN",
+    "CURSE_POWER",
+    "CURSE_HEALTH",
+    "HEAL_ALLIES",
+    "GAIN_POWER_ALLIES"
+   ]
+  },
+  "equipped_rune": "aura_plus50hp_cows_stacking_curseimmune_sunhorn_cinderhoof_blightmother_75stuncurseres_allies_drain5_onhit",
+  "equipped_rune_text": "<color=green>+50% Health and Power for Cows (stacking). Curse immunity for Sunhorn Heifer, Cinderhoof and Blightmother. +75% stun and curse resist for allies. When hit, drains 5% power from all enemies.</color>",
+  "target_weight": "",
+  "target_weight_text": ""
+ },
+ "stat_scale": {
+  "power": 1.15,
+  "health": 1.15
+ },
+ "look": {
+  "display_scale": 0.68,
+  "tiers": {
+   "I": {
+    "source": "c_druffalo_t1",
+    "halo": {
+     "shards": 0,
+     "radius": 0.22
+    }
+   },
+   "II": {
+    "source": "c_druffalo_t2",
+    "halo": {
+     "shards": 4,
+     "radius": 0.24
+    }
+   },
+   "III": {
+    "source": "c_druffalo_t3",
+    "halo": {
+     "shards": 6,
+     "radius": 0.26
+    }
+   },
+   "IV": {
+    "source": "c_druffalo_t4",
+    "halo": {
+     "shards": 8,
+     "radius": 0.28
+    }
+   }
+  },
+  "texture": [
+   {
+    "op": "image",
+    "path": "data/custom_heroes/textures/c_fadebornheifer.jpg"
+   }
+  ],
+  "halo": {
+   "name": "FadeHalo",
+   "bone": "bronto_Head",
+   "offset": [
+    0.0,
+    0.62,
+    0.05
+   ],
+   "normal": [
+    0.0,
+    1.0,
+    0.15
+   ],
+   "radius": 0.26,
+   "tube": 0.016,
+   "shard_length": 0.07,
+   "shard_width": 0.02,
+   "core": [
+    235,
+    225,
+    255
+   ],
+   "edge": [
+    150,
+    90,
+    255
+   ],
+   "pulses": 8,
+   "spin": {
+    "idle": 1,
+    "attack": 2,
+    "cheer": 3
+   }
+  },
+  "clips": {
+   "idle": {
+    "clip": "idle"
+   },
+   "attack": {
+    "clip": "attack"
+   },
+   "hit": {
+    "clip": "hit"
+   },
+   "death": {
+    "clip": "death"
+   },
+   "cheer": {
+    "clip": "cheer"
+   }
+  },
+  "portrait": {
+   "focus_bone": "bronto_Head",
+   "focus_offset": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "distance": 4.2,
+   "yaw": 22,
+   "pitch": 6,
+   "light": [
+    0.4,
+    0.6,
+    0.8
+   ],
+   "rim": [
+    190,
+    150,
+    255
+   ],
+   "background": {
+    "top": [
+     50,
+     26,
+     90
+    ],
+    "bottom": [
+     16,
+     10,
+     40
+    ],
+    "glow": [
+     160,
+     110,
+     255
+    ]
+   }
+  }
+ }
+}

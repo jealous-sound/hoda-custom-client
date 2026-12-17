@@ -11,6 +11,7 @@ import build_intrinsic_passives as generator
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "client-additional-data" / "characters.json"
+CUSTOM_HEROES = ROOT / "data" / "custom_heroes.json"
 REFERENCE = ROOT / ".claude" / "skills" / "hoda-reference" / "data" / "characters.json"
 MANIFEST = ROOT / "data" / "intrinsic_passives.json"
 MAX_TERMS = 16
@@ -29,10 +30,13 @@ if root != regenerated:
 
 if root.get("version") != 1:
     fail(f"expected version 1, got {root.get('version')!r}")
-rows = catalog["characters"]
-catalog_by_id = {row["id"]: row for row in rows}
-if len(rows) != 676 or len(catalog_by_id) != 676 or len(reference) != 676:
+shipped_rows = catalog["characters"]
+if len(shipped_rows) != 676 or len({row["id"] for row in shipped_rows}) != 676 or len(reference) != 676:
     fail("authoritative 676-character catalog drifted")
+rows = shipped_rows + json.loads(CUSTOM_HEROES.read_text())["characters"]
+catalog_by_id = {row["id"]: row for row in rows}
+if len(catalog_by_id) != len(rows):
+    fail("custom hero ids collide with the catalog")
 
 manifest_rows = root.get("characters")
 if not isinstance(manifest_rows, list):
@@ -45,16 +49,16 @@ if not set(ids) <= set(catalog_by_id):
 
 coverage = root.get("coverage", {})
 expected_coverage = {
-    "catalog_characters": 676,
-    "manifest_characters": 587,
-    "supported_battle_start_stat_clauses": 705,
+    "catalog_characters": 685,
+    "manifest_characters": 596,
+    "supported_battle_start_stat_clauses": 714,
     "unresolved_battle_start_stat_clauses": 0,
     "supported_power_vs_target_clauses": 3,
     "unresolved_power_vs_target_clauses": 0,
     "supported_enemy_battle_start_stat_clauses": 78,
     "unresolved_enemy_battle_start_stat_clauses": 0,
-    "target_weight_descriptions": 173,
-    "target_weight_effects": 173,
+    "target_weight_descriptions": 176,
+    "target_weight_effects": 176,
 }
 if coverage != expected_coverage:
     fail(f"coverage drifted: expected {expected_coverage}, got {coverage}")
@@ -214,8 +218,8 @@ for manifest_row in manifest_rows:
                 fail(f"{effect_id}: conditional damage target missing")
             validate_match(effect_id + " target", target["match"])
 
-if target_effect_count != 173:
-    fail(f"expected 173 target-weight effects, got {target_effect_count}")
+if target_effect_count != 176:
+    fail(f"expected 176 target-weight effects, got {target_effect_count}")
 for row in rows:
     key = row.get("target_weight", "")
     actual = [effect for effect in by_id.get(row["id"], {}).get("effects", []) if effect["kind"] == "incoming_target_weight"]

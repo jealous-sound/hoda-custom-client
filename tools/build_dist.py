@@ -61,6 +61,7 @@ WHOLE_TREES = (
     "data",
     EXTRA_DIR,
 )
+BAKE_INPUT_TREES = ("data/custom_heroes/textures",)
 SOURCE_DIR = "source"
 NAME_DATA_SUFFIXES = (".json", ".txt")
 LOCALIZATION_FILE_PREFIX = "Loc_"
@@ -179,6 +180,10 @@ def names_data(relative: str) -> bool:
     return relative.endswith(NAME_DATA_SUFFIXES) and not Path(relative).name.startswith(LOCALIZATION_FILE_PREFIX)
 
 
+def bake_input(relative: str) -> bool:
+    return any(Path(relative).is_relative_to(tree) for tree in BAKE_INPUT_TREES)
+
+
 def loose_content_files(root: Path) -> list[str]:
     files = []
     for relative in SINGLE_FILES:
@@ -186,7 +191,7 @@ def loose_content_files(root: Path) -> list[str]:
             raise SystemExit(f"missing {root / relative}")
         files.append(relative)
     for relative in WHOLE_TREES:
-        files += tree_files(root, relative)
+        files += [path for path in tree_files(root, relative) if not bake_input(path)]
     files += mesh_files(root)
     files += character_files(root)
     return sorted(set(files))

@@ -12,3 +12,6 @@ HODA_PVP_NO_FINISHED_EVENTS|Завершённых событий пока не�
 HODA_PVP_YOU|Вы
 HODA_PVP_HUB_DEFENSE|Защита
 HODA_PVP_WEEKLY_REWARD_RANK|Вы завершили неделю на {0} месте на Арене Испытаний.
+HODA_NEXUS_EVENT_SECRET_COW_LEVEL_TITLE|Секретный коровий уровень
+HODA_EVENT_NEXUS_NIGHTMARE_TITLE|Кошмар
+HODA_NEXUS_GAME_CHANGER_PLUS100HEALTH_PLUS100POWER_TO_COWS|Коровы получают 100 % здоровья и силы.

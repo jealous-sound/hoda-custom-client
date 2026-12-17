@@ -12,3 +12,6 @@ HODA_PVP_NO_FINISHED_EVENTS|Noch keine abgeschlossenen Ereignisse.
 HODA_PVP_YOU|Du
 HODA_PVP_HUB_DEFENSE|Verteidigung
 HODA_PVP_WEEKLY_REWARD_RANK|Du hast die Woche auf Rang {0} im Tornei-Gelände beendet.
+HODA_NEXUS_EVENT_SECRET_COW_LEVEL_TITLE|Das geheime Kuhlevel
+HODA_EVENT_NEXUS_NIGHTMARE_TITLE|Albtraum
+HODA_NEXUS_GAME_CHANGER_PLUS100HEALTH_PLUS100POWER_TO_COWS|Kühe erhalten 100 % Gesundheit & Stärke.

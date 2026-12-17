@@ -2,6 +2,7 @@
 #define NEXUS_TAP_SLOP 20.0f
 #define NEXUS_GAME_CHANGERS_PATH "data/nexus_game_changers.json"
 #define NEXUS_WISP_REWARD_POOL "wisps"
+#define NEXUS_REWARD_POOL_CAPACITY 24
 #define NEXUS_DRAG_GAIN 10.0f
 #define NEXUS_WHEEL_STEP 0.07f
 #define NEXUS_EDGE_BUFFER 3.0f
@@ -88,6 +89,7 @@ typedef struct {
     bool rewards_one_faction;
     Faction reward_faction;
     bool rewards_wisps;
+    char reward_pool[NEXUS_REWARD_POOL_CAPACITY];
     long long duration;
     long long unlock_duration;
     int node_count;
@@ -177,9 +179,9 @@ static void NexusGameChangersLoad(Nexus *n, const char *path) {
 
 static void NexusEventLoadRewardPool(NexusEvent *e, const cJSON *event_json) {
     const char *pool = JsonStr(event_json, "reward_pool");
+    if (strlen(pool) >= sizeof(e->reward_pool)) TraceLog(LOG_FATAL, "Nexus: %s reward pool %s is too long", e->id, pool);
     e->rewards_wisps = !strcmp(pool, NEXUS_WISP_REWARD_POOL);
-    if (pool[0] && !e->rewards_wisps)
-        TraceLog(LOG_WARNING, "Nexus: %s rewards from an unknown pool %s, using the shared pool", e->id, pool);
+    StrCopy(e->reward_pool, sizeof(e->reward_pool), e->rewards_wisps ? "" : pool);
     const char *faction = JsonStr(event_json, "reward_faction");
     e->reward_faction = FactionFromString(faction);
     e->rewards_one_faction = faction[0] != '\0' && FactionsOverlap(e->reward_faction, e->reward_faction);
@@ -414,6 +416,7 @@ const char *NexusDifficultyTitle(const NexusDifficulty *d) {
         {"veryhard", "Event_Nexus_VERYHard_Title"},
         {"insane", "Event_Nexus_Insane_Title"},
         {"ludicrous", "Event_Nexus_Ludicrous_Title"},
+        {"nightmare", "HODA_EVENT_NEXUS_NIGHTMARE_TITLE"},
     };
     if (!d) return "";
     for (int i = 0; i < (int)(sizeof(titles) / sizeof(titles[0])); i++) {

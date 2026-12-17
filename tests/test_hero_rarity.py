@@ -140,6 +140,28 @@ class HeroRarityTable(unittest.TestCase):
             ],
         )
 
+    def test_a_hero_pool_event_rolls_its_own_obtainable_heroes_and_the_default_pool_skips_them(self):
+        catalog = {
+            "UNIT_COW": {"id": "UNIT_COW", "name": "Cow", "rarity": "Legendary", "reward_pool": "cows", "obtainable": True},
+            "UNIT_CALF": {"id": "UNIT_CALF", "name": "Calf", "rarity": "Common", "reward_pool": "cows", "obtainable": True},
+            "UNIT_BULL": {"id": "UNIT_BULL", "name": "Bull", "rarity": "Epic", "reward_pool": "cows", "obtainable": False},
+            "UNIT_GRUNT": {"id": "UNIT_GRUNT", "name": "Grunt", "rarity": "Rare"},
+        }
+        nodes = [{"step": 1, "reward_rarity": [1, 4, 5]}]
+        nexus = [
+            {"id": "CowLevel", "reward_pool": "cows", "difficulties": [{"id": "Hard_Cow", "nodes": nodes}]},
+            {"id": "AnyDaily", "difficulties": [{"id": "Easy_Any", "nodes": nodes}]},
+        ]
+        self.assertEqual(
+            validate_hero_rarity.play_reward_problems(nexus, {"events": {}}, catalog),
+            [
+                "Hard_Cow step 1: the Nexus rolls rarity 4, and no obtainable cows hero is shown at it",
+                "Easy_Any step 1: the Nexus rolls rarity 1, and no hero below Legendary is shown at it",
+                "Easy_Any step 1: the Nexus rolls rarity 4, and no hero below Legendary is shown at it",
+                "Easy_Any step 1: the Nexus rolls rarity 5, and no hero below Legendary is shown at it",
+            ],
+        )
+
     def test_the_nexus_rolls_the_rarity_a_hero_is_shown_at_but_never_hands_out_a_legendary(self):
         nexus = [{"difficulties": [{"id": "Easy_Map", "nodes": [{"step": 1, "reward_rarity": [1, 5]}]}]}]
         no_events = {"events": {}}
