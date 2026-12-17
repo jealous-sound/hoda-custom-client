@@ -233,6 +233,8 @@ test: ci-test $(TEST_TARGET)
 run: $(TARGET)
 ifneq ($(wildcard $(LOCAL_PLAY)),)
 	HOD_CLIENT_DIR="$(CURDIR)" HOD_CLIENT_EXECUTABLE="$(APP_EXECUTABLE)" "$(LOCAL_PLAY)"
+else ifneq ($(origin BACKEND_DIR),file)
+	$(error BACKEND_DIR=$(BACKEND_DIR) has no $(LOCAL_PLAY); fix the path, or leave BACKEND_DIR unset to play Online Game on $(SERVER_URL))
 else
 	@echo "No backend checkout at $(BACKEND_DIR): Online Game plays on $(SERVER_URL)"
 	"./$(APP_EXECUTABLE)"
