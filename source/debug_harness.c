@@ -1933,6 +1933,17 @@ static void DebugPrepareExpeditions(Game *game, DebugShot *shot) {
     }
 }
 
+static void DebugSeedKeys(Player *player) {
+    const char *text = getenv("HOD_KEYS");
+    for (int key = 0; text && *text && key < NEXUS_KEY_COUNT; key++) {
+        char *end;
+        long count = strtol(text, &end, 10);
+        if (end == text) return;
+        player->keys[key] = (int)Clamp((float)count, 0.0f, (float)NEXUS_KEY_MAX);
+        text = *end == ',' ? end + 1 : end;
+    }
+}
+
 static void DebugPrepareNotice(Game *game) {
     const char *notice = getenv("HOD_NOTICE");
     if (!notice || game->notice.open) return;
@@ -1944,6 +1955,7 @@ static void DebugPrepareNotice(Game *game) {
 
 static void DebugShotPrepare(Game *game, DebugShot *shot) {
     DebugPrepareNotice(game);
+    DebugSeedKeys(&game->player);
     if (DebugPrepareTutorial(game, shot) || DebugPrepareNamePrompt(game, shot)) return;
     if (DebugPrepareOptions(game, shot) || DebugPrepareClientUpdate(game, shot)) return;
     if (DebugPrepareProfile(game, shot) || DebugPrepareRenown(game, shot)) return;
