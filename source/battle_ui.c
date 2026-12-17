@@ -4,6 +4,14 @@
 #define MM_X(v) ((v) * MM_SX)
 #define MM_Y(v) (72.0f + (v) * MM_SY)
 #define MM_BOTTOM_Y(v) UiBottomY(MM_Y(v))
+#define BATTLE_BOSS_COUNTER_INSET 44.0f
+#define BATTLE_BOSS_COUNTER_Y 76.0f
+#define BATTLE_BOSS_COUNTER_HEIGHT 36.0f
+#define BATTLE_BOSS_COUNTER_PAD 12.0f
+#define BATTLE_BOSS_COUNTER_SIZE 24.0f
+#define BATTLE_BOSS_COUNTER_ROUNDNESS 0.4f
+#define BATTLE_BOSS_COUNTER_SEGMENTS 8
+#define BATTLE_BOSS_PANEL_TEXT_INSET 14.0f
 
 static const GuiId BATTLE_UI_FACTION_INTRO_ICON = GUI_DETAILS_POWER;
 
@@ -348,6 +356,26 @@ static void BattleUiBossHealthText(char *out, size_t size, long long left, long 
     LocFormatArgs(out, size, left > 0 ? "HODA_GUILD_BOSS_HEALTH_LEFT" : "HODA_GUILD_BOSS_GUILD_SLAIN", args, 2);
 }
 
+static void BattleUiDrawBossCounter(Font cool, const char *text, float x, bool from_right) {
+    Color plate = {0, 0, 0, 150}, ink = {240, 236, 222, 255};
+    float width = MeasureTextEx(cool, text, BATTLE_BOSS_COUNTER_SIZE, 1.0f).x;
+    float left = from_right ? x - width : x;
+    Rectangle back = {
+        left - BATTLE_BOSS_COUNTER_PAD,
+        BATTLE_BOSS_COUNTER_Y,
+        width + BATTLE_BOSS_COUNTER_PAD * 2.0f,
+        BATTLE_BOSS_COUNTER_HEIGHT
+    };
+    DrawRectangleRounded(back, BATTLE_BOSS_COUNTER_ROUNDNESS, BATTLE_BOSS_COUNTER_SEGMENTS, plate);
+    UiDrawTextLeftMiddle(
+        cool,
+        text,
+        (Rectangle){left, BATTLE_BOSS_COUNTER_Y, width + 1.0f, BATTLE_BOSS_COUNTER_HEIGHT},
+        BATTLE_BOSS_COUNTER_SIZE,
+        ink
+    );
+}
+
 static void BattleUiDrawBossCounters(const BattleUi *ui, const BattlePlay *bp, float W, Font cool) {
     long long dealt = BattleUiBossDamageSoFar(bp);
     long long left = GuildBossFightLeftAfter(&ui->boss_fight, dealt);
@@ -355,14 +383,9 @@ static void BattleUiDrawBossCounters(const BattleUi *ui, const BattlePlay *bp, f
     GuildBossGrouped(amount, sizeof(amount), dealt);
     const char *args[] = {amount};
     LocFormatArgs(text, sizeof(text), "HODA_GUILD_BOSS_RESULT_DAMAGE", args, 1);
-    Color shadow = {0, 0, 0, 200}, ink = {240, 236, 222, 255};
-    Rectangle mine = {24.0f, 64.0f, W * 0.5f - 140.0f, 40.0f};
-    UiDrawTextLeftMiddle(cool, text, (Rectangle){mine.x + 2.0f, mine.y + 2.0f, mine.width, mine.height}, 26.0f, shadow);
-    UiDrawTextLeftMiddle(cool, text, mine, 26.0f, ink);
+    BattleUiDrawBossCounter(cool, text, BATTLE_BOSS_COUNTER_INSET, false);
     BattleUiBossHealthText(text, sizeof(text), left, ui->boss_fight.health);
-    Rectangle boss = {W * 0.5f + 116.0f, 64.0f, W * 0.5f - 140.0f, 40.0f};
-    UiDrawTextRight(cool, text, (Rectangle){boss.x + 2.0f, boss.y + 2.0f, boss.width, boss.height}, 26.0f, shadow);
-    UiDrawTextRight(cool, text, boss, 26.0f, ink);
+    BattleUiDrawBossCounter(cool, text, W - BATTLE_BOSS_COUNTER_INSET, true);
 }
 
 void BattleUiSetNewMapOnWin(BattleUi *ui, bool enabled) {
@@ -1228,7 +1251,7 @@ BattleUiAction BattleUiDraw(BattleUi *ui, const Player *player, Battle *battle, 
         DrawTextEx(
             font,
             ui->mastery,
-            (Vector2){trough_dst.x + 14.0f, trough_dst.y + (trough_dst.height - tsz.y) * 0.5f},
+            (Vector2){trough_dst.x + BATTLE_BOSS_PANEL_TEXT_INSET, trough_dst.y + (trough_dst.height - tsz.y) * 0.5f},
             fs,
             1.0f,
             off_white
@@ -1237,8 +1260,17 @@ BattleUiAction BattleUiDraw(BattleUi *ui, const Player *player, Battle *battle, 
         if (ui->boss) {
             char health[128];
             BattleUiBossHealthText(health, sizeof(health), ui->boss_fight.left, ui->boss_fight.health);
-            UiDrawTextCentered(
-                font, health, (Rectangle){cx, MM_Y(100), 0.0f, 22.0f}, 20.0f, (Color){244, 204, 99, 255}
+            UiDrawTextLeftMiddle(
+                font,
+                health,
+                (Rectangle){
+                    trough_dst.x + BATTLE_BOSS_PANEL_TEXT_INSET,
+                    MM_Y(100),
+                    trough_dst.width - BATTLE_BOSS_PANEL_TEXT_INSET * 2.0f,
+                    22.0f
+                },
+                20.0f,
+                (Color){244, 204, 99, 255}
             );
         } else {
             fs = 20.0f;

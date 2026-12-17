@@ -39,6 +39,28 @@
 #define GUILD_WAR_SHOW_NEXT_SECONDS 172800LL
 #define GUILD_WAR_OPEN_RANK 10000000
 #define GUILD_WAR_ROW_SMART_HEIGHT 101.0f
+#define GUILD_WAR_FRAME_X 90.0f
+#define GUILD_WAR_FRAME_Y 294.0f
+#define GUILD_WAR_FRAME_WIDTH 545.0f
+#define GUILD_WAR_FRAME_HEIGHT 324.0f
+#define GUILD_WAR_LIST_X 136.0f
+#define GUILD_WAR_LIST_Y 301.0f
+#define GUILD_WAR_LIST_WIDTH 452.0f
+#define GUILD_WAR_LIST_HEIGHT 277.0f
+#define GUILD_WAR_ROW_HEIGHT 40.0f
+#define GUILD_WAR_FOOTER_X 134.0f
+#define GUILD_WAR_FOOTER_Y 581.0f
+#define GUILD_WAR_FOOTER_WIDTH 456.0f
+#define GUILD_WAR_FOOTER_HEIGHT 36.0f
+#define GUILD_WAR_UNRANKED "-"
+#define GUILD_HEADER_Y 161.0f
+#define GUILD_HEADER_HEIGHT 103.0f
+#define GUILD_SECTION_TITLE_Y 248.0f
+#define GUILD_SECTION_TITLE_HEIGHT 50.0f
+#define GUILD_CLAIM_WIDTH 139.0f
+#define GUILD_CLAIM_HEIGHT 47.0f
+#define GUILD_PREVIOUS_RESULTS_X 611.0f
+#define GUILD_PREVIOUS_RESULTS_WIDTH 164.0f
 #define GUILD_REWARD_SMART_HEIGHT 252.0f
 #define GUILD_REWARD_CENTERED_SLOTS 3
 #define GUILD_REWARD_SLOTS 6
@@ -46,6 +68,18 @@
 #define GUILD_BOSS_ROW_HEIGHT 58.0f
 #define GUILD_BOSS_HEADING_HEIGHT 40.0f
 #define GUILD_BOSS_REWARD_ITEMS 3
+#define GUILD_BOSS_REWARDS_X 648.0f
+#define GUILD_BOSS_REWARDS_WIDTH 544.0f
+#define GUILD_BOSS_BAR_Y 306.0f
+#define GUILD_BOSS_BAR_HEIGHT 54.0f
+#define GUILD_BOSS_LIST_Y 366.0f
+#define GUILD_BOSS_LIST_HEIGHT 252.0f
+#define GUILD_BOSS_ROW_PADDING 12.0f
+#define GUILD_BOSS_REWARD_CELL 96.0f
+#define GUILD_BOSS_REWARD_GAP 6.0f
+#define GUILD_BOSS_ATTACK_X 988.0f
+#define GUILD_BOSS_ATTACK_WIDTH 201.0f
+#define GUILD_BOSS_CLAIM_X (GUILD_BOSS_ATTACK_X + GUILD_BOSS_ATTACK_WIDTH - GUILD_CLAIM_WIDTH)
 #define GUILD_OFFLINE_MESSAGE LocGet("HODA_GUILD_OFFLINE_MESSAGE")
 #define GUILD_UNREACHABLE_MESSAGE LocGet("CONNECTION_ERROR_MESSAGE")
 #define GUILD_BUSY_MESSAGE LocGet("HODA_GUILD_BUSY_MESSAGE")
@@ -1939,19 +1973,53 @@ typedef struct {
     NameBadges badges;
 } GuildWarRow;
 
-static void GuildDrawWarRow(const GuildView *v, const GuildWarRow *entry, Rectangle row, int index) {
-    float h = GUILD_WAR_ROW_SMART_HEIGHT;
-    DrawRectangleRec(row, index % 2 ? GUILD_ROW_ODD : GUILD_ROW_EVEN);
-    float size = row.height * 0.42f;
-    UiDrawTextCentered(
-        v->font, TextFormat("%d", entry->rank), GuildSmart(row, h, 0.0f, 0.0f, 129.0f, h), size, GUILD_TEXT
+static Rectangle GuildWarListRect(void) {
+    return GuildRect(GUILD_WAR_LIST_X, GUILD_WAR_LIST_Y, GUILD_WAR_LIST_WIDTH, GUILD_WAR_LIST_HEIGHT);
+}
+
+static Rectangle GuildWarFooterColumns(void) {
+    return GuildRect(GUILD_WAR_LIST_X, GUILD_WAR_FOOTER_Y, GUILD_WAR_LIST_WIDTH, GUILD_WAR_FOOTER_HEIGHT);
+}
+
+static void GuildDrawWarFrame(void) {
+    UiDrawTexture(
+        GuiTex(GUI_GUILD_WAR_FRAME),
+        GuildRect(GUILD_WAR_FRAME_X, GUILD_WAR_FRAME_Y, GUILD_WAR_FRAME_WIDTH, GUILD_WAR_FRAME_HEIGHT),
+        WHITE
     );
+}
+
+static void GuildDrawWarFooterBackground(void) {
+    UiDrawTexture(
+        GuiTex(GUI_GUILD_WAR_PLAYER_ROW),
+        GuildRect(GUILD_WAR_FOOTER_X, GUILD_WAR_FOOTER_Y, GUILD_WAR_FOOTER_WIDTH, GUILD_WAR_FOOTER_HEIGHT),
+        WHITE
+    );
+}
+
+static void GuildDrawWarRank(const GuildView *v, int rank, Rectangle row, float size, Color color) {
+    float h = GUILD_WAR_ROW_SMART_HEIGHT;
+    const char *text = rank > 0 ? TextFormat("%d", rank) : GUILD_WAR_UNRANKED;
+    UiDrawTextCentered(v->font, text, GuildSmart(row, h, 0.0f, 0.0f, 129.0f, h), size, color);
+}
+
+static void GuildDrawWarColumns(const GuildView *v, const GuildWarRow *entry, Rectangle row, Color color) {
+    float h = GUILD_WAR_ROW_SMART_HEIGHT;
+    float size = GUILD_SMALL_SIZE;
+    GuildDrawWarRank(v, entry->rank, row, size, color);
     GuildDrawEmblem(v, entry->icon, GuildSmart(row, h, 118.0f, 0.0f, 101.0f, h), WHITE);
-    NameBadgesDraw(entry->badges, v->body, entry->name, GuildSmart(row, h, 231.0f, 0.0f, 717.0f, h), size, GUILD_TEXT);
+    NameBadgesDraw(
+        entry->badges, v->body, entry->name ? entry->name : "", GuildSmart(row, h, 231.0f, 0.0f, 690.0f, h), size, color
+    );
     UiDrawTextRight(
-        v->font, TextFormat("%d", entry->banners), GuildSmart(row, h, 946.0f, 0.0f, 205.0f, h), size, GUILD_TEXT
+        v->font, TextFormat("%d", entry->banners), GuildSmart(row, h, 921.0f, 0.0f, 230.0f, h), size, color
     );
     UiDrawTexture(GuiTex(GUI_PVP_BANNER), GuildSmart(row, h, 1179.0f, 0.0f, 101.0f, h), WHITE);
+}
+
+static void GuildDrawWarRow(const GuildView *v, const GuildWarRow *entry, Rectangle row, int index) {
+    DrawRectangleRec(row, index % 2 ? GUILD_ROW_ODD : GUILD_ROW_EVEN);
+    GuildDrawWarColumns(v, entry, row, GUILD_TEXT);
 }
 
 static int
@@ -1976,24 +2044,8 @@ GuildWarRows(const GuildView *v, const Guild *g, const GuildOnslaught *o, GuildW
 }
 
 static void GuildDrawWarFooter(const GuildView *v, const GuildWarRow *player) {
-    UiDrawTexture(GuiTex(GUI_GUILD_WAR_PLAYER_ROW), GuildRect(134.0f, 581.0f, 456.0f, 36.0f), WHITE);
-    float size = GUILD_BODY_SIZE;
-    UiDrawTextCentered(
-        v->font, TextFormat("%d", player->rank), GuildRect(137.0f, 581.0f, 43.0f, 36.0f), size, GUILD_PLAYER_ROW_TEXT
-    );
-    GuildDrawEmblem(v, player->icon, GuildRect(177.0f, 581.0f, 36.0f, 36.0f), WHITE);
-    NameBadgesDraw(
-        player->badges,
-        v->body,
-        player->name ? player->name : "",
-        GuildRect(218.0f, 581.0f, 228.0f, 36.0f),
-        size,
-        GUILD_PLAYER_ROW_TEXT
-    );
-    UiDrawTextRight(
-        v->font, TextFormat("%d", player->banners), GuildRect(439.0f, 581.0f, 86.0f, 36.0f), size, GUILD_PLAYER_ROW_TEXT
-    );
-    UiDrawTexture(GuiTex(GUI_PVP_BANNER), GuildRect(530.0f, 581.0f, 36.0f, 36.0f), WHITE);
+    GuildDrawWarFooterBackground();
+    GuildDrawWarColumns(v, player, GuildWarFooterColumns(), GUILD_PLAYER_ROW_TEXT);
 }
 
 static Rectangle GuildWarToggleRect(int slot) {
@@ -2038,8 +2090,8 @@ static void GuildViewDrawWarLeaderboard(GuildView *v, const Guild *g, const Guil
     );
     GuildViewDrawWarBoardToggles(v, g, interactive);
     if (ButtonDrawEx(&v->help, GuildWarToggleRect(2), interactive)) v->war_help = !v->war_help;
-    UiDrawTexture(GuiTex(GUI_GUILD_WAR_FRAME), GuildRect(90.0f, 294.0f, 545.0f, 324.0f), WHITE);
-    Rectangle list = GuildRect(96.0f, 300.0f, 533.0f, 278.0f);
+    GuildDrawWarFrame();
+    Rectangle list = GuildWarListRect();
     if (v->war_help) {
         GuildDrawWrapped(
             v->body,
@@ -2067,7 +2119,7 @@ static void GuildViewDrawWarLeaderboard(GuildView *v, const Guild *g, const Guil
         );
         return;
     }
-    float row_height = list.width * GUILD_WAR_ROW_SMART_HEIGHT / GUILD_SMART_WIDTH;
+    float row_height = GUILD_WAR_ROW_HEIGHT;
     GoalsScrollUpdate(&v->war_scroll, list, row_height * count);
     GoalsBeginClip(list);
     for (int i = 0; i < count; i++) {
@@ -2142,7 +2194,12 @@ GuildViewDrawWarRewards(GuildView *v, const GuildWarEvents *events, const GuildO
         GuildFitText(
             v->body,
             LocGet("GUILD_WAR_PREVIOUS_RESULTS"),
-            GuildRect(531.0f, 245.0f, 239.0f, 47.0f),
+            GuildRect(
+                GUILD_PREVIOUS_RESULTS_X,
+                GUILD_SECTION_TITLE_Y,
+                GUILD_PREVIOUS_RESULTS_WIDTH,
+                GUILD_SECTION_TITLE_HEIGHT
+            ),
             GUILD_BODY_SIZE,
             GUILD_TEXT_ORANGE,
             true
@@ -2228,8 +2285,8 @@ static const char *GuildViewBossName(const Guild *g) {
 
 static void GuildViewDrawBossHeader(GuildView *v, const Guild *g, long long now) {
     const GuildBoss *b = &g->boss;
-    GuildDrawPanel(GuildRect(86.0f, 161.0f, 445.0f, 103.0f));
-    GuildDrawPanel(GuildRect(530.0f, 161.0f, 668.0f, 103.0f));
+    GuildDrawPanel(GuildRect(86.0f, GUILD_HEADER_Y, 445.0f, GUILD_HEADER_HEIGHT));
+    GuildDrawPanel(GuildRect(530.0f, GUILD_HEADER_Y, 668.0f, GUILD_HEADER_HEIGHT));
     Texture2D portrait = GuildViewBossPortrait(v, g);
     if (portrait.id) UiDrawTexture(portrait, GuildRect(98.0f, 169.0f, 87.0f, 87.0f), WHITE);
     const GuildBossDef *boss = GuildViewBossDef(g);
@@ -2302,21 +2359,29 @@ static void GuildBossRowValue(char *out, size_t size, const GuildBossRow *row, b
     LocFormatArgs(out, size, "HODA_GUILD_BOSS_GUILD_ROW", args, 2);
 }
 
-static void GuildDrawBossRow(const GuildView *v, const GuildBossRow *entry, Rectangle row, int index, bool guilds) {
+static void
+GuildDrawBossColumns(const GuildView *v, const GuildBossRow *entry, Rectangle row, bool guilds, Color color) {
     float h = GUILD_WAR_ROW_SMART_HEIGHT;
-    DrawRectangleRec(row, index % 2 ? GUILD_ROW_ODD : GUILD_ROW_EVEN);
-    float size = row.height * 0.42f;
-    UiDrawTextCentered(
-        v->font, TextFormat("%d", entry->rank), GuildSmart(row, h, 0.0f, 0.0f, 129.0f, h), size, GUILD_TEXT
-    );
-    if (guilds) GuildDrawEmblem(v, entry->icon, GuildSmart(row, h, 118.0f, 0.0f, 101.0f, h), WHITE);
+    float size = GUILD_SMALL_SIZE;
+    GuildDrawWarRank(v, entry->rank, row, size, color);
     float name_x = guilds ? 231.0f : 140.0f;
+    if (guilds) GuildDrawEmblem(v, entry->icon, GuildSmart(row, h, 118.0f, 0.0f, 101.0f, h), WHITE);
     NameBadgesDraw(
-        entry->badges, v->body, entry->name, GuildSmart(row, h, name_x, 0.0f, 760.0f - name_x, h), size, GUILD_TEXT
+        entry->badges,
+        v->body,
+        entry->name ? entry->name : "",
+        GuildSmart(row, h, name_x, 0.0f, 740.0f - name_x, h),
+        size,
+        color
     );
     char value[GUILD_MESSAGE_CAP];
     GuildBossRowValue(value, sizeof(value), entry, guilds);
-    GuildFitTextRight(v->font, value, GuildSmart(row, h, 760.0f, 0.0f, 490.0f, h), size, GUILD_TEXT);
+    GuildFitTextRight(v->font, value, GuildSmart(row, h, 740.0f, 0.0f, 510.0f, h), size, color);
+}
+
+static void GuildDrawBossRow(const GuildView *v, const GuildBossRow *entry, Rectangle row, int index, bool guilds) {
+    DrawRectangleRec(row, index % 2 ? GUILD_ROW_ODD : GUILD_ROW_EVEN);
+    GuildDrawBossColumns(v, entry, row, guilds, GUILD_TEXT);
 }
 
 static int GuildBossRows(const GuildView *v, const Guild *g, GuildBossRow *rows, GuildBossRow *player) {
@@ -2345,32 +2410,17 @@ static int GuildBossRows(const GuildView *v, const Guild *g, GuildBossRow *rows,
 }
 
 static void GuildDrawBossFooter(const GuildView *v, const GuildBossRow *player, bool guilds) {
-    UiDrawTexture(GuiTex(GUI_GUILD_WAR_PLAYER_ROW), GuildRect(134.0f, 581.0f, 456.0f, 36.0f), WHITE);
-    float size = GUILD_BODY_SIZE;
-    UiDrawTextCentered(
-        v->font, TextFormat("%d", player->rank), GuildRect(137.0f, 581.0f, 43.0f, 36.0f), size, GUILD_PLAYER_ROW_TEXT
-    );
-    if (guilds) GuildDrawEmblem(v, player->icon, GuildRect(177.0f, 581.0f, 36.0f, 36.0f), WHITE);
-    NameBadgesDraw(
-        player->badges,
-        v->body,
-        player->name ? player->name : "",
-        GuildRect(218.0f, 581.0f, 228.0f, 36.0f),
-        size,
-        GUILD_PLAYER_ROW_TEXT
-    );
-    char value[GUILD_MESSAGE_CAP];
-    GuildBossRowValue(value, sizeof(value), player, guilds);
-    GuildFitTextRight(v->font, value, GuildRect(409.0f, 581.0f, 156.0f, 36.0f), size, GUILD_PLAYER_ROW_TEXT);
+    GuildDrawWarFooterBackground();
+    GuildDrawBossColumns(v, player, GuildWarFooterColumns(), guilds, GUILD_PLAYER_ROW_TEXT);
 }
 
 static void GuildViewDrawBossBoardToggles(GuildView *v, const Guild *g, bool interactive) {
-    Rectangle members = GuildWarToggleRect(0);
-    Rectangle guilds = GuildWarToggleRect(1);
+    Rectangle guilds = GuildWarToggleRect(0);
+    Rectangle members = GuildWarToggleRect(1);
     bool guild_board = v->boss_board == GUILD_WAR_GUILDS;
+    UiDrawTexture(GuiTex(guild_board ? GUI_GUILD_BUTTON : GUI_GUILD_BUTTON_OFF), guilds, WHITE);
     DrawRectangleRec(members, GUILD_HEADER_TINT);
     GuildDrawEmblem(v, g->mine.summary.icon, members, guild_board ? GUILD_DISABLED_TINT : WHITE);
-    UiDrawTexture(GuiTex(guild_board ? GUI_GUILD_BUTTON : GUI_GUILD_BUTTON_OFF), guilds, WHITE);
     if (!interactive || !IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) return;
     Vector2 mouse = UiMouse();
     GuildWarBoard pressed = v->boss_board;
@@ -2393,8 +2443,8 @@ static void GuildViewDrawBossLeaderboard(GuildView *v, const Guild *g, bool inte
         GUILD_TEXT_GOLD
     );
     GuildViewDrawBossBoardToggles(v, g, interactive);
-    UiDrawTexture(GuiTex(GUI_GUILD_WAR_FRAME), GuildRect(90.0f, 294.0f, 545.0f, 324.0f), WHITE);
-    Rectangle list = GuildRect(96.0f, 300.0f, 533.0f, 278.0f);
+    GuildDrawWarFrame();
+    Rectangle list = GuildWarListRect();
     if (!g->boss.ready) {
         UiDrawTextCentered(v->body, "...", list, GUILD_HEADING_SIZE, GUILD_TEXT_DIM);
         return;
@@ -2412,7 +2462,7 @@ static void GuildViewDrawBossLeaderboard(GuildView *v, const Guild *g, bool inte
         );
         return;
     }
-    float row_height = list.width * GUILD_WAR_ROW_SMART_HEIGHT / GUILD_SMART_WIDTH;
+    float row_height = GUILD_WAR_ROW_HEIGHT;
     GoalsScrollUpdate(&v->boss_scroll, list, row_height * count);
     GoalsBeginClip(list);
     for (int i = 0; i < count; i++) {
@@ -2456,22 +2506,25 @@ typedef struct {
     Texture2D icon;
 } GuildBossRewardItem;
 
-static void GuildDrawBossRewardItems(const GuildView *v, const PvpReward *reward, Rectangle area, Color tint) {
-    float cell = area.width / GUILD_BOSS_REWARD_ITEMS;
+static int GuildBossRewardItemsOf(const PvpReward *reward, GuildBossRewardItem *items) {
     int slot = 0;
-    GuildBossRewardItem items[GUILD_BOSS_REWARD_ITEMS];
     if (reward->gems > 0 && slot < GUILD_BOSS_REWARD_ITEMS)
         items[slot++] = (GuildBossRewardItem){reward->gems, GuiTex(GUI_MISSION_GEM)};
     if (reward->gold > 0 && slot < GUILD_BOSS_REWARD_ITEMS)
         items[slot++] = (GuildBossRewardItem){reward->gold, GuiTex(GUI_MISSION_GOLD)};
     for (int i = 0; i < reward->prize_count && slot < GUILD_BOSS_REWARD_ITEMS; i++)
         items[slot++] = (GuildBossRewardItem){reward->prizes[i].count, PvpPrizeTexture(&reward->prizes[i])};
-    for (int i = 0; i < slot; i++) {
-        Rectangle box = {area.x + cell * i, area.y, cell, area.height};
+    return slot;
+}
+
+static void
+GuildDrawBossRewardItems(const GuildView *v, const GuildBossRewardItem *items, int count, Rectangle area, Color tint) {
+    for (int i = 0; i < count; i++) {
+        Rectangle box = {area.x + GUILD_BOSS_REWARD_CELL * i, area.y, GUILD_BOSS_REWARD_CELL, area.height};
         char amount[GUILD_TIME_TEXT_CAP];
         GuildAbbreviate(amount, sizeof(amount), items[i].count);
         float icon = box.height * 0.82f;
-        Rectangle text = {box.x, box.y, box.width - icon - 6.0f, box.height};
+        Rectangle text = {box.x, box.y, box.width - icon - GUILD_BOSS_REWARD_GAP, box.height};
         GuildFitTextRight(v->font, amount, text, box.height * 0.42f, tint);
         UiDrawTexture(
             items[i].icon, (Rectangle){box.x + box.width - icon, box.y + (box.height - icon) * 0.5f, icon, icon}, tint
@@ -2487,12 +2540,16 @@ static void GuildDrawBossRewardRow(
     DrawRectangleRec(row, index % 2 ? GUILD_ROW_ODD : GUILD_ROW_EVEN);
     Color text = state == GUILD_BOSS_REACHED ? GUILD_TEXT_GOLD : state == GUILD_BOSS_PAID ? GUILD_TEXT_DIM : GUILD_TEXT;
     Color tint = state == GUILD_BOSS_PAID ? GUILD_DISABLED_TINT : WHITE;
-    Rectangle check = {row.x + 6.0f, row.y + row.height * 0.2f, row.height * 0.6f, row.height * 0.6f};
+    GuildBossRewardItem items[GUILD_BOSS_REWARD_ITEMS];
+    int count = GuildBossRewardItemsOf(reward, items);
+    float items_x = row.x + row.width - GUILD_BOSS_ROW_PADDING - GUILD_BOSS_REWARD_CELL * count;
+    Rectangle check = {row.x + GUILD_BOSS_ROW_PADDING, row.y + row.height * 0.2f, row.height * 0.6f, row.height * 0.6f};
     if (state == GUILD_BOSS_PAID) UiDrawTexture(GuiTex(GUI_EVENT_CHECK), check, WHITE);
-    Rectangle name = {check.x + check.width + 8.0f, row.y, row.width * 0.36f, row.height};
+    float name_x = check.x + check.width + GUILD_BOSS_REWARD_GAP;
+    Rectangle name = {name_x, row.y, items_x - GUILD_BOSS_ROW_PADDING - name_x, row.height};
     GuildFitText(v->body, label, name, GUILD_BODY_SIZE, text, false);
-    Rectangle items = {row.x + row.width * 0.44f, row.y + row.height * 0.12f, row.width * 0.54f, row.height * 0.76f};
-    GuildDrawBossRewardItems(v, reward, items, tint);
+    Rectangle area = {items_x, row.y + row.height * 0.12f, GUILD_BOSS_REWARD_CELL * count, row.height * 0.76f};
+    GuildDrawBossRewardItems(v, items, count, area, tint);
 }
 
 static void GuildDrawBossHeading(const GuildView *v, const char *key, Rectangle row) {
@@ -2513,11 +2570,19 @@ static void GuildViewDrawBossRewards(GuildView *v, Guild *g, Player *p, bool int
         true
     );
     bool claimable = GuildBossClaimAvailable(g) && !GuildBusy(g);
-    if (claimable && ButtonDrawEx(&v->claim, GuildRect(1055.0f, 262.0f, 139.0f, 47.0f), interactive))
-        GuildClaimBoss(g, p);
+    Rectangle claim = GuildRect(
+        GUILD_BOSS_CLAIM_X,
+        GUILD_SECTION_TITLE_Y + (GUILD_SECTION_TITLE_HEIGHT - GUILD_CLAIM_HEIGHT) * 0.5f,
+        GUILD_CLAIM_WIDTH,
+        GUILD_CLAIM_HEIGHT
+    );
+    if (claimable && ButtonDrawEx(&v->claim, claim, interactive)) GuildClaimBoss(g, p);
     if (!rules || !b->ready) return;
-    GuildDrawBossBar(v, b, GuildRect(656.0f, 306.0f, 528.0f, 54.0f));
-    Rectangle list = GuildRect(648.0f, 366.0f, 544.0f, 252.0f);
+    GuildDrawBossBar(
+        v, b, GuildRect(GUILD_BOSS_REWARDS_X, GUILD_BOSS_BAR_Y, GUILD_BOSS_REWARDS_WIDTH, GUILD_BOSS_BAR_HEIGHT)
+    );
+    Rectangle list =
+        GuildRect(GUILD_BOSS_REWARDS_X, GUILD_BOSS_LIST_Y, GUILD_BOSS_REWARDS_WIDTH, GUILD_BOSS_LIST_HEIGHT);
     float total =
         GUILD_BOSS_HEADING_HEIGHT * 2.0f + GUILD_BOSS_ROW_HEIGHT * (rules->milestone_count + rules->tier_count);
     GoalsScrollUpdate(&v->boss_reward_scroll, list, total);
@@ -2565,7 +2630,12 @@ static void GuildViewDrawBoss(GuildView *v, Guild *g, Player *p, bool interactiv
     long long now = ServerNow();
     if (g->boss.ready && now >= g->boss.week_end) GuildRequestBoss(g);
     GuildViewDrawBossHeader(v, g, now);
-    Rectangle attack = GuildRect(988.0f, GUILD_WAR_ENTER_Y + 40.0f, 201.0f, GUILD_WAR_ENTER_HEIGHT);
+    Rectangle attack = GuildRect(
+        GUILD_BOSS_ATTACK_X,
+        GUILD_HEADER_Y + (GUILD_HEADER_HEIGHT - GUILD_WAR_ENTER_HEIGHT) * 0.5f,
+        GUILD_BOSS_ATTACK_WIDTH,
+        GUILD_WAR_ENTER_HEIGHT
+    );
     if (GuildTextButton(
             v, &v->attack, LocGet("HODA_GUILD_BOSS_ATTACK_BUTTON"), attack, GuildViewBossAttackable(g), interactive
         ))
