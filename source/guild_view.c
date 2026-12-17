@@ -29,8 +29,6 @@
 #define GUILD_WAR_STATUS_HEIGHT 26.0f
 #define GUILD_WAR_ENTER_HEIGHT 52.0f
 #define GUILD_WAR_ENTER_Y (GUILD_WAR_STATUS_Y + (GUILD_WAR_STATUS_HEIGHT - GUILD_WAR_ENTER_HEIGHT) * 0.5f)
-#define GUILD_WAR_MINIMUM_GAP 6.0f
-#define GUILD_WAR_ENTER_VISIBLE_LEFT 994.0f
 #define GUILD_HEADING_SIZE 24.0f
 #define GUILD_BODY_SIZE 20.0f
 #define GUILD_SMALL_SIZE 18.0f
@@ -317,13 +315,6 @@ static void GuildFitTextRight(Font font, const char *text, Rectangle rect, float
     Vector2 measured = MeasureTextEx(font, text, size, 1.0f);
     if (measured.x > rect.width && measured.x > 0.0f) size *= rect.width / measured.x;
     UiDrawTextRight(font, text, rect, size, color);
-}
-
-static void GuildDropParenthetical(char *text) {
-    char *open = strstr(text, " (");
-    char *close = open ? strchr(open, ')') : NULL;
-    if (!close) return;
-    memmove(open, close + 1, strlen(close + 1) + 1);
 }
 
 static void GuildDrawWrapped(Font font, const char *text, Rectangle rect, float size, Color color) {
@@ -2104,27 +2095,8 @@ GuildViewDrawWarRewards(GuildView *v, const GuildWarEvents *events, const GuildO
             true
         );
     bool award = previous && o && GuildOnslaughtAwardAvailable(o);
-    bool minimum = event && event->guild_minimum_banners > 0 && events->state != GUILD_WAR_NO_EVENT && !award;
     if (award && ButtonDrawEx(&v->claim, GuildRect(1055.0f, 262.0f, 139.0f, 47.0f), interactive))
         v->pending = GUILD_VIEW_CLAIM_ONSLAUGHT;
-    if (minimum) {
-        char text[GUILD_MESSAGE_CAP];
-        const char *args[] = {TextFormat("%d", event->guild_minimum_banners)};
-        LocFormatArgs(text, sizeof(text), "GUILD_WAR_MINIMUM_BANNERS", args, 1);
-        GuildDropParenthetical(text);
-        GuildDrawWrapped(
-            v->body,
-            text,
-            GuildRect(
-                GUILD_WAR_ENTER_VISIBLE_LEFT,
-                GUILD_WAR_ENTER_Y + GUILD_WAR_ENTER_HEIGHT + GUILD_WAR_MINIMUM_GAP,
-                1198.0f - GUILD_WAR_ENTER_VISIBLE_LEFT,
-                64.0f
-            ),
-            GUILD_SMALL_SIZE - 5.0f,
-            GUILD_TEXT
-        );
-    }
     if (!event) return;
     Rectangle list = GuildRect(648.0f, 312.0f, 544.0f, 306.0f);
     float row_height = list.width * GUILD_REWARD_SMART_HEIGHT / GUILD_SMART_WIDTH;
