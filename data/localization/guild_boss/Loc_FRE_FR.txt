@@ -16,7 +16,6 @@ HODA_GUILD_BOSS_MILESTONES_TITLE|Vos paliers
 HODA_GUILD_BOSS_TIERS_TITLE|Coffres de guilde (après la semaine)
 HODA_GUILD_BOSS_MILESTONE_ROW|{0} dégâts
 HODA_GUILD_BOSS_TIER_ROW|Coffre {0} : {1} dégâts
-HODA_GUILD_BOSS_TIER_KILL|Coffre {0} : terrasser le boss ({1})
 HODA_GUILD_BOSS_NEEDS_UPDATE|Mettez le jeu à jour pour affronter le boss de guilde.
 HODA_GUILD_BOSS_SLAIN|Terrassé !
 HODA_GUILD_BOSS_BATTLE_OVER|Combat terminé

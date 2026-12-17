@@ -16,7 +16,6 @@ HODA_GUILD_BOSS_MILESTONES_TITLE|Ваши рубежи
 HODA_GUILD_BOSS_TIERS_TITLE|Сундуки гильдии (после конца недели)
 HODA_GUILD_BOSS_MILESTONE_ROW|{0} урона
 HODA_GUILD_BOSS_TIER_ROW|Сундук {0}: {1} урона
-HODA_GUILD_BOSS_TIER_KILL|Сундук {0}: убить босса ({1})
 HODA_GUILD_BOSS_NEEDS_UPDATE|Обновите игру, чтобы сразиться с боссом гильдии.
 HODA_GUILD_BOSS_SLAIN|Повержен!
 HODA_GUILD_BOSS_BATTLE_OVER|Бой окончен

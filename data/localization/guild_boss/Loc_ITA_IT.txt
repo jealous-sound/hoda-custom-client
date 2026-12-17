@@ -16,7 +16,6 @@ HODA_GUILD_BOSS_MILESTONES_TITLE|I tuoi traguardi
 HODA_GUILD_BOSS_TIERS_TITLE|Forzieri di gilda (a fine settimana)
 HODA_GUILD_BOSS_MILESTONE_ROW|{0} danni
 HODA_GUILD_BOSS_TIER_ROW|Forziere {0}: {1} danni
-HODA_GUILD_BOSS_TIER_KILL|Forziere {0}: abbatti il boss ({1})
 HODA_GUILD_BOSS_NEEDS_UPDATE|Aggiorna il gioco per affrontare il boss di gilda.
 HODA_GUILD_BOSS_SLAIN|Abbattuto!
 HODA_GUILD_BOSS_BATTLE_OVER|Battaglia finita

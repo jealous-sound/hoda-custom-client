@@ -16,7 +16,6 @@ HODA_GUILD_BOSS_MILESTONES_TITLE|Deine Meilensteine
 HODA_GUILD_BOSS_TIERS_TITLE|Gildentruhen (nach Wochenende)
 HODA_GUILD_BOSS_MILESTONE_ROW|{0} Schaden
 HODA_GUILD_BOSS_TIER_ROW|Truhe {0}: {1} Schaden
-HODA_GUILD_BOSS_TIER_KILL|Truhe {0}: Boss bezwingen ({1})
 HODA_GUILD_BOSS_NEEDS_UPDATE|Aktualisiere das Spiel, um gegen den Gildenboss zu kämpfen.
 HODA_GUILD_BOSS_SLAIN|Bezwungen!
 HODA_GUILD_BOSS_BATTLE_OVER|Kampf vorbei

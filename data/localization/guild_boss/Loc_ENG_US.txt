@@ -16,7 +16,6 @@ HODA_GUILD_BOSS_MILESTONES_TITLE|Your Milestones
 HODA_GUILD_BOSS_TIERS_TITLE|Guild Chests (paid after the week)
 HODA_GUILD_BOSS_MILESTONE_ROW|{0} damage
 HODA_GUILD_BOSS_TIER_ROW|Chest {0}: {1} damage
-HODA_GUILD_BOSS_TIER_KILL|Chest {0}: slay the boss ({1})
 HODA_GUILD_BOSS_NEEDS_UPDATE|Update the game to fight the guild boss.
 HODA_GUILD_BOSS_SLAIN|Slain!
 HODA_GUILD_BOSS_BATTLE_OVER|Battle Over

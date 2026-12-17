@@ -2590,8 +2590,7 @@ static void GuildViewDrawBossRewards(GuildView *v, Guild *g, Player *p, bool int
             i < b->tier_count ? b->tiers[i] : b->guild.health * rules->tiers[i].threshold / GUILD_BOSS_PERCENT;
         GuildBossCompact(amount, sizeof(amount), threshold);
         const char *args[] = {TextFormat("%d", i + 1), amount};
-        bool kill = i + 1 == rules->tier_count;
-        LocFormatArgs(label, sizeof(label), kill ? "HODA_GUILD_BOSS_TIER_KILL" : "HODA_GUILD_BOSS_TIER_ROW", args, 2);
+        LocFormatArgs(label, sizeof(label), "HODA_GUILD_BOSS_TIER_ROW", args, 2);
         GuildDrawBossRewardRow(
             v, label, &rules->tiers[i].reward, state, (Rectangle){list.x, y, list.width, GUILD_BOSS_ROW_HEIGHT}, i
         );
