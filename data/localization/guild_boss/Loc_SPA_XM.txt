@@ -1,0 +1,33 @@
+HODA_GUILD_TABS_BOSS_BUTTON|Jefe
+HODA_GUILD_BOSS_TITLE|Jefe de gremio
+HODA_GUILD_BOSS_ATTACK_BUTTON|Atacar
+HODA_GUILD_BOSS_ENDS_IN|Termina en {0}
+HODA_GUILD_BOSS_ATTACKS_LEFT|Ataques de hoy: {0}/{1}
+HODA_GUILD_BOSS_NEXT_ATTACKS|Nuevos ataques en {0}
+HODA_GUILD_BOSS_MY_DAMAGE|Tu daño: {0}   Mejor golpe: {1}
+HODA_GUILD_BOSS_GUILD_ROW|Cofres {0} — queda {1}%
+HODA_GUILD_BOSS_GUILDS_TITLE|Gremios
+HODA_GUILD_BOSS_MEMBERS_TITLE|Miembros
+HODA_GUILD_BOSS_NO_ATTACKS_YET|Nadie ha atacado al jefe esta semana todavía.
+HODA_GUILD_BOSS_GUILD_TIER|Cofres {0}/{1}
+HODA_GUILD_BOSS_HEALTH_LEFT|Salud del jefe: {0} / {1}
+HODA_GUILD_BOSS_GUILD_SLAIN|¡El jefe ha caído!
+HODA_GUILD_BOSS_MILESTONES_TITLE|Tus hitos
+HODA_GUILD_BOSS_TIERS_TITLE|Cofres del gremio (al acabar la semana)
+HODA_GUILD_BOSS_MILESTONE_ROW|{0} de daño
+HODA_GUILD_BOSS_TIER_ROW|Cofre {0}: {1} de daño
+HODA_GUILD_BOSS_NEEDS_UPDATE|Actualiza el juego para luchar contra el jefe de gremio.
+HODA_GUILD_BOSS_SLAIN|¡Abatido!
+HODA_GUILD_BOSS_BATTLE_OVER|Batalla terminada
+HODA_GUILD_BOSS_RESULT_DAMAGE|Daño infligido: {0}
+HODA_GUILD_BOSS_RESULT_WEEK|Tu daño esta semana: {0}
+HODA_GUILD_BOSS_BACK_BUTTON|Volver al gremio
+HODA_GUILD_BOSS_EVENT_REWARDS|Recompensas listas: {0}
+HODA_GUILD_BOSS_FAVOURED_WARDENS_TEMPLARS|Guardas y Templarios obtienen +50% de poder
+HODA_GUILD_BOSS_FAVOURED_DWARVES_QUNARI|Enanos y Qunari obtienen +50% de poder
+HODA_GUILD_BOSS_FAVOURED_FERELDEN_ELVES|Ferelden y Elfos obtienen +50% de poder
+HODA_GUILD_BOSS_FAVOURED_INQUISITION_CIRCLE|Inquisición y Círculo obtienen +50% de poder
+HODA_GUILD_CHAT_EVENT_BOSS_TIER_TITLE|Jefe de gremio
+HODA_GUILD_CHAT_EVENT_BOSS_TIER_MESSAGE|¡{0} abrió el cofre de jefe {1} para el gremio!
+HODA_GUILD_CHAT_EVENT_BOSS_SLAIN_TITLE|Jefe de gremio
+HODA_GUILD_CHAT_EVENT_BOSS_SLAIN_MESSAGE|¡{0} asestó el golpe final! El jefe del gremio ha caído.

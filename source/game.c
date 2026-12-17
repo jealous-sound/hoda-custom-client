@@ -116,6 +116,7 @@ typedef struct {
     GuildNoticePopup pvp_notice;
     MaintenanceNotice maintenance;
     bool battle_is_pvp;
+    bool battle_is_boss;
     bool pvp_event;
     bool pvp_can_next;
     int pvp_revenge_index;
@@ -222,6 +223,32 @@ static void GameEnterSelectedNexusBattle(Game *g) {
     g->battle_squad_index = g->player.current_squad;
 }
 
+static bool GameEnterGuildBoss(Game *g) {
+    const GuildBoss *boss = &g->guild.boss;
+    const GuildBossDef *def = boss->ready ? GuildBossAt(boss->boss) : NULL;
+    if (!def || !ServerActionsActive()) return false;
+    BattleArenaUse(&g->battle.arena, BattleArenaPick());
+    if (!BattleEnterGuildBoss(&g->battle, &g->player, def)) return false;
+    BattleUiEnterGuildBoss(
+        &g->battle_ui,
+        &g->player,
+        &g->battle.enemy_roster,
+        GuildBossFightOf(boss),
+        boss->attacks_left,
+        boss->attacks_per_day
+    );
+    g->battle_is_boss = true;
+    g->battle_is_pvp = false;
+    g->battle_is_nexus = false;
+    g->pvp_event = false;
+    g->battle_squad_index = g->player.current_squad;
+    g->battle_energy_cost = 0;
+    g->battle_energy_spent = false;
+    GameClearBattleOutcome(g);
+    g->screen = SCREEN_BATTLE;
+    return true;
+}
+
 static void GameEnterPvpOpponent(Game *g) {
     long long now = ServerNow();
     BattleArenaUse(&g->battle.arena, BattleArenaPick());
@@ -232,6 +259,7 @@ static void GameEnterPvpOpponent(Game *g) {
         &g->battle_ui, &g->player, &g->battle.enemy_roster, &g->pvp_opponent, PVP_STAMINA_COST, nexts, g->pvp_event
     );
     g->battle_is_pvp = true;
+    g->battle_is_boss = false;
     g->battle_is_nexus = false;
     g->battle_squad_index = g->player.current_squad;
     g->battle_energy_cost = PVP_STAMINA_COST;
@@ -469,9 +497,21 @@ static GoalsGuildAward GameGuildAward(const Game *g) {
     };
 }
 
+static GoalsBossChests GameBossChests(const Game *g) {
+    const GuildBossClaimable *claim = GuildBossNextClaim(&g->guild);
+    if (!claim) return (GoalsBossChests){0};
+    return (GoalsBossChests){
+        .shown = true,
+        .boss = claim->boss,
+        .rewards = claim->milestones + claim->tiers,
+        .reward = GuildBossClaimableReward(claim),
+        .pending = GuildBossClaimPending(&g->guild),
+    };
+}
+
 static int GameGuildAwardBadge(const Game *g) {
     GoalsGuildAward award = GameGuildAward(g);
-    return award.shown && !award.claimed;
+    return (award.shown && !award.claimed) + (GuildBossNextClaim(&g->guild) != NULL);
 }
 
 static GoalsTab GameGoalsHomeTab(const Game *g) {
@@ -491,7 +531,7 @@ static void GameSubmitBattle(const Game *g, bool won) {
 }
 
 static const CampaignNode *GameBattleCampaignNode(const Game *g) {
-    if (g->battle_is_nexus || g->battle_is_pvp || !GameBattleSelectionValid(g)) return NULL;
+    if (g->battle_is_nexus || g->battle_is_pvp || g->battle_is_boss || !GameBattleSelectionValid(g)) return NULL;
     return &g->map.maps[g->battle_map_index].nodes[g->battle_node_index];
 }
 
@@ -564,7 +604,9 @@ static void GameAddActiveRuneIds(cJSON *fields, const Player *player) {
 static cJSON *GameBattleStartFields(const Game *g) {
     cJSON *fields = ServerActionCreate("battle_start");
     if (!fields) return NULL;
-    if (g->battle_is_pvp) {
+    if (g->battle_is_boss) {
+        cJSON_AddStringToObject(fields, "mode", GUILD_BOSS_MODE);
+    } else if (g->battle_is_pvp) {
         cJSON_AddStringToObject(fields, "mode", "pvp");
         GameAddPvpOpponent(fields, g);
     } else if (g->battle_is_nexus) {
@@ -611,19 +653,25 @@ static void GameCommitBattleOutcome(Game *g, bool won) {
     g->battle_outcome_committed = true;
     GalleryRecordBattle(&g->player.gallery, &g->battle.enemy_roster, &g->battle_play.sim);
     int crits = BattlePlayCriticalGold(&g->battle_play) / BP_CRIT_GOLD_REWARD;
-    bool challenge =
-        !g->battle_is_nexus && !g->battle_is_pvp && g->map.maps[g->battle_map_index].nodes[g->battle_node_index].grind;
+    bool challenge = GameBattleCampaignNode(g) && GameBattleCampaignNode(g)->grind;
     MissionsRecordBattle(&g->player, &g->battle_play.sim, crits, challenge, ServerNow());
     TimedQuestsRecordBattle(
         &g->player.timed_quests,
         g->battle_is_pvp     ? TIMED_QUEST_BATTLE_PVP
         : g->battle_is_nexus ? TIMED_QUEST_BATTLE_NEXUS
                              : TIMED_QUEST_BATTLE_CAMPAIGN,
-        won,
+        won && !g->battle_is_boss,
         crits,
         MissionsBattleFacts(&g->battle_play.sim).faction_hit,
         ServerNow()
     );
+    if (g->battle_is_boss) {
+        g->battle_reward = (BattleRewardResult){.won = won};
+        MissionsSync(&g->player, &g->map);
+        ProgressionSave(&g->player);
+        GameSubmitBattle(g, won);
+        return;
+    }
     if (g->battle_is_pvp) {
         g->battle_reward = PvpResolveBattle(
             &g->player,
@@ -677,6 +725,8 @@ static void GameStageLevelUpHero(Game *g) {
 }
 
 static BattleResultsPresentation GameBattleResultsSnapshot(const Game *g) {
+    MissionBattleFacts facts = MissionsBattleFacts(&g->battle_play.sim);
+    GuildBossFight boss_fight = GuildBossFightOf(&g->guild.boss);
     return (BattleResultsPresentation){
         .victory = g->battle_reward.won,
         .first_win = g->battle_reward.first_win,
@@ -703,6 +753,12 @@ static BattleResultsPresentation GameBattleResultsSnapshot(const Game *g) {
         .event_payout = g->battle_reward.event_payout,
         .challenge_drop = g->battle_reward.challenge_drop,
         .squad = g->battle_reward.squad_leveling,
+        .boss = g->battle_is_boss,
+        .boss_slain = g->battle_is_boss && GuildBossFightSlays(&boss_fight, facts.damage),
+        .boss_damage = facts.damage,
+        .boss_health = boss_fight.health,
+        .boss_left = GuildBossFightLeftAfter(&boss_fight, facts.damage),
+        .boss_week_damage = g->guild.boss.damage + facts.damage,
     };
 }
 
@@ -822,6 +878,10 @@ static void GameExitBattleTo(Game *g, Screen destination) {
     if (destination == SCREEN_NEXUS) GameStartPendingNexusAnimation(g);
     if (destination != SCREEN_NEXUS && destination != SCREEN_BATTLE) g->battle_is_nexus = false;
     if (destination != SCREEN_BATTLE) g->battle_is_pvp = false;
+    if (destination != SCREEN_BATTLE && g->battle_is_boss) {
+        g->battle_is_boss = false;
+        if (destination == SCREEN_GUILD) GuildViewOpenOnBoss(&g->guild_view, &g->guild);
+    }
     if (destination != SCREEN_BATTLE) g->pvp_event = false;
     if (destination == SCREEN_PVP_HUB) PvpHubOpen(&g->pvp_hub, &g->player, ServerNow());
     if (destination == SCREEN_PVP_EVENT) PvpLadderRefresh(&pvp_event_ladder.rivals);
@@ -922,6 +982,7 @@ static unsigned GameTutorialBattleSeed(Game *g, const Player *player) {
 static void GameStartBattlePlayWithSeed(Game *g, const Player *player, unsigned seed) {
     g->battle_end_announced = false;
     BattlePlayStart(&g->battle_play, &g->battle, player, seed);
+    g->battle_play.crit_gold_unpaid = g->battle_is_boss;
     BattlePlaySetFast(&g->battle_play, g->player.fast_battles);
 }
 
@@ -941,6 +1002,7 @@ static void GameRequestBattleStart(Game *g) {
 }
 
 static Screen GameBattleReturnScreen(const Game *g) {
+    if (g->battle_is_boss) return SCREEN_GUILD;
     return g->battle_is_pvp ? g->pvp_return_screen : g->battle_is_nexus ? SCREEN_NEXUS : SCREEN_MAP;
 }
 
@@ -974,6 +1036,7 @@ static void GameStartIntroBattle(Game *g) {
     PlayerLoadRoster(&g->intro_player, HOD_CACHE "characters.json", GAME_TUTORIAL_INTRO_PATH);
     g->battle_is_intro = true;
     g->battle_is_pvp = false;
+    g->battle_is_boss = false;
     g->battle_is_nexus = false;
     BattleArenaUse(&g->battle.arena, BattleArenaDefault());
     BattleEnterNodeFrom(&g->battle, &g->intro_player, GAME_TUTORIAL_INTRO_PATH, GAME_TUTORIAL_INTRO_MAP, 1);
@@ -1540,7 +1603,13 @@ static bool GameHandleBattleBack(Game *g) {
     if (g->battle_is_intro) return true;
     if (BattleResultsFlowActive(&g->battle_results)) {
         GuiSoundPlay(SND_UI_POPUP_CLOSE);
-        GameExitBattleTo(g, g->battle_is_pvp ? SCREEN_HOME : g->battle_is_nexus ? SCREEN_NEXUS : SCREEN_MAP);
+        GameExitBattleTo(
+            g,
+            g->battle_is_boss    ? SCREEN_GUILD
+            : g->battle_is_pvp   ? SCREEN_HOME
+            : g->battle_is_nexus ? SCREEN_NEXUS
+                                 : SCREEN_MAP
+        );
         return true;
     }
     if (g->battle_play.state == BP_END_SPLASH || BattlePlayFinished(&g->battle_play)) {
@@ -1559,7 +1628,7 @@ static bool GameHandleBattleBack(Game *g) {
     }
     if (TutorialHides(TUTORIAL_ANCHOR_BATTLE_RETREAT)) return true;
     GuiSoundPlay(SND_UI_POPUP_CLOSE);
-    GameExitBattleTo(g, g->battle_is_pvp ? g->pvp_return_screen : g->battle_is_nexus ? SCREEN_NEXUS : SCREEN_MAP);
+    GameExitBattleTo(g, GameBattleReturnScreen(g));
     return true;
 }
 
@@ -1679,7 +1748,9 @@ static void GameReturnFromRunes(Game *g) {
         return;
     }
     g->screen = SCREEN_BATTLE;
-    if (g->battle_is_pvp)
+    if (g->battle_is_boss) {
+        if (!GameEnterGuildBoss(g)) GameExitBattleTo(g, SCREEN_GUILD);
+    } else if (g->battle_is_pvp)
         GameEnterPvpOpponent(g);
     else if (g->battle_is_nexus)
         GameEnterSelectedNexusBattle(g);
@@ -2419,7 +2490,8 @@ void GameDraw(Game *g) {
             if (!resource_modal) GameHandleHudAction(g, HudDraw(&g->hud, &g->player, true, false));
             HomeUIDraw(&g->home_ui, false, g->player.gallery.badge, 0);
             GoalsGuildAward award = GameGuildAward(g);
-            MissionsAction pressed = MissionsDraw(&g->missions, &g->hud, &g->heroes, &g->player, &award, dt);
+            GoalsBossChests chests = GameBossChests(g);
+            MissionsAction pressed = MissionsDraw(&g->missions, &g->hud, &g->heroes, &g->player, &award, &chests, dt);
             GameDrawPvpNotice(g, resource_modal);
             UiFrameEnd();
             if (TimedQuestViewRevealRewards(&g->missions.quests, &g->store)) {
@@ -2433,6 +2505,8 @@ void GameDraw(Game *g) {
                 GameChallengeRival(g, g->missions.tabs.selected);
             } else if (pressed == MISSIONS_CLAIM_GUILD_EVENT) {
                 GuildClaimOnslaught(&g->guild, &g->player);
+            } else if (pressed == MISSIONS_CLAIM_GUILD_BOSS) {
+                GuildClaimBoss(&g->guild, &g->player);
             } else if (pressed == MISSIONS_REVENGE) {
                 int index = g->missions.tabs.selected;
                 PvpOpponent opponent = PvpOpponentFromBattle(&g->player.pvp.history[index], g->player.pvp.trophies);
@@ -2489,6 +2563,8 @@ void GameDraw(Game *g) {
             if (pressed == GUILD_VIEW_CLOSE) g->screen = SCREEN_HOME;
             if (pressed == GUILD_VIEW_ENTER_ONSLAUGHT) GameOpenPvpEvent(g);
             if (pressed == GUILD_VIEW_DUEL) GameEnterDuel(g, false, SCREEN_GUILD);
+            if (pressed == GUILD_VIEW_ATTACK_BOSS && !GameEnterGuildBoss(g))
+                GuildViewOpenOnBoss(&g->guild_view, &g->guild);
             if (pressed == GUILD_VIEW_CLAIM_ONSLAUGHT) {
                 MissionsOpen(&g->missions, &g->player, GOALS_TAB_EVENTS);
                 g->screen = SCREEN_MISSIONS;
@@ -2640,13 +2716,12 @@ void GameDraw(Game *g) {
                 if (result_action != BATTLE_RESULTS_ACTION_NONE) {
                     bool completion_route = g->battle_reward.first_win || g->battle_reward.mastered;
                     if (result_action == BATTLE_RESULTS_ACTION_STORE) {
-                        GameExitBattleTo(
-                            g,
-                            g->battle_is_pvp     ? g->pvp_return_screen
-                            : g->battle_is_nexus ? SCREEN_NEXUS
-                                                 : SCREEN_MAP
-                        );
+                        GameExitBattleTo(g, GameBattleReturnScreen(g));
                         GameOpenStore(g, g->screen);
+                    } else if (g->battle_is_boss) {
+                        GameExitBattleTo(
+                            g, result_action == BATTLE_RESULTS_ACTION_HEROES ? SCREEN_HEROES : SCREEN_GUILD
+                        );
                     } else if (g->battle_is_pvp) {
                         if (result_action == BATTLE_RESULTS_ACTION_CONTINUE)
                             GameContinuePvp(g);
@@ -2711,10 +2786,7 @@ void GameDraw(Game *g) {
             }
             GameKeepBattleWhileStarting(g, &leave, &a);
             if (leave) {
-                Screen retreat_screen = g->battle_is_pvp     ? g->pvp_return_screen
-                                        : g->battle_is_nexus ? SCREEN_NEXUS
-                                                             : SCREEN_MAP;
-                GameExitBattleTo(g, retreat_screen);
+                GameExitBattleTo(g, GameBattleReturnScreen(g));
             } else if (ba == BATTLE_UI_RUNES && !combat && !starting) {
                 BattleStopAmbience(&g->battle);
                 GameOpenRunes(g, SCREEN_BATTLE);
