@@ -104,6 +104,19 @@ static void TestARestyledButtonKeepsItsPress(void) {
     }
 }
 
+static Vector2 TestCentreOf(Rectangle r) {
+    return (Vector2){r.x + r.width / 2.0f, r.y + r.height / 2.0f};
+}
+
+static void TestNexusMapButtonsTakeClicksOverMapNodes(void) {
+    Nexus nexus = {0};
+    float w = UI_DESIGN_W, h = UI_DESIGN_H;
+    assert(NexusPointerOverControls(&nexus, TestCentreOf(NexusEnterButtonRect(w, h)), w, h));
+    assert(NexusPointerOverControls(&nexus, TestCentreOf(NexusRetreatButtonRect(h)), w, h));
+    assert(NexusPointerOverControls(&nexus, TestCentreOf(NexusPotionCounterRect(w, h)), w, h));
+    assert(!NexusPointerOverControls(&nexus, (Vector2){w / 2.0f, h / 2.0f}, w, h));
+}
+
 int main(void) {
     TestEveryRowOfASharedButtonClicks();
     TestOnlyThePressedRowIsHeld();
@@ -112,6 +125,7 @@ int main(void) {
     TestAListThatStartsScrollingDropsThePress();
     TestAnAbandonedPressDoesNotClickLater();
     TestARestyledButtonKeepsItsPress();
+    TestNexusMapButtonsTakeClicksOverMapNodes();
     printf("button tests passed\n");
     return 0;
 }
