@@ -21,6 +21,12 @@
 #define GOALS_EMBLEM_SIZE 58.0f
 #define GOALS_EMBLEM_INSET 12.0f
 #define GOALS_PRIZE_ICON_SIZE 40.0f
+#define GOALS_REWARD_ICON_SIZE 34.0f
+#define GOALS_REWARD_AMOUNT_SIZE 24.0f
+#define GOALS_REWARD_ICON_GAP 4.0f
+#define GOALS_REWARD_CELL_GAP 14.0f
+#define GOALS_TITLE_SIZE 22.0f
+#define GOALS_STANDING_SIZE 18.0f
 
 typedef enum {
     GOALS_TAB_TROPHIES,
@@ -39,6 +45,7 @@ typedef enum {
     GOALS_REVENGE_PLAYER,
     GOALS_CLAIM_EVENT,
     GOALS_CLAIM_GUILD_EVENT,
+    GOALS_CLAIM_GUILD_BOSS,
     GOALS_CLAIM_LADDER_WEEK
 } GoalsAction;
 
@@ -49,6 +56,14 @@ typedef struct {
     bool claimed;
     bool pending;
 } GoalsGuildAward;
+
+typedef struct {
+    bool shown;
+    int boss;
+    int rewards;
+    PvpReward reward;
+    bool pending;
+} GoalsBossChests;
 
 static const Color GOALS_TEXT = {235, 232, 220, 255};
 static const Color GOALS_TEXT_DIM = {182, 178, 168, 255};
@@ -398,8 +413,15 @@ GoalsAction GoalsDrawBattles(
     return action;
 }
 
-static void
-GoalsDrawResultHeading(const GoalsTabs *t, Texture2D emblem, const char *title, const char *standing, Rectangle row) {
+static void GoalsDrawLeftFit(Font font, const char *text, Rectangle line, float size, Color color) {
+    float width = MeasureTextEx(font, text, size, 1.0f).x;
+    if (width > line.width && width > 0.0f) size *= line.width / width;
+    UiDrawTextLeftMiddle(font, text, line, size, color);
+}
+
+static void GoalsDrawResultHeadingTo(
+    const GoalsTabs *t, Texture2D emblem, const char *title, const char *standing, Rectangle row, float text_right
+) {
     DrawRectangleRec(row, GOALS_ROW_TINT);
     Rectangle icon = {
         row.x + GOALS_EMBLEM_INSET,
@@ -409,9 +431,18 @@ GoalsDrawResultHeading(const GoalsTabs *t, Texture2D emblem, const char *title, 
     };
     UiDrawTexture(emblem, icon, WHITE);
     float x = icon.x + icon.width + GOALS_EMBLEM_INSET;
-    float width = row.width - GOALS_BUTTON_WIDTH - icon.width - 200.0f;
-    UiDrawTextLeftMiddle(t->font, title, (Rectangle){x, row.y + 8.0f, width, 34.0f}, 22.0f, GOALS_TEXT);
-    UiDrawTextLeftMiddle(t->body, standing, (Rectangle){x, row.y + 44.0f, width, 26.0f}, 18.0f, GOALS_TEXT_DIM);
+    float width = text_right - x;
+    GoalsDrawLeftFit(t->font, title, (Rectangle){x, row.y + 8.0f, width, 34.0f}, GOALS_TITLE_SIZE, GOALS_TEXT);
+    GoalsDrawLeftFit(
+        t->body, standing, (Rectangle){x, row.y + 44.0f, width, 26.0f}, GOALS_STANDING_SIZE, GOALS_TEXT_DIM
+    );
+}
+
+static void
+GoalsDrawResultHeading(const GoalsTabs *t, Texture2D emblem, const char *title, const char *standing, Rectangle row) {
+    float text_x = row.x + GOALS_EMBLEM_INSET * 2.0f + GOALS_EMBLEM_SIZE;
+    float text_width = row.width - GOALS_BUTTON_WIDTH - GOALS_EMBLEM_SIZE - 200.0f;
+    GoalsDrawResultHeadingTo(t, emblem, title, standing, row, text_x + text_width);
 }
 
 static void GoalsDrawResultPrize(const GoalsTabs *t, Rectangle row, int amount, Texture2D icon) {
@@ -455,6 +486,53 @@ static void GoalsDrawGuildEventRow(const GoalsTabs *t, const GoalsGuildAward *aw
     if (reward) GoalsDrawResultPrize(t, row, reward->reward.gems, GuiTex(GUI_MISSION_GEM));
 }
 
+static Rectangle GoalsResultButton(Rectangle row);
+
+static float GoalsRewardItemWidth(const GoalsTabs *t, const GuildBossRewardItem *item) {
+    const char *amount = TextFormat("+%d", item->count);
+    return MeasureTextEx(t->font, amount, GOALS_REWARD_AMOUNT_SIZE, 1.0f).x + GOALS_REWARD_ICON_GAP +
+           GOALS_REWARD_ICON_SIZE;
+}
+
+static float GoalsRewardItemsLeft(const GoalsTabs *t, const GuildBossRewardItem *items, int count, Rectangle row) {
+    float left = GoalsResultButton(row).x - GOALS_REWARD_CELL_GAP;
+    for (int i = 0; i < count; i++) left -= GoalsRewardItemWidth(t, &items[i]) + (i > 0 ? GOALS_REWARD_CELL_GAP : 0.0f);
+    return left;
+}
+
+static void GoalsDrawRewardItems(const GoalsTabs *t, const GuildBossRewardItem *items, int count, Rectangle row) {
+    float x = GoalsRewardItemsLeft(t, items, count, row);
+    for (int i = 0; i < count; i++) {
+        const char *amount = TextFormat("+%d", items[i].count);
+        float width = MeasureTextEx(t->font, amount, GOALS_REWARD_AMOUNT_SIZE, 1.0f).x;
+        UiDrawTextLeftMiddle(
+            t->font, amount, (Rectangle){x, row.y, width, row.height}, GOALS_REWARD_AMOUNT_SIZE, GOALS_TEXT
+        );
+        Rectangle icon = {
+            x + width + GOALS_REWARD_ICON_GAP,
+            row.y + (row.height - GOALS_REWARD_ICON_SIZE) * 0.5f,
+            GOALS_REWARD_ICON_SIZE,
+            GOALS_REWARD_ICON_SIZE,
+        };
+        UiDrawTexture(items[i].icon, icon, WHITE);
+        x = icon.x + icon.width + GOALS_REWARD_CELL_GAP;
+    }
+}
+
+static void GoalsDrawBossChestsRow(const GoalsTabs *t, const GoalsBossChests *chests, Rectangle row) {
+    GuildBossRewardItem items[GUILD_BOSS_REWARD_ITEMS];
+    int count = GuildBossRewardItemsOf(&chests->reward, items);
+    char ready[GOALS_TEXT_SIZE];
+    const char *args[] = {TextFormat("%d", chests->rewards)};
+    LocFormatArgs(ready, sizeof(ready), "HODA_GUILD_BOSS_EVENT_REWARDS", args, 1);
+    Texture2D portrait = GuildBossPortrait(chests->boss);
+    float text_right = GoalsRewardItemsLeft(t, items, count, row) - GOALS_REWARD_CELL_GAP;
+    GoalsDrawResultHeadingTo(
+        t, portrait.id ? portrait : GuiTex(GUI_PVP_BANNER), LocGet("HODA_GUILD_BOSS_TITLE"), ready, row, text_right
+    );
+    GoalsDrawRewardItems(t, items, count, row);
+}
+
 static void GoalsDrawLadderWeekRow(const GoalsTabs *t, const PvpLadderWeekReward *week, Rectangle row) {
     char rank[64];
     LocFormat2(rank, sizeof(rank), "PVP_EVENT_RANKING", TextFormat("%d", week->rank), "");
@@ -483,15 +561,17 @@ GoalsAction GoalsDrawEvents(
     GoalsScroll *scroll,
     const PlayerPvp *pvp,
     const GoalsGuildAward *award,
+    const GoalsBossChests *chests,
     const PvpLadder *ladder,
     Rectangle content,
     bool interactive,
     long long now
 ) {
     int guild_rows = award && award->shown ? 1 : 0;
+    int lead_rows = guild_rows + (chests && chests->shown ? 1 : 0);
     bool week_shown = PvpLadderFinishedWeekShown(ladder, now);
-    int week_slot = week_shown ? guild_rows + PvpLadderWeekListSlot(ladder, pvp) : -1;
-    int rows = guild_rows + pvp->event_result_count + (week_shown ? 1 : 0);
+    int week_slot = week_shown ? lead_rows + PvpLadderWeekListSlot(ladder, pvp) : -1;
+    int rows = lead_rows + pvp->event_result_count + (week_shown ? 1 : 0);
     if (rows == 0) {
         GoalsDrawEmpty(t, LocGet("HODA_PVP_NO_FINISHED_EVENTS"), content);
         return GOALS_NONE;
@@ -515,12 +595,21 @@ GoalsAction GoalsDrawEvents(
             }
             continue;
         }
+        if (i < lead_rows) {
+            GoalsDrawBossChestsRow(t, chests, row);
+            if (chests->pending) {
+                UiDrawTextCentered(t->body, "...", GoalsResultButton(row), 20.0f, GOALS_TEXT_DIM);
+            } else if (GoalsDrawResultClaim(t, row, false, live)) {
+                action = GOALS_CLAIM_GUILD_BOSS;
+            }
+            continue;
+        }
         if (i == week_slot) {
             GoalsDrawLadderWeekRow(t, &ladder->weekly.finished, row);
             if (GoalsDrawResultClaim(t, row, ladder->weekly.finished.claimed, live)) action = GOALS_CLAIM_LADDER_WEEK;
             continue;
         }
-        int result = i - guild_rows - (week_slot >= 0 && i > week_slot ? 1 : 0);
+        int result = i - lead_rows - (week_slot >= 0 && i > week_slot ? 1 : 0);
         GoalsDrawEventRow(t, &pvp->event_results[result], row);
         if (GoalsDrawResultClaim(t, row, pvp->event_results[result].claimed, live)) {
             t->selected = result;

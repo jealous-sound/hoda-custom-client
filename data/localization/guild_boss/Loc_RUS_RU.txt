@@ -23,6 +23,7 @@ HODA_GUILD_BOSS_BATTLE_OVER|Бой окончен
 HODA_GUILD_BOSS_RESULT_DAMAGE|Нанесено урона: {0}
 HODA_GUILD_BOSS_RESULT_WEEK|Ваш урон за неделю: {0}
 HODA_GUILD_BOSS_BACK_BUTTON|Назад в гильдию
+HODA_GUILD_BOSS_EVENT_REWARDS|Наград к получению: {0}
 HODA_GUILD_BOSS_FAVOURED_WARDENS_TEMPLARS|Серые Стражи и Храмовники получают +50% силы
 HODA_GUILD_BOSS_FAVOURED_DWARVES_QUNARI|Гномы и Кунари получают +50% силы
 HODA_GUILD_BOSS_FAVOURED_FERELDEN_ELVES|Ферелден и Эльфы получают +50% силы

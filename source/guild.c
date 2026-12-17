@@ -318,7 +318,10 @@ typedef struct {
 
 typedef struct {
     long long week;
+    int boss;
+    int milestones_from;
     int milestones;
+    int tiers_from;
     int tiers;
 } GuildBossClaimable;
 
@@ -987,7 +990,10 @@ static void GuildHandleBoss(Guild *g, const cJSON *json) {
         if (b->claimable_count >= GUILD_BOSS_CLAIMABLE_CAP) break;
         b->claimable[b->claimable_count++] = (GuildBossClaimable){
             .week = GuildJsonLong(entry, "week"),
+            .boss = JsonInt(entry, "boss"),
+            .milestones_from = JsonInt(entry, "milestones_from"),
             .milestones = JsonInt(entry, "milestones"),
+            .tiers_from = JsonInt(entry, "tiers_from"),
             .tiers = JsonInt(entry, "tiers"),
         };
     }
@@ -1029,6 +1035,20 @@ bool GuildBossClaimPending(const Guild *g) {
     return g->boss_claim_ticket != BACKEND_NO_TICKET;
 }
 
+const GuildBossClaimable *GuildBossNextClaim(const Guild *g) {
+    return g->boss.ready && g->boss.claimable_count > 0 ? &g->boss.claimable[0] : NULL;
+}
+
+PvpReward GuildBossClaimableReward(const GuildBossClaimable *c) {
+    return GuildBossClaimReward(c->milestones_from, c->milestones, c->tiers_from, c->tiers);
+}
+
+static void GuildBossDropFirstClaim(GuildBoss *b) {
+    if (b->claimable_count <= 0) return;
+    b->claimable_count--;
+    memmove(&b->claimable[0], &b->claimable[1], sizeof(b->claimable[0]) * (size_t)b->claimable_count);
+}
+
 static void GuildPollBossClaim(Guild *g, Player *p) {
     if (g->boss_claim_ticket == BACKEND_NO_TICKET) return;
     cJSON *response = NULL;
@@ -1037,6 +1057,7 @@ static void GuildPollBossClaim(Guild *g, Player *p) {
     g->boss_claim_ticket = BACKEND_NO_TICKET;
     if (state == BACKEND_ACTION_APPLIED) {
         ProgressionAdoptServerProfile(p, response);
+        GuildBossDropFirstClaim(&g->boss);
         GuiSoundPlay(SND_MISSION_COLLECT);
     } else if (state == BACKEND_ACTION_REFUSED && cJSON_GetObjectItemCaseSensitive(response, "profile")) {
         ProgressionAdoptServerProfile(p, response);
@@ -1135,6 +1156,7 @@ static void GuildRequestOnslaughts(Guild *g);
 void GuildRefresh(Guild *g) {
     if (!GuildQueued(g, GUILD_REQUEST_STATE)) GuildEnqueue(g, GUILD_REQUEST_STATE, "GET", "guild", NULL);
     GuildRequestOnslaughts(g);
+    GuildRequestBoss(g);
     g->next_state_at = GetTime() + GUILD_STATE_REFRESH_SECONDS;
 }
 

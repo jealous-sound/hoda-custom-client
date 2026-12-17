@@ -9,6 +9,7 @@
 #define GUILD_BOSS_PERCENT 100
 #define GUILD_BOSS_THOUSAND 1000LL
 #define GUILD_BOSS_MILLION 1000000LL
+#define GUILD_BOSS_REWARD_ITEMS 4
 
 typedef struct {
     long long threshold;
@@ -115,6 +116,87 @@ bool GuildBossRoster(BattleRoster *roster, const GuildBossDef *boss) {
     roster->renown = boss->renown;
     roster->game_changer = boss->favoured.effect_count > 0 ? &boss->favoured : NULL;
     return def != NULL;
+}
+
+typedef struct {
+    bool loaded;
+    bool found;
+    Character character;
+    Texture2D portrait;
+} GuildBossLook;
+
+static GuildBossLook guild_boss_looks[GUILD_BOSS_CAPACITY];
+
+static const GuildBossLook *GuildBossLookAt(int index) {
+    const GuildBossDef *boss = GuildBossAt(index);
+    if (!boss) return NULL;
+    GuildBossLook *look = &guild_boss_looks[index];
+    if (look->loaded) return look;
+    look->loaded = true;
+    static BattleRoster roster;
+    look->found = GuildBossRoster(&roster, boss);
+    if (!look->found) return look;
+    look->character = roster.chars[SQUAD_SLOT_LARGE];
+    look->portrait = GuiPortraitLoad(look->character.icon_prefab[GUILD_BOSS_TIER]);
+    return look;
+}
+
+Texture2D GuildBossPortrait(int index) {
+    const GuildBossLook *look = GuildBossLookAt(index);
+    return look ? look->portrait : (Texture2D){0};
+}
+
+const char *GuildBossName(int index) {
+    const GuildBossLook *look = GuildBossLookAt(index);
+    if (!look) return "";
+    return look->found ? CharacterName(&look->character) : GuildBossAt(index)->unit;
+}
+
+typedef struct {
+    int count;
+    Texture2D icon;
+} GuildBossRewardItem;
+
+int GuildBossRewardItemsOf(const PvpReward *reward, GuildBossRewardItem *items) {
+    int slot = 0;
+    if (reward->gems > 0 && slot < GUILD_BOSS_REWARD_ITEMS)
+        items[slot++] = (GuildBossRewardItem){reward->gems, GuiTex(GUI_MISSION_GEM)};
+    if (reward->gold > 0 && slot < GUILD_BOSS_REWARD_ITEMS)
+        items[slot++] = (GuildBossRewardItem){reward->gold, GuiTex(GUI_MISSION_GOLD)};
+    for (int i = 0; i < reward->prize_count && slot < GUILD_BOSS_REWARD_ITEMS; i++)
+        items[slot++] = (GuildBossRewardItem){reward->prizes[i].count, PvpPrizeTexture(&reward->prizes[i])};
+    return slot;
+}
+
+static void GuildBossRewardAdd(PvpReward *total, const PvpReward *reward) {
+    total->gold += reward->gold;
+    total->gems += reward->gems;
+    for (int i = 0; i < reward->prize_count; i++) {
+        const PvpPrize *prize = &reward->prizes[i];
+        PvpPrize *same = NULL;
+        for (int j = 0; j < total->prize_count && !same; j++)
+            if (total->prizes[j].kind == prize->kind && !strcmp(total->prizes[j].id, prize->id))
+                same = &total->prizes[j];
+        if (same) {
+            same->count += prize->count;
+        } else if (total->prize_count < PVP_REWARD_PRIZE_CAPACITY) {
+            total->prizes[total->prize_count++] = *prize;
+        }
+    }
+}
+
+static void GuildBossRewardAddRun(PvpReward *total, const GuildBossReward *rewards, int count, int from, int length) {
+    for (int i = from < 0 ? 0 : from; i < from + length && i < count; i++)
+        GuildBossRewardAdd(total, &rewards[i].reward);
+}
+
+PvpReward GuildBossClaimReward(int milestones_from, int milestones, int tiers_from, int tiers) {
+    PvpReward total = {0};
+    const GuildBossRules *rules = GuildBossRulesEnsure();
+    if (!rules) return total;
+    GuildBossRewardAddRun(&total, rules->milestones, rules->milestone_count, milestones_from, milestones);
+    GuildBossRewardAddRun(&total, rules->tiers, rules->tier_count, tiers_from, tiers);
+    return total;
 }
 
 typedef struct {

@@ -67,7 +67,6 @@
 #define GUILD_REWARD_MEDALS 4
 #define GUILD_BOSS_ROW_HEIGHT 58.0f
 #define GUILD_BOSS_HEADING_HEIGHT 40.0f
-#define GUILD_BOSS_REWARD_ITEMS 3
 #define GUILD_BOSS_REWARDS_X 648.0f
 #define GUILD_BOSS_REWARDS_WIDTH 544.0f
 #define GUILD_BOSS_BAR_Y 306.0f
@@ -80,6 +79,15 @@
 #define GUILD_BOSS_ATTACK_X 988.0f
 #define GUILD_BOSS_ATTACK_WIDTH 201.0f
 #define GUILD_BOSS_CLAIM_X (GUILD_BOSS_ATTACK_X + GUILD_BOSS_ATTACK_WIDTH - GUILD_CLAIM_WIDTH)
+#define GUILD_WAR_FRAME_ART_INSET 29.0f
+#define GUILD_BOSS_PORTRAIT_X (GUILD_WAR_FRAME_X + GUILD_WAR_FRAME_ART_INSET)
+#define GUILD_BOSS_PORTRAIT_Y 162.0f
+#define GUILD_BOSS_PORTRAIT_SIZE 87.0f
+#define GUILD_BOSS_NAME_X (GUILD_BOSS_PORTRAIT_X + GUILD_BOSS_PORTRAIT_SIZE + 11.0f)
+#define GUILD_BOSS_NAME_WIDTH (522.0f - GUILD_BOSS_NAME_X)
+#define GUILD_BOSS_NAME_HEIGHT 30.0f
+#define GUILD_BOSS_FAVOURED_Y (GUILD_BOSS_PORTRAIT_Y + 33.0f)
+#define GUILD_BOSS_FAVOURED_HEIGHT 56.0f
 #define GUILD_OFFLINE_MESSAGE LocGet("HODA_GUILD_OFFLINE_MESSAGE")
 #define GUILD_UNREACHABLE_MESSAGE LocGet("CONNECTION_ERROR_MESSAGE")
 #define GUILD_BUSY_MESSAGE LocGet("HODA_GUILD_BUSY_MESSAGE")
@@ -269,9 +277,6 @@ typedef struct {
     GuildWarBoard boss_board;
     GoalsScroll boss_scroll;
     GoalsScroll boss_reward_scroll;
-    bool boss_portrait_loaded;
-    int boss_portrait_index;
-    Texture2D boss_portrait;
     bool report_open;
     GuildReportState report_state;
     GuildAbuseType report_choice;
@@ -2257,47 +2262,31 @@ static const GuildBossDef *GuildViewBossDef(const Guild *g) {
     return g->boss.ready ? GuildBossAt(g->boss.boss) : NULL;
 }
 
-static Texture2D GuildViewBossPortrait(GuildView *v, const Guild *g) {
-    const GuildBossDef *boss = GuildViewBossDef(g);
-    if (!boss) return (Texture2D){0};
-    if (v->boss_portrait_loaded && v->boss_portrait_index == g->boss.boss) return v->boss_portrait;
-    if (v->boss_portrait_loaded) UnloadTexture(v->boss_portrait);
-    static BattleRoster roster;
-    v->boss_portrait_loaded = true;
-    v->boss_portrait_index = g->boss.boss;
-    v->boss_portrait = (Texture2D){0};
-    if (GuildBossRoster(&roster, boss))
-        v->boss_portrait = GuiPortraitLoad(roster.chars[SQUAD_SLOT_LARGE].icon_prefab[GUILD_BOSS_TIER]);
-    return v->boss_portrait;
-}
-
-static const char *GuildViewBossName(const Guild *g) {
-    static BattleRoster roster;
-    static int named = -1;
-    const GuildBossDef *boss = GuildViewBossDef(g);
-    if (!boss) return "";
-    if (named != g->boss.boss) {
-        named = GuildBossRoster(&roster, boss) ? g->boss.boss : -1;
-        if (named < 0) return boss->unit;
-    }
-    return CharacterName(&roster.chars[SQUAD_SLOT_LARGE]);
-}
-
 static void GuildViewDrawBossHeader(GuildView *v, const Guild *g, long long now) {
     const GuildBoss *b = &g->boss;
     GuildDrawPanel(GuildRect(86.0f, GUILD_HEADER_Y, 445.0f, GUILD_HEADER_HEIGHT));
     GuildDrawPanel(GuildRect(530.0f, GUILD_HEADER_Y, 668.0f, GUILD_HEADER_HEIGHT));
-    Texture2D portrait = GuildViewBossPortrait(v, g);
-    if (portrait.id) UiDrawTexture(portrait, GuildRect(98.0f, 169.0f, 87.0f, 87.0f), WHITE);
     const GuildBossDef *boss = GuildViewBossDef(g);
+    Texture2D portrait = boss ? GuildBossPortrait(b->boss) : (Texture2D){0};
+    if (portrait.id)
+        UiDrawTexture(
+            portrait,
+            GuildRect(GUILD_BOSS_PORTRAIT_X, GUILD_BOSS_PORTRAIT_Y, GUILD_BOSS_PORTRAIT_SIZE, GUILD_BOSS_PORTRAIT_SIZE),
+            WHITE
+        );
     GuildFitText(
-        v->font, GuildViewBossName(g), GuildRect(196.0f, 170.0f, 326.0f, 30.0f), GUILD_HEADING_SIZE, GUILD_TEXT, false
+        v->font,
+        boss ? GuildBossName(b->boss) : "",
+        GuildRect(GUILD_BOSS_NAME_X, GUILD_BOSS_PORTRAIT_Y + 1.0f, GUILD_BOSS_NAME_WIDTH, GUILD_BOSS_NAME_HEIGHT),
+        GUILD_HEADING_SIZE,
+        GUILD_TEXT,
+        false
     );
     if (boss && boss->favoured.text_key[0])
         GuildDrawWrapped(
             v->body,
             LocGet(boss->favoured.text_key),
-            GuildRect(196.0f, 202.0f, 326.0f, 56.0f),
+            GuildRect(GUILD_BOSS_NAME_X, GUILD_BOSS_FAVOURED_Y, GUILD_BOSS_NAME_WIDTH, GUILD_BOSS_FAVOURED_HEIGHT),
             GUILD_SMALL_SIZE,
             GUILD_TEXT_GOLD
         );
@@ -2499,22 +2488,6 @@ static void GuildDrawBossBar(const GuildView *v, const GuildBoss *b, Rectangle a
         DrawLineEx((Vector2){x, bar.y}, (Vector2){x, bar.y + bar.height}, 2.0f, GUILD_TEXT_DIM);
     }
     DrawRectangleLinesEx(bar, 1.0f, GUILD_TEXT_DIM);
-}
-
-typedef struct {
-    int count;
-    Texture2D icon;
-} GuildBossRewardItem;
-
-static int GuildBossRewardItemsOf(const PvpReward *reward, GuildBossRewardItem *items) {
-    int slot = 0;
-    if (reward->gems > 0 && slot < GUILD_BOSS_REWARD_ITEMS)
-        items[slot++] = (GuildBossRewardItem){reward->gems, GuiTex(GUI_MISSION_GEM)};
-    if (reward->gold > 0 && slot < GUILD_BOSS_REWARD_ITEMS)
-        items[slot++] = (GuildBossRewardItem){reward->gold, GuiTex(GUI_MISSION_GOLD)};
-    for (int i = 0; i < reward->prize_count && slot < GUILD_BOSS_REWARD_ITEMS; i++)
-        items[slot++] = (GuildBossRewardItem){reward->prizes[i].count, PvpPrizeTexture(&reward->prizes[i])};
-    return slot;
 }
 
 static void

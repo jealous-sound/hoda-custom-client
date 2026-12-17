@@ -23,6 +23,7 @@ HODA_GUILD_BOSS_BATTLE_OVER|Batalha encerrada
 HODA_GUILD_BOSS_RESULT_DAMAGE|Dano causado: {0}
 HODA_GUILD_BOSS_RESULT_WEEK|Seu dano nesta semana: {0}
 HODA_GUILD_BOSS_BACK_BUTTON|Voltar à guilda
+HODA_GUILD_BOSS_EVENT_REWARDS|Recompensas prontas: {0}
 HODA_GUILD_BOSS_FAVOURED_WARDENS_TEMPLARS|Guardas e Templários ganham +50% de poder
 HODA_GUILD_BOSS_FAVOURED_DWARVES_QUNARI|Anões e Qunari ganham +50% de poder
 HODA_GUILD_BOSS_FAVOURED_FERELDEN_ELVES|Ferelden e Elfos ganham +50% de poder

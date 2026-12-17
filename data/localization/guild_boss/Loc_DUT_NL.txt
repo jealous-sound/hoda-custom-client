@@ -23,6 +23,7 @@ HODA_GUILD_BOSS_BATTLE_OVER|Gevecht voorbij
 HODA_GUILD_BOSS_RESULT_DAMAGE|Toegebrachte schade: {0}
 HODA_GUILD_BOSS_RESULT_WEEK|Jouw schade deze week: {0}
 HODA_GUILD_BOSS_BACK_BUTTON|Terug naar gilde
+HODA_GUILD_BOSS_EVENT_REWARDS|Beloningen klaar: {0}
 HODA_GUILD_BOSS_FAVOURED_WARDENS_TEMPLARS|Wachters en Tempeliers krijgen +50% kracht
 HODA_GUILD_BOSS_FAVOURED_DWARVES_QUNARI|Dwergen en Qunari krijgen +50% kracht
 HODA_GUILD_BOSS_FAVOURED_FERELDEN_ELVES|Ferelden en Elfen krijgen +50% kracht

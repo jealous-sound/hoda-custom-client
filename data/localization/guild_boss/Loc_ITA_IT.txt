@@ -23,6 +23,7 @@ HODA_GUILD_BOSS_BATTLE_OVER|Battaglia finita
 HODA_GUILD_BOSS_RESULT_DAMAGE|Danni inflitti: {0}
 HODA_GUILD_BOSS_RESULT_WEEK|I tuoi danni questa settimana: {0}
 HODA_GUILD_BOSS_BACK_BUTTON|Torna alla gilda
+HODA_GUILD_BOSS_EVENT_REWARDS|Ricompense pronte: {0}
 HODA_GUILD_BOSS_FAVOURED_WARDENS_TEMPLARS|Custodi e Templari ottengono +50% di potenza
 HODA_GUILD_BOSS_FAVOURED_DWARVES_QUNARI|Nani e Qunari ottengono +50% di potenza
 HODA_GUILD_BOSS_FAVOURED_FERELDEN_ELVES|Ferelden e Elfi ottengono +50% di potenza

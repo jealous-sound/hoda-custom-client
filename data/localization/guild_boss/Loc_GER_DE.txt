@@ -23,6 +23,7 @@ HODA_GUILD_BOSS_BATTLE_OVER|Kampf vorbei
 HODA_GUILD_BOSS_RESULT_DAMAGE|Verursachter Schaden: {0}
 HODA_GUILD_BOSS_RESULT_WEEK|Dein Schaden diese Woche: {0}
 HODA_GUILD_BOSS_BACK_BUTTON|Zurück zur Gilde
+HODA_GUILD_BOSS_EVENT_REWARDS|Belohnungen bereit: {0}
 HODA_GUILD_BOSS_FAVOURED_WARDENS_TEMPLARS|Wächter und Templer erhalten +50 % Stärke
 HODA_GUILD_BOSS_FAVOURED_DWARVES_QUNARI|Zwerge und Qunari erhalten +50 % Stärke
 HODA_GUILD_BOSS_FAVOURED_FERELDEN_ELVES|Ferelden und Elfen erhalten +50 % Stärke

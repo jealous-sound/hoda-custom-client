@@ -497,9 +497,21 @@ static GoalsGuildAward GameGuildAward(const Game *g) {
     };
 }
 
+static GoalsBossChests GameBossChests(const Game *g) {
+    const GuildBossClaimable *claim = GuildBossNextClaim(&g->guild);
+    if (!claim) return (GoalsBossChests){0};
+    return (GoalsBossChests){
+        .shown = true,
+        .boss = claim->boss,
+        .rewards = claim->milestones + claim->tiers,
+        .reward = GuildBossClaimableReward(claim),
+        .pending = GuildBossClaimPending(&g->guild),
+    };
+}
+
 static int GameGuildAwardBadge(const Game *g) {
     GoalsGuildAward award = GameGuildAward(g);
-    return award.shown && !award.claimed;
+    return (award.shown && !award.claimed) + (GuildBossNextClaim(&g->guild) != NULL);
 }
 
 static GoalsTab GameGoalsHomeTab(const Game *g) {
@@ -2478,7 +2490,8 @@ void GameDraw(Game *g) {
             if (!resource_modal) GameHandleHudAction(g, HudDraw(&g->hud, &g->player, true, false));
             HomeUIDraw(&g->home_ui, false, g->player.gallery.badge, 0);
             GoalsGuildAward award = GameGuildAward(g);
-            MissionsAction pressed = MissionsDraw(&g->missions, &g->hud, &g->heroes, &g->player, &award, dt);
+            GoalsBossChests chests = GameBossChests(g);
+            MissionsAction pressed = MissionsDraw(&g->missions, &g->hud, &g->heroes, &g->player, &award, &chests, dt);
             GameDrawPvpNotice(g, resource_modal);
             UiFrameEnd();
             if (TimedQuestViewRevealRewards(&g->missions.quests, &g->store)) {
@@ -2492,6 +2505,8 @@ void GameDraw(Game *g) {
                 GameChallengeRival(g, g->missions.tabs.selected);
             } else if (pressed == MISSIONS_CLAIM_GUILD_EVENT) {
                 GuildClaimOnslaught(&g->guild, &g->player);
+            } else if (pressed == MISSIONS_CLAIM_GUILD_BOSS) {
+                GuildClaimBoss(&g->guild, &g->player);
             } else if (pressed == MISSIONS_REVENGE) {
                 int index = g->missions.tabs.selected;
                 PvpOpponent opponent = PvpOpponentFromBattle(&g->player.pvp.history[index], g->player.pvp.trophies);
