@@ -20,7 +20,7 @@ Without a local copy the game downloads its data on first launch (see [Content](
 | Command | |
 | --- | --- |
 | `make` | builds `Heroes of Dragon Age.app`; `PLATFORM=linux` or `PLATFORM=windows` (MinGW-w64) build into `build/` |
-| `make run`, `make play` | builds the game and a local backend from `../hoda-custom-backend` (`BACKEND_DIR=`) and runs both: Local Game plays `player_save.dat`, Online Game plays on the local server. Without that checkout it only runs the game |
+| `make run`, `make play` | builds the game and a local backend from `../hoda-custom-backend` (`BACKEND_DIR=`) and runs both: Local Game plays `player_save.dat`, Online Game plays on the local server. Without that checkout it only runs the game, which plays Online Game on production; a `BACKEND_DIR` you set that has no `scripts/play-local.sh` stops with an error instead |
 | `make test` | every check; needs the local asset cache |
 | `make ci-test` | the checks that need no asset cache: golden replays, squad strengths, content, update and install tests, table validators |
 | `make golden` | regenerates the battle corpus in `tests/golden/` |

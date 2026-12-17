@@ -2,13 +2,23 @@
 #define UI_DESIGN_H 720.0f
 
 static float ui_chosen_scale = SETTINGS_FULL_UI_SCALE;
+static float ui_fit_width = 0.0f;
 
 void UiSetChosenScale(float scale) {
     ui_chosen_scale = scale;
 }
 
-float UiScale(void) {
+static float UiHeightScale(void) {
     return GetScreenHeight() / UI_DESIGN_H * ui_chosen_scale;
+}
+
+float UiScale(void) {
+    if (ui_fit_width <= 0.0f) return UiHeightScale();
+    return fminf(UiHeightScale(), GetScreenWidth() / ui_fit_width);
+}
+
+float UiUnfittedLength(float length) {
+    return length * (UiHeightScale() / UiScale());
 }
 
 float UiWidth(void) {
@@ -115,6 +125,20 @@ void UiFrameBegin(void) {
 
 void UiFrameEnd(void) {
     EndMode2D();
+}
+
+void UiFitWidthBegin(float width) {
+    if (UiWidth() >= width) return;
+    UiFrameEnd();
+    ui_fit_width = width;
+    UiFrameBegin();
+}
+
+void UiFitWidthEnd(void) {
+    if (ui_fit_width <= 0.0f) return;
+    UiFrameEnd();
+    ui_fit_width = 0.0f;
+    UiFrameBegin();
 }
 
 void UiDrawTexture(Texture2D texture, Rectangle dst, Color tint) {

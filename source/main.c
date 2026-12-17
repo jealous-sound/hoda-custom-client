@@ -89,6 +89,7 @@
 #include "battle_sim.c"
 #include "pvp.c"
 #include "pvp_ladder.c"
+#include "guild_boss.c"
 #include "map_scene.c"
 #include "winter_snow.c"
 #include "battle_arena.c"

@@ -1476,8 +1476,8 @@ static void SimApplyTarget(BattleSim *s, BattleSimAction *a, const BattleSimTarg
     a->targets[a->target_count++] = applied;
 
     bool was_alive = u->alive;
-    u->health += applied.health_delta + applied.health_faction_delta;
-    if (u->health > u->max_health) u->health = u->max_health;
+    long long health = (long long)u->health + applied.health_delta + applied.health_faction_delta;
+    u->health = health > u->max_health ? u->max_health : health < 0 ? 0 : (int)health;
     u->power += applied.power_delta;
     u->cur_initiative += applied.initiative_delta;
     u->crit_pct += applied.crit_delta;

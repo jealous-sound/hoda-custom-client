@@ -4,6 +4,14 @@
 #define MM_X(v) ((v) * MM_SX)
 #define MM_Y(v) (72.0f + (v) * MM_SY)
 #define MM_BOTTOM_Y(v) UiBottomY(MM_Y(v))
+#define BATTLE_BOSS_COUNTER_INSET 44.0f
+#define BATTLE_BOSS_COUNTER_Y 76.0f
+#define BATTLE_BOSS_COUNTER_HEIGHT 36.0f
+#define BATTLE_BOSS_COUNTER_PAD 12.0f
+#define BATTLE_BOSS_COUNTER_SIZE 24.0f
+#define BATTLE_BOSS_COUNTER_ROUNDNESS 0.4f
+#define BATTLE_BOSS_COUNTER_SEGMENTS 8
+#define BATTLE_BOSS_PANEL_TEXT_INSET 14.0f
 
 static const GuiId BATTLE_UI_FACTION_INTRO_ICON = GUI_DETAILS_POWER;
 
@@ -53,6 +61,8 @@ typedef struct {
     const CampaignNode *node;
     CampaignNode nexus_node;
     bool new_map_on_win;
+    bool boss;
+    GuildBossFight boss_fight;
 
     int requested_squad;
 
@@ -233,6 +243,7 @@ void BattleUiEnterNode(
 
     ui->node = node;
     ui->pvp = false;
+    ui->boss = false;
     ui->energy_cost = node ? node->energy_cost : 1;
     ui->gold = node ? node->gold : 0;
     ui->xp = node ? node->xp : 0;
@@ -298,6 +309,83 @@ void BattleUiEnterPvp(
     StrCopy(ui->title, sizeof(ui->title), PvpOpponentName(opponent));
     ui->opponent_badges = PvpOpponentBadges(opponent);
     snprintf(ui->next_label, sizeof(ui->next_label), "%s (%d)", LocGet("BUTTON_MATCHMAKING_NEXT"), nexts);
+}
+
+void BattleUiEnterGuildBoss(
+    BattleUi *ui,
+    const Player *player,
+    const BattleRoster *enemy,
+    GuildBossFight fight,
+    int attacks_left,
+    int attacks_per_day
+) {
+    BattleUiEnterNode(ui, player, enemy, NULL, "", 0);
+    ui->boss = true;
+    ui->boss_fight = fight;
+    ui->energy_cost = 0;
+    StrCopy(ui->title, sizeof(ui->title), CharacterName(&enemy->chars[SQUAD_SLOT_LARGE]));
+    const char *args[] = {TextFormat("%d", attacks_left), TextFormat("%d", attacks_per_day)};
+    LocFormatArgs(ui->mastery, sizeof(ui->mastery), "HODA_GUILD_BOSS_ATTACKS_LEFT", args, 2);
+}
+
+static long long BattleUiBossDamageSoFar(const BattlePlay *bp) {
+    bool ended = bp->state == BP_END_SPLASH || bp->state == BP_SUMMARY || BattlePlayFinished(bp);
+    int through = ended ? bp->sim.action_count : bp->action;
+    long long damage = 0;
+    for (int a = 0; a < through && a < bp->sim.action_count; a++) {
+        const BattleSimAction *action = &bp->sim.actions[a];
+        if (action->actor < 0 || action->actor / SQUAD_SLOT_COUNT != 0) continue;
+        for (int t = 0; t < action->target_count; t++) {
+            const BattleSimTarget *target = &action->targets[t];
+            int dealt = target->health_delta + target->health_faction_delta;
+            if (target->unit / SQUAD_SLOT_COUNT != 0 && dealt < 0) damage -= dealt;
+        }
+    }
+    return damage;
+}
+
+static bool BattleUiBossSlain(const BattleUi *ui, const BattlePlay *bp) {
+    return GuildBossFightSlays(&ui->boss_fight, MissionsBattleFacts(&bp->sim).damage);
+}
+
+static void BattleUiBossHealthText(char *out, size_t size, long long left, long long health) {
+    char left_text[GUILD_BOSS_NUMBER_TEXT], health_text[GUILD_BOSS_NUMBER_TEXT];
+    GuildBossGrouped(left_text, sizeof(left_text), left);
+    GuildBossCompact(health_text, sizeof(health_text), health);
+    const char *args[] = {left_text, health_text};
+    LocFormatArgs(out, size, left > 0 ? "HODA_GUILD_BOSS_HEALTH_LEFT" : "HODA_GUILD_BOSS_GUILD_SLAIN", args, 2);
+}
+
+static void BattleUiDrawBossCounter(Font cool, const char *text, float x, bool from_right) {
+    Color plate = {0, 0, 0, 150}, ink = {240, 236, 222, 255};
+    float width = MeasureTextEx(cool, text, BATTLE_BOSS_COUNTER_SIZE, 1.0f).x;
+    float left = from_right ? x - width : x;
+    Rectangle back = {
+        left - BATTLE_BOSS_COUNTER_PAD,
+        BATTLE_BOSS_COUNTER_Y,
+        width + BATTLE_BOSS_COUNTER_PAD * 2.0f,
+        BATTLE_BOSS_COUNTER_HEIGHT
+    };
+    DrawRectangleRounded(back, BATTLE_BOSS_COUNTER_ROUNDNESS, BATTLE_BOSS_COUNTER_SEGMENTS, plate);
+    UiDrawTextLeftMiddle(
+        cool,
+        text,
+        (Rectangle){left, BATTLE_BOSS_COUNTER_Y, width + 1.0f, BATTLE_BOSS_COUNTER_HEIGHT},
+        BATTLE_BOSS_COUNTER_SIZE,
+        ink
+    );
+}
+
+static void BattleUiDrawBossCounters(const BattleUi *ui, const BattlePlay *bp, float W, Font cool) {
+    long long dealt = BattleUiBossDamageSoFar(bp);
+    long long left = GuildBossFightLeftAfter(&ui->boss_fight, dealt);
+    char text[128], amount[GUILD_BOSS_NUMBER_TEXT];
+    GuildBossGrouped(amount, sizeof(amount), dealt);
+    const char *args[] = {amount};
+    LocFormatArgs(text, sizeof(text), "HODA_GUILD_BOSS_RESULT_DAMAGE", args, 1);
+    BattleUiDrawBossCounter(cool, text, BATTLE_BOSS_COUNTER_INSET, false);
+    BattleUiBossHealthText(text, sizeof(text), left, ui->boss_fight.health);
+    BattleUiDrawBossCounter(cool, text, W - BATTLE_BOSS_COUNTER_INSET, true);
 }
 
 void BattleUiSetNewMapOnWin(BattleUi *ui, bool enabled) {
@@ -513,7 +601,7 @@ static void BattleUiSplashChevron(float xpoint, float xopen, float bcy, Color ti
 }
 
 static void BattleUiResultSplash(BattleUi *ui, BattlePlay *bp, float W, float H, float cx, Font cool) {
-    bool won = bp->won;
+    bool won = ui->boss || bp->won;
     float fade = bp->state == BP_END_SPLASH ? bp->t / 0.30f : 1.0f;
     if (fade > 1.0f) fade = 1.0f;
     if (fade < 0.0f) fade = 0.0f;
@@ -567,6 +655,7 @@ static void BattleUiResultSplash(BattleUi *ui, BattlePlay *bp, float W, float H,
 
     {
         const char *msg = LocGet(won ? "BATTLE_RESULTS_VICTORY_MESSAGE" : "BATTLE_RESULTS_DEFEAT_MESSAGE");
+        if (ui->boss) msg = LocGet(BattleUiBossSlain(ui, bp) ? "HODA_GUILD_BOSS_SLAIN" : "HODA_GUILD_BOSS_BATTLE_OVER");
         float fs = 120.0f;
         Vector2 m = MeasureTextEx(cool, msg, fs, 1.0f);
         if (m.x > 1.0f) fs *= (bw * 0.5f) / m.x;
@@ -833,6 +922,10 @@ static void BattleUiDrawCombat(BattleUi *ui, BattlePlay *bp) {
 
     for (int side = 0; side < 2; side++) {
         float pct = BattlePlayTeamPct(bp, side);
+        if (ui->boss && side == 1)
+            pct = GuildBossFightLeftPct(
+                &ui->boss_fight, GuildBossFightLeftAfter(&ui->boss_fight, BattleUiBossDamageSoFar(bp))
+            );
         Texture2D geom = GuiTex(GUI_TEAMBAR_GEOM), fill = GuiTex(GUI_TEAMBAR_FILL);
         Texture2D lcap = GuiTex(GUI_TEAMBAR_LCAP), rcap = GuiTex(GUI_TEAMBAR_RCAP);
         bool mir = side == 1;
@@ -860,6 +953,8 @@ static void BattleUiDrawCombat(BattleUi *ui, BattlePlay *bp) {
         src.width = -src.width;
         DrawTexturePro(flourish, src, (Rectangle){W - 572.9f, 49.9f, 570.0f, 152.0f}, (Vector2){0}, 0.0f, WHITE);
     }
+
+    if (ui->boss) BattleUiDrawBossCounters(ui, bp, W, cool);
 
     Rectangle gold_counter = {180.0f, 65.0f, 216.0f, 72.0f};
     Rectangle gold_coin = {315.0f, 73.0f, 54.0f, 54.0f};
@@ -1156,19 +1251,36 @@ BattleUiAction BattleUiDraw(BattleUi *ui, const Player *player, Battle *battle, 
         DrawTextEx(
             font,
             ui->mastery,
-            (Vector2){trough_dst.x + 14.0f, trough_dst.y + (trough_dst.height - tsz.y) * 0.5f},
+            (Vector2){trough_dst.x + BATTLE_BOSS_PANEL_TEXT_INSET, trough_dst.y + (trough_dst.height - tsz.y) * 0.5f},
             fs,
             1.0f,
             off_white
         );
 
-        fs = 20.0f;
-        char label[64];
-        HeroesFormat2(label, sizeof(label), LocGet("DIFFICULTY_STRING"), "", "");
-        Vector2 pos = {cx - MM_X(206.5f), MM_Y(100)};
-        DrawTextEx(font, label, pos, fs, 1.0f, (Color){130, 125, 115, 255});
-        pos.x += MeasureTextEx(font, label, fs, 1.0f).x + 6.0f;
-        DrawTextEx(font, ui->diff_value, pos, fs, 1.0f, ui->diff_color);
+        if (ui->boss) {
+            char health[128];
+            BattleUiBossHealthText(health, sizeof(health), ui->boss_fight.left, ui->boss_fight.health);
+            UiDrawTextLeftMiddle(
+                font,
+                health,
+                (Rectangle){
+                    trough_dst.x + BATTLE_BOSS_PANEL_TEXT_INSET,
+                    MM_Y(100),
+                    trough_dst.width - BATTLE_BOSS_PANEL_TEXT_INSET * 2.0f,
+                    22.0f
+                },
+                20.0f,
+                (Color){244, 204, 99, 255}
+            );
+        } else {
+            fs = 20.0f;
+            char label[64];
+            HeroesFormat2(label, sizeof(label), LocGet("DIFFICULTY_STRING"), "", "");
+            Vector2 pos = {cx - MM_X(206.5f), MM_Y(100)};
+            DrawTextEx(font, label, pos, fs, 1.0f, (Color){130, 125, 115, 255});
+            pos.x += MeasureTextEx(font, label, fs, 1.0f).x + 6.0f;
+            DrawTextEx(font, ui->diff_value, pos, fs, 1.0f, ui->diff_color);
+        }
 
         if (ButtonDrawEx(&ui->info, (Rectangle){cx - MM_X(104), MM_Y(132), MM_X(208), 52 * MM_SY}, input_ok))
             BattleUiSetTactical(ui, battle, !ui->tactical);
