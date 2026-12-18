@@ -5391,6 +5391,20 @@ static void TestMessagePopupBackArrowStraddlesTheTopLeftCorner(void) {
     assert(back.width > back.height && back.width < popup.width * 0.1f);
 }
 
+static void TestQuestsEnterMapNeedsRosterRoom(void) {
+    static Quests q;
+    static Player player;
+    q = (Quests){.selected_event = -1, .selected_difficulty = -1};
+    player.roster_capacity = 2;
+    player.roster_count = 2;
+    assert(!QuestsEnterMap(&q, &player, 3, 1));
+    assert(q.dialog.kind == QUESTS_DIALOG_MESSAGE && q.selected_event == -1 && q.selected_difficulty == -1);
+    QuestsDialogClose(&q);
+    player.roster_count = 1;
+    assert(QuestsEnterMap(&q, &player, 3, 1));
+    assert(q.dialog.kind == QUESTS_DIALOG_NONE && q.selected_event == 3 && q.selected_difficulty == 1);
+}
+
 static void TestNexusAwardGrantsHeroesAtTheRarityTheyShow(void) {
     static Player player;
     memset(&player, 0, sizeof(player));
@@ -12487,6 +12501,7 @@ int main(void) {
     TestNexusAwardReadsTheServerReply();
     TestNexusAwardGrantsHeroesAtTheRarityTheyShow();
     TestMessagePopupBackArrowStraddlesTheTopLeftCorner();
+    TestQuestsEnterMapNeedsRosterRoom();
     TestFactionDailiesOnlyAwardHeroesOfTheirFaction();
     TestTheWispDailyAwardsOnlyWispsLegendaryIncluded();
     TestRuneBonusStacksAndScalesRewards();

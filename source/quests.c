@@ -13,6 +13,7 @@ typedef enum {
     QUESTS_DIALOG_MESSAGE,
     QUESTS_DIALOG_UNLOCK,
     QUESTS_DIALOG_COMMITTED,
+    QUESTS_DIALOG_QUIT_MAP,
     QUESTS_DIALOG_EXPIRED
 } QuestsDialogKind;
 
@@ -80,6 +81,8 @@ typedef struct {
     Button dialog_quit;
     Button dialog_continue;
     Button dialog_back;
+    Button dialog_retreat;
+    Button dialog_stay;
     bool scrim_armed;
     bool key_strip_armed;
     bool show_key_instructions;
@@ -133,6 +136,8 @@ void QuestsInitialize(Quests *q) {
     q->dialog_continue = ButtonLoadText(GUI_BTN_GOLD, GUI_BTN_GOLD_ON, "", q->font, (Vector2){0.5f, 0.5f}, 0.32f);
     q->dialog_back = ButtonLoad(GUI_STORE_BACK, GUI_STORE_BACK);
     ButtonSetClickSound(&q->dialog_back, SND_UI_POPUP_CLOSE);
+    q->dialog_retreat = ButtonLoadText(GUI_BTN_GREY, GUI_BTN_GREY_ON, "", q->font, (Vector2){0.5f, 0.5f}, 0.3f);
+    q->dialog_stay = ButtonLoadText(GUI_BTN_GOLD, GUI_BTN_GOLD_ON, "", q->font, (Vector2){0.5f, 0.5f}, 0.32f);
     q->dialog.event = -1;
     q->ladder_event = -1;
     q->selected_event = -1;
@@ -432,6 +437,16 @@ static void QuestsExplainCommitment(Quests *q, const Nexus *nexus, const Player 
     char text[QUESTS_DIALOG_TEXT_SIZE];
     LocFormat2(text, sizeof(text), "NEXUS_COMMIT_MAP_EXPLANATION", committed ? committed->name : "", "");
     QuestsDialogOpen(q, QUESTS_DIALOG_COMMITTED, event, text);
+}
+
+static bool QuestsEnterMap(Quests *q, const Player *player, int event, int difficulty) {
+    if (player->roster_count >= player->roster_capacity) {
+        QuestsDialogOpen(q, QUESTS_DIALOG_MESSAGE, -1, LocGet("MESSAGE_TOO_MANY_BODY_NO_CONSUME"));
+        return false;
+    }
+    q->selected_event = event;
+    q->selected_difficulty = difficulty;
+    return true;
 }
 
 static bool QuestsInputBlocked(const Quests *q) {
@@ -780,11 +795,7 @@ static bool QuestsDrawLadder(Quests *q, const Nexus *nexus, const Player *player
 
         const char *label = LocGet(committed ? "PVE_HUB_NEXUS_EVENT_CONTINUE_BUTTON" : "PVE_HUB_EVENT_ENTER_BUTTON");
         QuestsDrawActionPlate(q, plate, label, committed, selectable ? WHITE : QUESTS_COMMITTED_ELSEWHERE);
-        if (!entered && selectable && QuestsReleasedOn(q, row) && player->roster_count >= player->roster_capacity) {
-            QuestsDialogOpen(q, QUESTS_DIALOG_MESSAGE, -1, LocGet("MESSAGE_TOO_MANY_BODY_NO_CONSUME"));
-        } else if (!entered && selectable && QuestsReleasedOn(q, row)) {
-            q->selected_event = q->ladder_event;
-            q->selected_difficulty = i;
+        if (!entered && selectable && QuestsReleasedOn(q, row) && QuestsEnterMap(q, player, q->ladder_event, i)) {
             GuiSoundPlay(SND_PVE_NODE_SELECTED);
             entered = true;
         }
@@ -870,14 +881,13 @@ static QuestButton QuestsDrawForfeitChoice(Quests *q, Rectangle popup, const Pla
     q->dialog_quit.label = LocGet("NEXUS_COMMIT_MAP_EXPLANATION_QUIT_BUTTON");
     q->dialog_continue.label = LocGet("NEXUS_COMMIT_MAP_EXPLANATION_CONTINUE_BUTTON");
     if (ButtonDrawEx(&q->dialog_quit, UiRect(row, 0.0f, 0.0f, 0.5f, 1.0f), interactive)) {
-        QuestsDialogClose(q);
-        q->pending_event = event;
-        return QUESTS_FORFEIT;
+        QuestsDialogOpen(q, QUESTS_DIALOG_QUIT_MAP, event, "");
+        return QUESTS_NONE;
     }
     if (ButtonDrawEx(&q->dialog_continue, UiRect(row, 1.0f, 0.0f, 0.5f, 1.0f), interactive)) {
         QuestsDialogClose(q);
-        q->ladder_event = player->nexus_run.event_index;
-        return QUESTS_NONE;
+        const PlayerNexusRun *run = &player->nexus_run;
+        return QuestsEnterMap(q, player, run->event_index, run->difficulty_index) ? QUESTS_NEXUS : QUESTS_NONE;
     }
     if (ButtonDrawEx(&q->dialog_back, MessagePopupBackButton(popup), interactive)) QuestsDialogClose(q);
     return QUESTS_NONE;
@@ -885,12 +895,25 @@ static QuestButton QuestsDrawForfeitChoice(Quests *q, Rectangle popup, const Pla
 
 static QuestButton QuestsDrawMessageBox(Quests *q, const Player *player, bool interactive) {
     QuestsDialog *d = &q->dialog;
-    Rectangle popup = MessagePopupDrawMessage(q->popup, q->font, q->body, "", d->text);
+    Rectangle popup = MessagePopupDrawCompactMessage(q->popup, q->font, q->body, "", d->text);
     if (d->kind == QUESTS_DIALOG_UNLOCK) return QuestsDrawUnlockChoice(q, popup, interactive);
     if (d->kind == QUESTS_DIALOG_COMMITTED) return QuestsDrawForfeitChoice(q, popup, player, interactive);
     q->dialog_ok.label = LocGet("MAIN_MESSAGE_DIALOG_OK");
     if (ButtonDrawEx(&q->dialog_ok, MessagePopupOkButton(popup), interactive)) QuestsDialogClose(q);
     return QUESTS_NONE;
+}
+
+static QuestButton QuestsDrawQuitMap(Quests *q, const Player *player, bool interactive) {
+    q->dialog_retreat.label = LocGet("NEXUS_QUIT_SCREEN_RETREAT_BUTTON");
+    q->dialog_stay.label = LocGet("NEXUS_QUIT_SCREEN_STAY_BUTTON");
+    NexusQuitChoice choice =
+        NexusDrawQuitPrompt(q->font, &q->dialog_retreat, &q->dialog_stay, &player->nexus_run, interactive);
+    if (choice == NEXUS_QUIT_CHOICE_NONE) return QUESTS_NONE;
+    int event = q->dialog.event;
+    QuestsDialogClose(q);
+    if (choice == NEXUS_QUIT_CHOICE_STAY) return QUESTS_NONE;
+    q->pending_event = event;
+    return QUESTS_FORFEIT;
 }
 
 static QuestButton QuestsDrawExpiredNotice(Quests *q, bool interactive) {
@@ -918,6 +941,7 @@ static QuestButton QuestsDrawDialog(Quests *q, const Player *player) {
     if (!IsMouseButtonDown(MOUSE_BUTTON_LEFT)) d->opening_release = false;
     bool interactive = !d->opening_release && !UiInputBlocked();
     if (d->kind == QUESTS_DIALOG_EXPIRED) return QuestsDrawExpiredNotice(q, interactive);
+    if (d->kind == QUESTS_DIALOG_QUIT_MAP) return QuestsDrawQuitMap(q, player, interactive);
     return QuestsDrawMessageBox(q, player, interactive);
 }
 

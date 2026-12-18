@@ -767,9 +767,9 @@ bool NexusDialogLocksHud(const Nexus *n) {
            n->dialog == NEXUS_DIALOG_BUY_REVIVE;
 }
 
-static void NexusDrawDialogText(Nexus *n, Rectangle content, const char *title, const char *body) {
+static void NexusDrawDialogText(Font title_font, Rectangle content, const char *title, const char *body) {
     UiDrawTextCentered(
-        n->font, title, (Rectangle){content.x, content.y, content.width, 48.0f}, 34.0f, NEXUS_DIALOG_TEXT_COLOR
+        title_font, title, (Rectangle){content.x, content.y, content.width, 48.0f}, 34.0f, NEXUS_DIALOG_TEXT_COLOR
     );
     HeroesDrawRich(
         GuiFont(FNT_MENU),
@@ -841,33 +841,56 @@ static bool NexusPollReviveBought(Nexus *n, Player *player) {
     return bought;
 }
 
+typedef enum {
+    NEXUS_QUIT_CHOICE_NONE,
+    NEXUS_QUIT_CHOICE_RETREAT,
+    NEXUS_QUIT_CHOICE_STAY,
+} NexusQuitChoice;
+
+static NexusQuitChoice
+NexusDrawQuitPrompt(Font title_font, Button *retreat, Button *stay, const PlayerNexusRun *run, bool interactive) {
+    Rectangle popup = MessagePopupDrawCompactMessage(
+        GuiTex(GUI_STORE_OVERLAY),
+        title_font,
+        GuiFont(FNT_MENU),
+        LocGet("NEXUS_QUIT_SCREEN_TITLE"),
+        LocGet(NexusRunHasLoot(run) ? "NEXUS_QUIT_SCREEN_BODY" : "NEXUS_QUIT_LOSE_ENERGY_BODY")
+    );
+    Rectangle left, right;
+    NexusDialogRows(popup, &left, &right);
+    bool retreated = ButtonDrawEx(retreat, left, interactive);
+    bool stayed = ButtonDrawEx(stay, right, interactive);
+    if (retreated) return NEXUS_QUIT_CHOICE_RETREAT;
+    return stayed ? NEXUS_QUIT_CHOICE_STAY : NEXUS_QUIT_CHOICE_NONE;
+}
+
 static NexusAction NexusDrawDialog(Nexus *n, Player *player, const PlayerNexusRun *run) {
     if (!IsMouseButtonDown(MOUSE_BUTTON_LEFT)) n->dialog_opening_release = false;
     if (NexusPollReviveBought(n, player)) {
         n->dialog = NEXUS_DIALOG_NONE;
         return NEXUS_REVIVE;
     }
+    bool interactive = !n->dialog_opening_release && !UiInputBlocked() && n->revive_ticket == BACKEND_NO_TICKET;
+    if (n->dialog == NEXUS_DIALOG_QUIT || n->dialog == NEXUS_DIALOG_CONFIRM_QUIT) {
+        bool after_revive = n->dialog == NEXUS_DIALOG_CONFIRM_QUIT;
+        Button *retreat = after_revive ? &n->dialog_yes : &n->quit_confirm;
+        Button *stay = after_revive ? &n->dialog_no : &n->quit_stay;
+        NexusQuitChoice choice = NexusDrawQuitPrompt(n->font, retreat, stay, run, interactive);
+        if (choice == NEXUS_QUIT_CHOICE_STAY && after_revive)
+            NexusOpenDialog(n, NEXUS_DIALOG_REVIVE);
+        else if (choice != NEXUS_QUIT_CHOICE_NONE)
+            n->dialog = NEXUS_DIALOG_NONE;
+        return choice == NEXUS_QUIT_CHOICE_RETREAT ? NEXUS_QUIT : NEXUS_NONE;
+    }
     Rectangle popup = MessagePopupDrawFrame();
     Rectangle content = MessagePopupContent(popup);
     Rectangle left, right;
     NexusDialogRows(popup, &left, &right);
-    bool interactive = !n->dialog_opening_release && !UiInputBlocked() && n->revive_ticket == BACKEND_NO_TICKET;
     bool loot = NexusRunHasLoot(run);
     switch (n->dialog) {
-        case NEXUS_DIALOG_QUIT: {
-            NexusDrawDialogText(
-                n,
-                content,
-                LocGet("NEXUS_QUIT_SCREEN_TITLE"),
-                LocGet(loot ? "NEXUS_QUIT_SCREEN_BODY" : "NEXUS_QUIT_LOSE_ENERGY_BODY")
-            );
-            bool quit = ButtonDrawEx(&n->quit_confirm, left, interactive);
-            if (ButtonDrawEx(&n->quit_stay, right, interactive) || quit) n->dialog = NEXUS_DIALOG_NONE;
-            return quit ? NEXUS_QUIT : NEXUS_NONE;
-        }
         case NEXUS_DIALOG_REVIVE: {
             NexusDrawDialogText(
-                n,
+                n->font,
                 content,
                 LocGet("NEXUS_HAVE_REVIVE_SCREEN_TITLE"),
                 LocGet(loot ? "NEXUS_HAVE_REVIVE_SCREEN_BODY" : "NEXUS_QUIT_LOSE_ENERGY_BODY")
@@ -885,22 +908,10 @@ static NexusAction NexusDrawDialog(Nexus *n, Player *player, const PlayerNexusRu
             if (revive) NexusOpenDialog(n, NEXUS_DIALOG_BUY_REVIVE);
             return NEXUS_NONE;
         }
-        case NEXUS_DIALOG_CONFIRM_QUIT: {
-            NexusDrawDialogText(
-                n,
-                content,
-                LocGet("NEXUS_QUIT_SCREEN_TITLE"),
-                LocGet(loot ? "NEXUS_QUIT_SCREEN_BODY" : "NEXUS_QUIT_LOSE_ENERGY_BODY")
-            );
-            bool quit = ButtonDrawEx(&n->dialog_yes, left, interactive);
-            if (ButtonDrawEx(&n->dialog_no, right, interactive)) NexusOpenDialog(n, NEXUS_DIALOG_REVIVE);
-            if (quit) n->dialog = NEXUS_DIALOG_NONE;
-            return quit ? NEXUS_QUIT : NEXUS_NONE;
-        }
         case NEXUS_DIALOG_BUY_REVIVE: {
             char title[128];
             LocFormatInt(title, sizeof(title), "NEXUS_NO_REVIVES_SCREEN_TITLE", player->potions);
-            NexusDrawDialogText(n, content, title, LocGet("NEXUS_NO_REVIVES_SCREEN_BODY"));
+            NexusDrawDialogText(n->font, content, title, LocGet("NEXUS_NO_REVIVES_SCREEN_BODY"));
             NexusDrawDialogAmount(
                 n, content, LocGet("REFRESH_COST"), TextFormat("%d", REVIVE_POTION_GEM_COST), GuiTex(GUI_DIALOG_GEM)
             );
@@ -912,6 +923,8 @@ static NexusAction NexusDrawDialog(Nexus *n, Player *player, const PlayerNexusRu
             }
             return NEXUS_NONE;
         }
+        case NEXUS_DIALOG_QUIT:
+        case NEXUS_DIALOG_CONFIRM_QUIT:
         case NEXUS_DIALOG_NONE:
             break;
     }

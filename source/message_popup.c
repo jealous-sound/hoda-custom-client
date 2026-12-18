@@ -2,6 +2,7 @@
 #define MESSAGE_POPUP_LINES 8
 #define MESSAGE_POPUP_HEIGHT 0.625f
 #define MESSAGE_POPUP_ASPECT 2.13f
+#define MESSAGE_POPUP_COMPACT_SCALE 0.8f
 #define MESSAGE_POPUP_BACK_BAR_Y (-0.09f)
 #define MESSAGE_POPUP_BACK_BAR_HEIGHT 0.2f
 #define MESSAGE_POPUP_BACK_HEIGHT 0.76f
@@ -92,10 +93,14 @@ static void MessagePopupDrawScrim(void) {
     DrawRectangle(0, 0, (int)UiWidth() + 1, (int)UiHeight() + 1, (Color){0, 0, 0, 150});
 }
 
-static Rectangle MessagePopupRect(void) {
-    float height = UI_DESIGN_H * MESSAGE_POPUP_HEIGHT;
+static Rectangle MessagePopupRectScaled(float scale) {
+    float height = UI_DESIGN_H * MESSAGE_POPUP_HEIGHT * scale;
     float width = fminf(height * MESSAGE_POPUP_ASPECT, UiFullScaleWidth());
     return (Rectangle){(UiWidth() - width) * 0.5f, (UiHeight() - height) * 0.5f, width, height};
+}
+
+static Rectangle MessagePopupRect(void) {
+    return MessagePopupRectScaled(1.0f);
 }
 
 static Rectangle MessagePopupChoiceRow(Rectangle popup) {
@@ -116,20 +121,24 @@ static Rectangle MessagePopupContent(Rectangle popup) {
     return UiRect(popup, 0.5f, 0.5f, 0.8f, 0.8f);
 }
 
-static Rectangle MessagePopupDrawFrameWith(Texture2D frame) {
-    Rectangle popup = MessagePopupRect();
+static Rectangle MessagePopupDrawFrameAt(Texture2D frame, Rectangle popup) {
     MessagePopupDrawScrim();
     UiDrawTexture(frame, popup, WHITE);
     return popup;
+}
+
+static Rectangle MessagePopupDrawFrameWith(Texture2D frame) {
+    return MessagePopupDrawFrameAt(frame, MessagePopupRect());
 }
 
 static Rectangle MessagePopupDrawFrame(void) {
     return MessagePopupDrawFrameWith(GuiTex(GUI_STORE_OVERLAY));
 }
 
-static Rectangle
-MessagePopupDrawMessage(Texture2D frame, Font title_font, Font body_font, const char *title, const char *message) {
-    Rectangle popup = MessagePopupDrawFrameWith(frame);
+static Rectangle MessagePopupDrawMessageAt(
+    Rectangle popup, Texture2D frame, Font title_font, Font body_font, const char *title, const char *message
+) {
+    MessagePopupDrawFrameAt(frame, popup);
     Rectangle content = MessagePopupContent(popup);
     UiDrawTextCentered(
         title_font, title, UiRect(content, 0.5f, 0.0f, 1.0f, 0.22f), MESSAGE_POPUP_TITLE_SIZE, MESSAGE_POPUP_TEXT_COLOR
@@ -142,6 +151,18 @@ MessagePopupDrawMessage(Texture2D frame, Font title_font, Font body_font, const 
         MESSAGE_POPUP_TEXT_COLOR
     );
     return popup;
+}
+
+static Rectangle
+MessagePopupDrawMessage(Texture2D frame, Font title_font, Font body_font, const char *title, const char *message) {
+    return MessagePopupDrawMessageAt(MessagePopupRect(), frame, title_font, body_font, title, message);
+}
+
+static Rectangle MessagePopupDrawCompactMessage(
+    Texture2D frame, Font title_font, Font body_font, const char *title, const char *message
+) {
+    Rectangle popup = MessagePopupRectScaled(MESSAGE_POPUP_COMPACT_SCALE);
+    return MessagePopupDrawMessageAt(popup, frame, title_font, body_font, title, message);
 }
 
 static bool MessagePopupDrawAlert(
