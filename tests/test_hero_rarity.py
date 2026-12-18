@@ -140,6 +140,39 @@ class HeroRarityTable(unittest.TestCase):
             ],
         )
 
+    def test_an_event_with_its_own_list_rolls_only_rarities_a_listed_hero_is_shown_at(self):
+        catalog = {
+            "UNIT_GOAT": {"id": "UNIT_GOAT", "name": "Goat", "rarity": "Common", "obtainable": True},
+            "UNIT_GOAT_L": {"id": "UNIT_GOAT_L", "name": "Legendary Goat", "rarity": "Legendary", "obtainable": True},
+            "UNIT_LOST": {"id": "UNIT_LOST", "name": "Lost", "rarity": "Rare", "obtainable": False},
+            "UNIT_MYTH": {"id": "UNIT_MYTH", "name": "Myth", "rarity": "Mythic", "obtainable": True},
+        }
+        nodes = [{"step": 1, "reward_rarity": [1, 3, 5]}]
+        nexus = [
+            {
+                "id": "Plane",
+                "reward_heroes": ["UNIT_GOAT", "UNIT_GOAT_L", "UNIT_LOST", "UNIT_MYTH", "UNIT_GHOST", "UNIT_GOAT"],
+                "difficulties": [{"id": "Hard_Plane", "nodes": nodes}],
+            },
+            {
+                "id": "Mixed",
+                "reward_heroes": ["UNIT_GOAT"],
+                "reward_faction": "Red",
+                "difficulties": [{"id": "Hard_Mixed", "nodes": nodes}],
+            },
+        ]
+        self.assertEqual(
+            validate_hero_rarity.play_reward_problems(nexus, {"events": {}}, catalog),
+            [
+                "Plane: the Nexus lists UNIT_GOAT 2 times",
+                "Plane: the Nexus lists UNIT_LOST, which is no hero the game hands out",
+                "Plane: the Nexus lists UNIT_MYTH, which is no hero the game hands out",
+                "Plane: the Nexus lists UNIT_GHOST, which is no hero the game hands out",
+                "Hard_Plane step 1: the Nexus rolls rarity 3, and no hero on its own list is shown at it",
+                "Mixed: the Nexus rewards both its own hero list and a faction or pool",
+            ],
+        )
+
     def test_the_nexus_rolls_the_rarity_a_hero_is_shown_at_but_never_hands_out_a_legendary(self):
         nexus = [{"difficulties": [{"id": "Easy_Map", "nodes": [{"step": 1, "reward_rarity": [1, 5]}]}]}]
         no_events = {"events": {}}

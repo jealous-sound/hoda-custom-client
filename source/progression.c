@@ -682,6 +682,8 @@ static bool NexusRewardWispDefinition(const cJSON *entry) {
 
 static bool NexusRewardHeroShownAt(const cJSON *entry, Rarity shown, const NexusEvent *event) {
     if (ProgressionDefinitionShownRarity(entry) != shown) return false;
+    if (event && event->reward_hero_count > 0)
+        return StoreHeroDefinitionSellable(entry) && NexusEventListsRewardHero(event, JsonStr(entry, "id"));
     if (event && event->rewards_wisps) return NexusRewardWispDefinition(entry);
     return StoreHeroDefinitionEligible(entry) && RarityFromString(JsonStr(entry, "rarity")) < RARITY_LEGENDARY &&
            NexusEventRewardsFaction(event, FactionFromString(JsonStr(entry, "faction")));

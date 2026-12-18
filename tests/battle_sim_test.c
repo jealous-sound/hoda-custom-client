@@ -3328,6 +3328,88 @@ static void TestConeDelayDefersImpact(void) {
     free(battle);
 }
 
+static void TestGiantAttackStart(Battle *battle, BattlePlay *bp, Character *giant) {
+    *bp = (BattlePlay){.state = BP_ACT_START, .speed_mult = 1.0f, .slowmo = 1.0f};
+    bp->sim.action_count = 1;
+    bp->sim.units[SQUAD_SLOT_LARGE] = (SimUnit){.present = true, .alive = true, .ch = giant};
+    bp->sim.actions[0] = (BattleSimAction){
+        .actor = SQUAD_SLOT_LARGE,
+        .crit = true,
+        .target_count = 1,
+        .targets = {{.unit = SQUAD_SLOT_COUNT}},
+    };
+    Vector3 home = {BATTLE_PLAYER_SPOTS[SQUAD_SLOT_LARGE].x, BATTLE_MARKER_Y, BATTLE_PLAYER_SPOTS[SQUAD_SLOT_LARGE].z};
+    bp->units[0][SQUAD_SLOT_LARGE] = (BpUnit){.health = 100, .max_health = 100, .pos = home, .home = home};
+    BattlePlayUpdate(bp, battle, 0.01f);
+}
+
+static void TestConeGiantsAttackFromHomeAndLeapersShakeTheStage(void) {
+    Battle *battle = calloc(1, sizeof(*battle));
+    assert(battle);
+    BattleVfxWire wires[2] = {
+        {.tier = TIER_IV, .vfx_type = 2, .ability_type = BATTLE_ABILITY_TYPE_CONE_AOE},
+        {.tier = TIER_IV, .vfx_type = 1, .ability_type = 1},
+    };
+    StrCopy(wires[0].unit, sizeof(wires[0].unit), "TEST_CONE_GIANT");
+    StrCopy(wires[1].unit, sizeof(wires[1].unit), "TEST_LEAPING_GIANT");
+    battle->wires = wires;
+    battle->wire_count = 2;
+    battle->unit_audio[0][SQUAD_SLOT_LARGE].bound = true;
+
+    Character cone = {.tier = TIER_IV, .giant = true};
+    Character leaper = {.tier = TIER_IV, .giant = true};
+    StrCopy(cone.id, sizeof(cone.id), wires[0].unit);
+    StrCopy(leaper.id, sizeof(leaper.id), wires[1].unit);
+    BattlePlay bp;
+
+    TestGiantAttackStart(battle, &bp, &cone);
+    BpUnit *caster = &bp.units[0][SQUAD_SLOT_LARGE];
+    assert(bp.state == BP_ACT_WINDUP && caster->phase == BPU_WINDUP);
+    assert(Vector3Distance(caster->pos, caster->home) < 0.001f);
+    assert(bp.slowmo == 1.0f && bp.shake_dur == 0.0f);
+
+    TestGiantAttackStart(battle, &bp, &leaper);
+    assert(bp.state == BP_ACT_LEAP);
+    for (int i = 0; i < 200 && bp.state == BP_ACT_LEAP; i++) BattlePlayUpdate(&bp, battle, 0.02f);
+    BpUnit *jumper = &bp.units[0][SQUAD_SLOT_LARGE];
+    assert(bp.state == BP_ACT_WINDUP && jumper->phase == BPU_WINDUP);
+    assert(Vector3Distance(jumper->pos, jumper->home) > 1.0f);
+    assert(bp.slowmo == BP_CRIT_TIMESCALE);
+    assert(bp.shake_dur == BP_GIANT_LANDING_SHAKE_TIME);
+    assert(Vector3Distance(bp.shake_amount, BP_GIANT_LANDING_SHAKE_AMOUNT) < 0.001f);
+
+    battle->wires = NULL;
+    free(battle);
+}
+
+static void TestBattleFovyKeepsTheDesignWidth(void) {
+    assert(BattleFovyKeepingDesignWidth(40.0f, BATTLE_DESIGN_ASPECT) == 40.0f);
+    assert(BattleFovyKeepingDesignWidth(40.0f, 21.0f / 9.0f) == 40.0f);
+    float macbook_aspect = 1300.0f / 840.0f;
+    float widened = BattleFovyKeepingDesignWidth(40.0f, macbook_aspect);
+    assert(widened > 40.0f);
+    float design_half_width = tanf(DEG2RAD * 20.0f) * BATTLE_DESIGN_ASPECT;
+    float widened_half_width = tanf(DEG2RAD * widened * 0.5f) * macbook_aspect;
+    assert(fabsf(widened_half_width - design_half_width) < 0.0001f);
+}
+
+static void TestGiantChestFollowsTheFigure(void) {
+    static Battle b;
+    BattlePlay bp = {0};
+    Character giant = {.giant = true};
+    Character hero = {0};
+    int giant_idx = SQUAD_SLOT_LARGE, hero_idx = 0;
+    bp.sim.units[giant_idx] = (SimUnit){.present = true, .alive = true, .ch = &giant};
+    bp.sim.units[hero_idx] = (SimUnit){.present = true, .alive = true, .ch = &hero};
+    BpUnit at_origin = {0};
+
+    assert(fabsf(BpChest(&bp, &b, &at_origin, hero_idx).y - BP_CHEST_HEIGHT) < 0.001f);
+    assert(fabsf(BpChest(&bp, &b, &at_origin, giant_idx).y - BP_CHEST_HEIGHT * BATTLE_GIANT_SCALE) < 0.001f);
+    b.squads.figure_height[0][SQUAD_SLOT_LARGE] = 6.0f;
+    assert(fabsf(BpChest(&bp, &b, &at_origin, giant_idx).y - 1.5f) < 0.001f);
+    b.squads.figure_height[0][SQUAD_SLOT_LARGE] = 0.0f;
+}
+
 static void TestAddGroup(Character *ch, const char *group) {
     assert(ch->group_count < MAX_GROUPS);
     StrCopy(ch->groups[ch->group_count++], sizeof(ch->groups[0]), group);
@@ -5410,6 +5492,28 @@ static void TestNexusRecapTapOpensOnlyARevealedHeroCard(void) {
     assert(recap.detail_card == 9);
 }
 
+static void TestMessagePopupBackArrowStraddlesTheTopLeftCorner(void) {
+    Rectangle popup = {160.0f, 135.0f, 958.5f, 450.0f};
+    Rectangle back = MessagePopupBackButton(popup);
+    assert(back.x == popup.x);
+    assert(back.y < popup.y && back.y + back.height > popup.y);
+    assert(back.width > back.height && back.width < popup.width * 0.1f);
+}
+
+static void TestQuestsEnterMapNeedsRosterRoom(void) {
+    static Quests q;
+    static Player player;
+    q = (Quests){.selected_event = -1, .selected_difficulty = -1};
+    player.roster_capacity = 2;
+    player.roster_count = 2;
+    assert(!QuestsEnterMap(&q, &player, 3, 1));
+    assert(q.dialog.kind == QUESTS_DIALOG_MESSAGE && q.selected_event == -1 && q.selected_difficulty == -1);
+    QuestsDialogClose(&q);
+    player.roster_count = 1;
+    assert(QuestsEnterMap(&q, &player, 3, 1));
+    assert(q.dialog.kind == QUESTS_DIALOG_NONE && q.selected_event == 3 && q.selected_difficulty == 1);
+}
+
 static void TestNexusAwardGrantsHeroesAtTheRarityTheyShow(void) {
     static Player player;
     memset(&player, 0, sizeof(player));
@@ -5513,6 +5617,132 @@ static void TestTheWispDailyAwardsOnlyWispsLegendaryIncluded(void) {
         }
     }
     assert(legendary_seen);
+}
+
+static int TestNexusRewardHeroesShownAt(const NexusEvent *event, Rarity shown) {
+    cJSON *catalog_root = ProgressionLoadCharacterCatalog();
+    int count = 0;
+    const cJSON *entry = NULL;
+    cJSON_ArrayForEach(entry, cJSON_GetObjectItemCaseSensitive(catalog_root, "characters")) {
+        count += NexusRewardHeroShownAt(entry, shown, event);
+    }
+    cJSON_Delete(catalog_root);
+    return count;
+}
+
+static void TestKeyedEventsAwardOnlyTheHeroesTheyList(void) {
+    static const char *listing[] = {"BanishedPlane", "Giants2302", "GiantWisps2304"};
+    static Player player;
+    cJSON *maps = JsonLoadFile("data/nexus_maps.json");
+    assert(cJSON_IsArray(maps));
+    int listed_events = 0;
+    const cJSON *map = NULL;
+    cJSON_ArrayForEach(map, maps) {
+        NexusEvent event = {0};
+        StrCopy(event.id, sizeof(event.id), JsonStr(map, "id"));
+        NexusEventLoadRewardPool(&event, map);
+        bool expected = false;
+        for (size_t i = 0; i < sizeof(listing) / sizeof(listing[0]); i++)
+            expected = expected || !strcmp(event.id, listing[i]);
+        assert((event.reward_hero_count > 0) == expected);
+        if (!expected) continue;
+        listed_events++;
+        assert(!event.rewards_wisps && !event.rewards_one_faction);
+        int wanted = 0, droppable = 0;
+        bool rolls[RARITY_MYTHIC + 1] = {0};
+        for (int rarity = RARITY_COMMON; rarity <= RARITY_MYTHIC; rarity++) {
+            int heroes = TestNexusRewardHeroesShownAt(&event, (Rarity)rarity);
+            droppable += heroes;
+            rolls[rarity] = heroes > 0;
+            wanted += rolls[rarity];
+        }
+        assert(droppable == event.reward_hero_count);
+        for (uint32_t seed = 1; seed <= 10; seed++) {
+            memset(&player, 0, sizeof(player));
+            ProgressionInitializePlayerDefaults(&player);
+            PlayerLoadRoster(&player, HOD_CACHE "characters.json", HOD_CACHE "player_starter.json");
+            player.store_rng_state = seed;
+            player.nexus_run = (PlayerNexusRun){.committed = true};
+            for (int rarity = RARITY_COMMON; rarity <= RARITY_MYTHIC; rarity++)
+                player.nexus_run.escrow_units[rarity] = rolls[rarity];
+            NexusAward award = NexusAwardEscrow(&player, &event);
+            assert(award.unit_count == wanted);
+            for (int n = 0; n < award.unit_count; n++)
+                assert(NexusEventListsRewardHero(&event, player.roster[award.unit_roster[n]].id));
+        }
+    }
+    cJSON_Delete(maps);
+    assert(listed_events == (int)(sizeof(listing) / sizeof(listing[0])));
+}
+
+static void TestNexusLootRowsStayInsideTheLorePanelBody(void) {
+    Rectangle lore = {0.0f, NEXUS_LORE_PANEL_Y, 400.0f, 360.0f};
+    for (int rows = 1; rows <= 4; rows++) {
+        float previous_bottom = lore.y + NEXUS_LOOT_AREA_TOP;
+        for (int row = 0; row < rows; row++) {
+            Rectangle icon = NexusLootIconRect(lore, row, rows);
+            assert(icon.y >= previous_bottom && icon.width == icon.height);
+            assert(icon.height >= NEXUS_LOOT_ICON_SIZE - NEXUS_LOOT_ICON_GAP);
+            previous_bottom = icon.y + icon.height;
+        }
+        assert(previous_bottom <= lore.y + NEXUS_LOOT_AREA_BOTTOM);
+    }
+}
+
+static int TestNexusFlyersOfKind(const Nexus *nexus, NexusLootKind kind) {
+    int count = 0;
+    for (int i = 0; i < nexus->flyer_count; i++) count += nexus->flyers[i].kind == kind;
+    return count;
+}
+
+static void TestNexusLootFliesOnlyWhatTheBattleWon(void) {
+    static Nexus nexus;
+    memset(&nexus, 0, sizeof(nexus));
+    PlayerNexusRun run = {.escrow_gold = 1400, .escrow_xp = 400};
+    run.escrow_units[RARITY_RARE] = 1;
+    assert(NexusLaunchLootFlight(&nexus, &run, 1) == 0);
+
+    NexusRememberLoot(&nexus, &run);
+    run.escrow_gold += 1400;
+    run.escrow_xp += 400;
+    run.escrow_units[RARITY_RARE]++;
+    run.escrow_units[RARITY_EPIC]++;
+    run.escrow_potions = 2;
+    assert(NexusLaunchLootFlight(&nexus, &run, 1) == 2 + 2 + NEXUS_LOOT_FLY_COINS);
+    assert(TestNexusFlyersOfKind(&nexus, NEXUS_LOOT_HEROES) == 2);
+    assert(TestNexusFlyersOfKind(&nexus, NEXUS_LOOT_POTIONS) == 2);
+    assert(TestNexusFlyersOfKind(&nexus, NEXUS_LOOT_GOLD) == NEXUS_LOOT_FLY_COINS);
+    assert(nexus.flyers[0].rarity == RARITY_RARE && nexus.flyers[1].rarity == RARITY_EPIC);
+    assert(nexus.flyers[1].delay == NEXUS_LOOT_FLY_STAGGER);
+
+    float longest = NEXUS_LOOT_FLY_ITEM_TIME + NEXUS_LOOT_FLY_STAGGER;
+    NexusUpdateLootFlight(&nexus, longest - 0.05f);
+    assert(nexus.flyer_count > 0);
+    NexusUpdateLootFlight(&nexus, 0.1f);
+    assert(nexus.flyer_count == 0);
+
+    NexusRememberLoot(&nexus, &run);
+    run.escrow_xp += 400;
+    assert(NexusLaunchLootFlight(&nexus, &run, 2) == 0);
+    assert(NexusLaunchLootFlight(&nexus, &run, 2) == 0);
+}
+
+static void TestNexusQuitScreenListsWonLootInOrder(void) {
+    PlayerNexusRun run = {0};
+    assert(NexusQuitLootOf(&run, 0.0f).count == 0);
+
+    run.escrow_gold = 2800;
+    run.escrow_xp = 800;
+    run.escrow_units[RARITY_RARE] = 1;
+    run.escrow_units[RARITY_EPIC] = 2;
+    NexusQuitLoot loot = NexusQuitLootOf(&run, 0.0f);
+    assert(loot.count == 3 && loot.counts[0] == 1 && loot.counts[1] == 2800 && loot.counts[2] == 800);
+    loot = NexusQuitLootOf(&run, NEXUS_PREVIEW_PERIOD + NEXUS_PREVIEW_FADE_TIME);
+    assert(loot.counts[0] == 2 && loot.alphas[0] == 1.0f);
+
+    run.escrow_potions = 3;
+    loot = NexusQuitLootOf(&run, 0.0f);
+    assert(loot.count == NEXUS_QUIT_LOOT_MAX && loot.counts[1] == 3 && loot.counts[3] == 800);
 }
 
 static void TestServerActionsStayLocalWithoutABackend(void) {
@@ -12506,8 +12736,14 @@ int main(void) {
     TestNexusAwardReadsTheServerReply();
     TestNexusAwardGrantsHeroesAtTheRarityTheyShow();
     TestNexusRecapTapOpensOnlyARevealedHeroCard();
+    TestMessagePopupBackArrowStraddlesTheTopLeftCorner();
+    TestQuestsEnterMapNeedsRosterRoom();
     TestFactionDailiesOnlyAwardHeroesOfTheirFaction();
     TestTheWispDailyAwardsOnlyWispsLegendaryIncluded();
+    TestKeyedEventsAwardOnlyTheHeroesTheyList();
+    TestNexusLootRowsStayInsideTheLorePanelBody();
+    TestNexusLootFliesOnlyWhatTheBattleWon();
+    TestNexusQuitScreenListsWonLootInOrder();
     TestRuneBonusStacksAndScalesRewards();
     TestRuneMitigationAndRetaliation();
     TestRuneResistsBlockAilments();
@@ -12610,6 +12846,9 @@ int main(void) {
     TestRecipeCoverage();
     TestAttackPresentationBindings();
     TestConeDelayDefersImpact();
+    TestConeGiantsAttackFromHomeAndLeapersShakeTheStage();
+    TestBattleFovyKeepsTheDesignWidth();
+    TestGiantChestFollowsTheFigure();
     TestBattlePreviewUsesFinalSetupStats();
     TestIntrinsicPassiveManifest();
     TestEnvyBattleStartAuras();
