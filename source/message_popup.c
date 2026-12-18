@@ -103,6 +103,10 @@ static Rectangle MessagePopupRect(void) {
     return MessagePopupRectScaled(1.0f);
 }
 
+static Rectangle MessagePopupCompactRect(void) {
+    return MessagePopupRectScaled(MESSAGE_POPUP_COMPACT_SCALE);
+}
+
 static Rectangle MessagePopupChoiceRow(Rectangle popup) {
     return UiRect(UiRect(popup, 0.0f, 0.9f, 1.0f, 0.187f), 0.5f, 0.5f, 0.56f, 0.8f);
 }
@@ -161,8 +165,7 @@ MessagePopupDrawMessage(Texture2D frame, Font title_font, Font body_font, const 
 static Rectangle MessagePopupDrawCompactMessage(
     Texture2D frame, Font title_font, Font body_font, const char *title, const char *message
 ) {
-    Rectangle popup = MessagePopupRectScaled(MESSAGE_POPUP_COMPACT_SCALE);
-    return MessagePopupDrawMessageAt(popup, frame, title_font, body_font, title, message);
+    return MessagePopupDrawMessageAt(MessagePopupCompactRect(), frame, title_font, body_font, title, message);
 }
 
 static bool MessagePopupDrawAlert(

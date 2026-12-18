@@ -43,6 +43,17 @@
 #define NEXUS_ENERGY_TEXT_OF_BANNER 0.5f
 #define NEXUS_ROTATION_VISIBLE_EVENTS 3
 #define NEXUS_QUIT_BUTTON_GAP 16.0f
+#define NEXUS_QUIT_TEXT_SLOT 0.2f
+#define NEXUS_QUIT_BODY_SLOT_Y 0.25f
+#define NEXUS_QUIT_LOOT_MAX 4
+#define NEXUS_QUIT_LOOT_TOP 0.65f
+#define NEXUS_QUIT_LOOT_HEIGHT 0.35f
+#define NEXUS_QUIT_LOOT_ITEM_WIDTH 0.125f
+#define NEXUS_QUIT_LOOT_IMAGE 0.7f
+#define NEXUS_QUIT_LOOT_LABEL_TOP 0.7f
+#define NEXUS_QUIT_LOOT_LABEL_HEIGHT 0.5f
+#define NEXUS_QUIT_LOOT_TEXT_SIZE 24.0f
+#define NEXUS_QUIT_NO_LOOT_ICON 0.77f
 #define NEXUS_REVIVE_POTION_COST 1
 #define NEXUS_REVIVE_ROUTE "refills"
 #define NEXUS_REVIVE_REFILL_KIND "revive"
@@ -1108,15 +1119,78 @@ typedef enum {
     NEXUS_QUIT_CHOICE_STAY,
 } NexusQuitChoice;
 
-static NexusQuitChoice
-NexusDrawQuitPrompt(Font title_font, Button *retreat, Button *stay, const PlayerNexusRun *run, bool interactive) {
-    Rectangle popup = MessagePopupDrawCompactMessage(
-        GuiTex(GUI_STORE_OVERLAY),
+typedef struct {
+    Texture2D icons[NEXUS_QUIT_LOOT_MAX];
+    int counts[NEXUS_QUIT_LOOT_MAX];
+    float alphas[NEXUS_QUIT_LOOT_MAX];
+    int count;
+} NexusQuitLoot;
+
+static void NexusQuitLootAdd(NexusQuitLoot *loot, Texture2D icon, int value, float alpha) {
+    if (value <= 0 || loot->count >= NEXUS_QUIT_LOOT_MAX) return;
+    loot->icons[loot->count] = icon;
+    loot->counts[loot->count] = value;
+    loot->alphas[loot->count] = alpha;
+    loot->count++;
+}
+
+static NexusQuitLoot NexusQuitLootOf(const PlayerNexusRun *run, float time) {
+    NexusQuitLoot loot = {0};
+    NexusPreviews heroes = NexusEscrowUnitPreviews(run);
+    if (heroes.count > 0) {
+        int shown = NexusPreviewShown(time, heroes.count);
+        NexusQuitLootAdd(&loot, heroes.textures[shown], heroes.counts[shown], NexusPreviewAlpha(time, heroes.count));
+    }
+    NexusQuitLootAdd(&loot, GuiTex(GUI_NEXUS_POTION), run->escrow_potions, 1.0f);
+    NexusQuitLootAdd(&loot, GuiTex(GUI_HUD_GOLD), run->escrow_gold, 1.0f);
+    NexusQuitLootAdd(&loot, GuiTex(GUI_HUD_XP), run->escrow_xp, 1.0f);
+    return loot;
+}
+
+static void NexusDrawQuitLoot(Font font, Rectangle popup, const NexusQuitLoot *loot) {
+    Rectangle strip = UiRect(popup, 0.5f, NEXUS_QUIT_LOOT_TOP, 1.0f, NEXUS_QUIT_LOOT_HEIGHT);
+    if (loot->count == 0) {
+        float side = strip.height * NEXUS_QUIT_NO_LOOT_ICON;
+        UiDrawTexture(GuiTex(GUI_HUD_ENERGY), UiRect(strip, 0.5f, 0.0f, side, side), WHITE);
+        return;
+    }
+    float width = popup.width * NEXUS_QUIT_LOOT_ITEM_WIDTH;
+    float side = width * NEXUS_QUIT_LOOT_IMAGE;
+    float left = strip.x + (strip.width - width * loot->count) * 0.5f;
+    for (int i = 0; i < loot->count; i++) {
+        Rectangle item = {left + width * i, strip.y, width, strip.height};
+        UiDrawTexture(loot->icons[i], UiRect(item, 0.5f, 0.0f, side, side), Fade(WHITE, loot->alphas[i]));
+        UiDrawTextCentered(
+            font,
+            TextFormat("%d", loot->counts[i]),
+            UiRect(item, 0.5f, NEXUS_QUIT_LOOT_LABEL_TOP, 1.0f, NEXUS_QUIT_LOOT_LABEL_HEIGHT),
+            NEXUS_QUIT_LOOT_TEXT_SIZE,
+            Fade(MESSAGE_POPUP_TEXT_COLOR, loot->alphas[i])
+        );
+    }
+}
+
+static NexusQuitChoice NexusDrawQuitPrompt(
+    Font title_font, Button *retreat, Button *stay, const PlayerNexusRun *run, float loot_time, bool interactive
+) {
+    Rectangle popup = MessagePopupDrawFrameAt(GuiTex(GUI_STORE_OVERLAY), MessagePopupCompactRect());
+    Rectangle content = MessagePopupContent(popup);
+    NexusQuitLoot loot = NexusQuitLootOf(run, loot_time);
+    UiDrawTextCentered(
         title_font,
-        GuiFont(FNT_MENU),
         LocGet("NEXUS_QUIT_SCREEN_TITLE"),
-        LocGet(NexusRunHasLoot(run) ? "NEXUS_QUIT_SCREEN_BODY" : "NEXUS_QUIT_LOSE_ENERGY_BODY")
+        UiRect(content, 0.5f, 0.0f, 1.0f, NEXUS_QUIT_TEXT_SLOT),
+        MESSAGE_POPUP_TITLE_SIZE,
+        MESSAGE_POPUP_TEXT_COLOR
     );
+    MessagePopupDrawText(
+        GuiFont(FNT_MENU),
+        LocGet(loot.count > 0 ? "NEXUS_QUIT_SCREEN_BODY" : "NEXUS_QUIT_LOSE_ENERGY_BODY"),
+        UiRect(content, 0.5f, NEXUS_QUIT_BODY_SLOT_Y, 1.0f, NEXUS_QUIT_TEXT_SLOT),
+        MESSAGE_POPUP_MESSAGE_SIZE,
+        MESSAGE_POPUP_TEXT_COLOR
+    );
+    NexusDrawQuitLoot(title_font, popup, &loot);
     Rectangle left, right;
     NexusDialogRows(popup, &left, &right);
     bool retreated = ButtonDrawEx(retreat, left, interactive);
@@ -1136,7 +1210,7 @@ static NexusAction NexusDrawDialog(Nexus *n, Player *player, const PlayerNexusRu
         bool after_revive = n->dialog == NEXUS_DIALOG_CONFIRM_QUIT;
         Button *retreat = after_revive ? &n->dialog_yes : &n->quit_confirm;
         Button *stay = after_revive ? &n->dialog_no : &n->quit_stay;
-        NexusQuitChoice choice = NexusDrawQuitPrompt(n->font, retreat, stay, run, interactive);
+        NexusQuitChoice choice = NexusDrawQuitPrompt(n->font, retreat, stay, run, n->loot_time, interactive);
         if (choice == NEXUS_QUIT_CHOICE_STAY && after_revive)
             NexusOpenDialog(n, NEXUS_DIALOG_REVIVE);
         else if (choice != NEXUS_QUIT_CHOICE_NONE)

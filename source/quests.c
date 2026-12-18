@@ -907,7 +907,7 @@ static QuestButton QuestsDrawQuitMap(Quests *q, const Player *player, bool inter
     q->dialog_retreat.label = LocGet("NEXUS_QUIT_SCREEN_RETREAT_BUTTON");
     q->dialog_stay.label = LocGet("NEXUS_QUIT_SCREEN_STAY_BUTTON");
     NexusQuitChoice choice =
-        NexusDrawQuitPrompt(q->font, &q->dialog_retreat, &q->dialog_stay, &player->nexus_run, interactive);
+        NexusDrawQuitPrompt(q->font, &q->dialog_retreat, &q->dialog_stay, &player->nexus_run, GetTime(), interactive);
     if (choice == NEXUS_QUIT_CHOICE_NONE) return QUESTS_NONE;
     int event = q->dialog.event;
     QuestsDialogClose(q);

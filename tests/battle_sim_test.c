@@ -5618,6 +5618,24 @@ static void TestNexusLootFliesOnlyWhatTheBattleWon(void) {
     assert(NexusLaunchLootFlight(&nexus, &run, 2) == 0);
 }
 
+static void TestNexusQuitScreenListsWonLootInOrder(void) {
+    PlayerNexusRun run = {0};
+    assert(NexusQuitLootOf(&run, 0.0f).count == 0);
+
+    run.escrow_gold = 2800;
+    run.escrow_xp = 800;
+    run.escrow_units[RARITY_RARE] = 1;
+    run.escrow_units[RARITY_EPIC] = 2;
+    NexusQuitLoot loot = NexusQuitLootOf(&run, 0.0f);
+    assert(loot.count == 3 && loot.counts[0] == 1 && loot.counts[1] == 2800 && loot.counts[2] == 800);
+    loot = NexusQuitLootOf(&run, NEXUS_PREVIEW_PERIOD + NEXUS_PREVIEW_FADE_TIME);
+    assert(loot.counts[0] == 2 && loot.alphas[0] == 1.0f);
+
+    run.escrow_potions = 3;
+    loot = NexusQuitLootOf(&run, 0.0f);
+    assert(loot.count == NEXUS_QUIT_LOOT_MAX && loot.counts[1] == 3 && loot.counts[3] == 800);
+}
+
 static void TestServerActionsStayLocalWithoutABackend(void) {
     ServerActionSubmit(ServerActionCreate("battle"));
     assert(ServerActionsDrained());
@@ -12615,6 +12633,7 @@ int main(void) {
     TestKeyedEventsAwardOnlyTheHeroesTheyList();
     TestNexusLootRowsStayInsideTheLorePanelBody();
     TestNexusLootFliesOnlyWhatTheBattleWon();
+    TestNexusQuitScreenListsWonLootInOrder();
     TestRuneBonusStacksAndScalesRewards();
     TestRuneMitigationAndRetaliation();
     TestRuneResistsBlockAilments();
