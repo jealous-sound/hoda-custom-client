@@ -20,6 +20,12 @@
 #define BP_DAMAGE_SHAKE_TIME 0.25f
 #define BP_RING_TWEEN 0.5f
 #define BP_CLIP_FPS (1000.0f / 17.0f)
+#define BP_CHEST_HEIGHT 0.9f
+#define BP_CRIT_SHAKE_TIME 0.75f
+#define BP_CRIT_SHAKE_AMOUNT ((Vector3){0.5f, 0.5f, 0.0f})
+#define BP_GIANT_LANDING_SHAKE_TIME 0.5f
+#define BP_GIANT_LANDING_SHAKE_AMOUNT ((Vector3){0.0f, 0.0f, 1.0f})
+#define BP_GIANT_STUN_LIFT 1.0f
 
 typedef enum { BPU_IDLE, BPU_LEAP_OUT, BPU_WINDUP, BPU_RETURN } BpUnitPhase;
 
@@ -138,7 +144,8 @@ typedef struct {
     float message_t;
     BpIntroEvent intro_events[BP_MAX_INTRO_EVENTS];
     int intro_event_count, intro_event;
-    float shake_t, shake_dur, shake_amp;
+    float shake_t, shake_dur;
+    Vector3 shake_amount;
     float cone_impact_at;
     float slowmo;
     float speed_mult;
@@ -203,10 +210,22 @@ static bool BpIsProjectile(const Character *ch, float *speed) {
     return false;
 }
 
-static Vector3 BpChest(const BattlePlay *bp, const BpUnit *u, int idx) {
+static float BpGiantChestHeight(const Battle *b, int idx) {
+    float half_height = 0.5f * b->squads.figure_height[idx / SQUAD_SLOT_COUNT][idx % SQUAD_SLOT_COUNT];
+    if (half_height <= 0.0f) return BP_CHEST_HEIGHT * BATTLE_GIANT_SCALE;
+    return half_height / BATTLE_GIANT_SCALE;
+}
+
+static Vector3 BpChest(const BattlePlay *bp, const Battle *b, const BpUnit *u, int idx) {
     const SimUnit *su = &bp->sim.units[idx];
-    float h = su->present && su->ch->giant ? 1.8f : 0.9f;
+    float h = su->present && su->ch->giant ? BpGiantChestHeight(b, idx) : BP_CHEST_HEIGHT;
     return (Vector3){u->pos.x, u->pos.y + h, u->pos.z};
+}
+
+static void BpShakeCamera(BattlePlay *bp, Vector3 amount, float seconds) {
+    bp->shake_t = 0.0f;
+    bp->shake_dur = seconds;
+    bp->shake_amount = amount;
 }
 
 static float BpMoverBucket(float d) {
@@ -434,7 +453,6 @@ static void BpApplyAction(BattlePlay *bp, Battle *b, const BattleSimAction *a) {
         bool beneficiary = BpPassiveHealEntry(t);
         const SimUnit *su = &bp->sim.units[t->unit];
         bool giant = su->present && su->ch->giant;
-        Vector3 aura_lift = {0, giant ? 0.9f : 0.0f, 0};
 
         int hp = t->health_delta + t->health_faction_delta;
         u->health += hp;
@@ -481,10 +499,10 @@ static void BpApplyAction(BattlePlay *bp, Battle *b, const BattleSimAction *a) {
                     1.0f
                 );
             if (power_fx == BP_STAT_FX_POWER_UP) {
-                BattleFxStatusSet(b, FX_AURA_POWER, BATTLE_FX[BATTLE_FX_STAT_UP], side, slot, aura_lift);
+                BattleFxStatusSet(b, FX_AURA_POWER, BATTLE_FX[BATTLE_FX_STAT_UP], side, slot, (Vector3){0});
                 BattleAudioPlayGlobal(b, "gui_fx_power_up");
             } else if (power_fx == BP_STAT_FX_POWER_DOWN) {
-                BattleFxStatusSet(b, FX_AURA_POWER, BATTLE_FX[BATTLE_FX_POWER_DOWN], side, slot, aura_lift);
+                BattleFxStatusSet(b, FX_AURA_POWER, BATTLE_FX[BATTLE_FX_POWER_DOWN], side, slot, (Vector3){0});
                 BattleAudioPlayGlobal(b, "gui_fx_power_down");
                 u->damage_shake_left = BP_DAMAGE_SHAKE_TIME;
             }
@@ -503,18 +521,19 @@ static void BpApplyAction(BattlePlay *bp, Battle *b, const BattleSimAction *a) {
                     1.0f
                 );
             if (init_fx == BP_STAT_FX_INIT_UP) {
-                BattleFxStatusSet(b, FX_AURA_INITIATIVE, BATTLE_FX[BATTLE_FX_STAT_UP], side, slot, aura_lift);
+                BattleFxStatusSet(b, FX_AURA_INITIATIVE, BATTLE_FX[BATTLE_FX_STAT_UP], side, slot, (Vector3){0});
             } else if (init_fx == BP_STAT_FX_INIT_DOWN) {
-                BattleFxStatusSet(b, FX_AURA_INITIATIVE, BATTLE_FX[BATTLE_FX_INITIATIVE_DOWN], side, slot, aura_lift);
+                BattleFxStatusSet(
+                    b, FX_AURA_INITIATIVE, BATTLE_FX[BATTLE_FX_INITIATIVE_DOWN], side, slot, (Vector3){0}
+                );
                 BattleAudioPlayGlobal(b, "gui_fx_init_down");
                 u->damage_shake_left = BP_DAMAGE_SHAKE_TIME;
             }
         }
         if (!beneficiary && u->health > 0 && (a->ailments & AIL_STUNNED)) {
             BpQueueMessage(bp, BP_MSG_STUN, msg_slot, GUI_MSG_STUN, LocGet("STUNNED_DEBUFF"), NULL, white, 1.0f);
-            BattleFxStatusSet(
-                b, FX_AURA_STUN, BATTLE_FX[BATTLE_FX_STUNNED], side, slot, (Vector3){0, giant ? 1.0f : 0.0f, 0}
-            );
+            Vector3 stun_lift = {0, giant ? BP_GIANT_STUN_LIFT : 0.0f, 0};
+            BattleFxStatusSet(b, FX_AURA_STUN, BATTLE_FX[BATTLE_FX_STUNNED], side, slot, stun_lift);
             BattleAudioPlayGlobal(b, "gui_fx_stun");
             u->damage_shake_left = BP_DAMAGE_SHAKE_TIME;
         }
@@ -547,9 +566,7 @@ static void BpApplyAction(BattlePlay *bp, Battle *b, const BattleSimAction *a) {
 
     if (a->crit && a->replay_attack && BpSwingAwardsCritGold(bp, a)) {
         BattleAudioPlayGlobal(b, "vfx_critical_hit");
-        bp->shake_t = 0.0f;
-        bp->shake_dur = 0.75f;
-        bp->shake_amp = 0.5f;
+        BpShakeCamera(bp, BP_CRIT_SHAKE_AMOUNT, BP_CRIT_SHAKE_TIME);
     }
 
     if (!bp->crit_gold_unpaid && !a->newround && !a->same_swing && a->actor >= 0 && a->actor / SQUAD_SLOT_COUNT == 0 &&
@@ -785,8 +802,23 @@ static void BpSteerBreath(BattlePlay *bp, Battle *b) {
     if (!steered) bp->breath_fx = -1;
 }
 
+static bool BpCastsFromHome(const BattlePlay *bp, const Battle *b, int actor) {
+    const Character *ch = bp->sim.units[actor].ch;
+    const BattleVfxWire *wire = ch ? BattleUnitWire(b, CharacterDataId(ch), ch->tier) : NULL;
+    return wire && wire->ability_type == BATTLE_ABILITY_TYPE_CONE_AOE;
+}
+
+static void BpBeginAttackClip(Battle *b, BpUnit *u, int actor) {
+    int side = actor / SQUAD_SLOT_COUNT, slot = actor % SQUAD_SLOT_COUNT;
+    u->phase = BPU_WINDUP;
+    BpStartClip(u, BattleSquadClip(&b->squads, side, slot, "attack"), 1.0f, false);
+    u->fired = false;
+    BattleAudioPlayUnit(b, side, slot, UNIT_SFX_VOCAL);
+    BattleAudioPlayUnit(b, side, slot, UNIT_SFX_ANIMATION);
+}
+
 static float BpConeImpactDelay(const BattleVfxWire *wire) {
-    if (!wire || wire->ability_type != 6 || wire->vfx_type != 2) return 0.0f;
+    if (!wire || wire->ability_type != BATTLE_ABILITY_TYPE_CONE_AOE || wire->vfx_type != 2) return 0.0f;
     return wire->cone_delay;
 }
 
@@ -814,13 +846,13 @@ static void BpFire(BattlePlay *bp, Battle *b) {
         projectile = BpIsProjectile(ch, &pspeed);
     }
 
-    Vector3 attack_origin = BpChest(bp, actor, a->actor);
+    Vector3 attack_origin = BpChest(bp, b, actor, a->actor);
     Vector3 attack_aim = attack_origin;
     if (target_count > 0) {
         attack_aim = (Vector3){0};
         for (int i = 0; i < target_count; i++) {
             BpUnit *victim = BpUnitAt(bp, targets[i]);
-            attack_aim = Vector3Add(attack_aim, BpChest(bp, victim, targets[i]));
+            attack_aim = Vector3Add(attack_aim, BpChest(bp, b, victim, targets[i]));
         }
         attack_aim = Vector3Scale(attack_aim, 1.0f / target_count);
     }
@@ -844,7 +876,7 @@ static void BpFire(BattlePlay *bp, Battle *b) {
             *p = (BpProjectile){0};
             p->active = true;
             p->pos = (Vector3){actor->pos.x, actor->pos.y + 1.1f, actor->pos.z};
-            p->target = aoe ? centroid : BpChest(bp, victim, targets[i]);
+            p->target = aoe ? centroid : BpChest(bp, b, victim, targets[i]);
             p->speed = pspeed;
             p->look = BattleProjLookOf(b, ability);
             StrCopy(p->trail, sizeof(p->trail), ability);
@@ -872,7 +904,7 @@ static void BpFire(BattlePlay *bp, Battle *b) {
     } else {
         for (int i = 0; i < target_count; i++) {
             BpUnit *v = BpUnitAt(bp, targets[i]);
-            Vector3 at = atype == 7 ? v->pos : BpChest(bp, v, targets[i]);
+            Vector3 at = atype == 7 ? v->pos : BpChest(bp, b, v, targets[i]);
             BattleFxBurst(b, ability ? ability : BATTLE_FX[BATTLE_FX_PLAIN_ATTACK], at);
         }
     }
@@ -907,14 +939,8 @@ static void BpAfterMessages(BattlePlay *bp, Battle *b) {
             }
             BpUnstageAction(b);
             BpStageAction(bp, b, bp->action);
-            bp->slowmo = next->crit ? BP_CRIT_TIMESCALE : 1.0f;
-            BpUnit *u = BpUnitAt(bp, actor);
-            const ModelAnimation *atk =
-                BattleSquadClip(&b->squads, actor / SQUAD_SLOT_COUNT, actor % SQUAD_SLOT_COUNT, "attack");
-            BpStartClip(u, atk, 1.0f, false);
-            BattleAudioPlayUnit(b, actor / SQUAD_SLOT_COUNT, actor % SQUAD_SLOT_COUNT, UNIT_SFX_VOCAL);
-            BattleAudioPlayUnit(b, actor / SQUAD_SLOT_COUNT, actor % SQUAD_SLOT_COUNT, UNIT_SFX_ANIMATION);
-            u->fired = false;
+            bp->slowmo = next->crit && !BpCastsFromHome(bp, b, actor) ? BP_CRIT_TIMESCALE : 1.0f;
+            BpBeginAttackClip(b, BpUnitAt(bp, actor), actor);
             bp->state = BP_ACT_WINDUP;
             bp->t = 0.0f;
             return;
@@ -998,8 +1024,9 @@ void BattlePlayUpdate(BattlePlay *bp, Battle *b, float raw_dt) {
     Vector3 shake = {0};
     if (bp->shake_dur > 0.0f) {
         float decay = 1.0f - bp->shake_t / bp->shake_dur;
-        shake.x = bp->shake_amp * decay * sinf(bp->shake_t * 43.0f);
-        shake.y = bp->shake_amp * decay * sinf(bp->shake_t * 57.0f + 1.7f);
+        shake.x = bp->shake_amount.x * decay * sinf(bp->shake_t * 43.0f);
+        shake.y = bp->shake_amount.y * decay * sinf(bp->shake_t * 57.0f + 1.7f);
+        shake.z = bp->shake_amount.z * decay * sinf(bp->shake_t * 49.0f + 0.6f);
     }
     b->cam_shake = shake;
 
@@ -1016,6 +1043,12 @@ void BattlePlayUpdate(BattlePlay *bp, Battle *b, float raw_dt) {
         case BP_ACT_START: {
             const BattleSimAction *a = &bp->sim.actions[bp->action];
             BpUnit *u = BpUnitAt(bp, a->actor);
+            if (BpCastsFromHome(bp, b, a->actor)) {
+                BpBeginAttackClip(b, u, a->actor);
+                bp->state = BP_ACT_WINDUP;
+                bp->t = 0.0f;
+                break;
+            }
             u->phase = BPU_LEAP_OUT;
             BattleAudioPlayUnit(b, a->actor / SQUAD_SLOT_COUNT, a->actor % SQUAD_SLOT_COUNT, UNIT_SFX_MOVE_OUT);
             bp->state = BP_ACT_LEAP;
@@ -1026,17 +1059,13 @@ void BattlePlayUpdate(BattlePlay *bp, Battle *b, float raw_dt) {
             const BattleSimAction *a = &bp->sim.actions[bp->action];
             BpUnit *u = BpUnitAt(bp, a->actor);
             if (BpMoveToward(u, (Vector3){BP_STAGE_X, u->home.y, BP_STAGE_Z}, dt, BP_ARRIVE_STAGE)) {
-                u->phase = BPU_WINDUP;
-                const ModelAnimation *atk =
-                    BattleSquadClip(&b->squads, a->actor / SQUAD_SLOT_COUNT, a->actor % SQUAD_SLOT_COUNT, "attack");
-                BpStartClip(u, atk, 1.0f, false);
-                u->fired = false;
                 BattleFxBurst(
                     b, BATTLE_FX[BATTLE_FX_UNIT_PLACED], (Vector3){BP_STAGE_X, BattleFeetY(1.0f), BP_STAGE_Z}
                 );
                 BattleAudioPlayUnit(b, a->actor / SQUAD_SLOT_COUNT, a->actor % SQUAD_SLOT_COUNT, UNIT_SFX_LAND);
-                BattleAudioPlayUnit(b, a->actor / SQUAD_SLOT_COUNT, a->actor % SQUAD_SLOT_COUNT, UNIT_SFX_VOCAL);
-                BattleAudioPlayUnit(b, a->actor / SQUAD_SLOT_COUNT, a->actor % SQUAD_SLOT_COUNT, UNIT_SFX_ANIMATION);
+                BpBeginAttackClip(b, u, a->actor);
+                if (bp->sim.units[a->actor].ch->giant)
+                    BpShakeCamera(bp, BP_GIANT_LANDING_SHAKE_AMOUNT, BP_GIANT_LANDING_SHAKE_TIME);
                 bp->slowmo = a->crit ? BP_CRIT_TIMESCALE : 1.0f;
                 bp->state = BP_ACT_WINDUP;
                 bp->t = 0.0f;
@@ -1047,7 +1076,8 @@ void BattlePlayUpdate(BattlePlay *bp, Battle *b, float raw_dt) {
             const BattleSimAction *a = &bp->sim.actions[bp->action];
             BpUnit *u = BpUnitAt(bp, a->actor);
             bp->t += dt;
-            BpMoveToward(u, (Vector3){BP_STAGE_X, u->home.y, BP_STAGE_Z}, dt, BP_ARRIVE_STAGE);
+            if (!BpCastsFromHome(bp, b, a->actor))
+                BpMoveToward(u, (Vector3){BP_STAGE_X, u->home.y, BP_STAGE_Z}, dt, BP_ARRIVE_STAGE);
             float launch = BpLaunchPct(bp->sim.units[a->actor].ch);
             float frac = u->clip && u->clip->frameCount > 1 ? u->clip_time / (float)(u->clip->frameCount - 1) : 1.0f;
             if (!u->clip) frac = 1.0f;
