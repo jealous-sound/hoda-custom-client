@@ -195,6 +195,9 @@ bool ExpeditionRecall(Player *p, int def_index, long long now) {
     int active = ExpeditionsFind(&p->expeditions, def_index);
     if (active < 0) return false;
     if (ExpeditionDoneThisPeriod(&p->expeditions, def_index, now)) p->expeditions.period_starts[def_index] = 0;
+    TimedQuestsTakeBack(
+        &p->timed_quests, TIMED_QUEST_STAT_EXPEDITIONS_SENT, p->expeditions.active[active].started_at, now
+    );
     ExpeditionsRemoveAt(&p->expeditions, active);
     return true;
 }

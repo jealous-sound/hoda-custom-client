@@ -11563,6 +11563,39 @@ static void TestExpeditionDailyAndWeeklyRotateAndNeedNoSlot(void) {
     assert(ExpeditionRecall(q, weekly[0], monday + 60) && ExpeditionCanStart(q, weekly[0], monday + 60));
 }
 
+static void TestExpeditionRecallTakesBackTheSendQuestCountOfItsOwnDayAndWeek(void) {
+    long long monday = TIMED_QUEST_TEST_NOON, day = TIMED_QUEST_SECONDS_PER_DAY;
+    int lothering = ExpeditionTestDef("lothering"), storm = ExpeditionTestDef("storm_coast");
+    ExpeditionBench bench = ExpeditionTestBench();
+    Player *p = &bench.player;
+    p->level = 10;
+    const long long *daily = p->timed_quests.counts[TIMED_QUEST_DAILY];
+    const long long *weekly = p->timed_quests.counts[TIMED_QUEST_WEEKLY];
+
+    assert(ExpeditionTestSend(p, lothering, monday));
+    assert(daily[TIMED_QUEST_STAT_EXPEDITIONS_SENT] == 1 && weekly[TIMED_QUEST_STAT_EXPEDITIONS_SENT] == 1);
+    assert(ExpeditionRecall(p, lothering, monday + 60));
+    assert(daily[TIMED_QUEST_STAT_EXPEDITIONS_SENT] == 0 && weekly[TIMED_QUEST_STAT_EXPEDITIONS_SENT] == 0);
+
+    assert(ExpeditionTestSend(p, lothering, monday) && ExpeditionTestSend(p, storm, monday + day));
+    assert(daily[TIMED_QUEST_STAT_EXPEDITIONS_SENT] == 1 && weekly[TIMED_QUEST_STAT_EXPEDITIONS_SENT] == 2);
+    assert(ExpeditionRecall(p, lothering, monday + day + 60));
+    assert(daily[TIMED_QUEST_STAT_EXPEDITIONS_SENT] == 1 && weekly[TIMED_QUEST_STAT_EXPEDITIONS_SENT] == 1);
+
+    p->timed_quests.counts[TIMED_QUEST_DAILY][TIMED_QUEST_STAT_EXPEDITIONS_SENT] = 0;
+    p->timed_quests.counts[TIMED_QUEST_WEEKLY][TIMED_QUEST_STAT_EXPEDITIONS_SENT] = 0;
+    assert(ExpeditionRecall(p, storm, monday + day + 60));
+    assert(daily[TIMED_QUEST_STAT_EXPEDITIONS_SENT] == 0 && weekly[TIMED_QUEST_STAT_EXPEDITIONS_SENT] == 0);
+
+    ExpeditionBench last_week = ExpeditionTestBench();
+    Player *q = &last_week.player;
+    q->level = 10;
+    assert(ExpeditionTestSend(q, lothering, monday - day) && ExpeditionTestSend(q, storm, monday));
+    assert(ExpeditionRecall(q, lothering, monday + 60));
+    assert(q->timed_quests.counts[TIMED_QUEST_DAILY][TIMED_QUEST_STAT_EXPEDITIONS_SENT] == 1);
+    assert(q->timed_quests.counts[TIMED_QUEST_WEEKLY][TIMED_QUEST_STAT_EXPEDITIONS_SENT] == 1);
+}
+
 static void TestExpeditionProgressSurvivesSaveAndLoad(void) {
     PlayerExpeditions saved = {0};
     int ostagar = ExpeditionTestDef("fb_ostagar"), elfroot = ExpeditionTestDef("dl_elfroot");
@@ -12766,6 +12799,7 @@ int main(void) {
     TestExpeditionsSurviveSaveAndLoad();
     TestExpeditionChroniclesOpenOneChapterAtATime();
     TestExpeditionDailyAndWeeklyRotateAndNeedNoSlot();
+    TestExpeditionRecallTakesBackTheSendQuestCountOfItsOwnDayAndWeek();
     TestExpeditionProgressSurvivesSaveAndLoad();
     TestExpeditionServerActionsNameTheHeroes();
     TestTimedQuestCatalogFollowsTheTable();
