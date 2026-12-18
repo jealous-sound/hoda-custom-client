@@ -31,3 +31,12 @@ HODA_GUILD_CHAT_EVENT_BOSS_TIER_TITLE|Gildebaas
 HODA_GUILD_CHAT_EVENT_BOSS_TIER_MESSAGE|{0} opende baaskist {1} voor de gilde!
 HODA_GUILD_CHAT_EVENT_BOSS_SLAIN_TITLE|Gildebaas
 HODA_GUILD_CHAT_EVENT_BOSS_SLAIN_MESSAGE|{0} deelde de laatste klap uit. De gildebaas is verslagen!
+HODA_GUILD_BOSS_LEVEL_HEALTH|Niveau {0}: {1} / {2}
+HODA_GUILD_BOSS_LEVEL_BEATEN|Niveau verslagen!
+HODA_GUILD_BOSS_LEVELS_BEATEN|{0} niveaus verslagen!
+HODA_GUILD_BOSS_LEVEL_ROW|Niveau {0} — {1}% over
+HODA_GUILD_BOSS_CHEST_ROW|Versla niveau {0}: {1} schade
+HODA_GUILD_BOSS_CHESTS_NEED_ATTACKS|Gildekisten vereisen {0} aanvallen deze week ({1}/{0})
+HODA_GUILD_CHAT_EVENT_BOSS_LEVEL_TITLE|Gildebaas
+HODA_GUILD_CHAT_EVENT_BOSS_LEVEL_MESSAGE|{0} versloeg baasniveau {1} voor de gilde!
+HODA_GUILD_BOSS_YOUR_DAMAGE|Jouw schade: {0}

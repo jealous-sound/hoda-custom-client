@@ -31,3 +31,12 @@ HODA_GUILD_CHAT_EVENT_BOSS_TIER_TITLE|Boss de guilde
 HODA_GUILD_CHAT_EVENT_BOSS_TIER_MESSAGE|{0} a ouvert le coffre de boss {1} pour la guilde !
 HODA_GUILD_CHAT_EVENT_BOSS_SLAIN_TITLE|Boss de guilde
 HODA_GUILD_CHAT_EVENT_BOSS_SLAIN_MESSAGE|{0} a porté le coup final. Le boss de guilde est terrassé !
+HODA_GUILD_BOSS_LEVEL_HEALTH|Niveau {0} : {1} / {2}
+HODA_GUILD_BOSS_LEVEL_BEATEN|Niveau vaincu !
+HODA_GUILD_BOSS_LEVELS_BEATEN|{0} niveaux vaincus !
+HODA_GUILD_BOSS_LEVEL_ROW|Niveau {0} — {1} % restants
+HODA_GUILD_BOSS_CHEST_ROW|Vaincre le niveau {0} : {1} dégâts
+HODA_GUILD_BOSS_CHESTS_NEED_ATTACKS|Coffres de guilde : {0} attaques cette semaine ({1}/{0})
+HODA_GUILD_CHAT_EVENT_BOSS_LEVEL_TITLE|Boss de guilde
+HODA_GUILD_CHAT_EVENT_BOSS_LEVEL_MESSAGE|{0} a vaincu le niveau {1} du boss pour la guilde !
+HODA_GUILD_BOSS_YOUR_DAMAGE|Vos dégâts : {0}

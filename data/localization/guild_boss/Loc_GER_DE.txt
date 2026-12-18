@@ -31,3 +31,12 @@ HODA_GUILD_CHAT_EVENT_BOSS_TIER_TITLE|Gildenboss
 HODA_GUILD_CHAT_EVENT_BOSS_TIER_MESSAGE|{0} hat Boss-Truhe {1} für die Gilde geöffnet!
 HODA_GUILD_CHAT_EVENT_BOSS_SLAIN_TITLE|Gildenboss
 HODA_GUILD_CHAT_EVENT_BOSS_SLAIN_MESSAGE|{0} hat den letzten Schlag geführt. Der Gildenboss ist bezwungen!
+HODA_GUILD_BOSS_LEVEL_HEALTH|Stufe {0}: {1} / {2}
+HODA_GUILD_BOSS_LEVEL_BEATEN|Stufe besiegt!
+HODA_GUILD_BOSS_LEVELS_BEATEN|{0} Stufen besiegt!
+HODA_GUILD_BOSS_LEVEL_ROW|Stufe {0} — {1}% übrig
+HODA_GUILD_BOSS_CHEST_ROW|Stufe {0} besiegen: {1} Schaden
+HODA_GUILD_BOSS_CHESTS_NEED_ATTACKS|Gildentruhen brauchen {0} Angriffe diese Woche ({1}/{0})
+HODA_GUILD_CHAT_EVENT_BOSS_LEVEL_TITLE|Gildenboss
+HODA_GUILD_CHAT_EVENT_BOSS_LEVEL_MESSAGE|{0} hat Boss-Stufe {1} für die Gilde besiegt!
+HODA_GUILD_BOSS_YOUR_DAMAGE|Dein Schaden: {0}

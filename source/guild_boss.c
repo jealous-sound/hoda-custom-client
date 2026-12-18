@@ -1,5 +1,7 @@
+#include <limits.h>
+
 #define GUILD_BOSS_RULES_PATH "data/guild_boss.json"
-#define GUILD_BOSS_RULES_VERSION 1
+#define GUILD_BOSS_RULES_VERSION 2
 #define GUILD_BOSS_CAPACITY 8
 #define GUILD_BOSS_REWARD_CAPACITY 10
 #define GUILD_BOSS_UNIT_CAP 48
@@ -26,27 +28,35 @@ typedef struct {
 typedef struct {
     bool loaded;
     int attacks_per_day;
-    long long member_share;
-    int member_cap_pct;
     GuildBossDef bosses[GUILD_BOSS_CAPACITY];
     int boss_count;
     GuildBossReward milestones[GUILD_BOSS_REWARD_CAPACITY];
     int milestone_count;
-    GuildBossReward tiers[GUILD_BOSS_REWARD_CAPACITY];
-    int tier_count;
+    PvpReward chests[GUILD_BOSS_REWARD_CAPACITY];
+    int chest_count;
 } GuildBossRules;
 
 static GuildBossRules guild_boss_rules;
 
-static int GuildBossRewardsParse(GuildBossReward *out, const cJSON *json, const char *threshold_field) {
+static int GuildBossMilestonesParse(GuildBossReward *out, const cJSON *json) {
     int count = 0;
     const cJSON *item = NULL;
     cJSON_ArrayForEach(item, json) {
-        if (count == GUILD_BOSS_REWARD_CAPACITY) TraceLog(LOG_FATAL, "GuildBoss: too many rewards");
-        const cJSON *threshold = cJSON_GetObjectItemCaseSensitive(item, threshold_field);
-        out[count].threshold = cJSON_IsNumber(threshold) ? (long long)threshold->valuedouble : 0;
+        if (count == GUILD_BOSS_REWARD_CAPACITY) TraceLog(LOG_FATAL, "GuildBoss: too many milestones");
+        const cJSON *damage = cJSON_GetObjectItemCaseSensitive(item, "damage");
+        out[count].threshold = cJSON_IsNumber(damage) ? (long long)damage->valuedouble : 0;
         out[count].reward = PvpRewardParse(item);
         count++;
+    }
+    return count;
+}
+
+static int GuildBossChestsParse(PvpReward *out, const cJSON *json) {
+    int count = 0;
+    const cJSON *item = NULL;
+    cJSON_ArrayForEach(item, json) {
+        if (count == GUILD_BOSS_REWARD_CAPACITY) TraceLog(LOG_FATAL, "GuildBoss: too many chests");
+        out[count++] = PvpRewardParse(item);
     }
     return count;
 }
@@ -77,18 +87,14 @@ const GuildBossRules *GuildBossRulesEnsure(void) {
         return NULL;
     }
     rules->attacks_per_day = JsonInt(root, "attacks_per_day");
-    const cJSON *share = cJSON_GetObjectItemCaseSensitive(root, "member_share");
-    rules->member_share = cJSON_IsNumber(share) ? (long long)share->valuedouble : 0;
-    rules->member_cap_pct = JsonInt(root, "member_cap_pct");
     const cJSON *boss = NULL;
     cJSON_ArrayForEach(boss, cJSON_GetObjectItemCaseSensitive(root, "bosses")) {
         if (rules->boss_count == GUILD_BOSS_CAPACITY) TraceLog(LOG_FATAL, "GuildBoss: too many bosses");
         GuildBossParse(&rules->bosses[rules->boss_count++], boss);
     }
     rules->milestone_count =
-        GuildBossRewardsParse(rules->milestones, cJSON_GetObjectItemCaseSensitive(root, "milestones"), "damage");
-    rules->tier_count =
-        GuildBossRewardsParse(rules->tiers, cJSON_GetObjectItemCaseSensitive(root, "tiers"), "health_pct");
+        GuildBossMilestonesParse(rules->milestones, cJSON_GetObjectItemCaseSensitive(root, "milestones"));
+    rules->chest_count = GuildBossChestsParse(rules->chests, cJSON_GetObjectItemCaseSensitive(root, "chests"));
     cJSON_Delete(root);
     if (rules->boss_count == 0) TraceLog(LOG_FATAL, "GuildBoss: %s has no bosses", GUILD_BOSS_RULES_PATH);
     rules->loaded = true;
@@ -185,44 +191,67 @@ static void GuildBossRewardAdd(PvpReward *total, const PvpReward *reward) {
     }
 }
 
-static void GuildBossRewardAddRun(PvpReward *total, const GuildBossReward *rewards, int count, int from, int length) {
-    for (int i = from < 0 ? 0 : from; i < from + length && i < count; i++)
-        GuildBossRewardAdd(total, &rewards[i].reward);
-}
-
-PvpReward GuildBossClaimReward(int milestones_from, int milestones, int tiers_from, int tiers) {
+PvpReward GuildBossClaimReward(int milestones_from, int milestones, int chests_from, int chests) {
     PvpReward total = {0};
     const GuildBossRules *rules = GuildBossRulesEnsure();
     if (!rules) return total;
-    GuildBossRewardAddRun(&total, rules->milestones, rules->milestone_count, milestones_from, milestones);
-    GuildBossRewardAddRun(&total, rules->tiers, rules->tier_count, tiers_from, tiers);
+    for (int i = milestones_from < 0 ? 0 : milestones_from;
+         i < milestones_from + milestones && i < rules->milestone_count;
+         i++)
+        GuildBossRewardAdd(&total, &rules->milestones[i].reward);
+    for (int i = chests_from < 0 ? 0 : chests_from; i < chests_from + chests && i < rules->chest_count; i++)
+        GuildBossRewardAdd(&total, &rules->chests[i]);
     return total;
 }
 
 typedef struct {
+    int number;
     long long health;
-    long long left;
-    long long counted_before;
-    long long member_cap;
+    long long dealt;
+} GuildBossLevel;
+
+typedef struct {
+    GuildBossLevel level;
+    long long growth_pct;
 } GuildBossFight;
 
-long long GuildBossFightCounted(const GuildBossFight *f, long long damage) {
-    long long before = f->counted_before < f->member_cap ? f->counted_before : f->member_cap;
-    long long after = f->counted_before + damage < f->member_cap ? f->counted_before + damage : f->member_cap;
-    return after - before;
+long long GuildBossNextLevelHealth(long long health, long long growth_pct) {
+    if (growth_pct <= 0) return 0;
+    if (health > LLONG_MAX / growth_pct) return LLONG_MAX;
+    return health * growth_pct / GUILD_BOSS_PERCENT;
 }
 
-long long GuildBossFightLeftAfter(const GuildBossFight *f, long long damage) {
-    long long left = f->left - GuildBossFightCounted(f, damage);
+long long GuildBossHitDamage(const BattleSim *sim, long long damage) {
+    long long boss_health = sim->units[SQUAD_SLOT_COUNT + SQUAD_SLOT_LARGE].max_health;
+    return damage < boss_health ? damage : boss_health;
+}
+
+static bool GuildBossLevelBeatable(const GuildBossLevel *level) {
+    return level->health > 0 && level->health < LLONG_MAX;
+}
+
+GuildBossLevel GuildBossLevelAfter(const GuildBossFight *f, long long damage) {
+    GuildBossLevel level = f->level;
+    if (damage > 0) level.dealt = damage > LLONG_MAX - level.dealt ? LLONG_MAX : level.dealt + damage;
+    while (GuildBossLevelBeatable(&level) && level.dealt >= level.health) {
+        level.dealt -= level.health;
+        level.number++;
+        level.health = GuildBossNextLevelHealth(level.health, f->growth_pct);
+    }
+    return level;
+}
+
+long long GuildBossLevelLeft(const GuildBossLevel *level) {
+    long long left = level->health - level->dealt;
     return left > 0 ? left : 0;
 }
 
-bool GuildBossFightSlays(const GuildBossFight *f, long long damage) {
-    return f->left > 0 && GuildBossFightLeftAfter(f, damage) == 0;
+float GuildBossLevelLeftPct(const GuildBossLevel *level) {
+    return level->health > 0 ? (float)((double)GuildBossLevelLeft(level) / (double)level->health) : 0.0f;
 }
 
-float GuildBossFightLeftPct(const GuildBossFight *f, long long left) {
-    return f->health > 0 ? (float)((double)left / (double)f->health) : 0.0f;
+int GuildBossFightLevelsBeaten(const GuildBossFight *f, long long damage) {
+    return GuildBossLevelAfter(f, damage).number - f->level.number;
 }
 
 void GuildBossGrouped(char *out, size_t size, long long value) {
@@ -265,4 +294,12 @@ void GuildBossCompact(char *out, size_t size, long long value) {
         GuildBossCompactUnit(out, size, thousands, "NUMBER_FORMAT_THOUSANDS");
     else
         GuildBossCompactUnit(out, size, GuildBossTenths(value, GUILD_BOSS_MILLION), "NUMBER_FORMAT_MILLIONS");
+}
+
+void GuildBossLevelText(char *out, size_t size, const GuildBossLevel *level) {
+    char left[GUILD_BOSS_NUMBER_TEXT], health[GUILD_BOSS_NUMBER_TEXT];
+    GuildBossGrouped(left, sizeof(left), GuildBossLevelLeft(level));
+    GuildBossCompact(health, sizeof(health), level->health);
+    const char *args[] = {TextFormat("%d", level->number), left, health};
+    LocFormatArgs(out, size, "HODA_GUILD_BOSS_LEVEL_HEALTH", args, 3);
 }

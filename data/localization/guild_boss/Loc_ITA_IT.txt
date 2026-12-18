@@ -31,3 +31,12 @@ HODA_GUILD_CHAT_EVENT_BOSS_TIER_TITLE|Boss di gilda
 HODA_GUILD_CHAT_EVENT_BOSS_TIER_MESSAGE|{0} ha aperto il forziere del boss {1} per la gilda!
 HODA_GUILD_CHAT_EVENT_BOSS_SLAIN_TITLE|Boss di gilda
 HODA_GUILD_CHAT_EVENT_BOSS_SLAIN_MESSAGE|{0} ha sferrato il colpo finale. Il boss di gilda è abbattuto!
+HODA_GUILD_BOSS_LEVEL_HEALTH|Livello {0}: {1} / {2}
+HODA_GUILD_BOSS_LEVEL_BEATEN|Livello superato!
+HODA_GUILD_BOSS_LEVELS_BEATEN|{0} livelli superati!
+HODA_GUILD_BOSS_LEVEL_ROW|Livello {0} — {1}% rimasto
+HODA_GUILD_BOSS_CHEST_ROW|Supera il livello {0}: {1} danni
+HODA_GUILD_BOSS_CHESTS_NEED_ATTACKS|Forzieri di gilda: {0} attacchi questa settimana ({1}/{0})
+HODA_GUILD_CHAT_EVENT_BOSS_LEVEL_TITLE|Boss di gilda
+HODA_GUILD_CHAT_EVENT_BOSS_LEVEL_MESSAGE|{0} ha superato il livello {1} del boss per la gilda!
+HODA_GUILD_BOSS_YOUR_DAMAGE|I tuoi danni: {0}

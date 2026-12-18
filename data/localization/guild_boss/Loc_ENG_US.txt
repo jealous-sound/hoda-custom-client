@@ -31,3 +31,12 @@ HODA_GUILD_CHAT_EVENT_BOSS_TIER_TITLE|Guild Boss
 HODA_GUILD_CHAT_EVENT_BOSS_TIER_MESSAGE|{0} opened boss chest {1} for the guild!
 HODA_GUILD_CHAT_EVENT_BOSS_SLAIN_TITLE|Guild Boss
 HODA_GUILD_CHAT_EVENT_BOSS_SLAIN_MESSAGE|{0} struck the final blow. The guild boss is slain!
+HODA_GUILD_BOSS_LEVEL_HEALTH|Level {0}: {1} / {2}
+HODA_GUILD_BOSS_LEVEL_BEATEN|Level beaten!
+HODA_GUILD_BOSS_LEVELS_BEATEN|{0} levels beaten!
+HODA_GUILD_BOSS_LEVEL_ROW|Level {0} — {1}% left
+HODA_GUILD_BOSS_CHEST_ROW|Beat level {0}: {1} damage
+HODA_GUILD_BOSS_CHESTS_NEED_ATTACKS|Guild Chests need {0} attacks this week ({1}/{0})
+HODA_GUILD_CHAT_EVENT_BOSS_LEVEL_TITLE|Guild Boss
+HODA_GUILD_CHAT_EVENT_BOSS_LEVEL_MESSAGE|{0} beat boss level {1} for the guild!
+HODA_GUILD_BOSS_YOUR_DAMAGE|Your damage: {0}

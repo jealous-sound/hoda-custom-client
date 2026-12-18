@@ -299,9 +299,11 @@ typedef struct {
     char id[GUILD_ID_CAP];
     char name[GUILD_NAME_CAP];
     int icon;
-    int tiers;
-    long long damage;
-    long long health;
+    int chests;
+    int level;
+    long long level_dealt;
+    long long level_health;
+    long long dealt;
     int active;
     int rank;
 } GuildBossStanding;
@@ -321,8 +323,8 @@ typedef struct {
     int boss;
     int milestones_from;
     int milestones;
-    int tiers_from;
-    int tiers;
+    int chests_from;
+    int chests;
 } GuildBossClaimable;
 
 typedef struct {
@@ -337,17 +339,17 @@ typedef struct {
     bool in_guild;
     long long damage;
     long long guild_damage;
-    long long best;
     int attacks;
     int milestones_paid;
-    int tiers_paid;
+    int chests_paid;
     bool has_guild;
     GuildBossStanding guild;
     int active;
-    long long health;
-    long long member_cap;
-    long long tiers[GUILD_BOSS_REWARD_CAPACITY];
-    int tier_count;
+    long long first_level_health;
+    long long level_growth_pct;
+    int chest_min_attacks;
+    long long chest_thresholds[GUILD_BOSS_REWARD_CAPACITY];
+    int chest_threshold_count;
     GuildBossMember members[GUILD_ONSLAUGHT_MEMBER_CAP];
     int member_count;
     int total_guilds;
@@ -925,9 +927,11 @@ static void GuildParseBossStanding(GuildBossStanding *out, const cJSON *json) {
     StrCopy(out->id, sizeof(out->id), JsonStr(json, "id"));
     StrCopy(out->name, sizeof(out->name), JsonStr(json, "name"));
     out->icon = JsonInt(json, "icon");
-    out->tiers = JsonInt(json, "tiers");
-    out->damage = GuildJsonLong(json, "damage");
-    out->health = GuildJsonLong(json, "health");
+    out->chests = JsonInt(json, "tiers");
+    out->level = JsonInt(json, "level") > 0 ? JsonInt(json, "level") : 1;
+    out->level_dealt = GuildJsonLong(json, "damage");
+    out->level_health = GuildJsonLong(json, "health");
+    out->dealt = GuildJsonLong(json, "dealt");
     out->active = JsonInt(json, "active");
     out->rank = JsonInt(json, "rank");
 }
@@ -954,21 +958,22 @@ static void GuildHandleBoss(Guild *g, const cJSON *json) {
     const cJSON *me = cJSON_GetObjectItemCaseSensitive(json, "me");
     b->damage = GuildJsonLong(me, "damage");
     b->guild_damage = GuildJsonLong(me, "guild_damage");
-    b->best = GuildJsonLong(me, "best");
     b->attacks = JsonInt(me, "attacks");
     b->milestones_paid = JsonInt(me, "milestones_paid");
-    b->tiers_paid = JsonInt(me, "tiers_paid");
+    b->chests_paid = JsonInt(me, "tiers_paid");
     const cJSON *mine = cJSON_GetObjectItemCaseSensitive(json, "guild");
     b->has_guild = cJSON_IsObject(mine);
     if (b->has_guild) GuildParseBossStanding(&b->guild, mine);
     b->active = JsonInt(json, "active");
-    b->health = GuildJsonLong(json, "health");
-    b->member_cap = GuildJsonLong(json, "member_cap");
-    if (!b->has_guild) b->guild = (GuildBossStanding){.health = b->health, .active = b->active};
+    b->first_level_health = GuildJsonLong(json, "health");
+    b->level_growth_pct = GuildJsonLong(json, "level_growth_pct");
+    b->chest_min_attacks = JsonInt(json, "chest_min_attacks");
+    if (!b->has_guild)
+        b->guild = (GuildBossStanding){.level = 1, .level_health = b->first_level_health, .active = b->active};
     const cJSON *entry = NULL;
     cJSON_ArrayForEach(entry, cJSON_GetObjectItemCaseSensitive(json, "tiers")) {
-        if (b->tier_count >= GUILD_BOSS_REWARD_CAPACITY) break;
-        b->tiers[b->tier_count++] = cJSON_IsNumber(entry) ? (long long)entry->valuedouble : 0;
+        if (b->chest_threshold_count >= GUILD_BOSS_REWARD_CAPACITY) break;
+        b->chest_thresholds[b->chest_threshold_count++] = cJSON_IsNumber(entry) ? (long long)entry->valuedouble : 0;
     }
     cJSON_ArrayForEach(entry, cJSON_GetObjectItemCaseSensitive(json, "members")) {
         if (b->member_count >= GUILD_ONSLAUGHT_MEMBER_CAP) break;
@@ -993,8 +998,8 @@ static void GuildHandleBoss(Guild *g, const cJSON *json) {
             .boss = JsonInt(entry, "boss"),
             .milestones_from = JsonInt(entry, "milestones_from"),
             .milestones = JsonInt(entry, "milestones"),
-            .tiers_from = JsonInt(entry, "tiers_from"),
-            .tiers = JsonInt(entry, "tiers"),
+            .chests_from = JsonInt(entry, "tiers_from"),
+            .chests = JsonInt(entry, "tiers"),
         };
     }
 }
@@ -1003,18 +1008,21 @@ static void GuildBossFailed(Guild *g) {
     g->boss.failed = true;
 }
 
-long long GuildBossHealthLeft(const GuildBoss *b) {
-    long long left = b->guild.health - b->guild.damage;
-    return left > 0 ? left : 0;
+GuildBossLevel GuildBossCurrentLevel(const GuildBoss *b) {
+    return (GuildBossLevel){
+        .number = b->guild.level,
+        .health = b->guild.level_health,
+        .dealt = b->guild.level_dealt,
+    };
 }
 
 GuildBossFight GuildBossFightOf(const GuildBoss *b) {
-    return (GuildBossFight){
-        .health = b->guild.health,
-        .left = GuildBossHealthLeft(b),
-        .counted_before = b->guild_damage,
-        .member_cap = b->member_cap,
-    };
+    return (GuildBossFight){.level = GuildBossCurrentLevel(b), .growth_pct = b->level_growth_pct};
+}
+
+int GuildBossChestAttacksMissing(const GuildBoss *b) {
+    int missing = b->chest_min_attacks - b->attacks;
+    return missing > 0 ? missing : 0;
 }
 
 bool GuildBossClaimAvailable(const Guild *g) {
@@ -1040,7 +1048,7 @@ const GuildBossClaimable *GuildBossNextClaim(const Guild *g) {
 }
 
 PvpReward GuildBossClaimableReward(const GuildBossClaimable *c) {
-    return GuildBossClaimReward(c->milestones_from, c->milestones, c->tiers_from, c->tiers);
+    return GuildBossClaimReward(c->milestones_from, c->milestones, c->chests_from, c->chests);
 }
 
 static void GuildBossDropFirstClaim(GuildBoss *b) {

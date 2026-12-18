@@ -46,10 +46,9 @@ typedef struct {
     ChallengeDropAward challenge_drop;
     BattleSquadLeveling squad;
     bool boss;
-    bool boss_slain;
+    int boss_levels_beaten;
     long long boss_damage;
-    long long boss_health;
-    long long boss_left;
+    GuildBossLevel boss_level;
     long long boss_week_damage;
 } BattleResultsPresentation;
 
@@ -1111,32 +1110,25 @@ static void BattleResultsDrawRoster(
 static void
 BattleResultsDrawBossOutcome(const BattleResultsPresentation *p, Rectangle title, Rectangle area, float popup_fade) {
     Color gold = {244, 204, 99, 255};
+    bool beaten = p->boss_levels_beaten > 0;
+    char outcome[128];
+    GuildBossLevelsBeatenText(outcome, sizeof(outcome), p->boss_levels_beaten);
     BattleResultsDrawTextInRect(
         GuiFont(FNT_COOL),
-        LocGet(p->boss_slain ? "HODA_GUILD_BOSS_SLAIN" : "HODA_GUILD_BOSS_BATTLE_OVER"),
+        outcome,
         title,
         24.0f * BattleResultsPopupScale(),
-        BattleResultsAlpha(p->boss_slain ? gold : WHITE, popup_fade),
+        BattleResultsAlpha(beaten ? gold : WHITE, popup_fade),
         false
     );
-    char damage[GUILD_BOSS_NUMBER_TEXT], left[GUILD_BOSS_NUMBER_TEXT], health[GUILD_BOSS_NUMBER_TEXT];
-    char week[GUILD_BOSS_NUMBER_TEXT];
+    char damage[GUILD_BOSS_NUMBER_TEXT], week[GUILD_BOSS_NUMBER_TEXT];
     GuildBossGrouped(damage, sizeof(damage), p->boss_damage);
-    GuildBossGrouped(left, sizeof(left), p->boss_left);
-    GuildBossCompact(health, sizeof(health), p->boss_health);
     GuildBossCompact(week, sizeof(week), p->boss_week_damage);
     char lines[3][128];
     const char *damage_args[] = {damage};
-    const char *health_args[] = {left, health};
     const char *week_args[] = {week};
     LocFormatArgs(lines[0], sizeof(lines[0]), "HODA_GUILD_BOSS_RESULT_DAMAGE", damage_args, 1);
-    LocFormatArgs(
-        lines[1],
-        sizeof(lines[1]),
-        p->boss_left > 0 ? "HODA_GUILD_BOSS_HEALTH_LEFT" : "HODA_GUILD_BOSS_GUILD_SLAIN",
-        health_args,
-        2
-    );
+    GuildBossLevelText(lines[1], sizeof(lines[1]), &p->boss_level);
     LocFormatArgs(lines[2], sizeof(lines[2]), "HODA_GUILD_BOSS_RESULT_WEEK", week_args, 1);
     float row = area.height / 3.0f;
     for (int i = 0; i < 3; i++) {

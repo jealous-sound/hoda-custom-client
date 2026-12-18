@@ -31,3 +31,12 @@ HODA_GUILD_CHAT_EVENT_BOSS_TIER_TITLE|Босс гильдии
 HODA_GUILD_CHAT_EVENT_BOSS_TIER_MESSAGE|{0}: открыт сундук босса {1} для гильдии!
 HODA_GUILD_CHAT_EVENT_BOSS_SLAIN_TITLE|Босс гильдии
 HODA_GUILD_CHAT_EVENT_BOSS_SLAIN_MESSAGE|{0}: последний удар! Босс гильдии повержен!
+HODA_GUILD_BOSS_LEVEL_HEALTH|Уровень {0}: {1} / {2}
+HODA_GUILD_BOSS_LEVEL_BEATEN|Уровень пройден!
+HODA_GUILD_BOSS_LEVELS_BEATEN|Пройдено уровней: {0}!
+HODA_GUILD_BOSS_LEVEL_ROW|Уровень {0} — осталось {1}%
+HODA_GUILD_BOSS_CHEST_ROW|Пройти уровень {0}: {1} урона
+HODA_GUILD_BOSS_CHESTS_NEED_ATTACKS|Сундуки гильдии: нужно {0} атак за неделю ({1}/{0})
+HODA_GUILD_CHAT_EVENT_BOSS_LEVEL_TITLE|Босс гильдии
+HODA_GUILD_CHAT_EVENT_BOSS_LEVEL_MESSAGE|{0}: пройден уровень босса {1} для гильдии!
+HODA_GUILD_BOSS_YOUR_DAMAGE|Ваш урон: {0}

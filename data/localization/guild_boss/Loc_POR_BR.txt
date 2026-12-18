@@ -31,3 +31,12 @@ HODA_GUILD_CHAT_EVENT_BOSS_TIER_TITLE|Chefe da guilda
 HODA_GUILD_CHAT_EVENT_BOSS_TIER_MESSAGE|{0} abriu o baú de chefe {1} para a guilda!
 HODA_GUILD_CHAT_EVENT_BOSS_SLAIN_TITLE|Chefe da guilda
 HODA_GUILD_CHAT_EVENT_BOSS_SLAIN_MESSAGE|{0} deu o golpe final. O chefe da guilda foi abatido!
+HODA_GUILD_BOSS_LEVEL_HEALTH|Nível {0}: {1} / {2}
+HODA_GUILD_BOSS_LEVEL_BEATEN|Nível vencido!
+HODA_GUILD_BOSS_LEVELS_BEATEN|{0} níveis vencidos!
+HODA_GUILD_BOSS_LEVEL_ROW|Nível {0} — resta {1}%
+HODA_GUILD_BOSS_CHEST_ROW|Vencer o nível {0}: {1} de dano
+HODA_GUILD_BOSS_CHESTS_NEED_ATTACKS|Baús da guilda exigem {0} ataques nesta semana ({1}/{0})
+HODA_GUILD_CHAT_EVENT_BOSS_LEVEL_TITLE|Chefe da guilda
+HODA_GUILD_CHAT_EVENT_BOSS_LEVEL_MESSAGE|{0} venceu o nível {1} do chefe para a guilda!
+HODA_GUILD_BOSS_YOUR_DAMAGE|Seu dano: {0}
