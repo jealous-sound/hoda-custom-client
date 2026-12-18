@@ -92,7 +92,7 @@ NEWS = {
     "PotionDrop2015": desc("NEXUS_EVENT_POTION_DROP_SUBTITLE_KEY", "NEXUS_EVENT_POTION_DROP_DESC_KEY"),
     "WesternApproachInquisition": camel_desc("Nexus_Event_Western_Approach_Inquisition_Rising"),
     "WesternApproachRedLyrium": camel_desc("Nexus_Event_Western_Approach_Written_In_Red"),
-    "PHnT": desc("", ""),
+    "PHnT": camel_desc("Nexus_Event_Unholy_Defense_Strategic"),
     "DailyMonday": faction_daily("Monday_Red_Faction_Daily"),
     "DailyTuesday": faction_daily("Tuesday_Blue_Faction_Daily"),
     "DailyWednesday": faction_daily("Wednesday_Black_Faction_Daily"),

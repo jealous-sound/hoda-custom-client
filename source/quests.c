@@ -39,6 +39,12 @@ typedef enum {
 #define QUESTS_TITLEBAR_BAND_TOP 140.0f
 #define QUESTS_TITLEBAR_BAND_HEIGHT 232.0f
 #define QUESTS_TITLEBAR_MEASURED_SIDE 512.0f
+#define QUESTS_KEY_ICON_SIZE 52.0f
+#define QUESTS_KEY_ICON_INSET 8.0f
+#define QUESTS_KEY_COUNT_SIZE 22.0f
+#define QUESTS_KEY_COUNT_LEFT 0.72f
+#define QUESTS_KEY_COUNT_TOP 0.55f
+#define QUESTS_KEY_PAIR_GAP 10.0f
 
 static const Color QUESTS_KEY_TINTS[NEXUS_KEY_COUNT] = {
     {31, 128, 244, 255},
@@ -227,11 +233,26 @@ static Texture2D QuestsLoadCacheSprite(const char *name) {
     return LoadSprite(TextFormat("%s%s", CACHE_RESOURCE_PREFIX, name));
 }
 
+static const char *QuestsHubImageRef(const NexusEvent *e) {
+    return e->hub_art[0] ? e->hub_art : e->hub_image;
+}
+
+static Texture2D QuestsLoadHubImage(const NexusEvent *e) {
+    if (e->hub_art[0]) {
+        char path[RESOURCE_FILE_PATH_MAX];
+        snprintf(path, sizeof(path), EXTRA_ASSET_DIR "%s", e->hub_art);
+        if (ResourceExists(path)) return LoadSprite(path);
+        TraceLog(LOG_WARNING, "Quests: missing hub art %s, showing %s", e->hub_art, e->hub_image);
+    }
+    return e->hub_image[0] ? QuestsLoadCacheSprite(e->hub_image) : (Texture2D){0};
+}
+
 static void QuestsEnsureHubImages(Quests *q, const Nexus *nexus) {
     if (q->hub_images_loaded) return;
     q->hub_images_loaded = true;
     for (int event = 0; event < NexusEventCount(nexus); event++) {
-        const char *name = NexusEventAt(nexus, event)->hub_image;
+        const NexusEvent *e = NexusEventAt(nexus, event);
+        const char *name = QuestsHubImageRef(e);
         q->event_hub_image[event] = -1;
         if (!name[0]) continue;
         int found = -1;
@@ -241,7 +262,7 @@ static void QuestsEnsureHubImages(Quests *q, const Nexus *nexus) {
         if (found < 0 && q->hub_image_count < QUESTS_MAX_HUB_IMAGES) {
             found = q->hub_image_count++;
             StrCopy(q->hub_image_names[found], sizeof(q->hub_image_names[found]), name);
-            q->hub_images[found] = QuestsLoadCacheSprite(name);
+            q->hub_images[found] = QuestsLoadHubImage(e);
         }
         q->event_hub_image[event] = found;
     }
@@ -788,6 +809,51 @@ static bool QuestsDrawLadder(Quests *q, const Nexus *nexus, const Player *player
     return entered;
 }
 
+static float QuestsKeyPairWidth(Font font, int count, float icon, float count_size) {
+    float count_width = MeasureTextEx(font, TextFormat("%d", count), count_size, 1.0f).x;
+    return fmaxf(icon, icon * QUESTS_KEY_COUNT_LEFT + count_width);
+}
+
+static float QuestsKeyRowWidth(Font font, const Player *player, float icon, float count_size, float gap) {
+    float width = 0.0f;
+    int pairs = 0;
+    for (int key = 0; key < NEXUS_KEY_COUNT; key++) {
+        if (player->keys[key] <= 0) continue;
+        width += QuestsKeyPairWidth(font, player->keys[key], icon, count_size);
+        pairs++;
+    }
+    return pairs > 0 ? width + gap * (pairs - 1) : 0.0f;
+}
+
+static void QuestsDrawKeyCounts(const Quests *q, const Player *player, Rectangle strip) {
+    float icon = fminf(strip.height - QUESTS_KEY_ICON_INSET, QUESTS_KEY_ICON_SIZE);
+    float natural = QuestsKeyRowWidth(q->font, player, icon, QUESTS_KEY_COUNT_SIZE, QUESTS_KEY_PAIR_GAP);
+    float scale = natural > strip.width ? strip.width / natural : 1.0f;
+    icon *= scale;
+    float count_size = QUESTS_KEY_COUNT_SIZE * scale;
+    float gap = QUESTS_KEY_PAIR_GAP * scale;
+    float x = strip.x + (strip.width - QuestsKeyRowWidth(q->font, player, icon, count_size, gap)) * 0.5f;
+    float y = strip.y + (strip.height - icon) * 0.5f;
+    for (int key = 0; key < NEXUS_KEY_COUNT; key++) {
+        int count = player->keys[key];
+        if (count <= 0) continue;
+        QuestsDrawImageFit(q->key_icons[key], (Rectangle){x, y, icon, icon}, QUESTS_KEY_TINTS[key]);
+        UiDrawTextLeftMiddle(
+            q->font,
+            TextFormat("%d", count),
+            (Rectangle){
+                x + icon * QUESTS_KEY_COUNT_LEFT,
+                y + icon * QUESTS_KEY_COUNT_TOP,
+                icon,
+                icon * (1.0f - QUESTS_KEY_COUNT_TOP)
+            },
+            count_size,
+            QUESTS_TEXT
+        );
+        x += QuestsKeyPairWidth(q->font, count, icon, count_size) + gap;
+    }
+}
+
 static void QuestsDrawKeyStrip(Quests *q, const Player *player, Rectangle strip) {
     Vector2 mouse = UiMouse();
     bool hover = !QuestsInputBlocked(q) && CheckCollisionPointRec(mouse, strip);
@@ -810,23 +876,7 @@ static void QuestsDrawKeyStrip(Quests *q, const Player *player, Rectangle strip)
         HeroesDrawRich(q->body, LocGet("NEXUS_UNLOCK_NO_KEYS"), strip, 15.0f, QUESTS_TEXT_DIM);
         return;
     }
-    float slot = strip.width / (float)(owned + 1);
-    float icon = fminf(strip.height - 8.0f, 52.0f);
-    int drawn = 0;
-    for (int key = 0; key < NEXUS_KEY_COUNT; key++) {
-        if (player->keys[key] <= 0) continue;
-        drawn++;
-        float cx = strip.x + slot * drawn;
-        Rectangle icon_rect = {cx - icon * 0.5f, strip.y + (strip.height - icon) * 0.5f, icon, icon};
-        QuestsDrawImageFit(q->key_icons[key], icon_rect, QUESTS_KEY_TINTS[key]);
-        UiDrawTextLeftMiddle(
-            q->font,
-            TextFormat("%d", player->keys[key]),
-            (Rectangle){icon_rect.x + icon * 0.72f, icon_rect.y + icon * 0.55f, icon, icon * 0.45f},
-            22.0f,
-            QUESTS_TEXT
-        );
-    }
+    QuestsDrawKeyCounts(q, player, strip);
 }
 
 static bool
