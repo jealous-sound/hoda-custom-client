@@ -90,6 +90,7 @@ typedef struct {
     char kind[16];
     char subtitle[64];
     char hub_image[64];
+    char hub_art[64];
     int weekday;
     char prefab[64];
     Color highlight;
@@ -279,6 +280,7 @@ void NexusInitialize(Nexus *n, const char *maps_path) {
         StrCopy(e->prefab, sizeof(e->prefab), JsonStr(event_json, "prefab"));
         StrCopy(e->subtitle, sizeof(e->subtitle), JsonStr(event_json, "subtitle"));
         StrCopy(e->hub_image, sizeof(e->hub_image), JsonStr(event_json, "hub_image"));
+        StrCopy(e->hub_art, sizeof(e->hub_art), JsonStr(event_json, "hub_art"));
         e->weekday = JsonInt(event_json, "weekday");
         e->unlock_key = JsonInt(event_json, "unlock_key");
         e->unlock_key_qty = JsonInt(event_json, "unlock_key_qty");

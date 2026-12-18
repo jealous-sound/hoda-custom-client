@@ -233,11 +233,26 @@ static Texture2D QuestsLoadCacheSprite(const char *name) {
     return LoadSprite(TextFormat("%s%s", CACHE_RESOURCE_PREFIX, name));
 }
 
+static const char *QuestsHubImageRef(const NexusEvent *e) {
+    return e->hub_art[0] ? e->hub_art : e->hub_image;
+}
+
+static Texture2D QuestsLoadHubImage(const NexusEvent *e) {
+    if (e->hub_art[0]) {
+        char path[RESOURCE_FILE_PATH_MAX];
+        snprintf(path, sizeof(path), EXTRA_ASSET_DIR "%s", e->hub_art);
+        if (ResourceExists(path)) return LoadSprite(path);
+        TraceLog(LOG_WARNING, "Quests: missing hub art %s, showing %s", e->hub_art, e->hub_image);
+    }
+    return e->hub_image[0] ? QuestsLoadCacheSprite(e->hub_image) : (Texture2D){0};
+}
+
 static void QuestsEnsureHubImages(Quests *q, const Nexus *nexus) {
     if (q->hub_images_loaded) return;
     q->hub_images_loaded = true;
     for (int event = 0; event < NexusEventCount(nexus); event++) {
-        const char *name = NexusEventAt(nexus, event)->hub_image;
+        const NexusEvent *e = NexusEventAt(nexus, event);
+        const char *name = QuestsHubImageRef(e);
         q->event_hub_image[event] = -1;
         if (!name[0]) continue;
         int found = -1;
@@ -247,7 +262,7 @@ static void QuestsEnsureHubImages(Quests *q, const Nexus *nexus) {
         if (found < 0 && q->hub_image_count < QUESTS_MAX_HUB_IMAGES) {
             found = q->hub_image_count++;
             StrCopy(q->hub_image_names[found], sizeof(q->hub_image_names[found]), name);
-            q->hub_images[found] = QuestsLoadCacheSprite(name);
+            q->hub_images[found] = QuestsLoadHubImage(e);
         }
         q->event_hub_image[event] = found;
     }
