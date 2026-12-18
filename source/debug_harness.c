@@ -319,6 +319,11 @@ static int DebugNexusEvent(const Game *game) {
 static void DebugPrepareNexus(Game *game, DebugShot *shot) {
     if (!DebugShotIs(shot, "nexus")) return;
     game->screen = SCREEN_NEXUS;
+    if (EnvFlag("HOD_NEXUS_PREVIEW_TIME")) {
+        game->nexus.preview_node = game->nexus.selected_node;
+        game->nexus.preview_time = EnvFloat("HOD_NEXUS_PREVIEW_TIME", 0.0f);
+        game->nexus.loot_time = game->nexus.preview_time;
+    }
     if (shot->flow_started) return;
     int event = DebugNexusEvent(game);
     int difficulty = EnvInt("HOD_NEXUS_DIFF", 0);
@@ -331,6 +336,8 @@ static void DebugPrepareNexus(Game *game, DebugShot *shot) {
         game->player.nexus_run.nodes[i].wins = 1;
         game->player.nexus_run.escrow_gold += d->nodes[i].gold;
         game->player.nexus_run.escrow_xp += d->nodes[i].xp;
+        if (d->nodes[i].reward_rarity_count > 0)
+            game->player.nexus_run.escrow_units[d->nodes[i].reward_rarity[i % d->nodes[i].reward_rarity_count]]++;
     }
     if (EnvFlag("HOD_NEXUS_COMPLETE")) {
         game->player.nexus_run.committed = true;
