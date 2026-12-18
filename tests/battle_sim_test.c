@@ -5465,6 +5465,28 @@ static void TestNexusAwardReadsTheServerReply(void) {
     cJSON_Delete(reply);
 }
 
+static void TestMessagePopupBackArrowStraddlesTheTopLeftCorner(void) {
+    Rectangle popup = {160.0f, 135.0f, 958.5f, 450.0f};
+    Rectangle back = MessagePopupBackButton(popup);
+    assert(back.x == popup.x);
+    assert(back.y < popup.y && back.y + back.height > popup.y);
+    assert(back.width > back.height && back.width < popup.width * 0.1f);
+}
+
+static void TestQuestsEnterMapNeedsRosterRoom(void) {
+    static Quests q;
+    static Player player;
+    q = (Quests){.selected_event = -1, .selected_difficulty = -1};
+    player.roster_capacity = 2;
+    player.roster_count = 2;
+    assert(!QuestsEnterMap(&q, &player, 3, 1));
+    assert(q.dialog.kind == QUESTS_DIALOG_MESSAGE && q.selected_event == -1 && q.selected_difficulty == -1);
+    QuestsDialogClose(&q);
+    player.roster_count = 1;
+    assert(QuestsEnterMap(&q, &player, 3, 1));
+    assert(q.dialog.kind == QUESTS_DIALOG_NONE && q.selected_event == 3 && q.selected_difficulty == 1);
+}
+
 static void TestNexusAwardGrantsHeroesAtTheRarityTheyShow(void) {
     static Player player;
     memset(&player, 0, sizeof(player));
@@ -5676,6 +5698,24 @@ static void TestNexusLootFliesOnlyWhatTheBattleWon(void) {
     run.escrow_xp += 400;
     assert(NexusLaunchLootFlight(&nexus, &run, 2) == 0);
     assert(NexusLaunchLootFlight(&nexus, &run, 2) == 0);
+}
+
+static void TestNexusQuitScreenListsWonLootInOrder(void) {
+    PlayerNexusRun run = {0};
+    assert(NexusQuitLootOf(&run, 0.0f).count == 0);
+
+    run.escrow_gold = 2800;
+    run.escrow_xp = 800;
+    run.escrow_units[RARITY_RARE] = 1;
+    run.escrow_units[RARITY_EPIC] = 2;
+    NexusQuitLoot loot = NexusQuitLootOf(&run, 0.0f);
+    assert(loot.count == 3 && loot.counts[0] == 1 && loot.counts[1] == 2800 && loot.counts[2] == 800);
+    loot = NexusQuitLootOf(&run, NEXUS_PREVIEW_PERIOD + NEXUS_PREVIEW_FADE_TIME);
+    assert(loot.counts[0] == 2 && loot.alphas[0] == 1.0f);
+
+    run.escrow_potions = 3;
+    loot = NexusQuitLootOf(&run, 0.0f);
+    assert(loot.count == NEXUS_QUIT_LOOT_MAX && loot.counts[1] == 3 && loot.counts[3] == 800);
 }
 
 static void TestServerActionsStayLocalWithoutABackend(void) {
@@ -12668,11 +12708,14 @@ int main(void) {
     TestServerActionsStayLocalWithoutABackend();
     TestNexusAwardReadsTheServerReply();
     TestNexusAwardGrantsHeroesAtTheRarityTheyShow();
+    TestMessagePopupBackArrowStraddlesTheTopLeftCorner();
+    TestQuestsEnterMapNeedsRosterRoom();
     TestFactionDailiesOnlyAwardHeroesOfTheirFaction();
     TestTheWispDailyAwardsOnlyWispsLegendaryIncluded();
     TestKeyedEventsAwardOnlyTheHeroesTheyList();
     TestNexusLootRowsStayInsideTheLorePanelBody();
     TestNexusLootFliesOnlyWhatTheBattleWon();
+    TestNexusQuitScreenListsWonLootInOrder();
     TestRuneBonusStacksAndScalesRewards();
     TestRuneMitigationAndRetaliation();
     TestRuneResistsBlockAilments();
