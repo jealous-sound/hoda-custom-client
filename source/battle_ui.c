@@ -341,19 +341,24 @@ static long long BattleUiBossDamageSoFar(const BattlePlay *bp) {
             if (target->unit / SQUAD_SLOT_COUNT != 0 && dealt < 0) damage -= dealt;
         }
     }
-    return damage;
+    return GuildBossHitDamage(&bp->sim, damage);
 }
 
-static bool BattleUiBossSlain(const BattleUi *ui, const BattlePlay *bp) {
-    return GuildBossFightSlays(&ui->boss_fight, MissionsBattleFacts(&bp->sim).damage);
+static int BattleUiBossLevelsBeaten(const BattleUi *ui, const BattlePlay *bp) {
+    return GuildBossFightLevelsBeaten(
+        &ui->boss_fight, GuildBossHitDamage(&bp->sim, MissionsBattleFacts(&bp->sim).damage)
+    );
 }
 
-static void BattleUiBossHealthText(char *out, size_t size, long long left, long long health) {
-    char left_text[GUILD_BOSS_NUMBER_TEXT], health_text[GUILD_BOSS_NUMBER_TEXT];
-    GuildBossGrouped(left_text, sizeof(left_text), left);
-    GuildBossCompact(health_text, sizeof(health_text), health);
-    const char *args[] = {left_text, health_text};
-    LocFormatArgs(out, size, left > 0 ? "HODA_GUILD_BOSS_HEALTH_LEFT" : "HODA_GUILD_BOSS_GUILD_SLAIN", args, 2);
+void GuildBossLevelsBeatenText(char *out, size_t size, int beaten) {
+    if (beaten <= 0) {
+        StrCopy(out, size, LocGet("HODA_GUILD_BOSS_BATTLE_OVER"));
+    } else if (beaten == 1) {
+        StrCopy(out, size, LocGet("HODA_GUILD_BOSS_LEVEL_BEATEN"));
+    } else {
+        const char *args[] = {TextFormat("%d", beaten)};
+        LocFormatArgs(out, size, "HODA_GUILD_BOSS_LEVELS_BEATEN", args, 1);
+    }
 }
 
 static void BattleUiDrawBossCounter(Font cool, const char *text, float x, bool from_right) {
@@ -378,13 +383,13 @@ static void BattleUiDrawBossCounter(Font cool, const char *text, float x, bool f
 
 static void BattleUiDrawBossCounters(const BattleUi *ui, const BattlePlay *bp, float W, Font cool) {
     long long dealt = BattleUiBossDamageSoFar(bp);
-    long long left = GuildBossFightLeftAfter(&ui->boss_fight, dealt);
+    GuildBossLevel level = GuildBossLevelAfter(&ui->boss_fight, dealt);
     char text[128], amount[GUILD_BOSS_NUMBER_TEXT];
     GuildBossGrouped(amount, sizeof(amount), dealt);
     const char *args[] = {amount};
     LocFormatArgs(text, sizeof(text), "HODA_GUILD_BOSS_RESULT_DAMAGE", args, 1);
     BattleUiDrawBossCounter(cool, text, BATTLE_BOSS_COUNTER_INSET, false);
-    BattleUiBossHealthText(text, sizeof(text), left, ui->boss_fight.health);
+    GuildBossLevelText(text, sizeof(text), &level);
     BattleUiDrawBossCounter(cool, text, W - BATTLE_BOSS_COUNTER_INSET, true);
 }
 
@@ -655,7 +660,11 @@ static void BattleUiResultSplash(BattleUi *ui, BattlePlay *bp, float W, float H,
 
     {
         const char *msg = LocGet(won ? "BATTLE_RESULTS_VICTORY_MESSAGE" : "BATTLE_RESULTS_DEFEAT_MESSAGE");
-        if (ui->boss) msg = LocGet(BattleUiBossSlain(ui, bp) ? "HODA_GUILD_BOSS_SLAIN" : "HODA_GUILD_BOSS_BATTLE_OVER");
+        char boss_msg[128];
+        if (ui->boss) {
+            GuildBossLevelsBeatenText(boss_msg, sizeof(boss_msg), BattleUiBossLevelsBeaten(ui, bp));
+            msg = boss_msg;
+        }
         float fs = 120.0f;
         Vector2 m = MeasureTextEx(cool, msg, fs, 1.0f);
         if (m.x > 1.0f) fs *= (bw * 0.5f) / m.x;
@@ -922,10 +931,10 @@ static void BattleUiDrawCombat(BattleUi *ui, BattlePlay *bp) {
 
     for (int side = 0; side < 2; side++) {
         float pct = BattlePlayTeamPct(bp, side);
-        if (ui->boss && side == 1)
-            pct = GuildBossFightLeftPct(
-                &ui->boss_fight, GuildBossFightLeftAfter(&ui->boss_fight, BattleUiBossDamageSoFar(bp))
-            );
+        if (ui->boss && side == 1) {
+            GuildBossLevel level = GuildBossLevelAfter(&ui->boss_fight, BattleUiBossDamageSoFar(bp));
+            pct = GuildBossLevelLeftPct(&level);
+        }
         Texture2D geom = GuiTex(GUI_TEAMBAR_GEOM), fill = GuiTex(GUI_TEAMBAR_FILL);
         Texture2D lcap = GuiTex(GUI_TEAMBAR_LCAP), rcap = GuiTex(GUI_TEAMBAR_RCAP);
         bool mir = side == 1;
@@ -1259,7 +1268,7 @@ BattleUiAction BattleUiDraw(BattleUi *ui, const Player *player, Battle *battle, 
 
         if (ui->boss) {
             char health[128];
-            BattleUiBossHealthText(health, sizeof(health), ui->boss_fight.left, ui->boss_fight.health);
+            GuildBossLevelText(health, sizeof(health), &ui->boss_fight.level);
             UiDrawTextLeftMiddle(
                 font,
                 health,

@@ -11948,6 +11948,84 @@ static void TestGuildListsAndChatCarryEachPlayersRenownRank(void) {
     assert(onslaught->members[2].renown_rank == 0);
 }
 
+#define TEST_GUILD_BOSS_BOARD                                                                                          \
+    "{\"week\":2972,\"boss\":0,\"attacks_left\":1,\"attacks_per_day\":3,\"in_guild\":true,"                            \
+    "\"me\":{\"damage\":5000,\"guild_damage\":5000,\"best\":3000,\"attacks\":2,\"milestones_paid\":0,"                 \
+    "\"tiers_paid\":1},"                                                                                               \
+    "\"guild\":{\"id\":\"champions\",\"name\":\"Champions\",\"icon\":3,\"tiers\":2,\"level\":3,\"damage\":2000,"       \
+    "\"health\":12000,\"dealt\":11000,\"active\":3,\"rank\":1},"                                                       \
+    "\"active\":3,\"health\":3000,\"level_growth_pct\":200,\"chest_min_attacks\":3,"                                   \
+    "\"tiers\":[3000,9000,21000,45000,93000,189000,381000],"                                                           \
+    "\"guilds\":[{\"id\":\"champions\",\"name\":\"Champions\",\"level\":3,\"damage\":2000,\"health\":12000},"          \
+    "{\"id\":\"older\",\"name\":\"Older\"}],"                                                                          \
+    "\"claimable\":[{\"week\":2971,\"boss\":0,\"milestones_from\":0,\"milestones\":0,\"tiers_from\":1,\"tiers\":2}]}"
+
+static void TestGuildBossLevelsGrowAndCarryDamageLikeTheServer(void) {
+    GuildBossFight fight = {.level = {.number = 1, .health = 3000}, .growth_pct = 200};
+    GuildBossLevel level = GuildBossLevelAfter(&fight, 100000);
+    assert(level.number == 6 && level.health == 96000 && level.dealt == 7000);
+    assert(GuildBossLevelLeft(&level) == 89000);
+    assert(GuildBossFightLevelsBeaten(&fight, 100000) == 5);
+    assert(GuildBossFightLevelsBeaten(&fight, 2999) == 0 && GuildBossFightLevelsBeaten(&fight, 3000) == 1);
+    assert(GuildBossFightLevelsBeaten(&fight, -5) == 0 && GuildBossLevelLeftPct(&fight.level) == 1.0f);
+
+    GuildBossFight top = {.level = {.number = 1, .health = LLONG_MAX / 2}, .growth_pct = 200};
+    GuildBossLevel saturated = GuildBossLevelAfter(&top, LLONG_MAX);
+    assert(saturated.number == 2 && saturated.health == LLONG_MAX && GuildBossLevelLeft(&saturated) > 0);
+    GuildBossFight beyond = {.level = saturated, .growth_pct = 200};
+    assert(GuildBossFightLevelsBeaten(&beyond, LLONG_MAX) == 0);
+}
+
+static void TestGuildBossRulesPayOneChestPerLevelBeaten(void) {
+    const GuildBossRules *rules = GuildBossRulesEnsure();
+    assert(rules && rules->chest_count == 7 && rules->milestone_count > 0);
+    PvpReward first_two = GuildBossClaimReward(0, 0, 0, 2);
+    assert(first_two.gems == rules->chests[0].gems + rules->chests[1].gems);
+    assert(first_two.gold == rules->chests[0].gold + rules->chests[1].gold);
+    PvpReward past_the_end = GuildBossClaimReward(0, 0, rules->chest_count - 1, 5);
+    assert(past_the_end.gems == rules->chests[rules->chest_count - 1].gems);
+}
+
+static void TestGuildBossBoardShowsTheGuildsLevelAndTheChestGate(void) {
+    static Guild guild;
+    GuildInitialize(&guild);
+    TestGuildAnswer(&guild, GUILD_REQUEST_BOSS, TEST_GUILD_BOSS_BOARD);
+    const GuildBoss *b = &guild.boss;
+    assert(b->ready && b->has_guild && b->first_level_health == 3000 && b->level_growth_pct == 200);
+    assert(b->guild.level == 3 && b->guild.level_dealt == 2000 && b->guild.level_health == 12000);
+    assert(b->guild.dealt == 11000 && b->guild.chests == 2 && b->chests_paid == 1);
+    assert(b->chest_threshold_count == 7 && b->chest_thresholds[6] == 381000);
+    assert(b->guild_count == 2 && b->guilds[1].level == 1);
+    assert(b->claimable_count == 1 && b->claimable[0].chests_from == 1 && b->claimable[0].chests == 2);
+    assert(GuildBossChestAttacksMissing(b) == 1);
+
+    GuildBossFight fight = GuildBossFightOf(b);
+    assert(GuildBossFightLevelsBeaten(&fight, 9999) == 0 && GuildBossFightLevelsBeaten(&fight, 10000) == 1);
+    GuildBossLevel after = GuildBossLevelAfter(&fight, 34000);
+    assert(after.number == 5 && after.dealt == 0 && after.health == 48000);
+
+    Loc saved = loc;
+    loc = (Loc){0};
+    LocLoad(ORIGINAL_LOCALIZATION_DIR "/Loc_ENG_US.txt");
+    char text[GUILD_MESSAGE_CAP];
+    GuildBossLevel shown = GuildBossCurrentLevel(b);
+    GuildBossLevelText(text, sizeof(text), &shown);
+    assert(!strcmp(text, "Level 3: 10,000 / 12K"));
+    GuildBossLevelsBeatenText(text, sizeof(text), 4);
+    assert(!strcmp(text, "4 levels beaten!"));
+    assert(!strcmp(LocGet("HODA_GUILD_BOSS_YOUR_DAMAGE"), "Your damage: {0}"));
+    LocUnload();
+    loc = saved;
+}
+
+static void TestGuildBossHitCountsNoMoreThanTheBossHealth(void) {
+    static BattleSim sim;
+    memset(&sim, 0, sizeof(sim));
+    sim.units[SQUAD_SLOT_COUNT + SQUAD_SLOT_LARGE].max_health = 700000000;
+    assert(GuildBossHitDamage(&sim, 650000000) == 650000000);
+    assert(GuildBossHitDamage(&sim, 900000000) == 700000000);
+}
+
 #define TEST_RANKED_RIVAL_SQUAD_REPLY                                                                                  \
     "{\"id\":\"champion\",\"name\":\"Varric\",\"level\":40,\"trophies\":1000000,\"renown_rank\":33,"                   \
     "\"units\":[{\"slot\":0,\"id\":\"UNIT_VIVIENNE\",\"tier\":\"II\",\"level\":9}],\"runes\":[]}"
@@ -12262,6 +12340,10 @@ int main(void) {
     TestARenownRankUpGetsItsOwnResultsStage();
     TestLadderRowsCarryEachRivalsRenownRank();
     TestGuildListsAndChatCarryEachPlayersRenownRank();
+    TestGuildBossLevelsGrowAndCarryDamageLikeTheServer();
+    TestGuildBossRulesPayOneChestPerLevelBeaten();
+    TestGuildBossBoardShowsTheGuildsLevelAndTheChestGate();
+    TestGuildBossHitCountsNoMoreThanTheBossHealth();
     TestADuelShowsTheRivalsRenownRank();
     TestANameShrinksBesideItsRenownStar();
     TestRankZeroAndAMissingRenownTableDrawNoStar();

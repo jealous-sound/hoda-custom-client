@@ -2282,11 +2282,10 @@ static void GuildViewDrawBossHeader(GuildView *v, const Guild *g, long long now)
         LocFormatArgs(text, sizeof(text), "HODA_GUILD_BOSS_NEXT_ATTACKS", next, 1);
     }
     GuildFitText(v->body, text, GuildRect(540.0f, 198.0f, 435.0f, 26.0f), GUILD_BODY_SIZE, GUILD_TEXT, false);
-    char damage[GUILD_BOSS_NUMBER_TEXT], best[GUILD_BOSS_NUMBER_TEXT];
+    char damage[GUILD_BOSS_NUMBER_TEXT];
     GuildBossCompact(damage, sizeof(damage), b->damage);
-    GuildBossCompact(best, sizeof(best), b->best);
-    const char *mine[] = {damage, best};
-    LocFormatArgs(text, sizeof(text), "HODA_GUILD_BOSS_MY_DAMAGE", mine, 2);
+    const char *mine[] = {damage};
+    LocFormatArgs(text, sizeof(text), "HODA_GUILD_BOSS_YOUR_DAMAGE", mine, 1);
     GuildFitText(v->body, text, GuildRect(540.0f, 226.0f, 435.0f, 26.0f), GUILD_BODY_SIZE, GUILD_TEXT_DIM, false);
 }
 
@@ -2300,8 +2299,8 @@ typedef struct {
     int icon;
     const char *name;
     long long damage;
-    long long health;
-    int tiers;
+    long long level_health;
+    int level;
     NameBadges badges;
 } GuildBossRow;
 
@@ -2316,8 +2315,10 @@ static void GuildBossRowValue(char *out, size_t size, const GuildBossRow *row, b
         GuildBossCompact(out, size, row->damage);
         return;
     }
-    const char *args[] = {TextFormat("%d", row->tiers), TextFormat("%d", GuildBossLeftPct(row->damage, row->health))};
-    LocFormatArgs(out, size, "HODA_GUILD_BOSS_GUILD_ROW", args, 2);
+    const char *args[] = {
+        TextFormat("%d", row->level), TextFormat("%d", GuildBossLeftPct(row->damage, row->level_health))
+    };
+    LocFormatArgs(out, size, "HODA_GUILD_BOSS_LEVEL_ROW", args, 2);
 }
 
 static void
@@ -2351,14 +2352,13 @@ static int GuildBossRows(const GuildView *v, const Guild *g, GuildBossRow *rows,
     if (v->boss_board == GUILD_WAR_GUILDS) {
         for (int i = 0; i < b->guild_count; i++) {
             const GuildBossStanding *s = &b->guilds[i];
-            rows[count++] = (GuildBossRow){s->rank, s->icon, s->name, s->damage, s->health, s->tiers};
+            rows[count++] = (GuildBossRow){s->rank, s->icon, s->name, s->level_dealt, s->level_health, s->level};
         }
         const GuildSummary *mine = &g->mine.summary;
+        const GuildBossStanding *own = &b->guild;
         *player = b->has_guild
-                      ? (
-                            GuildBossRow
-                        ){b->guild.rank, b->guild.icon, b->guild.name, b->guild.damage, b->guild.health, b->guild.tiers}
-                      : (GuildBossRow){0, mine->icon, mine->name, 0, b->health, 0};
+                      ? (GuildBossRow){own->rank, own->icon, own->name, own->level_dealt, own->level_health, own->level}
+                      : (GuildBossRow){0, mine->icon, mine->name, 0, b->first_level_health, 1};
         return count;
     }
     *player = (GuildBossRow){0, 0, "", b->guild_damage};
@@ -2435,30 +2435,20 @@ static void GuildViewDrawBossLeaderboard(GuildView *v, const Guild *g, bool inte
     GuildDrawBossFooter(v, &player, guilds);
 }
 
-static void GuildDrawBossBar(const GuildView *v, const GuildBoss *b, Rectangle area) {
-    long long health = b->guild.health;
-    long long left = GuildBossHealthLeft(b);
-    char text[GUILD_MESSAGE_CAP], left_text[GUILD_BOSS_NUMBER_TEXT], health_text[GUILD_BOSS_NUMBER_TEXT];
-    GuildBossGrouped(left_text, sizeof(left_text), left);
-    GuildBossCompact(health_text, sizeof(health_text), health);
-    const char *health_args[] = {left_text, health_text};
-    LocFormatArgs(
-        text, sizeof(text), left > 0 ? "HODA_GUILD_BOSS_HEALTH_LEFT" : "HODA_GUILD_BOSS_GUILD_SLAIN", health_args, 2
-    );
+static void GuildDrawBossBar(const GuildView *v, const GuildBoss *b, int chest_count, Rectangle area) {
+    GuildBossLevel level = GuildBossCurrentLevel(b);
+    char text[GUILD_MESSAGE_CAP];
+    GuildBossLevelText(text, sizeof(text), &level);
     Rectangle label = {area.x, area.y, area.width * 0.68f, area.height * 0.5f};
-    GuildFitText(v->body, text, label, GUILD_BODY_SIZE, left > 0 ? GUILD_TEXT : GUILD_TEXT_GOLD, false);
-    const char *chest_args[] = {TextFormat("%d", b->guild.tiers), TextFormat("%d", b->tier_count)};
+    GuildFitText(v->body, text, label, GUILD_BODY_SIZE, GUILD_TEXT, false);
+    const char *chest_args[] = {TextFormat("%d", b->guild.chests), TextFormat("%d", chest_count)};
     LocFormatArgs(text, sizeof(text), "HODA_GUILD_BOSS_GUILD_TIER", chest_args, 2);
     Rectangle chests = {area.x + area.width * 0.68f, area.y, area.width * 0.32f, area.height * 0.5f};
     GuildFitTextRight(v->body, text, chests, GUILD_BODY_SIZE, GUILD_TEXT_GOLD);
     Rectangle bar = {area.x, area.y + area.height * 0.56f, area.width, area.height * 0.38f};
     DrawRectangleRec(bar, GUILD_ROW_ODD);
-    float ratio = health > 0 ? (float)((double)left / (double)health) : 0.0f;
+    float ratio = GuildBossLevelLeftPct(&level);
     UiDrawTexture(GuiTex(GUI_TEAMBAR_FILL), (Rectangle){bar.x, bar.y, bar.width * ratio, bar.height}, WHITE);
-    for (int i = 0; i + 1 < b->tier_count && health > 0; i++) {
-        float x = bar.x + bar.width * (float)(1.0 - (double)b->tiers[i] / (double)health);
-        DrawLineEx((Vector2){x, bar.y}, (Vector2){x, bar.y + bar.height}, 2.0f, GUILD_TEXT_DIM);
-    }
     DrawRectangleLinesEx(bar, 1.0f, GUILD_TEXT_DIM);
 }
 
@@ -2497,9 +2487,24 @@ static void GuildDrawBossRewardRow(
     GuildDrawBossRewardItems(v, items, count, area, tint);
 }
 
-static void GuildDrawBossHeading(const GuildView *v, const char *key, Rectangle row) {
+static void GuildDrawBossHeadingText(const GuildView *v, const char *text, Rectangle row) {
     DrawRectangleRec(row, GUILD_HEADER_TINT);
-    GuildFitText(v->font, LocGet(key), UiRect(row, 0.5f, 0.5f, 0.96f, 0.9f), GUILD_BODY_SIZE, GUILD_TEXT_GOLD, true);
+    GuildFitText(v->font, text, UiRect(row, 0.5f, 0.5f, 0.96f, 0.9f), GUILD_BODY_SIZE, GUILD_TEXT_GOLD, true);
+}
+
+static void GuildDrawBossHeading(const GuildView *v, const char *key, Rectangle row) {
+    GuildDrawBossHeadingText(v, LocGet(key), row);
+}
+
+static void GuildDrawBossChestsHeading(const GuildView *v, const GuildBoss *b, Rectangle row) {
+    if (GuildBossChestAttacksMissing(b) == 0) {
+        GuildDrawBossHeading(v, "HODA_GUILD_BOSS_TIERS_TITLE", row);
+        return;
+    }
+    char text[GUILD_MESSAGE_CAP];
+    const char *args[] = {TextFormat("%d", b->chest_min_attacks), TextFormat("%d", b->attacks)};
+    LocFormatArgs(text, sizeof(text), "HODA_GUILD_BOSS_CHESTS_NEED_ATTACKS", args, 2);
+    GuildDrawBossHeadingText(v, text, row);
 }
 
 static void GuildViewDrawBossRewards(GuildView *v, Guild *g, Player *p, bool interactive) {
@@ -2524,12 +2529,15 @@ static void GuildViewDrawBossRewards(GuildView *v, Guild *g, Player *p, bool int
     if (claimable && ButtonDrawEx(&v->claim, claim, interactive)) GuildClaimBoss(g, p);
     if (!rules || !b->ready) return;
     GuildDrawBossBar(
-        v, b, GuildRect(GUILD_BOSS_REWARDS_X, GUILD_BOSS_BAR_Y, GUILD_BOSS_REWARDS_WIDTH, GUILD_BOSS_BAR_HEIGHT)
+        v,
+        b,
+        rules->chest_count,
+        GuildRect(GUILD_BOSS_REWARDS_X, GUILD_BOSS_BAR_Y, GUILD_BOSS_REWARDS_WIDTH, GUILD_BOSS_BAR_HEIGHT)
     );
     Rectangle list =
         GuildRect(GUILD_BOSS_REWARDS_X, GUILD_BOSS_LIST_Y, GUILD_BOSS_REWARDS_WIDTH, GUILD_BOSS_LIST_HEIGHT);
     float total =
-        GUILD_BOSS_HEADING_HEIGHT * 2.0f + GUILD_BOSS_ROW_HEIGHT * (rules->milestone_count + rules->tier_count);
+        GUILD_BOSS_HEADING_HEIGHT * 2.0f + GUILD_BOSS_ROW_HEIGHT * (rules->milestone_count + rules->chest_count);
     GoalsScrollUpdate(&v->boss_reward_scroll, list, total);
     GoalsBeginClip(list);
     float y = list.y - v->boss_reward_scroll.offset;
@@ -2550,21 +2558,17 @@ static void GuildViewDrawBossRewards(GuildView *v, Guild *g, Player *p, bool int
             v, label, &milestone->reward, state, (Rectangle){list.x, y, list.width, GUILD_BOSS_ROW_HEIGHT}, i
         );
     }
-    GuildDrawBossHeading(
-        v, "HODA_GUILD_BOSS_TIERS_TITLE", (Rectangle){list.x, y, list.width, GUILD_BOSS_HEADING_HEIGHT}
-    );
+    GuildDrawBossChestsHeading(v, b, (Rectangle){list.x, y, list.width, GUILD_BOSS_HEADING_HEIGHT});
     y += GUILD_BOSS_HEADING_HEIGHT;
-    for (int i = 0; i < rules->tier_count; i++, y += GUILD_BOSS_ROW_HEIGHT) {
-        GuildBossRewardState state = i < b->tiers_paid    ? GUILD_BOSS_PAID
-                                     : i < b->guild.tiers ? GUILD_BOSS_REACHED
-                                                          : GUILD_BOSS_LOCKED;
-        long long threshold =
-            i < b->tier_count ? b->tiers[i] : b->guild.health * rules->tiers[i].threshold / GUILD_BOSS_PERCENT;
-        GuildBossCompact(amount, sizeof(amount), threshold);
+    for (int i = 0; i < rules->chest_count; i++, y += GUILD_BOSS_ROW_HEIGHT) {
+        GuildBossRewardState state = i < b->chests_paid    ? GUILD_BOSS_PAID
+                                     : i < b->guild.chests ? GUILD_BOSS_REACHED
+                                                           : GUILD_BOSS_LOCKED;
+        GuildBossCompact(amount, sizeof(amount), i < b->chest_threshold_count ? b->chest_thresholds[i] : 0);
         const char *args[] = {TextFormat("%d", i + 1), amount};
-        LocFormatArgs(label, sizeof(label), "HODA_GUILD_BOSS_TIER_ROW", args, 2);
+        LocFormatArgs(label, sizeof(label), "HODA_GUILD_BOSS_CHEST_ROW", args, 2);
         GuildDrawBossRewardRow(
-            v, label, &rules->tiers[i].reward, state, (Rectangle){list.x, y, list.width, GUILD_BOSS_ROW_HEIGHT}, i
+            v, label, &rules->chests[i], state, (Rectangle){list.x, y, list.width, GUILD_BOSS_ROW_HEIGHT}, i
         );
     }
     EndScissorMode();
