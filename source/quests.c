@@ -77,7 +77,9 @@ typedef struct {
     Button dialog_yes;
     Button dialog_no;
     Button dialog_ok;
-    Button dialog_close;
+    Button dialog_quit;
+    Button dialog_continue;
+    Button dialog_back;
     bool scrim_armed;
     bool key_strip_armed;
     bool show_key_instructions;
@@ -127,8 +129,10 @@ void QuestsInitialize(Quests *q) {
     q->dialog_ok = ButtonLoadText(GUI_BTN_GOLD, GUI_BTN_GOLD_ON, "", q->font, (Vector2){0.5f, 0.5f}, 0.32f);
     q->dialog_yes = ButtonLoadText(GUI_BTN_GOLD, GUI_BTN_GOLD_ON, "", q->font, (Vector2){0.5f, 0.5f}, 0.32f);
     q->dialog_no = ButtonLoadText(GUI_BTN_GREY, GUI_BTN_GREY_ON, "", q->font, (Vector2){0.5f, 0.5f}, 0.32f);
-    q->dialog_close = ButtonLoad(GUI_BTN_CLOSE, GUI_BTN_CLOSE);
-    ButtonSetClickSound(&q->dialog_close, SND_UI_POPUP_CLOSE);
+    q->dialog_quit = ButtonLoadText(GUI_BTN_GREY, GUI_BTN_GREY_ON, "", q->font, (Vector2){0.5f, 0.5f}, 0.32f);
+    q->dialog_continue = ButtonLoadText(GUI_BTN_GOLD, GUI_BTN_GOLD_ON, "", q->font, (Vector2){0.5f, 0.5f}, 0.32f);
+    q->dialog_back = ButtonLoad(GUI_STORE_BACK, GUI_STORE_BACK);
+    ButtonSetClickSound(&q->dialog_back, SND_UI_POPUP_CLOSE);
     q->dialog.event = -1;
     q->ladder_event = -1;
     q->selected_event = -1;
@@ -846,20 +850,9 @@ QuestsDrawCurrentMap(Quests *q, const Campaign *campaign, const PlayerCampaignPr
     return QuestsReleasedOn(q, image);
 }
 
-static bool QuestsDialogUsesMessageBox(QuestsDialogKind kind) {
-    return kind == QUESTS_DIALOG_MESSAGE || kind == QUESTS_DIALOG_UNLOCK;
-}
-
-static QuestButton QuestsDrawMessageBox(Quests *q, bool interactive) {
-    QuestsDialog *d = &q->dialog;
-    Rectangle popup = MessagePopupDrawMessage(q->popup, q->font, q->body, "", d->text);
-    if (d->kind == QUESTS_DIALOG_MESSAGE) {
-        q->dialog_ok.label = LocGet("MAIN_MESSAGE_DIALOG_OK");
-        if (ButtonDrawEx(&q->dialog_ok, MessagePopupOkButton(popup), interactive)) QuestsDialogClose(q);
-        return QUESTS_NONE;
-    }
+static QuestButton QuestsDrawUnlockChoice(Quests *q, Rectangle popup, bool interactive) {
     Rectangle row = MessagePopupChoiceRow(popup);
-    int event = d->event;
+    int event = q->dialog.event;
     q->dialog_yes.label = LocGet("CONFIRM_DIALOG_YES");
     q->dialog_no.label = LocGet("CONFIRM_DIALOG_NO");
     if (ButtonDrawEx(&q->dialog_yes, UiRect(row, 0.0f, 0.0f, 0.5f, 1.0f), interactive)) {
@@ -871,52 +864,61 @@ static QuestButton QuestsDrawMessageBox(Quests *q, bool interactive) {
     return QUESTS_NONE;
 }
 
-static QuestButton QuestsDrawDialog(Quests *q, const Player *player) {
+static QuestButton QuestsDrawForfeitChoice(Quests *q, Rectangle popup, const Player *player, bool interactive) {
+    Rectangle row = MessagePopupChoiceRow(popup);
+    int event = q->dialog.event;
+    q->dialog_quit.label = LocGet("NEXUS_COMMIT_MAP_EXPLANATION_QUIT_BUTTON");
+    q->dialog_continue.label = LocGet("NEXUS_COMMIT_MAP_EXPLANATION_CONTINUE_BUTTON");
+    if (ButtonDrawEx(&q->dialog_quit, UiRect(row, 0.0f, 0.0f, 0.5f, 1.0f), interactive)) {
+        QuestsDialogClose(q);
+        q->pending_event = event;
+        return QUESTS_FORFEIT;
+    }
+    if (ButtonDrawEx(&q->dialog_continue, UiRect(row, 1.0f, 0.0f, 0.5f, 1.0f), interactive)) {
+        QuestsDialogClose(q);
+        q->ladder_event = player->nexus_run.event_index;
+        return QUESTS_NONE;
+    }
+    if (ButtonDrawEx(&q->dialog_back, MessagePopupBackButton(popup), interactive)) QuestsDialogClose(q);
+    return QUESTS_NONE;
+}
+
+static QuestButton QuestsDrawMessageBox(Quests *q, const Player *player, bool interactive) {
     QuestsDialog *d = &q->dialog;
-    if (!IsMouseButtonDown(MOUSE_BUTTON_LEFT)) d->opening_release = false;
-    bool interactive = !d->opening_release && !UiInputBlocked();
-    if (QuestsDialogUsesMessageBox(d->kind)) return QuestsDrawMessageBox(q, interactive);
+    Rectangle popup = MessagePopupDrawMessage(q->popup, q->font, q->body, "", d->text);
+    if (d->kind == QUESTS_DIALOG_UNLOCK) return QuestsDrawUnlockChoice(q, popup, interactive);
+    if (d->kind == QUESTS_DIALOG_COMMITTED) return QuestsDrawForfeitChoice(q, popup, player, interactive);
+    q->dialog_ok.label = LocGet("MAIN_MESSAGE_DIALOG_OK");
+    if (ButtonDrawEx(&q->dialog_ok, MessagePopupOkButton(popup), interactive)) QuestsDialogClose(q);
+    return QUESTS_NONE;
+}
+
+static QuestButton QuestsDrawExpiredNotice(Quests *q, bool interactive) {
     Rectangle root = UiRoot();
     DrawRectangle(0, 0, root.width, root.height, (Color){0, 0, 0, 150});
     Rectangle panel = UiRect(root, 0.5f, 0.5f, 760.0f, 356.0f);
     UiDrawTexture(q->popup, panel, WHITE);
     HeroesDrawRich(
         q->body,
-        d->text,
+        q->dialog.text,
         (Rectangle){panel.x + 80.0f, panel.y + 70.0f, panel.width - 160.0f, panel.height - 170.0f},
         24.0f,
         QUESTS_TEXT
     );
+    Rectangle ok = {panel.x + (panel.width - 260.0f) * 0.5f, panel.y + panel.height - 98.0f, 260.0f, 66.0f};
+    q->dialog_ok.label = LocGet("NEXUS_MAP_EXPIRED_OK");
+    if (!ButtonDrawEx(&q->dialog_ok, ok, interactive)) return QUESTS_NONE;
+    QuestsDialogClose(q);
+    q->pending_event = -1;
+    return QUESTS_FORFEIT;
+}
 
-    Rectangle left = {panel.x + panel.width * 0.5f - 272.0f, panel.y + panel.height - 98.0f, 260.0f, 66.0f};
-    Rectangle right = {panel.x + panel.width * 0.5f + 12.0f, left.y, 260.0f, 66.0f};
-    Rectangle single = {panel.x + (panel.width - 260.0f) * 0.5f, left.y, 260.0f, 66.0f};
-    QuestButton result = QUESTS_NONE;
-    int event = d->event;
-
-    if (d->kind == QUESTS_DIALOG_EXPIRED) {
-        q->dialog_ok.label = LocGet("NEXUS_MAP_EXPIRED_OK");
-        if (ButtonDrawEx(&q->dialog_ok, single, interactive)) {
-            QuestsDialogClose(q);
-            q->pending_event = -1;
-            result = QUESTS_FORFEIT;
-        }
-    } else if (d->kind == QUESTS_DIALOG_COMMITTED) {
-        q->dialog_yes.label = LocGet("NEXUS_COMMIT_MAP_EXPLANATION_CONTINUE_BUTTON");
-        q->dialog_no.label = LocGet("NEXUS_COMMIT_MAP_EXPLANATION_QUIT_BUTTON");
-        if (ButtonDrawEx(&q->dialog_yes, left, interactive)) {
-            QuestsDialogClose(q);
-            q->ladder_event = player->nexus_run.event_index;
-        } else if (ButtonDrawEx(&q->dialog_no, right, interactive)) {
-            QuestsDialogClose(q);
-            q->pending_event = event;
-            result = QUESTS_FORFEIT;
-        }
-    }
-
-    Rectangle close = {panel.x + panel.width - 72.0f, panel.y - 10.0f, 61.0f, 61.0f};
-    if (d->kind != QUESTS_DIALOG_EXPIRED && ButtonDrawEx(&q->dialog_close, close, interactive)) QuestsDialogClose(q);
-    return result;
+static QuestButton QuestsDrawDialog(Quests *q, const Player *player) {
+    QuestsDialog *d = &q->dialog;
+    if (!IsMouseButtonDown(MOUSE_BUTTON_LEFT)) d->opening_release = false;
+    bool interactive = !d->opening_release && !UiInputBlocked();
+    if (d->kind == QUESTS_DIALOG_EXPIRED) return QuestsDrawExpiredNotice(q, interactive);
+    return QuestsDrawMessageBox(q, player, interactive);
 }
 
 void QuestsOpenLadder(Quests *q, int event) {

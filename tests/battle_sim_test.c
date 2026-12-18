@@ -5383,6 +5383,14 @@ static void TestNexusAwardReadsTheServerReply(void) {
     cJSON_Delete(reply);
 }
 
+static void TestMessagePopupBackArrowStraddlesTheTopLeftCorner(void) {
+    Rectangle popup = {160.0f, 135.0f, 958.5f, 450.0f};
+    Rectangle back = MessagePopupBackButton(popup);
+    assert(back.x == popup.x);
+    assert(back.y < popup.y && back.y + back.height > popup.y);
+    assert(back.width > back.height && back.width < popup.width * 0.1f);
+}
+
 static void TestNexusAwardGrantsHeroesAtTheRarityTheyShow(void) {
     static Player player;
     memset(&player, 0, sizeof(player));
@@ -12478,6 +12486,7 @@ int main(void) {
     TestServerActionsStayLocalWithoutABackend();
     TestNexusAwardReadsTheServerReply();
     TestNexusAwardGrantsHeroesAtTheRarityTheyShow();
+    TestMessagePopupBackArrowStraddlesTheTopLeftCorner();
     TestFactionDailiesOnlyAwardHeroesOfTheirFaction();
     TestTheWispDailyAwardsOnlyWispsLegendaryIncluded();
     TestRuneBonusStacksAndScalesRewards();

@@ -2,6 +2,10 @@
 #define MESSAGE_POPUP_LINES 8
 #define MESSAGE_POPUP_HEIGHT 0.625f
 #define MESSAGE_POPUP_ASPECT 2.13f
+#define MESSAGE_POPUP_BACK_BAR_Y (-0.09f)
+#define MESSAGE_POPUP_BACK_BAR_HEIGHT 0.2f
+#define MESSAGE_POPUP_BACK_HEIGHT 0.76f
+#define MESSAGE_POPUP_BACK_ASPECT (75.0f / 58.0f)
 
 #define MESSAGE_POPUP_SPACING 1.0f
 #define MESSAGE_POPUP_LINE_SPACING 1.25f
@@ -100,6 +104,12 @@ static Rectangle MessagePopupChoiceRow(Rectangle popup) {
 
 static Rectangle MessagePopupOkButton(Rectangle popup) {
     return UiRect(UiRect(popup, 0.0f, 0.9f, 1.0f, 0.187f), 0.5f, 0.5f, 0.28f, 0.8f);
+}
+
+static Rectangle MessagePopupBackButton(Rectangle popup) {
+    Rectangle bar = UiRect(popup, 0.5f, MESSAGE_POPUP_BACK_BAR_Y, 1.0f, MESSAGE_POPUP_BACK_BAR_HEIGHT);
+    float height = bar.height * MESSAGE_POPUP_BACK_HEIGHT;
+    return UiRect(bar, 0.0f, 0.5f, height * MESSAGE_POPUP_BACK_ASPECT, height);
 }
 
 static Rectangle MessagePopupContent(Rectangle popup) {
