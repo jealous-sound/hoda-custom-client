@@ -2615,7 +2615,8 @@ static void TestSquadMetaWeighsEvenlyOverTheFirstSquadsOnly(void) {
 
 static bool TestConsumeProfilesMatch(const ConsumeProfile *a, const ConsumeProfile *b) {
     return a->level_table == b->level_table && a->consume_table == b->consume_table &&
-           a->progression == b->progression && a->archetype == b->archetype && !memcmp(a->worth, b->worth, sizeof(a->worth));
+           a->progression == b->progression && a->archetype == b->archetype &&
+           !memcmp(a->worth, b->worth, sizeof(a->worth));
 }
 
 static void TestCustomHeroesSoundLikeTheirLookDonorAndGrowLikeTheirStatDonor(void) {
@@ -5673,7 +5674,8 @@ static void TestTheCowLevelAwardsOnlyCowsLegendaryIncluded(void) {
         player.nexus_run = (PlayerNexusRun){.committed = true};
         for (int n = 0; n < cow_rarity_count - 1; n++) player.nexus_run.escrow_units[cow_rarities[n]] = 1;
         NexusAward award = NexusAwardEscrow(&player, NULL);
-        for (int n = 0; n < award.unit_count; n++) assert(!CharacterInGroup(&player.roster[award.unit_roster[n]], "Cow"));
+        for (int n = 0; n < award.unit_count; n++)
+            assert(!CharacterInGroup(&player.roster[award.unit_roster[n]], "Cow"));
     }
 }
 

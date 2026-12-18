@@ -262,7 +262,8 @@ static void NexusGameChangersLoad(Nexus *n, const char *path) {
 
 static void NexusEventLoadRewardPool(NexusEvent *e, const cJSON *event_json) {
     const char *pool = JsonStr(event_json, "reward_pool");
-    if (strlen(pool) >= sizeof(e->reward_pool)) TraceLog(LOG_FATAL, "Nexus: %s reward pool %s is too long", e->id, pool);
+    if (strlen(pool) >= sizeof(e->reward_pool))
+        TraceLog(LOG_FATAL, "Nexus: %s reward pool %s is too long", e->id, pool);
     e->rewards_wisps = !strcmp(pool, NEXUS_WISP_REWARD_POOL);
     StrCopy(e->reward_pool, sizeof(e->reward_pool), e->rewards_wisps ? "" : pool);
     const char *faction = JsonStr(event_json, "reward_faction");
