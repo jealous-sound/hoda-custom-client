@@ -11,6 +11,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CATALOG = ROOT / "client-additional-data" / "characters.json"
+DEFAULT_CUSTOM_HEROES = ROOT / "data" / "custom_heroes.json"
 DEFAULT_REFERENCE = ROOT / ".claude" / "skills" / "hoda-reference" / "data" / "characters.json"
 DEFAULT_OUTPUT = ROOT / "data" / "intrinsic_passives.json"
 
@@ -38,6 +39,8 @@ GROUP_ALIASES = {
     "carta": "Carta",
     "chantry": "Chantry",
     "circle": "Circle",
+    "cow": "Cow",
+    "cows": "Cow",
     "demon": "Demon",
     "demons": "Demon",
     "demonic": "Demon",
@@ -703,10 +706,12 @@ def _target_weight_effect(row: dict[str, Any]) -> dict[str, Any] | None:
     }
 
 
-def build(catalog_path: Path, reference_path: Path = DEFAULT_REFERENCE) -> dict[str, Any]:
+def build(
+    catalog_path: Path, reference_path: Path = DEFAULT_REFERENCE, custom_path: Path = DEFAULT_CUSTOM_HEROES
+) -> dict[str, Any]:
     catalog = json.loads(catalog_path.read_text())
     reference_rows = json.loads(reference_path.read_text())
-    rows = catalog["characters"]
+    rows = catalog["characters"] + json.loads(custom_path.read_text())["characters"]
     names = _name_index(rows)
     families = _family_index(rows, reference_rows)
     output_rows: list[dict[str, Any]] = []
@@ -787,6 +792,7 @@ def build(catalog_path: Path, reference_path: Path = DEFAULT_REFERENCE) -> dict[
     return {
         "version": 1,
         "source": str(catalog_path.relative_to(ROOT)),
+        "custom_source": str(custom_path.relative_to(ROOT)),
         "reference_source": str(reference_path.relative_to(ROOT)),
         "conventions": {
             "percent_unit": "whole percentage points",
@@ -817,10 +823,11 @@ def build(catalog_path: Path, reference_path: Path = DEFAULT_REFERENCE) -> dict[
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--catalog", type=Path, default=DEFAULT_CATALOG)
+    parser.add_argument("--custom-heroes", type=Path, default=DEFAULT_CUSTOM_HEROES)
     parser.add_argument("--reference", type=Path, default=DEFAULT_REFERENCE)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     args = parser.parse_args()
-    result = build(args.catalog.resolve(), args.reference.resolve())
+    result = build(args.catalog.resolve(), args.reference.resolve(), args.custom_heroes.resolve())
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n")
     coverage = result["coverage"]

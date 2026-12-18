@@ -1,0 +1,124 @@
+{
+ "id": "UNIT_LYRIUMCOW",
+ "based_on": "UNIT_DRUFFALO",
+ "stats_from": "UNIT_FIRSTENCHANTERORSINO",
+ "prefab": "c_lyriumcow",
+ "character": {
+  "name": "Lyrium Cow",
+  "name_ru": "Лириумная Бурёнка",
+  "stars": 0,
+  "giant": false,
+  "speed": "Slow",
+  "faction": "Blue",
+  "faction_id": 8,
+  "faction_en": "Blue",
+  "groups": [
+   "Cow",
+   "Beast"
+  ],
+  "groups_en": [
+   "Cows",
+   "Creatures"
+  ],
+  "specialties": [
+   "ATTACKALL",
+   "POWERDRAIN",
+   "POWERGAIN"
+  ],
+  "gear_slots": 4,
+  "has_prestige_slot": true,
+  "obtainable": true,
+  "reward_pool": "cows",
+  "ability": {
+   "key": "ABILITY_DAMAGE_ALL_AND_DRAINPOWER",
+   "text": "Attacks and drains Power from all enemies.",
+   "target": "All",
+   "mechanics": [
+    "ATTACK",
+    "POWER_DRAIN"
+   ]
+  },
+  "equipped_rune": "aura_plus35hp_cows_stacking_50pdres_allies_gain10power_onhit",
+  "equipped_rune_text": "<color=green>+35% Health and Power for Cows (stacking). +50% power drain resist for allies. Gains 10% Power when hit.</color>",
+  "target_weight": "",
+  "target_weight_text": ""
+ },
+ "look": {
+  "display_scale": 0.66,
+  "tiers": {
+   "I": {
+    "source": "c_druffalo_t1"
+   },
+   "II": {
+    "source": "c_druffalo_t2"
+   },
+   "III": {
+    "source": "c_druffalo_t3"
+   },
+   "IV": {
+    "source": "c_druffalo_t4"
+   }
+  },
+  "texture": [
+   {
+    "op": "image",
+    "path": "data/custom_heroes/textures/c_lyriumcow.jpg"
+   }
+  ],
+  "clips": {
+   "idle": {
+    "clip": "idle"
+   },
+   "attack": {
+    "clip": "attack"
+   },
+   "hit": {
+    "clip": "hit"
+   },
+   "death": {
+    "clip": "death"
+   },
+   "cheer": {
+    "clip": "cheer"
+   }
+  },
+  "portrait": {
+   "focus_bone": "bronto_Head",
+   "focus_offset": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "distance": 4.2,
+   "yaw": 22,
+   "pitch": 6,
+   "light": [
+    0.4,
+    0.6,
+    0.8
+   ],
+   "rim": [
+    150,
+    210,
+    255
+   ],
+   "background": {
+    "top": [
+     26,
+     50,
+     96
+    ],
+    "bottom": [
+     10,
+     20,
+     44
+    ],
+    "glow": [
+     110,
+     180,
+     255
+    ]
+   }
+  }
+ }
+}

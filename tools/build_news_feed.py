@@ -10,6 +10,7 @@ NEXUS_MAPS = ROOT / "data/nexus_maps.json"
 LOCALIZATION_DIR = (
     ROOT / "client-additional-data/Heroes-of-Dragon-Age-v4-4-0-cache-androidp1/com.ea.game.dragonage_row/cache/Localization"
 )
+PROJECT_LOCALIZATION_DIR = ROOT / "data/localization"
 LOCALIZATIONS = ("Loc_ENG_US.txt", "Loc_RUS_RU.txt")
 CLI_DESCRIPTION = "Build the PvE news feed text table from the original localization keys."
 
@@ -93,6 +94,7 @@ NEWS = {
     "WesternApproachInquisition": camel_desc("Nexus_Event_Western_Approach_Inquisition_Rising"),
     "WesternApproachRedLyrium": camel_desc("Nexus_Event_Western_Approach_Written_In_Red"),
     "PHnT": camel_desc("Nexus_Event_Unholy_Defense_Strategic"),
+    "SecretCowLevel": desc("HODA_NEWS_SECRET_COW_LEVEL_SUMMARY", "HODA_NEWS_SECRET_COW_LEVEL_MESSAGE"),
     "DailyMonday": faction_daily("Monday_Red_Faction_Daily"),
     "DailyTuesday": faction_daily("Tuesday_Blue_Faction_Daily"),
     "DailyWednesday": faction_daily("Wednesday_Black_Faction_Daily"),
@@ -104,8 +106,11 @@ NEWS = {
 
 
 def localization_keys(name):
-    with (LOCALIZATION_DIR / name).open(encoding="utf-8", errors="replace") as file:
-        return {line.partition("|")[0].lower() for line in file if "|" in line}
+    keys = set()
+    for path in (LOCALIZATION_DIR / name, *sorted(PROJECT_LOCALIZATION_DIR.glob(f"*/{name}"))):
+        with path.open(encoding="utf-8", errors="replace") as file:
+            keys |= {line.partition("|")[0].lower() for line in file if "|" in line}
+    return keys
 
 
 def build():

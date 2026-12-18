@@ -115,6 +115,11 @@ class BuildDistTest(unittest.TestCase):
         self.assertFalse(build_dist.names_data("data/localization/core/Loc_ENG_US.txt"))
         self.assertFalse(build_dist.names_data(f"{build_dist.MESH_DIR}/bg_plains_01_pre/reconstructed/scene.bin"))
 
+    def test_custom_hero_bake_inputs_stay_out_of_the_shipped_data(self) -> None:
+        self.assertTrue(build_dist.bake_input("data/custom_heroes/textures/c_pasturecow.jpg"))
+        self.assertFalse(build_dist.bake_input("data/custom_heroes/veilwarden.json"))
+        self.assertFalse(build_dist.bake_input("data/custom_heroes.json"))
+
     def test_portable_path_rejects_windows_reserved_spelling(self) -> None:
         self.assertTrue(build_dist.portable_path("data/gear.json"))
         for unportable in ("data/a:b.json", "data/a?.json", "data/trailing./x.json", "data/space /x.json"):

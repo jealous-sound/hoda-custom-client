@@ -1354,3 +1354,44 @@ HODA_UI_UNFORTIFY_REMOVE_ALL|Убрать всех
 HODA_UI_CONFIRM_UNFORTIFY_COST_HEADER|Стоимость удаления
 HODA_WORLD_CHAT_LEVEL_HELPER|Писать можно с {0} уровня
 HODA_WORLD_CHAT_TITLE|Мировой чат
+HODA_UNIT_PASTURECOWI|Пастбищная Бурёнка I
+HODA_UNIT_PASTURECOWII|Пастбищная Бурёнка II
+HODA_UNIT_PASTURECOWIII|Пастбищная Бурёнка III
+HODA_UNIT_PASTURECOWIV|Пастбищная Бурёнка IV
+HODA_UNIT_BRECILIANLONGHORNI|Бресилианский Длиннорог I
+HODA_UNIT_BRECILIANLONGHORNII|Бресилианский Длиннорог II
+HODA_UNIT_BRECILIANLONGHORNIII|Бресилианский Длиннорог III
+HODA_UNIT_BRECILIANLONGHORNIV|Бресилианский Длиннорог IV
+HODA_UNIT_LYRIUMCOWI|Лириумная Бурёнка I
+HODA_UNIT_LYRIUMCOWII|Лириумная Бурёнка II
+HODA_UNIT_LYRIUMCOWIII|Лириумная Бурёнка III
+HODA_UNIT_LYRIUMCOWIV|Лириумная Бурёнка IV
+HODA_UNIT_SUNHORNHEIFERI|Солнцерогая Бурёнка I
+HODA_UNIT_SUNHORNHEIFERII|Солнцерогая Бурёнка II
+HODA_UNIT_SUNHORNHEIFERIII|Солнцерогая Бурёнка III
+HODA_UNIT_SUNHORNHEIFERIV|Солнцерогая Бурёнка IV
+HODA_UNIT_CINDERHOOFI|Пепельное Копыто I
+HODA_UNIT_CINDERHOOFII|Пепельное Копыто II
+HODA_UNIT_CINDERHOOFIII|Пепельное Копыто III
+HODA_UNIT_CINDERHOOFIV|Пепельное Копыто IV
+HODA_UNIT_FADEBORNHEIFERI|Рождённая Тенью I
+HODA_UNIT_FADEBORNHEIFERII|Рождённая Тенью II
+HODA_UNIT_FADEBORNHEIFERIII|Рождённая Тенью III
+HODA_UNIT_FADEBORNHEIFERIV|Рождённая Тенью IV
+HODA_UNIT_BLIGHTMOTHERI|Мать Мора I
+HODA_UNIT_BLIGHTMOTHERII|Мать Мора II
+HODA_UNIT_BLIGHTMOTHERIII|Мать Мора III
+HODA_UNIT_BLIGHTMOTHERIV|Мать Мора IV
+HODA_UNIT_HERDLORDI|Владыка Стада I
+HODA_UNIT_HERDLORDII|Владыка Стада II
+HODA_UNIT_HERDLORDIII|Владыка Стада III
+HODA_UNIT_HERDLORDIV|Владыка Стада IV
+HODA_AURA_PLUS15HP_COWS_STACKING_DEFENDER25|<color=green>+15 % здоровья и силы для коров (суммируется). +25 % Заступнику.</color>
+HODA_AURA_PLUS25HP_COWS_STACKING_PLUS15BNSDMG_COWS|<color=green>+25 % здоровья и силы для коров (суммируется). +15 % доп. урона для коров.</color>
+HODA_AURA_PLUS35HP_COWS_STACKING_50PDRES_ALLIES_GAIN10POWER_ONHIT|<color=green>+35 % здоровья и силы для коров (суммируется). +50 % сопротивления вытягиванию силы для союзников. Получает +10 % силы, подвергнувшись атаке.</color>
+HODA_AURA_PLUS50HP_COWS_STACKING_STUNIMMUNE_CINDERHOOF_FADEBORN_BLIGHTMOTHER_STUNIMMUNE_ALLIES_HEAL50_ENEMYDEATH|<color=green>+50 % здоровья и силы для коров (суммируется). Невосприимчивость к оглушению для Пепельное Копыто, Рождённая Тенью и Мать Мора. Не дает себя оглушить. Союзники восстанавливают 50 % здоровья при смерти врага.</color>
+HODA_AURA_PLUS50HP_COWS_STACKING_SLOWIMMUNE_SUNHORN_FADEBORN_BLIGHTMOTHER_25BNSDMG_COWS_GAIN20POWER_ONHIT|<color=green>+50 % здоровья и силы для коров (суммируется). Невосприимчивость к замедлению для Солнцерогая Бурёнка, Рождённая Тенью и Мать Мора. +25 % доп. урона для коров. Получает +20 % силы, подвергнувшись атаке.</color>
+HODA_AURA_PLUS50HP_COWS_STACKING_CURSEIMMUNE_SUNHORN_CINDERHOOF_BLIGHTMOTHER_75STUNCURSERES_ALLIES_DRAIN5_ONHIT|<color=green>+50 % здоровья и силы для коров (суммируется). Невосприимчивость к проклятиям для Солнцерогая Бурёнка, Пепельное Копыто и Мать Мора. +75 % сопротивления оглушению и проклятиям для союзников. Подвергнувшись атаке, вытягивает 5 % силы из всех врагов.</color>
+HODA_AURA_PLUS50HP_COWS_STACKING_DRAINIMMUNE_SUNHORN_CINDERHOOF_FADEBORN_DEFENDER50_25DMGRES_COWS|<color=green>+50 % здоровья и силы для коров (суммируется). Невосприимчивость к вытягиванию силы для Солнцерогая Бурёнка, Пепельное Копыто и Рождённая Тенью. +50 % Заступнику. +25 % сопротивления урону для коров.</color>
+HODA_AURA_PLUS50HP_COWS_STACKING_DEFENDER50_50EFFRES_COWS|<color=green>+50 % здоровья и силы для коров (суммируется). +50 % Заступнику. +50 % сопротивления всем эффектам для коров.</color>
+HODA_GALLERY_COW_TITLE|Коровы

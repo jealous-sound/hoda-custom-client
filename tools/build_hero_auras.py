@@ -876,12 +876,12 @@ def build() -> tuple[dict, list[str], int]:
     custom = json.loads(CUSTOM_HEROES.read_text(encoding='utf-8'))['characters']
     reference = json.loads(REFERENCE.read_text(encoding='utf-8'))
     passives = {row['id']: row['effects'] for row in json.loads(PASSIVES.read_text(encoding='utf-8'))['characters']}
-    parser = Parser(Resolver(characters, reference))
+    parser = Parser(Resolver([*characters, *custom], reference))
     items: list[dict] = []
     unparsed: list[str] = []
     counted = 0
     for character in sorted([*characters, *custom], key=lambda c: c['id']):
-        applied = applied_passives(passives.get(character.get('based_on') or character['id'], []))
+        applied = applied_passives(passives.get(character['id'], []))
         effects: Rows = []
         for sentence in sentences_of(character.get('equipped_rune_text', '')):
             counted += 1

@@ -12,3 +12,6 @@ HODA_PVP_NO_FINISHED_EVENTS|Nog geen afgeronde evenementen.
 HODA_PVP_YOU|Jij
 HODA_PVP_HUB_DEFENSE|Verdediging
 HODA_PVP_WEEKLY_REWARD_RANK|Je hebt de week afgesloten op plaats {0} van het Oefenterrein.
+HODA_NEXUS_EVENT_SECRET_COW_LEVEL_TITLE|Het geheime koeienlevel
+HODA_EVENT_NEXUS_NIGHTMARE_TITLE|Nachtmerrie
+HODA_NEXUS_GAME_CHANGER_PLUS100HEALTH_PLUS100POWER_TO_COWS|Koeien krijgen 100% energie en kracht.

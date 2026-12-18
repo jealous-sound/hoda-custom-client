@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "data/nexus_game_changers.json"
 NEXUS_MAPS = ROOT / "data/nexus_maps.json"
 CHARACTERS = ROOT / "client-additional-data/characters.json"
+CUSTOM_HEROES = ROOT / "data/custom_heroes.json"
 LOCALIZATION_FILE = "Loc_ENG_US.txt"
 LOCALIZATIONS = (
     ROOT
@@ -83,6 +84,9 @@ GAME_CHANGERS = {
     "WesternApproachRedLyrium": original(
         "game_changer_35pctpower_and_health_to_inquisition", group("Inquisition", health=35, power=35)
     ),
+    "SecretCowLevel": original(
+        "HODA_NEXUS_GAME_CHANGER_PLUS100HEALTH_PLUS100POWER_TO_COWS", group("Cow", health=100, power=100)
+    ),
     "DailyMonday": faction_day("White"),
     "DailyTuesday": faction_day("Red"),
     "DailyWednesday": faction_day("Blue"),
@@ -101,6 +105,7 @@ def localization_keys():
 def build():
     event_ids = [event["id"] for event in json.loads(NEXUS_MAPS.read_text(encoding="utf-8"))]
     characters = json.loads(CHARACTERS.read_text(encoding="utf-8"))["characters"]
+    characters += json.loads(CUSTOM_HEROES.read_text(encoding="utf-8"))["characters"]
     known_groups = {name for character in characters for name in character["groups"]}
     known_units = {character["id"] for character in characters}
     known_keys = localization_keys()

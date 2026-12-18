@@ -29,6 +29,8 @@ typedef struct {
 #define STORE_STAR_GUARANTEE_LOWEST_STARS 2
 #define STORE_DEFAULT_POOL_EXCLUDED_TAG "WISP"
 #define STORE_NEVER_SOLD_TAG "BANNER"
+#define STORE_HERO_REWARD_POOL_FIELD "reward_pool"
+#define STORE_DEFAULT_REWARD_POOL ""
 #define STORE_WEIGHT_TOTAL 10000
 #define STORE_MAX_ITEM_RESULTS                                                                                         \
     (GEAR_PACK_MAX_ROLLS > STORE_RUNE_PACK_SLOTS ? GEAR_PACK_MAX_ROLLS : STORE_RUNE_PACK_SLOTS)
@@ -983,8 +985,13 @@ static bool StoreHeroDefinitionSellable(const cJSON *entry) {
     return rarity >= RARITY_COMMON && rarity <= RARITY_LEGENDARY;
 }
 
+static bool StoreHeroDefinitionInRewardPool(const cJSON *entry, const char *pool) {
+    return StoreHeroDefinitionSellable(entry) && !strcmp(JsonStr(entry, STORE_HERO_REWARD_POOL_FIELD), pool);
+}
+
 static bool StoreHeroDefinitionEligible(const cJSON *entry) {
-    return StoreHeroDefinitionSellable(entry) && !strstr(JsonStr(entry, "id"), STORE_DEFAULT_POOL_EXCLUDED_TAG);
+    return StoreHeroDefinitionInRewardPool(entry, STORE_DEFAULT_REWARD_POOL) &&
+           !strstr(JsonStr(entry, "id"), STORE_DEFAULT_POOL_EXCLUDED_TAG);
 }
 
 static bool StoreHeroDefinitionInPool(const cJSON *entry, const char *tag, Rarity rarity) {

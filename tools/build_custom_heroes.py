@@ -28,7 +28,8 @@ POWER_FIELDS = ("base_power", "max_power", "max_fortify_power")
 HEALTH_FIELDS = ("base_health", "max_health", "max_fortify_health")
 RUNTIME_ID_CAPACITY = 64
 RUNTIME_NAME_CAPACITY = 64
-SPEC_FIELDS = {"id", "based_on", "prefab", "character", "stat_scale", "look"}
+SPEC_FIELDS = {"id", "based_on", "stats_from", "prefab", "character", "stat_scale", "look"}
+PAINTED_TEXTURE_OP = "image"
 
 
 def tier_number(tier):
@@ -39,16 +40,31 @@ def tier_base(prefab, tier):
     return f"{prefab}_t{tier_number(tier)}"
 
 
-def spec_digest(spec):
-    return hashlib.sha256(json.dumps(spec, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+def texture_ops(spec):
+    look = spec.get("look", {})
+    ops = list(look.get("texture", []))
+    for tier_look in look.get("tiers", {}).values():
+        ops += tier_look.get("texture", [])
+    return ops
+
+
+def painted_texture_paths(spec):
+    return sorted({op["path"] for op in texture_ops(spec) if op.get("op") == PAINTED_TEXTURE_OP})
+
+
+def spec_digest(spec, root=ROOT):
+    digest = hashlib.sha256(json.dumps(spec, sort_keys=True, ensure_ascii=False).encode("utf-8"))
+    for path in painted_texture_paths(spec):
+        digest.update((root / path).read_bytes())
+    return digest.hexdigest()
 
 
 def bake_stamp_path(prefab, char_pack=CHAR_PACK):
     return char_pack / prefab / f"{prefab}_bake.json"
 
 
-def bake_stamp(spec):
-    return {"id": spec["id"], "spec_digest": spec_digest(spec)}
+def bake_stamp(spec, root=ROOT):
+    return {"id": spec["id"], "spec_digest": spec_digest(spec, root)}
 
 
 def bake_problems(spec, scales, char_pack=CHAR_PACK, portrait_dir=PORTRAIT_DIR):
@@ -80,6 +96,11 @@ def load_specs(spec_dir=SPEC_DIR):
         for field in ("id", "based_on", "prefab"):
             if not isinstance(spec.get(field), str) or not spec[field]:
                 raise SystemExit(f"{path.name}: {field} must be a non-empty string")
+        if "stats_from" in spec and (not isinstance(spec["stats_from"], str) or not spec["stats_from"]):
+            raise SystemExit(f"{path.name}: stats_from must be a non-empty string")
+        for texture in painted_texture_paths(spec):
+            if not (ROOT / texture).is_file():
+                raise SystemExit(f"{path.name}: painted texture {texture} is missing")
         specs.append(spec)
     ids = [spec["id"] for spec in specs]
     if len(ids) != len(set(ids)):
@@ -105,28 +126,38 @@ def scaled_tiers(tiers, stat_scale):
     return out
 
 
-def placed_in_band(row, base_rarity, rarity, bands):
-    if rarity == base_rarity:
-        return row
-    source_costs = bands[base_rarity]["costs"][hero_retier.kind_of(row)]
+def placed_in_band(row, donor, rarity, bands):
+    if rarity == donor["rarity"]:
+        return {**row, "rarity": rarity}
+    source_costs = bands[donor["rarity"]]["costs"][hero_retier.kind_of(donor)]
     return hero_retier.retiered(row, rarity, source_costs, bands[rarity])
 
 
+def shipped_hero(spec, field, shipped):
+    hero = shipped.get(spec[field])
+    if hero is None:
+        raise SystemExit(f"{spec['id']}: {field} {spec[field]!r} is not a shipped hero")
+    return hero
+
+
+def stat_donor(spec, shipped):
+    return shipped_hero(spec, "stats_from" if "stats_from" in spec else "based_on", shipped)
+
+
 def catalog_row(spec, shipped, rarities=None, bands=None):
-    base = shipped.get(spec["based_on"])
-    if base is None:
-        raise SystemExit(f"{spec['id']}: based_on {spec['based_on']!r} is not a shipped hero")
+    base = shipped_hero(spec, "based_on", shipped)
+    donor = stat_donor(spec, shipped)
     if spec["id"] in shipped:
         raise SystemExit(f"{spec['id']}: id collides with a shipped hero")
     merged = copy.deepcopy(base)
     merged.update(copy.deepcopy(spec.get("character", {})))
     merged["icon"] = {tier: f"tex.{tier_base(spec['prefab'], tier)}_pt" for tier in TIERS}
     merged["models"] = {tier: f"unit.{tier_base(spec['prefab'], tier)}_pre" for tier in TIERS}
-    merged["tiers"] = scaled_tiers(base["tiers"], spec.get("stat_scale", {}))
+    merged["tiers"] = scaled_tiers(donor["tiers"], spec.get("stat_scale", {}))
     merged.pop("id")
-    row = {"id": spec["id"], "based_on": spec["based_on"], **merged}
+    row = {"id": spec["id"], "based_on": spec["based_on"], "stats_from": donor["id"], **merged}
     if rarities and spec["id"] in rarities:
-        row = placed_in_band(row, base["rarity"], rarities[spec["id"]], bands)
+        row = placed_in_band(row, donor, rarities[spec["id"]], bands)
     row[hero_retier.ORIGINAL_RARITY_FIELD] = row["rarity"]
     for field, capacity in (
         ("id", RUNTIME_ID_CAPACITY),

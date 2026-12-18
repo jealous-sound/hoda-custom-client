@@ -309,7 +309,7 @@ void StatBudgetApply(const StatBudget *b, const Character *ch, int *power, int *
     StatBudgetKit kit = {
         .giant = ch->giant,
         .pattern = ch->ability ? ch->ability->target : TARGET_ONE,
-        .aura_points = StatBudgetAuraPoints(b, PassiveManifestFind(CharacterDataId(ch))),
+        .aura_points = StatBudgetAuraPoints(b, PassiveManifestFind(ch->id)),
         .hero_pct = StatBudgetHeroPct(b, ch->id),
         .rarity_pct = StatBudgetRarityPct(b, ch->rarity),
     };

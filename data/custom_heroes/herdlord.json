@@ -1,0 +1,101 @@
+{
+ "id": "UNIT_HERDLORD",
+ "based_on": "UNIT_DRUFFALO",
+ "stats_from": "UNIT_ARCHDEMONURTHEMIEL",
+ "prefab": "c_herdlord",
+ "character": {
+  "name": "The Herdlord",
+  "name_ru": "Владыка Стада",
+  "stars": 3,
+  "groups": [
+   "Cow",
+   "Beast"
+  ],
+  "groups_en": [
+   "Cows",
+   "Creatures"
+  ],
+  "obtainable": false,
+  "reward_pool": "cows",
+  "equipped_rune": "aura_plus50hp_cows_stacking_defender50_50effres_cows",
+  "equipped_rune_text": "<color=green>+50% Health and Power for Cows (stacking). 50% Defender. +50% all effect resist for Cows.</color>"
+ },
+ "look": {
+  "display_scale": 0.75,
+  "tiers": {
+   "I": {
+    "source": "c_druffalo_t1"
+   },
+   "II": {
+    "source": "c_druffalo_t2"
+   },
+   "III": {
+    "source": "c_druffalo_t3"
+   },
+   "IV": {
+    "source": "c_druffalo_t4"
+   }
+  },
+  "texture": [
+   {
+    "op": "image",
+    "path": "data/custom_heroes/textures/c_herdlord.jpg"
+   }
+  ],
+  "clips": {
+   "idle": {
+    "clip": "idle"
+   },
+   "attack": {
+    "clip": "attack"
+   },
+   "hit": {
+    "clip": "hit"
+   },
+   "death": {
+    "clip": "death"
+   },
+   "cheer": {
+    "clip": "cheer"
+   }
+  },
+  "portrait": {
+   "focus_bone": "bronto_Head",
+   "focus_offset": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "distance": 4.2,
+   "yaw": 22,
+   "pitch": 6,
+   "light": [
+    0.4,
+    0.6,
+    0.8
+   ],
+   "rim": [
+    255,
+    210,
+    170
+   ],
+   "background": {
+    "top": [
+     60,
+     30,
+     20
+    ],
+    "bottom": [
+     20,
+     10,
+     8
+    ],
+    "glow": [
+     220,
+     130,
+     70
+    ]
+   }
+  }
+ }
+}
