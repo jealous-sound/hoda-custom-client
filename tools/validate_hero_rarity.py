@@ -16,8 +16,9 @@ CLI_DESCRIPTION = (
     "Check the hero rarity table: every hero has one row, Legendary stays under its cap, no character "
     "holds more than one Legendary form, the shipped catalog carries the same rarities, no reward "
     "from play hands out a Legendary, and every rarity a Nexus node rolls has a hero below Legendary "
-    "shown at it, of the event's reward faction when it has one; a wisp event may roll Legendary wisps, and an "
-    "event with a hero reward pool rolls only obtainable heroes of that pool, Legendary included."
+    "shown at it, of the event's reward faction when it has one; a wisp event may roll Legendary wisps, an "
+    "event with a hero reward pool rolls only obtainable heroes of that pool, Legendary included, and an event "
+    "with its own hero list rolls only rarities a listed hero is shown at and may list any hero the game hands out."
 )
 
 RARITIES = ("Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic")
@@ -168,7 +169,36 @@ def nexus_event_problem(event, hero_pools):
         return f"{event['id']}: the Nexus rewards from an unknown pool {pool}"
     if faction is not None and pool is not None:
         return f"{event['id']}: the Nexus rewards both the {faction} faction and the {pool} pool"
+    if event.get("reward_heroes") and (faction is not None or pool is not None):
+        return f"{event['id']}: the Nexus rewards both its own hero list and a faction or pool"
     return None
+
+
+def handed_out(hero):
+    return hero is not None and hero.get("obtainable", False) and hero["rarity"] != BORN_ONLY_RARITY
+
+
+def listed_hero_problems(event, catalog):
+    listed = event["reward_heroes"]
+    found = [
+        f"{event['id']}: the Nexus lists {uid} {count} times"
+        for uid, count in collections.Counter(listed).items()
+        if count > 1
+    ]
+    found += [
+        f"{event['id']}: the Nexus lists {uid}, which is no hero the game hands out"
+        for uid in dict.fromkeys(listed)
+        if not handed_out(catalog.get(uid))
+    ]
+    return found
+
+
+def listed_reward_rarities(event, catalog):
+    return {
+        RARITIES.index(shown_rarity(catalog[uid])) + 1
+        for uid in event["reward_heroes"]
+        if handed_out(catalog.get(uid))
+    }
 
 
 def play_reward_problems(nexus_maps, pvp_rules, catalog):
@@ -180,7 +210,10 @@ def play_reward_problems(nexus_maps, pvp_rules, catalog):
             found.append(problem)
             continue
         faction, pool = event.get("reward_faction"), event.get("reward_pool")
-        if pool == WISP_REWARD_POOL:
+        if event.get("reward_heroes"):
+            found += listed_hero_problems(event, catalog)
+            givable, heroes = listed_reward_rarities(event, catalog), "hero on its own list"
+        elif pool == WISP_REWARD_POOL:
             givable, heroes = wisp_reward_rarities(catalog), f"{UPGRADE_MATERIAL_GROUP} hero"
         elif pool is not None:
             givable, heroes = pool_reward_rarities(catalog, pool), f"obtainable {pool} hero"

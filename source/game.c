@@ -503,7 +503,7 @@ static GoalsBossChests GameBossChests(const Game *g) {
     return (GoalsBossChests){
         .shown = true,
         .boss = claim->boss,
-        .rewards = claim->milestones + claim->tiers,
+        .rewards = claim->milestones + claim->chests,
         .reward = GuildBossClaimableReward(claim),
         .pending = GuildBossClaimPending(&g->guild),
     };
@@ -693,6 +693,7 @@ static void GameCommitBattleOutcome(Game *g, bool won) {
     if (g->battle_is_nexus) {
         PlayerNexusRun *run = &g->player.nexus_run;
         int from_step = g->battle_node_index + 1;
+        NexusRememberLoot(&g->nexus, run);
         g->battle_reward =
             NexusResolveBattle(&g->player, &g->nexus, from_step, won, BattlePlayCriticalGold(&g->battle_play));
         run->pending_animation = won;
@@ -727,6 +728,7 @@ static void GameStageLevelUpHero(Game *g) {
 static BattleResultsPresentation GameBattleResultsSnapshot(const Game *g) {
     MissionBattleFacts facts = MissionsBattleFacts(&g->battle_play.sim);
     GuildBossFight boss_fight = GuildBossFightOf(&g->guild.boss);
+    long long boss_hit = GuildBossHitDamage(&g->battle_play.sim, facts.damage);
     return (BattleResultsPresentation){
         .victory = g->battle_reward.won,
         .first_win = g->battle_reward.first_win,
@@ -754,11 +756,10 @@ static BattleResultsPresentation GameBattleResultsSnapshot(const Game *g) {
         .challenge_drop = g->battle_reward.challenge_drop,
         .squad = g->battle_reward.squad_leveling,
         .boss = g->battle_is_boss,
-        .boss_slain = g->battle_is_boss && GuildBossFightSlays(&boss_fight, facts.damage),
-        .boss_damage = facts.damage,
-        .boss_health = boss_fight.health,
-        .boss_left = GuildBossFightLeftAfter(&boss_fight, facts.damage),
-        .boss_week_damage = g->guild.boss.damage + facts.damage,
+        .boss_levels_beaten = g->battle_is_boss ? GuildBossFightLevelsBeaten(&boss_fight, boss_hit) : 0,
+        .boss_damage = boss_hit,
+        .boss_level = GuildBossLevelAfter(&boss_fight, boss_hit),
+        .boss_week_damage = g->guild.boss.damage + boss_hit,
     };
 }
 
@@ -771,6 +772,7 @@ static void GameStartPendingNexusAnimation(Game *g) {
 
     const NexusDifficulty *d = NexusActiveDifficulty(&g->nexus);
     if (!d || from < 1 || from > d->node_count || to < 1 || to > d->node_count) return;
+    NexusLaunchLootFlight(&g->nexus, run, from - 1);
     if (from == to && run->nodes[from - 1].wins > 0 && from == d->node_count)
         NexusBeginCompletion(&g->nexus);
     else

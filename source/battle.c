@@ -31,6 +31,9 @@ static float BattleEnvelope(const float keys[][2], int n, float t) {
 #define FX_TEXTURE_ID_CAP 96
 #define FX_PRELOAD_TEXTURES_MAX 192
 #define BATTLE_VFX_TYPE_PROJECTILE 0
+#define BATTLE_ABILITY_TYPE_CONE_AOE 6
+#define BATTLE_DESIGN_ASPECT (16.0f / 9.0f)
+#define BATTLE_TARGET_MARKER_SIZE_MARGIN 0.1f
 
 typedef enum {
     BATTLE_FX_PLAIN_ATTACK,
@@ -375,7 +378,7 @@ typedef struct {
     bool squads_loaded;
     BattleLevelUpStage level_up;
 
-    Camera3D cam;
+    Camera3D cam, cam_pose;
     Camera3D cam_base, cam_matchmaking, cam_tactical, cam_transition_from;
     Vector3 cam_shake;
     bool tactical;
@@ -454,7 +457,7 @@ void BattleInitialize(Battle *b) {
     b->cam_tactical.target = Vector3Add(b->cam_tactical.position, Vector3Scale(tfwd, 14.0f));
     b->cam_tactical.up = (Vector3){-0.0182f, 0.7360f, 0.6767f};
 
-    b->cam = b->cam_matchmaking;
+    b->cam = b->cam_pose = b->cam_matchmaking;
     b->tactical = false;
     b->combat_camera = false;
     b->tac_t = 0.0f;
@@ -468,7 +471,7 @@ void BattleSetTactical(Battle *b, bool on) {
 
 void BattleBeginCombatCamera(Battle *b) {
     if (b->combat_camera) return;
-    b->cam_transition_from = b->cam;
+    b->cam_transition_from = b->cam_pose;
     b->combat_camera = true;
     b->combat_cam_t = 0.0f;
     b->tactical = false;
@@ -506,6 +509,17 @@ static Camera3D BattleCameraLerp(Camera3D from, Camera3D to, float t) {
     return out;
 }
 
+static float BattleViewAspect(void) {
+    float height = UiHeight();
+    return height > 0.0f ? UiWidth() / height : BATTLE_DESIGN_ASPECT;
+}
+
+static float BattleFovyKeepingDesignWidth(float fovy, float aspect) {
+    if (aspect >= BATTLE_DESIGN_ASPECT) return fovy;
+    float half_height = tanf(DEG2RAD * fovy * 0.5f) * BATTLE_DESIGN_ASPECT / aspect;
+    return 2.0f * RAD2DEG * atanf(half_height);
+}
+
 static void BattleCameraUpdatePose(Battle *b, float dt) {
     Camera3D pose;
     if (b->level_up.active) {
@@ -525,7 +539,9 @@ static void BattleCameraUpdatePose(Battle *b, float dt) {
         float smooth = b->tac_t * b->tac_t * (3.0f - 2.0f * b->tac_t);
         pose = BattleCameraLerp(b->cam_matchmaking, b->cam_tactical, smooth);
     }
+    b->cam_pose = pose;
     b->cam = pose;
+    b->cam.fovy = BattleFovyKeepingDesignWidth(pose.fovy, BattleViewAspect());
     b->cam.position = Vector3Add(b->cam.position, b->cam_shake);
     b->cam.target = Vector3Add(b->cam.target, b->cam_shake);
 }
@@ -2113,6 +2129,16 @@ static Color FxColorSample(const FxColorCurve *curve, float t, Color fallback) {
     return curve->key[count - 1].color;
 }
 
+static float FxAnchorScale(const Battle *b, int anchor) {
+    if (anchor < 0) return 1.0f;
+    return fmaxf(1.0f, b->rings[anchor / SQUAD_SLOT_COUNT][anchor % SQUAD_SLOT_COUNT].scale);
+}
+
+static float FxParticleSizeScale(const FxInstance *ins, float anchor_scale) {
+    if (ins->aura_slot != FX_AURA_TARGET) return 1.0f;
+    return (anchor_scale + BATTLE_TARGET_MARKER_SIZE_MARGIN) / (1.0f + BATTLE_TARGET_MARKER_SIZE_MARGIN);
+}
+
 static FxParticle *
 FxEmitOneAt(Battle *b, const FxInstance *ins, const FxEmitter *em, const Vector3 *birth_origin, int birth_depth) {
     if (em->max_particles > 0) {
@@ -2123,19 +2149,22 @@ FxEmitOneAt(Battle *b, const FxInstance *ins, const FxEmitter *em, const Vector3
     }
     if (b->fxp_count >= FX_MAX_PARTICLES) return NULL;
     FxParticle *p = &b->fxp[b->fxp_count++];
-    Vector3 emitter_offset = em->offset;
+    float shape_scale = FxAnchorScale(b, ins->anchor);
+    Vector3 emitter_offset = Vector3Scale(em->offset, shape_scale);
     if (ins->directed) emitter_offset = Vector3RotateByQuaternion(emitter_offset, ins->rotation);
-    Vector3 base = birth_origin ? *birth_origin : Vector3Add(ins->pos, Vector3Add(ins->offset, emitter_offset));
-    if (fabsf(em->box.x) + fabsf(em->box.y) + fabsf(em->box.z) > 0.001f) {
+    Vector3 instance_offset = Vector3Scale(ins->offset, shape_scale);
+    Vector3 base = birth_origin ? *birth_origin : Vector3Add(ins->pos, Vector3Add(instance_offset, emitter_offset));
+    Vector3 box = Vector3Scale(em->box, shape_scale);
+    if (fabsf(box.x) + fabsf(box.y) + fabsf(box.z) > 0.001f) {
         Vector3 jitter = {
-            BattleFrand(-em->box.x * 0.5f, em->box.x * 0.5f),
-            BattleFrand(-em->box.y * 0.5f, em->box.y * 0.5f),
-            BattleFrand(-em->box.z * 0.5f, em->box.z * 0.5f),
+            BattleFrand(-box.x * 0.5f, box.x * 0.5f),
+            BattleFrand(-box.y * 0.5f, box.y * 0.5f),
+            BattleFrand(-box.z * 0.5f, box.z * 0.5f),
         };
         if (ins->directed) jitter = Vector3RotateByQuaternion(jitter, ins->rotation);
         base = Vector3Add(base, jitter);
     } else if (em->radius > 0.001f) {
-        float r = em->radius * cbrtf(BattleFrand(0, 1));
+        float r = em->radius * shape_scale * cbrtf(BattleFrand(0, 1));
         float ca = BattleFrand(-1, 1), sa = sqrtf(1.0f - ca * ca), az = BattleFrand(0, 2 * PI);
         base = Vector3Add(base, (Vector3){r * sa * cosf(az), r * ca, r * sa * sinf(az)});
     }
@@ -2153,7 +2182,7 @@ FxEmitOneAt(Battle *b, const FxInstance *ins, const FxEmitter *em, const Vector3
         .vel = Vector3Scale(dir, sp),
         .anchor_pos = ins->pos,
         .life = fmaxf(0.03f, BattleFrand(em->life0, em->life1)),
-        .size = BattleFrand(em->size0, em->size1),
+        .size = BattleFrand(em->size0, em->size1) * FxParticleSizeScale(ins, shape_scale),
         .rot = DEG2RAD * (em->rot_bias_deg + BattleFrand(-em->rot_deg, em->rot_deg)),
         .spin = DEG2RAD * (em->spin_bias_deg + BattleFrand(-em->spin_deg, em->spin_deg)),
         .anchor = ins->anchor,
@@ -3444,7 +3473,7 @@ void BattleLevelUpStageShow(Battle *b, int slot, Rarity rarity) {
     };
     b->level_up.active = true;
     b->level_up.slot = slot;
-    b->level_up.camera_from = b->cam;
+    b->level_up.camera_from = b->cam_pose;
     b->level_up.camera_t = 0.0f;
 
     float pad_scale = b->squads.pad_scale[0][slot];

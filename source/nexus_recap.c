@@ -21,6 +21,7 @@
 #define NEXUS_RECAP_TILES_HEIGHT 294.0f
 #define NEXUS_RECAP_TILE_SIZE 147.0f
 #define NEXUS_RECAP_TILE_IMAGE_SCALE 0.9f
+#define NEXUS_RECAP_NO_TILE (-1)
 
 typedef struct {
     int gold, potions;
@@ -56,6 +57,8 @@ typedef struct {
     float tile_start[NEXUS_MAX_NODES];
     bool tile_finished[NEXUS_MAX_NODES];
     int detail_card;
+    bool detail_pressed;
+    int pressed_tile;
     bool navigation_visible;
     float navigation_time;
     Button replay, leave;
@@ -78,7 +81,7 @@ static Color NexusRecapFade(Color color, float alpha) {
 }
 
 void NexusRecapInitialize(NexusRecap *recap) {
-    *recap = (NexusRecap){.detail_card = -1};
+    *recap = (NexusRecap){.detail_card = -1, .pressed_tile = NEXUS_RECAP_NO_TILE};
     Font font = GuiFont(FNT_COOL);
     recap->replay = ButtonLoadText(
         GUI_BTN_GOLD, GUI_BTN_GOLD_ON, LocGet("NEXUS_REWARD_REPLAY_MAP"), font, (Vector2){0.5f, 0.5f}, 0.32f
@@ -102,6 +105,8 @@ void NexusRecapOpen(NexusRecap *recap, const NexusAward *award) {
     recap->tiles_finished = 0;
     recap->next_tile_time = 0.0f;
     recap->detail_card = -1;
+    recap->detail_pressed = false;
+    recap->pressed_tile = NEXUS_RECAP_NO_TILE;
     recap->navigation_visible = false;
     recap->navigation_time = 0.0f;
     memset(recap->tile_finished, 0, sizeof(recap->tile_finished));
@@ -175,13 +180,7 @@ static bool NexusRecapDetailPending(const NexusRecap *recap) {
 }
 
 static void NexusRecapUpdate(NexusRecap *recap, Hud *hud, const Player *player, float dt) {
-    if (recap->detail_card >= 0) {
-        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
-            recap->detail_card = -1;
-            recap->next_tile_time = recap->time + NEXUS_RECAP_REVEAL_GAP;
-        }
-        return;
-    }
+    if (recap->detail_card >= 0) return;
     recap->time += fminf(dt, 0.1f);
 
     int currency_count = NexusRecapCurrencyCount(recap);
@@ -259,6 +258,40 @@ static Rectangle NexusRecapTileRect(int index, int count) {
     float x = NEXUS_RECAP_TILES_X + (NEXUS_RECAP_TILES_WIDTH - size) * (float)column * 0.25f;
     float y = NEXUS_RECAP_TILES_Y + (NEXUS_RECAP_TILES_HEIGHT - size * (float)rows) * 0.5f + size * (float)row;
     return NexusRecapRect(x, y, size, size);
+}
+
+static int NexusRecapTileAt(const NexusRecap *recap, Vector2 point) {
+    for (int i = 0; i < recap->award.unit_count; i++)
+        if (CheckCollisionPointRec(point, NexusRecapTileRect(i, recap->award.unit_count))) return i;
+    return NEXUS_RECAP_NO_TILE;
+}
+
+static void NexusRecapTouchDetail(NexusRecap *recap, ButtonPointer pointer) {
+    if (pointer.pressed) recap->detail_pressed = true;
+    if (!pointer.released || !recap->detail_pressed) return;
+    recap->detail_pressed = false;
+    recap->detail_card = -1;
+    recap->next_tile_time = recap->time + NEXUS_RECAP_REVEAL_GAP;
+}
+
+static bool NexusRecapTouchTiles(NexusRecap *recap, int tile, ButtonPointer pointer) {
+    if (tile != NEXUS_RECAP_NO_TILE && !recap->tile_finished[tile]) tile = NEXUS_RECAP_NO_TILE;
+    if (pointer.pressed) recap->pressed_tile = tile;
+    if (!pointer.released) return false;
+    bool tapped = recap->pressed_tile != NEXUS_RECAP_NO_TILE && recap->pressed_tile == tile;
+    recap->pressed_tile = NEXUS_RECAP_NO_TILE;
+    if (tapped) recap->detail_card = recap->award.unit_roster[tile];
+    return tapped;
+}
+
+static bool NexusRecapTouch(NexusRecap *recap, int tile, ButtonPointer pointer) {
+    if (recap->detail_card >= 0) {
+        recap->pressed_tile = NEXUS_RECAP_NO_TILE;
+        NexusRecapTouchDetail(recap, pointer);
+        return false;
+    }
+    recap->detail_pressed = false;
+    return NexusRecapTouchTiles(recap, tile, pointer);
 }
 
 static Rectangle NexusRecapScaled(Rectangle rect, float scale) {
@@ -346,14 +379,7 @@ static void NexusRecapDrawWindow(const NexusRecap *recap) {
 
 static NexusRecapAction NexusRecapDrawNavigation(NexusRecap *recap) {
     if (!recap->navigation_visible) return NEXUS_RECAP_NONE;
-    UiDrawTextCentered(
-        GuiFont(FNT_MENU),
-        LocGet("NEXUS_REWARD_WINDOW_INSTRUCTIONS"),
-        NexusRecapRect(228.0f, 556.0f, 826.0f, 51.0f),
-        20.0f * NexusRecapScale(),
-        NexusRecapFade((Color){230, 230, 230, 255}, recap->navigation_time / NEXUS_RECAP_NAVIGATION_FADE_TIME)
-    );
-    bool interactive = recap->navigation_time >= NEXUS_RECAP_NAVIGATION_FADE_TIME;
+    bool interactive = recap->detail_card < 0 && recap->navigation_time >= NEXUS_RECAP_NAVIGATION_FADE_TIME;
     if (ButtonDrawEx(&recap->replay, NexusRecapRect(782.0f, 602.0f, 272.0f, 68.0f), interactive))
         return NEXUS_RECAP_REPLAY;
     if (ButtonDrawEx(&recap->leave, NexusRecapRect(514.0f, 602.0f, 272.0f, 68.0f), interactive))
@@ -363,6 +389,7 @@ static NexusRecapAction NexusRecapDrawNavigation(NexusRecap *recap) {
 
 NexusRecapAction NexusRecapDraw(NexusRecap *recap, Heroes *heroes, Hud *hud, const Player *player) {
     if (!recap->open) return NEXUS_RECAP_NONE;
+    if (NexusRecapTouch(recap, NexusRecapTileAt(recap, UiMouse()), ButtonPointerNow())) GuiClickSoundPlay();
     NexusRecapUpdate(recap, hud, player, GetFrameTime());
     NexusRecapDrawWindow(recap);
 
