@@ -3328,6 +3328,88 @@ static void TestConeDelayDefersImpact(void) {
     free(battle);
 }
 
+static void TestGiantAttackStart(Battle *battle, BattlePlay *bp, Character *giant) {
+    *bp = (BattlePlay){.state = BP_ACT_START, .speed_mult = 1.0f, .slowmo = 1.0f};
+    bp->sim.action_count = 1;
+    bp->sim.units[SQUAD_SLOT_LARGE] = (SimUnit){.present = true, .alive = true, .ch = giant};
+    bp->sim.actions[0] = (BattleSimAction){
+        .actor = SQUAD_SLOT_LARGE,
+        .crit = true,
+        .target_count = 1,
+        .targets = {{.unit = SQUAD_SLOT_COUNT}},
+    };
+    Vector3 home = {BATTLE_PLAYER_SPOTS[SQUAD_SLOT_LARGE].x, BATTLE_MARKER_Y, BATTLE_PLAYER_SPOTS[SQUAD_SLOT_LARGE].z};
+    bp->units[0][SQUAD_SLOT_LARGE] = (BpUnit){.health = 100, .max_health = 100, .pos = home, .home = home};
+    BattlePlayUpdate(bp, battle, 0.01f);
+}
+
+static void TestConeGiantsAttackFromHomeAndLeapersShakeTheStage(void) {
+    Battle *battle = calloc(1, sizeof(*battle));
+    assert(battle);
+    BattleVfxWire wires[2] = {
+        {.tier = TIER_IV, .vfx_type = 2, .ability_type = BATTLE_ABILITY_TYPE_CONE_AOE},
+        {.tier = TIER_IV, .vfx_type = 1, .ability_type = 1},
+    };
+    StrCopy(wires[0].unit, sizeof(wires[0].unit), "TEST_CONE_GIANT");
+    StrCopy(wires[1].unit, sizeof(wires[1].unit), "TEST_LEAPING_GIANT");
+    battle->wires = wires;
+    battle->wire_count = 2;
+    battle->unit_audio[0][SQUAD_SLOT_LARGE].bound = true;
+
+    Character cone = {.tier = TIER_IV, .giant = true};
+    Character leaper = {.tier = TIER_IV, .giant = true};
+    StrCopy(cone.id, sizeof(cone.id), wires[0].unit);
+    StrCopy(leaper.id, sizeof(leaper.id), wires[1].unit);
+    BattlePlay bp;
+
+    TestGiantAttackStart(battle, &bp, &cone);
+    BpUnit *caster = &bp.units[0][SQUAD_SLOT_LARGE];
+    assert(bp.state == BP_ACT_WINDUP && caster->phase == BPU_WINDUP);
+    assert(Vector3Distance(caster->pos, caster->home) < 0.001f);
+    assert(bp.slowmo == 1.0f && bp.shake_dur == 0.0f);
+
+    TestGiantAttackStart(battle, &bp, &leaper);
+    assert(bp.state == BP_ACT_LEAP);
+    for (int i = 0; i < 200 && bp.state == BP_ACT_LEAP; i++) BattlePlayUpdate(&bp, battle, 0.02f);
+    BpUnit *jumper = &bp.units[0][SQUAD_SLOT_LARGE];
+    assert(bp.state == BP_ACT_WINDUP && jumper->phase == BPU_WINDUP);
+    assert(Vector3Distance(jumper->pos, jumper->home) > 1.0f);
+    assert(bp.slowmo == BP_CRIT_TIMESCALE);
+    assert(bp.shake_dur == BP_GIANT_LANDING_SHAKE_TIME);
+    assert(Vector3Distance(bp.shake_amount, BP_GIANT_LANDING_SHAKE_AMOUNT) < 0.001f);
+
+    battle->wires = NULL;
+    free(battle);
+}
+
+static void TestBattleFovyKeepsTheDesignWidth(void) {
+    assert(BattleFovyKeepingDesignWidth(40.0f, BATTLE_DESIGN_ASPECT) == 40.0f);
+    assert(BattleFovyKeepingDesignWidth(40.0f, 21.0f / 9.0f) == 40.0f);
+    float macbook_aspect = 1300.0f / 840.0f;
+    float widened = BattleFovyKeepingDesignWidth(40.0f, macbook_aspect);
+    assert(widened > 40.0f);
+    float design_half_width = tanf(DEG2RAD * 20.0f) * BATTLE_DESIGN_ASPECT;
+    float widened_half_width = tanf(DEG2RAD * widened * 0.5f) * macbook_aspect;
+    assert(fabsf(widened_half_width - design_half_width) < 0.0001f);
+}
+
+static void TestGiantChestFollowsTheFigure(void) {
+    static Battle b;
+    BattlePlay bp = {0};
+    Character giant = {.giant = true};
+    Character hero = {0};
+    int giant_idx = SQUAD_SLOT_LARGE, hero_idx = 0;
+    bp.sim.units[giant_idx] = (SimUnit){.present = true, .alive = true, .ch = &giant};
+    bp.sim.units[hero_idx] = (SimUnit){.present = true, .alive = true, .ch = &hero};
+    BpUnit at_origin = {0};
+
+    assert(fabsf(BpChest(&bp, &b, &at_origin, hero_idx).y - BP_CHEST_HEIGHT) < 0.001f);
+    assert(fabsf(BpChest(&bp, &b, &at_origin, giant_idx).y - BP_CHEST_HEIGHT * BATTLE_GIANT_SCALE) < 0.001f);
+    b.squads.figure_height[0][SQUAD_SLOT_LARGE] = 6.0f;
+    assert(fabsf(BpChest(&bp, &b, &at_origin, giant_idx).y - 1.5f) < 0.001f);
+    b.squads.figure_height[0][SQUAD_SLOT_LARGE] = 0.0f;
+}
+
 static void TestAddGroup(Character *ch, const char *group) {
     assert(ch->group_count < MAX_GROUPS);
     StrCopy(ch->groups[ch->group_count++], sizeof(ch->groups[0]), group);
@@ -12736,6 +12818,9 @@ int main(void) {
     TestRecipeCoverage();
     TestAttackPresentationBindings();
     TestConeDelayDefersImpact();
+    TestConeGiantsAttackFromHomeAndLeapersShakeTheStage();
+    TestBattleFovyKeepsTheDesignWidth();
+    TestGiantChestFollowsTheFigure();
     TestBattlePreviewUsesFinalSetupStats();
     TestIntrinsicPassiveManifest();
     TestEnvyBattleStartAuras();

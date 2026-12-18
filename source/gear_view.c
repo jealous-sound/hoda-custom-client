@@ -604,11 +604,7 @@ static void GearViewDrawFilterList(const Player *p, bool input) {
 }
 
 static bool GearViewDrawGrid(const Player *p, const int *items, int count, Rectangle view, bool input) {
-    if (count == 0) {
-        Rectangle text = UiRect(view, 0.5f, 0.3f, 0.9f, 0.4f);
-        HeroesDrawRich(GuiFont(FNT_MENU), LocGet("HODA_GEAR_EMPTY_INVENTORY_MESSAGE"), text, 17.0f, LIGHTGRAY);
-        return false;
-    }
+    if (count == 0) return false;
     bool tile_tapped = false;
     int first = gear_view.page * GEAR_VIEW_PAGE_SIZE;
     int shown = count - first < GEAR_VIEW_PAGE_SIZE ? count - first : GEAR_VIEW_PAGE_SIZE;

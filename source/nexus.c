@@ -37,6 +37,15 @@
 #define NEXUS_BANNER_OFFSET_Z 2.405f
 #define NEXUS_FLASK_OFFSET_X 0.716f
 #define NEXUS_FLASK_OFFSET_Z 2.385f
+#define NEXUS_BAR_BUTTON_WIDTH 270.0f
+#define NEXUS_BAR_BUTTON_HEIGHT 67.0f
+#define NEXUS_BAR_BUTTON_INSET 7.0f
+#define NEXUS_BAR_BUTTON_BOTTOM 76.0f
+#define NEXUS_POTION_PLATE_WIDTH 230.0f
+#define NEXUS_POTION_PLATE_HEIGHT 52.0f
+#define NEXUS_POTION_PLATE_BOTTOM 66.0f
+#define NEXUS_POTION_ICON_SIZE 64.0f
+#define NEXUS_POTION_ICON_OVERHANG 6.0f
 #define NEXUS_FLASK_HALF_WIDTH 0.4f
 #define NEXUS_FLASK_HALF_HEIGHT 0.45f
 #define NEXUS_ENERGY_TEXT_OFFSET_X -0.328f
@@ -119,6 +128,7 @@ typedef struct {
     char kind[16];
     char subtitle[64];
     char hub_image[64];
+    char hub_art[64];
     int weekday;
     char prefab[64];
     Color highlight;
@@ -359,6 +369,7 @@ void NexusInitialize(Nexus *n, const char *maps_path) {
         StrCopy(e->prefab, sizeof(e->prefab), JsonStr(event_json, "prefab"));
         StrCopy(e->subtitle, sizeof(e->subtitle), JsonStr(event_json, "subtitle"));
         StrCopy(e->hub_image, sizeof(e->hub_image), JsonStr(event_json, "hub_image"));
+        StrCopy(e->hub_art, sizeof(e->hub_art), JsonStr(event_json, "hub_art"));
         e->weekday = JsonInt(event_json, "weekday");
         e->unlock_key = JsonInt(event_json, "unlock_key");
         e->unlock_key_qty = JsonInt(event_json, "unlock_key_qty");
@@ -619,6 +630,53 @@ static Rectangle NexusLorePanelRect(const Nexus *n) {
     return (Rectangle){
         0.0f, NEXUS_LORE_PANEL_Y, n->lore.width / NEXUS_LORE_PANEL_SHRINK, n->lore.height / NEXUS_LORE_PANEL_SHRINK
     };
+}
+
+static Rectangle NexusRetreatButtonRect(float screen_h) {
+    return (Rectangle){
+        NEXUS_BAR_BUTTON_INSET, screen_h - NEXUS_BAR_BUTTON_BOTTOM, NEXUS_BAR_BUTTON_WIDTH, NEXUS_BAR_BUTTON_HEIGHT
+    };
+}
+
+static Rectangle NexusEnterButtonRect(float screen_w, float screen_h) {
+    return (Rectangle){
+        screen_w - NEXUS_BAR_BUTTON_INSET - NEXUS_BAR_BUTTON_WIDTH,
+        screen_h - NEXUS_BAR_BUTTON_BOTTOM,
+        NEXUS_BAR_BUTTON_WIDTH,
+        NEXUS_BAR_BUTTON_HEIGHT
+    };
+}
+
+static Rectangle NexusPotionPlateRect(float screen_w, float screen_h) {
+    return (Rectangle){
+        (screen_w - NEXUS_POTION_PLATE_WIDTH) / 2.0f,
+        screen_h - NEXUS_POTION_PLATE_BOTTOM,
+        NEXUS_POTION_PLATE_WIDTH,
+        NEXUS_POTION_PLATE_HEIGHT
+    };
+}
+
+static Rectangle NexusPotionCounterRect(float screen_w, float screen_h) {
+    Rectangle plate = NexusPotionPlateRect(screen_w, screen_h);
+    float overhang_y = (NEXUS_POTION_ICON_SIZE - plate.height) / 2.0f;
+    return (Rectangle){
+        plate.x - NEXUS_POTION_ICON_OVERHANG,
+        plate.y - overhang_y,
+        plate.width + NEXUS_POTION_ICON_OVERHANG,
+        plate.height + 2.0f * overhang_y
+    };
+}
+
+static bool NexusPointerOverControls(const Nexus *n, Vector2 pointer, float screen_w, float screen_h) {
+    Rectangle controls[] = {
+        NexusLorePanelRect(n),
+        NexusRetreatButtonRect(screen_h),
+        NexusEnterButtonRect(screen_w, screen_h),
+        NexusPotionCounterRect(screen_w, screen_h),
+    };
+    for (int i = 0; i < (int)(sizeof(controls) / sizeof(controls[0])); i++)
+        if (CheckCollisionPointRec(pointer, controls[i])) return true;
+    return false;
 }
 
 static float NexusNodeScrollX(const Nexus *n, const NexusNode *node) {
@@ -1431,8 +1489,9 @@ NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
     if (run->reset && run->committed && !n->final_complete && !n->anim_active && n->dialog == NEXUS_DIALOG_NONE)
         NexusOpenDialog(n, NEXUS_DIALOG_REVIVE);
     bool interactive = !UiInputBlocked() && !n->anim_active && !n->final_complete && n->dialog == NEXUS_DIALOG_NONE;
-    if (interactive && !n->dragged && IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) {
-        Vector2 mouse = UiMouse();
+    Vector2 mouse = UiMouse();
+    if (interactive && !n->dragged && IsMouseButtonReleased(MOUSE_BUTTON_LEFT) &&
+        !NexusPointerOverControls(n, mouse, screen_w, screen_h)) {
         for (int i = 0; i < d->node_count; i++) {
             float scale = d->nodes[i].boss ? NEXUS_BOSS_SCALE : 1.0f;
             Rectangle hit = NexusNodeScreenRect(
@@ -1551,7 +1610,7 @@ NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
     }
 
     if (!n->final_complete) {
-        Rectangle retreat = {7.0f, screen_h - 76.0f, 270.0f, 67.0f};
+        Rectangle retreat = NexusRetreatButtonRect(screen_h);
         if (ButtonDrawEx(&n->retreat, retreat, interactive)) {
             if (run->committed) {
                 NexusOpenDialog(n, NEXUS_DIALOG_QUIT);
@@ -1562,7 +1621,7 @@ NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
     }
     {
         bool playable = n->selected_node == current_step - 1;
-        Rectangle enter = {screen_w - 277.0f, screen_h - 76.0f, 270.0f, 67.0f};
+        Rectangle enter = NexusEnterButtonRect(screen_w, screen_h);
         if (n->final_complete) {
             n->enter.label = LocGet("NEXUS_EXIT_MAP");
             if (ButtonDrawEx(&n->enter, enter, !UiInputBlocked())) {
@@ -1577,19 +1636,17 @@ NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
     }
 
     {
-        float plate_w = 230.0f, plate_h = 52.0f, icon_size = 64.0f;
-        Rectangle plate = {screen_w / 2.0f - plate_w / 2.0f, screen_h - 66.0f, plate_w, plate_h};
+        Rectangle plate = NexusPotionPlateRect(screen_w, screen_h);
+        Rectangle counter = NexusPotionCounterRect(screen_w, screen_h);
         UiDrawTexture(n->timer_plate, plate, WHITE);
         UiDrawTexture(
-            n->potion_icon,
-            (Rectangle){plate.x - 6.0f, plate.y + (plate_h - icon_size) / 2.0f, icon_size, icon_size},
-            WHITE
+            n->potion_icon, (Rectangle){counter.x, counter.y, NEXUS_POTION_ICON_SIZE, NEXUS_POTION_ICON_SIZE}, WHITE
         );
         const char *label = TextFormat("%d / %d", player->potions, player->potion_max);
         UiDrawTextCentered(
             n->font,
             label,
-            (Rectangle){plate.x + 58.0f, plate.y, plate.width - 68.0f, plate_h},
+            (Rectangle){plate.x + 58.0f, plate.y, plate.width - 68.0f, plate.height},
             30.0f,
             (Color){245, 244, 238, 255}
         );
