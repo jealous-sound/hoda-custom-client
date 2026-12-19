@@ -60,6 +60,7 @@ tests/client_update_test
 tests/client_install_test
 tests/server_actions_test
 tests/button_test
+tests/drag_scroll_test
 tests/settings_test
 tests/season_test
 tests/store_listing_test
