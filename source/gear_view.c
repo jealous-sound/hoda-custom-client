@@ -101,6 +101,7 @@ typedef struct {
     bool reversed;
     int page;
     float scroll;
+    DragScroll drag;
     bool store_requested;
     int changed_hero;
     GearViewDialog dialog;
@@ -613,7 +614,9 @@ static bool GearViewDrawGrid(const Player *p, const int *items, int count, Recta
     float max_scroll = fmaxf(0.0f, rows * cell - view.height);
     bool over = input && CheckCollisionPointRec(UiMouse(), view);
     if (over) gear_view.scroll -= GetMouseWheelMove() * GEAR_VIEW_SCROLL_SPEED;
+    DragScrollUpdate(&gear_view.drag, &gear_view.scroll, view, input);
     gear_view.scroll = Clamp(gear_view.scroll, 0.0f, max_scroll);
+    bool taps = over && !DragScrolling(&gear_view.drag);
 
     float ui = UiScale();
     BeginScissorMode((int)(view.x * ui), (int)(view.y * ui), (int)(view.width * ui), (int)(view.height * ui));
@@ -635,7 +638,7 @@ static bool GearViewDrawGrid(const Player *p, const int *items, int count, Recta
                 17.0f,
                 WHITE
             );
-        if (over && GearViewClicked(tile)) {
+        if (taps && GearViewClicked(tile)) {
             GuiClickSoundPlay();
             gear_view.selected = item == gear_view.selected ? -1 : item;
             tile_tapped = true;
@@ -893,7 +896,8 @@ void GearViewDrawPanel(Player *p) {
     }
     bool tile_tapped =
         GearViewDrawGrid(p, items, count, RosterPxAt(ROSTER_FILL_LEFT, 8.0f, top, 378.0f, bottom - top), input);
-    bool tapped_away = input && !tile_tapped && IsMouseButtonReleased(MOUSE_BUTTON_LEFT) &&
+    bool tapped_away = input && !tile_tapped && !DragScrolling(&gear_view.drag) &&
+                       IsMouseButtonReleased(MOUSE_BUTTON_LEFT) &&
                        !CheckCollisionPointRec(UiMouse(), GearViewDetailsPanel());
     if (details && tapped_away) gear_view.selected = -1;
     if (gear_view.selected < 0) details = false;

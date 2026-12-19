@@ -71,6 +71,7 @@
 #include "fortify.c"
 #include "tutorial_hooks.c"
 #include "button.c"
+#include "drag_scroll.c"
 #include "energy_dialog.c"
 #include "options_popup.c"
 #include "renown_art.c"

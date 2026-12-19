@@ -65,6 +65,7 @@ typedef struct {
     int roster_count;
     bool sort_descending;
     float scroll;
+    DragScroll drag;
 
     uint64_t press_uuid;
     int press_slot;
@@ -459,6 +460,8 @@ static void RunesDrawRoster(RunesScreen *r, const Player *p, bool input) {
     float max_scroll = fmaxf(rows * RUNES_CELL - view.height, 0.0f);
     bool over = input && CheckCollisionPointRec(UiMouse(), view);
     if (over) r->scroll -= GetMouseWheelMove() * RUNES_SCROLL_STEP;
+    DragScrollUpdate(&r->drag, &r->scroll, view, input);
+    if (DragScrolling(&r->drag)) RunesResetPress(r);
     r->scroll = Clamp(r->scroll, 0.0f, max_scroll);
 
     float ui = UiScale();
