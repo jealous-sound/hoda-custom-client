@@ -8047,6 +8047,11 @@ static void TestHeroPanelRowsShareTheXpBarColumn(void) {
     assert(HEROES_DETAILS_STARS.y == action.y && HEROES_DETAILS_STARS.height == action.height);
     assert(RectRight(HEROES_DETAILS_STARS) < action.x);
 
+    Rectangle art = HeroStarsViewButtonAroundPlate(action);
+    float texel = art.width / HERO_STARS_VIEW_BUTTON_ART_WIDTH;
+    assert(fabsf(art.x + HERO_STARS_VIEW_BUTTON_PLATE_LEFT * texel - bar.x) < 0.01f);
+    assert(fabsf(art.x + HERO_STARS_VIEW_BUTTON_PLATE_RIGHT * texel - RectRight(bar)) < 0.01f);
+
     Rectangle bounds = {10.0f, 20.0f, 220.0f, 220.0f / HEROES_DETAILS_ASPECT};
     Rectangle body = HeroesDetailsBody(bounds), plaque = HeroesDetailsPlaque(bounds);
     assert(fabsf(body.y + body.height - (bounds.y + bounds.height)) < 0.01f);

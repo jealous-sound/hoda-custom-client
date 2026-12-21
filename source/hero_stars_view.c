@@ -1,6 +1,9 @@
 #define HERO_STARS_MERGE_ACTION "star_merge"
 #define HERO_STARS_VIEW_MESSAGE_CAP 1024
 #define HERO_STARS_VIEW_BUTTON_TEXT_SCALE 0.62f
+#define HERO_STARS_VIEW_BUTTON_ART_WIDTH 256.0f
+#define HERO_STARS_VIEW_BUTTON_PLATE_LEFT 1.0f
+#define HERO_STARS_VIEW_BUTTON_PLATE_RIGHT 252.0f
 #define HERO_STARS_VIEW_ROW_STAR_OVERLAP 0.95f
 #define HERO_STARS_VIEW_LABEL_CAP 64
 #define HERO_STARS_VIEW_TEXT_SIZE 18.0f
@@ -134,6 +137,13 @@ static void HeroStarsViewOpenHelp(const Player *p, int hero, int owned, int need
     hero_stars_view.dialog = HERO_STARS_DIALOG_HELP;
 }
 
+static Rectangle HeroStarsViewButtonAroundPlate(Rectangle plate) {
+    float texel = plate.width / (HERO_STARS_VIEW_BUTTON_PLATE_RIGHT - HERO_STARS_VIEW_BUTTON_PLATE_LEFT);
+    plate.x -= HERO_STARS_VIEW_BUTTON_PLATE_LEFT * texel;
+    plate.width = HERO_STARS_VIEW_BUTTON_ART_WIDTH * texel;
+    return plate;
+}
+
 void HeroStarsViewDrawRow(const Player *p, int hero, Rectangle body, bool input) {
     const Character *ch = &p->roster[hero];
     if (!HeroStarsEarnable(ch)) return;
@@ -159,7 +169,7 @@ void HeroStarsViewDrawRow(const Player *p, int hero, Rectangle body, bool input)
     );
     bool ready = owned >= needed && PlayerStarTargetAllowed(p, hero);
     Button *merge = ready ? &hero_stars_view.merge_ready : &hero_stars_view.merge_short;
-    if (!ButtonDrawTinted(merge, action, input, ready ? WHITE : LIGHTGRAY)) return;
+    if (!ButtonDrawTinted(merge, HeroStarsViewButtonAroundPlate(action), input, ready ? WHITE : LIGHTGRAY)) return;
     if (ready)
         HeroStarsViewOpenDialog(p, hero);
     else
