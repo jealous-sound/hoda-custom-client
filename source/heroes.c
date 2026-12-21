@@ -1,8 +1,12 @@
 
 #define HEROES_LEVEL_BADGE_TEXT_WIDTH 0.62f
 #define HEROES_GEAR_COLUMN_WIDTH 64.0f
-#define HEROES_DETAILS_HEAD_HEIGHT 93.0f
-#define HEROES_DETAILS_LEVEL_RIGHT 460.0f
+#define HEROES_DETAILS_WIDTH 440.0f
+#define HEROES_DETAILS_ASPECT 0.78f
+#define HEROES_DETAILS_BODY_ASPECT 0.93f
+#define HEROES_DETAILS_PLAQUE_ASPECT 4.44f
+#define HEROES_DETAILS_PLAQUE_HEIGHT 0.165f
+#define HEROES_DETAILS_PIP_GAP 2.2f
 #define HEROES_GEAR_BUTTON_GAP 6.0f
 #define HEROES_GEAR_BUTTON_X (ROSTER_PANEL_WIDTH + HEROES_GEAR_BUTTON_GAP)
 #define HEROES_DRAG_THRESHOLD 51.0f
@@ -47,6 +51,7 @@ typedef struct {
     int power, health, crit;
     float xp_frac;
     float desc_fs;
+    bool gallery_preview;
 } HeroCard;
 
 typedef enum {
@@ -931,159 +936,165 @@ static float HeroesDrawRich(Font font, const char *text, Rectangle r, float fs, 
     return HeroesRichLayout(font, text, r, fs, base, true);
 }
 
+static const Color HEROES_DETAILS_WHITE = {230, 230, 230, 255};
+static const Color HEROES_DETAILS_GREY = {127, 127, 127, 255};
+static const Rectangle HEROES_DETAILS_BADGE = {29.1f, 23.8f, 75.7f, 75.7f};
+static const Rectangle HEROES_DETAILS_MAX_LEVEL = {113.0f, 23.8f, 84.0f, 75.7f};
+static const Rectangle HEROES_DETAILS_TIER_PIPS = {206.2f, 29.0f, 117.8f, 18.0f};
+static const Rectangle HEROES_DETAILS_TIER_NAME = {328.0f, 29.0f, 59.5f, 18.0f};
+static const Rectangle HEROES_DETAILS_XP_BAR = {206.2f, 53.0f, 181.3f, 22.0f};
+static const Rectangle HEROES_DETAILS_STARS = {97.0f, 81.0f, 101.0f, 26.0f};
+static const Rectangle HEROES_DETAILS_STAR_ACTION = {206.2f, 81.0f, 181.3f, 26.0f};
+static const Rectangle HEROES_DETAILS_STAT_CELLS[] = {
+    {43.9f, 117.3f, 153.4f, 44.4f},
+    {229.4f, 117.3f, 158.1f, 44.4f},
+    {43.9f, 166.8f, 153.4f, 44.4f},
+    {229.4f, 166.8f, 158.1f, 44.4f},
+};
+static const Rectangle HEROES_DETAILS_TEXT = {43.9f, 227.3f, 351.0f, 199.6f};
+
 static Rectangle HeroesDetailsBounds(float span_x, float span_w) {
-    float width = 440.0f;
-    float header_height = HEROES_DETAILS_HEAD_HEIGHT;
-    float body_height = width / 0.93f;
-    return (Rectangle){
-        span_x + (span_w - width) * 0.5f,
-        72.0f + (UiHeight() - 72.0f - header_height - body_height) * 0.5f,
-        width,
-        header_height + body_height,
-    };
+    float width = HEROES_DETAILS_WIDTH, height = width / HEROES_DETAILS_ASPECT;
+    return (Rectangle){span_x + (span_w - width) * 0.5f, 72.0f + (UiHeight() - 72.0f - height) * 0.5f, width, height};
 }
 
-static Rectangle HeroesDetailsHead(Rectangle bounds) {
-    return (Rectangle){bounds.x, bounds.y, bounds.width, HEROES_DETAILS_HEAD_HEIGHT};
+static Rectangle HeroesDetailsPlaque(Rectangle bounds) {
+    float height = bounds.width / HEROES_DETAILS_ASPECT * HEROES_DETAILS_PLAQUE_HEIGHT;
+    float width = height * HEROES_DETAILS_PLAQUE_ASPECT;
+    return (Rectangle){bounds.x + (bounds.width - width) * 0.5f, bounds.y, width, height};
 }
 
 static Rectangle HeroesDetailsBody(Rectangle bounds) {
-    return (Rectangle){
-        bounds.x, bounds.y + HEROES_DETAILS_HEAD_HEIGHT, bounds.width, bounds.height - HEROES_DETAILS_HEAD_HEIGHT
-    };
+    float height = bounds.width / HEROES_DETAILS_BODY_ASPECT;
+    return (Rectangle){bounds.x, bounds.y + bounds.height - height, bounds.width, height};
+}
+
+static float HeroesDetailsScale(Rectangle body) {
+    return body.width / HEROES_DETAILS_WIDTH;
+}
+
+static Rectangle HeroesDetailsPart(Rectangle body, Rectangle part) {
+    float scale = HeroesDetailsScale(body);
+    return (Rectangle){body.x + part.x * scale, body.y + part.y * scale, part.width * scale, part.height * scale};
+}
+
+static void HeroesDrawFitted(Font font, const char *text, Rectangle rect, float size, Color color) {
+    UiDrawTextCentered(font, text, rect, UiFitTextSize(font, text, size, 1.0f, rect.width), color);
 }
 
 static void HeroesDrawDetailsHead(const HeroCard *card, Rectangle bounds) {
-    Font title_font = GuiFont(FNT_COOL);
-    Color off_white = {230, 230, 230, 255};
-    Rectangle head = HeroesDetailsHead(bounds);
-    float w = head.width, head_h = head.height;
+    Font font = GuiFont(FNT_COOL);
+    Rectangle plaque = HeroesDetailsPlaque(bounds);
+    float scale = bounds.width / HEROES_DETAILS_WIDTH;
+    UiDrawTexture(GuiTex(GUI_PLAQUE_COMMON + (CharacterShownRarity(card->ch) - RARITY_COMMON)), plaque, WHITE);
+    UiDrawTexture(card->coin, HudFitRect(plaque, -0.02f, -0.2f, 0.5f, 0.55f, 1.0f), WHITE);
 
-    int plaque_id = GUI_PLAQUE_COMMON + (CharacterShownRarity(card->ch) - RARITY_COMMON);
-    UiDrawTexture(GuiTex(plaque_id), head, WHITE);
+    Rectangle name = UiRect(plaque, 0.5f, 0.35f, 0.7f, 0.27f), rarity = UiRect(plaque, 0.5f, 0.64f, 0.7f, 0.2f);
+    HeroesDrawFitted(font, card->name, name, 24.0f * scale, (Color){230, 230, 230, 255});
+    HeroesDrawFitted(font, card->rarity, rarity, 18.0f * scale, card->rarity_color);
+}
 
-    float cw = head_h * 0.55f;
-    UiDrawTexture(card->coin, (Rectangle){head.x + (w - cw) * -0.02f, head.y + (head_h - cw) * -0.2f, cw, cw}, WHITE);
+static void HeroesDrawDetailsLevel(const HeroCard *card, Rectangle body) {
+    Font font = GuiFont(FNT_COOL);
+    float scale = HeroesDetailsScale(body);
+    Rectangle badge = HeroesDetailsPart(body, HEROES_DETAILS_BADGE);
+    UiDrawTexture(GuiTex(GUI_CARD_LEVEL), badge, WHITE);
+    char text[16];
+    snprintf(text, sizeof(text), "%d", card->level);
+    float size = UiFitTextSize(font, text, 40.0f * scale, 1.0f, badge.width * HEROES_LEVEL_BADGE_TEXT_WIDTH);
+    UiDrawTextCentered(font, text, badge, size, WHITE);
+    if (card->max_level <= 0) return;
+    Rectangle max_level = HeroesDetailsPart(body, HEROES_DETAILS_MAX_LEVEL);
+    snprintf(text, sizeof(text), "/%d", card->max_level);
+    size = UiFitTextSize(font, text, 36.0f * scale, 1.0f, max_level.width);
+    UiDrawTextLeftMiddle(font, text, max_level, size, HEROES_DETAILS_GREY);
+}
 
-    float fs = 24.0f;
-    Vector2 tsz = MeasureTextEx(title_font, card->name, fs, 1.0f);
-    DrawTextEx(title_font, card->name, (Vector2){head.x + (w - tsz.x) * 0.5f, head.y + 26.0f}, fs, 1.0f, off_white);
-    fs = 18.0f;
-    tsz = MeasureTextEx(title_font, card->rarity, fs, 1.0f);
-    DrawTextEx(
-        title_font, card->rarity, (Vector2){head.x + (w - tsz.x) * 0.5f, head.y + 53.0f}, fs, 1.0f, card->rarity_color
-    );
+static void HeroesDrawDetailsTier(const HeroCard *card, Rectangle body) {
+    float scale = HeroesDetailsScale(body);
+    Rectangle pips = HeroesDetailsPart(body, HEROES_DETAILS_TIER_PIPS);
+    float gap = HEROES_DETAILS_PIP_GAP * scale, width = (pips.width - gap * (TIER_COUNT - 1)) / TIER_COUNT;
+    for (int i = 0; i < TIER_COUNT; i++) {
+        Rectangle src = {i <= (int)card->ch->tier ? 0.0f : 197.0f, 0.0f, 59.0f, 32.0f};
+        Rectangle dst = {pips.x + (width + gap) * (float)i, pips.y, width, pips.height};
+        DrawTexturePro(GuiTex(GUI_DETAILS_PIPS), src, dst, (Vector2){0, 0}, 0.0f, WHITE);
+    }
+
+    Font font = GuiFont(FNT_COOL);
+    Rectangle area = HeroesDetailsPart(body, HEROES_DETAILS_TIER_NAME);
+    char current[8], both[16];
+    const char *top = TIER_NAMES[card->ch->max_tier];
+    snprintf(current, sizeof(current), "%s/", TIER_NAMES[card->ch->tier]);
+    snprintf(both, sizeof(both), "%s%s", current, top);
+    float size = UiFitTextSize(font, both, 26.0f * scale, 1.0f, area.width);
+    UiDrawTextRight(font, top, area, size, HEROES_DETAILS_GREY);
+    area.width -= MeasureTextEx(font, top, size, 1.0f).x + 1.0f;
+    UiDrawTextRight(font, current, area, size, WHITE);
+}
+
+static void HeroesDrawDetailsXp(const HeroCard *card, Rectangle body) {
+    Rectangle bar = HeroesDetailsPart(body, HEROES_DETAILS_XP_BAR);
+    UiDrawTexture(GuiTex(GUI_DETAILS_BAR), bar, (Color){62, 62, 62, 255});
+    if (card->xp_frac > 0.0f) {
+        Texture2D fill = GuiTex(GUI_CARD_BAR_FILL);
+        Rectangle src = {0, 0, fill.width * card->xp_frac, fill.height};
+        Rectangle dst = {bar.x, bar.y, bar.width * card->xp_frac, bar.height};
+        DrawTexturePro(fill, src, dst, (Vector2){0, 0}, 0.0f, WHITE);
+    }
+    if (!card->gallery_preview && card->max_level > 0 && card->level >= card->max_level)
+        HeroesDrawFitted(GuiFont(FNT_MENU), LocGet("CONSUME_PROGRESS_BAR_MAXED"), bar, bar.height * 0.8f, WHITE);
+}
+
+static void HeroesDrawDetailsStats(const HeroCard *card, Rectangle body) {
+    char power[16], health[16], crit[16];
+    snprintf(power, sizeof(power), "%d", card->power);
+    snprintf(health, sizeof(health), "%d", card->health);
+    snprintf(crit, sizeof(crit), "%d%%", card->crit);
+    const struct {
+        Texture2D icon;
+        const char *text;
+    } stats[] = {
+        {GuiTex(GUI_DETAILS_POWER), power},
+        {GuiTex(GUI_DETAILS_HEALTH), health},
+        {GuiTex(GUI_DETAILS_CRIT), crit},
+        {card->init_icon, card->speed},
+    };
+    Font font = GuiFont(FNT_MENU);
+    float scale = HeroesDetailsScale(body);
+    for (int i = 0; i < (int)(sizeof(stats) / sizeof(stats[0])); i++) {
+        Rectangle cell = HeroesDetailsPart(body, HEROES_DETAILS_STAT_CELLS[i]);
+        float icon = 35.5f * scale;
+        UiDrawTexture(stats[i].icon, (Rectangle){cell.x, cell.y + (cell.height - icon) * 0.5f, icon, icon}, WHITE);
+        float size = UiFitTextSize(font, stats[i].text, 26.0f * scale, 1.0f, cell.width - icon * 1.1f);
+        UiDrawTextRight(font, stats[i].text, cell, size, HEROES_DETAILS_WHITE);
+    }
+}
+
+static void HeroesDrawDetailsText(HeroCard *card, Rectangle body) {
+    Font font = GuiFont(FNT_MENU);
+    float scale = HeroesDetailsScale(body);
+    Rectangle area = HeroesDetailsPart(body, HEROES_DETAILS_TEXT);
+    float used = HeroesDrawRich(font, card->info, area, 17.0f * scale, HEROES_DETAILS_WHITE) + 4.0f * scale;
+    Rectangle rest = {area.x, area.y + used, area.width, area.height - used};
+    if (card->desc_fs <= 0.0f) {
+        card->desc_fs = 17.0f;
+        while (card->desc_fs > 10.0f &&
+               HeroesRichLayout(font, card->description, rest, card->desc_fs * scale, HEROES_DETAILS_WHITE, false) >
+                   rest.height)
+            card->desc_fs -= 0.5f;
+    }
+    HeroesDrawRich(font, card->description, rest, card->desc_fs * scale, HEROES_DETAILS_WHITE);
 }
 
 static void HeroesDrawDetailsAt(HeroCard *card, Rectangle bounds) {
-    Font title_font = GuiFont(FNT_COOL), body_font = GuiFont(FNT_MENU);
-    Color off_white = {230, 230, 230, 255}, grey = {127, 127, 127, 255};
-
     Rectangle body = HeroesDetailsBody(bounds);
-    float w = body.width, body_h = body.height;
-    float sx = w / 512.0f, sy = body_h / 512.0f;
-
     UiDrawTexture(GuiTex(GUI_UNIT_DETAILS), body, WHITE);
     HeroesDrawDetailsHead(card, bounds);
-
-    {
-        float bw = 76.0f;
-        Rectangle badge = {body.x + 29.0f, body.y + 22.0f, bw, bw};
-        Texture2D star = GuiTex(GUI_CARD_LEVEL);
-        UiDrawTexture(star, badge, WHITE);
-
-        char text[16];
-        snprintf(text, sizeof(text), "%d", card->level);
-        float fs = UiFitTextSize(title_font, text, 40.0f, 1.0f, bw * HEROES_LEVEL_BADGE_TEXT_WIDTH);
-        UiDrawTextCentered(title_font, text, (Rectangle){badge.x, badge.y, bw, bw}, fs, WHITE);
-
-        if (card->max_level > 0) {
-            snprintf(text, sizeof(text), "/%d", card->max_level);
-            fs = 30.0f;
-            DrawTextEx(
-                title_font, text, (Vector2){badge.x + bw + 10.0f, badge.y + bw * 0.5f - fs * 0.5f}, fs, 1.0f, grey
-            );
-        }
-
-        Texture2D pips = GuiTex(GUI_DETAILS_PIPS);
-        int tier = (int)card->ch->tier, max_tier = (int)card->ch->max_tier;
-        float pw = 34.0f, ph = 17.0f, gap = 4.0f;
-        float px0 = body.x + 232.0f * sx, py0 = body.y + 30.0f * sy;
-        for (int i = 0; i < 4; i++) {
-            Rectangle src = {i <= tier ? 0.0f : 197.0f, 0, 59, 32};
-            Rectangle dst = {px0 + i * (pw + gap), py0, pw, ph};
-            DrawTexturePro(pips, src, dst, (Vector2){0, 0}, 0.0f, WHITE);
-        }
-
-        fs = 22.0f;
-        const char *max_num = TIER_NAMES[max_tier];
-        char cur[8];
-        snprintf(cur, sizeof(cur), "%s/", TIER_NAMES[tier]);
-        Vector2 max_sz = MeasureTextEx(title_font, max_num, fs, 1.0f);
-        Vector2 cur_sz = MeasureTextEx(title_font, cur, fs, 1.0f);
-        float lx = body.x + HEROES_DETAILS_LEVEL_RIGHT * sx - max_sz.x - cur_sz.x;
-        DrawTextEx(title_font, cur, (Vector2){lx, py0 - 3.0f}, fs, 1.0f, WHITE);
-        DrawTextEx(title_font, max_num, (Vector2){lx + cur_sz.x, py0 - 3.0f}, fs, 1.0f, grey);
-
-        Rectangle bar = {px0, body.y + 68.0f * sy, body.x + HEROES_DETAILS_LEVEL_RIGHT * sx - px0, 14.0f};
-        Texture2D bar_bg = GuiTex(GUI_DETAILS_BAR);
-        UiDrawTexture(bar_bg, bar, (Color){62, 62, 62, 255});
-        if (card->xp_frac > 0.0f) {
-            Texture2D fill = GuiTex(GUI_CARD_BAR_FILL);
-            Rectangle fill_src = {0, 0, fill.width * card->xp_frac, fill.height};
-            Rectangle fill_dst = {bar.x, bar.y, bar.width * card->xp_frac, bar.height};
-            DrawTexturePro(fill, fill_src, fill_dst, (Vector2){0, 0}, 0.0f, WHITE);
-        }
-    }
-
-    {
-        typedef struct {
-            Texture2D icon;
-            const char *text;
-            float box_l, box_r, box_y;
-        } StatCell;
-        char power[16], health[16], crit[16];
-        snprintf(power, sizeof(power), "%d", card->power);
-        snprintf(health, sizeof(health), "%d", card->health);
-        snprintf(crit, sizeof(crit), "%d%%", card->crit);
-        StatCell cells[4] = {
-            {GuiTex(GUI_DETAILS_POWER), power, 43, 247, 127},
-            {GuiTex(GUI_DETAILS_HEALTH), health, 260, 466, 127},
-            {GuiTex(GUI_DETAILS_CRIT), crit, 43, 247, 181},
-            {card->init_icon, card->speed, 260, 466, 181},
-        };
-
-        for (int i = 0; i < 4; i++) {
-            float box_h = 48.0f * sy;
-            float cy = body.y + cells[i].box_y * sy + box_h * 0.5f;
-            float ih = 34.0f;
-            Rectangle icon = {body.x + cells[i].box_l * sx + 6.0f, cy - ih * 0.5f, ih, ih};
-            UiDrawTexture(cells[i].icon, icon, WHITE);
-            float fs = 26.0f;
-            UiDrawTextRight(
-                body_font,
-                cells[i].text,
-                (Rectangle){0.0f, cy, body.x + cells[i].box_r * sx - 10.0f, 0.0f},
-                fs,
-                off_white
-            );
-        }
-    }
-
-    {
-        Rectangle text_area = {body.x + 50.0f * sx, body.y + 246.0f * sy, 410.0f * sx, 216.0f * sy};
-        float used = HeroesDrawRich(body_font, card->info, text_area, 17.0f, off_white);
-        Rectangle desc_area = {text_area.x, text_area.y + used + 4.0f, text_area.width, text_area.height - used};
-        if (card->desc_fs <= 0.0f) {
-            float fs = 17.0f;
-            while (fs > 10.0f &&
-                   HeroesRichLayout(body_font, card->description, desc_area, fs, off_white, false) > desc_area.height) {
-                fs -= 0.5f;
-            }
-            card->desc_fs = fs;
-        }
-        HeroesDrawRich(body_font, card->description, desc_area, card->desc_fs, off_white);
-    }
+    HeroesDrawDetailsLevel(card, body);
+    HeroesDrawDetailsTier(card, body);
+    HeroesDrawDetailsXp(card, body);
+    HeroesDrawDetailsStats(card, body);
+    HeroesDrawDetailsText(card, body);
 }
 
 static void HeroesDrawDetails(HeroCard *card, float span_x, float span_w) {

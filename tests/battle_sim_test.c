@@ -8035,6 +8035,26 @@ static void TestLevelsPastTheCatalogCapKeepTheUsualXpGrowth(void) {
     AssertLevelStepsKeepGrowing("UNIT_ELVENMAGE", 81 - CONSUME_STAR_RANK_LEVELS);
 }
 
+static float RectRight(Rectangle r) {
+    return r.x + r.width;
+}
+
+static void TestHeroPanelRowsShareTheXpBarColumn(void) {
+    Rectangle bar = HEROES_DETAILS_XP_BAR, action = HEROES_DETAILS_STAR_ACTION;
+    assert(action.x == bar.x && action.width == bar.width && HEROES_DETAILS_TIER_PIPS.x == bar.x);
+    assert(fabsf(RectRight(HEROES_DETAILS_TIER_NAME) - RectRight(bar)) < 0.01f);
+    assert(fabsf(RectRight(HEROES_DETAILS_STAT_CELLS[1]) - RectRight(bar)) < 0.01f);
+    assert(HEROES_DETAILS_STARS.y == action.y && HEROES_DETAILS_STARS.height == action.height);
+    assert(RectRight(HEROES_DETAILS_STARS) < action.x);
+
+    Rectangle bounds = {10.0f, 20.0f, 220.0f, 220.0f / HEROES_DETAILS_ASPECT};
+    Rectangle body = HeroesDetailsBody(bounds), plaque = HeroesDetailsPlaque(bounds);
+    assert(fabsf(body.y + body.height - (bounds.y + bounds.height)) < 0.01f);
+    assert(fabsf(plaque.x + plaque.width * 0.5f - (bounds.x + bounds.width * 0.5f)) < 0.01f);
+    Rectangle half = HeroesDetailsPart(body, action);
+    assert(fabsf(half.width - action.width * 0.5f) < 0.01f && fabsf(half.x - body.x - action.x * 0.5f) < 0.01f);
+}
+
 static void TestWispsEarnNoStars(void) {
     cJSON *root = ProgressionLoadCharacterCatalog();
     const cJSON *catalog = cJSON_GetObjectItemCaseSensitive(root, "characters");
@@ -13124,6 +13144,7 @@ int main(void) {
     TestHeroLevelTablesCoverGoldStars();
     TestLevelsPastTheCatalogCapKeepTheUsualXpGrowth();
     TestWispsEarnNoStars();
+    TestHeroPanelRowsShareTheXpBarColumn();
     TestHeroStarRanksClimbBronzeSilverGold();
     TestStarMergeTakesOnlySpareCopies();
     TestBattleHeroBuildCarriesStarRank();

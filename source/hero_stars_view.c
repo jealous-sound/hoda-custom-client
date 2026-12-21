@@ -1,15 +1,9 @@
 #define HERO_STARS_MERGE_ACTION "star_merge"
 #define HERO_STARS_VIEW_MESSAGE_CAP 1024
-#define HERO_STARS_VIEW_ROW_LEFT 112.0f
-#define HERO_STARS_VIEW_ROW_RIGHT 466.0f
-#define HERO_STARS_VIEW_ROW_TOP 89.0f
-#define HERO_STARS_VIEW_ROW_HEIGHT 31.0f
-#define HERO_STARS_VIEW_DETAILS_SPAN 512.0f
-#define HERO_STARS_VIEW_BUTTON_WIDTH 170.0f
-#define HERO_STARS_VIEW_BUTTON_TEXT_SCALE 0.58f
+#define HERO_STARS_VIEW_BUTTON_TEXT_SCALE 0.62f
+#define HERO_STARS_VIEW_ROW_STAR_OVERLAP 0.95f
 #define HERO_STARS_VIEW_LABEL_CAP 64
 #define HERO_STARS_VIEW_TEXT_SIZE 18.0f
-#define HERO_STARS_VIEW_TEXT_GAP 10.0f
 #define HERO_STARS_VIEW_STAR_SPACING 1.08f
 #define HERO_STARS_VIEW_DIALOG_BAND_CENTRE 0.42f
 #define HERO_STARS_VIEW_DIALOG_CARD_SIZE 112.0f
@@ -99,41 +93,27 @@ bool HeroStarsViewCloseDialog(void) {
     return true;
 }
 
-static Rectangle HeroStarsViewRow(Rectangle body) {
-    float sx = body.width / HERO_STARS_VIEW_DETAILS_SPAN, sy = body.height / HERO_STARS_VIEW_DETAILS_SPAN;
-    return (Rectangle){
-        body.x + HERO_STARS_VIEW_ROW_LEFT * sx,
-        body.y + HERO_STARS_VIEW_ROW_TOP * sy,
-        (HERO_STARS_VIEW_ROW_RIGHT - HERO_STARS_VIEW_ROW_LEFT) * sx,
-        HERO_STARS_VIEW_ROW_HEIGHT * sy,
-    };
-}
-
 static bool HeroStarsViewCelebrates(const Character *ch) {
     double elapsed = GetTime() - hero_stars_view.celebrated_at;
     return ch->instance_id == hero_stars_view.celebrated_instance && hero_stars_view.celebrated_instance != 0 &&
            elapsed < HERO_STARS_VIEW_CELEBRATION_PULSES / HERO_STAR_EARNING_PULSE_HZ;
 }
 
-static float HeroStarsViewDrawStars(const Character *ch, Rectangle row) {
-    float size = row.height * 0.95f, spacing = size * HERO_STARS_VIEW_STAR_SPACING;
-    float width = spacing * (float)(HERO_STARS_PER_TIER - 1) + size;
-    Vector2 centre = {row.x + width * 0.5f, row.y + row.height * 0.5f};
+static void HeroStarsViewDrawStars(const Character *ch, Rectangle row) {
+    float size = row.width / (HERO_STARS_VIEW_ROW_STAR_OVERLAP * (float)(HERO_STARS_PER_TIER - 1) + 1.0f);
+    float spacing = size * HERO_STARS_VIEW_ROW_STAR_OVERLAP;
+    Vector2 centre = {row.x + row.width * 0.5f, row.y + row.height * 0.5f};
     if (HeroStarsViewCelebrates(ch)) {
         float pulse = HeroStarsEarningPulse(GetTime() - hero_stars_view.celebrated_at);
         HeroStarsDrawEarning(ch->star_rank, centre, size, spacing, pulse);
     } else {
         HeroStarsDrawRow(ch->star_rank, centre, size, spacing, true, WHITE);
     }
-    return row.x + width;
 }
 
-static void HeroStarsViewDrawLabel(const char *text, float left, float right, Rectangle row, Color color) {
+static void HeroStarsViewDrawLabel(const char *text, Rectangle area, float scale, Color color) {
     Font font = GuiFont(FNT_MENU);
-    Rectangle area = {
-        left + HERO_STARS_VIEW_TEXT_GAP, row.y, right - left - HERO_STARS_VIEW_TEXT_GAP * 2.0f, row.height
-    };
-    float size = UiFitTextSize(font, text, HERO_STARS_VIEW_TEXT_SIZE, 1.0f, area.width);
+    float size = UiFitTextSize(font, text, HERO_STARS_VIEW_TEXT_SIZE * scale, 1.0f, area.width);
     UiDrawTextLeftMiddle(font, text, area, size, color);
 }
 
@@ -158,24 +138,20 @@ void HeroStarsViewDrawRow(const Player *p, int hero, Rectangle body, bool input)
     const Character *ch = &p->roster[hero];
     if (!HeroStarsEarnable(ch)) return;
     HeroStarsViewEnsure();
-    Rectangle row = HeroStarsViewRow(body);
-    float after_stars = HeroStarsViewDrawStars(ch, row);
-    float row_right = row.x + row.width;
+    HeroStarsViewDrawStars(ch, HeroesDetailsPart(body, HEROES_DETAILS_STARS));
+    Rectangle action = HeroesDetailsPart(body, HEROES_DETAILS_STAR_ACTION);
+    float scale = HeroesDetailsScale(body);
     if (ch->star_rank >= HERO_STAR_RANK_MAX) {
         Color gold = HERO_STARS_VIEW_TIER_COLORS[HERO_STAR_TIER_GOLD];
-        HeroStarsViewDrawLabel(LocGet("HODA_HERO_STARS_MAXED"), after_stars, row_right, row, gold);
+        HeroStarsViewDrawLabel(LocGet("HODA_HERO_STARS_MAXED"), action, scale, gold);
         return;
     }
     if (ch->tier != ch->max_tier) {
         char hint[128];
         LocFormat1(hint, sizeof(hint), "HODA_HERO_STARS_NEEDS_TOP_TIER", TIER_NAMES[ch->max_tier]);
-        HeroStarsViewDrawLabel(hint, after_stars, row_right, row, HERO_STARS_VIEW_HINT_COLOR);
+        HeroStarsViewDrawLabel(hint, action, scale, HERO_STARS_VIEW_HINT_COLOR);
         return;
     }
-    float sx = body.width / HERO_STARS_VIEW_DETAILS_SPAN;
-    Rectangle button = {
-        row_right - HERO_STARS_VIEW_BUTTON_WIDTH * sx, row.y, HERO_STARS_VIEW_BUTTON_WIDTH * sx, row.height
-    };
     int needed = HeroStarCopiesFor(ch->star_rank);
     int owned = PlayerStarCopies(p, hero, NULL, 0);
     LocFormatInt2(
@@ -183,7 +159,7 @@ void HeroStarsViewDrawRow(const Player *p, int hero, Rectangle body, bool input)
     );
     bool ready = owned >= needed && PlayerStarTargetAllowed(p, hero);
     Button *merge = ready ? &hero_stars_view.merge_ready : &hero_stars_view.merge_short;
-    if (!ButtonDrawTinted(merge, button, input, ready ? WHITE : LIGHTGRAY)) return;
+    if (!ButtonDrawTinted(merge, action, input, ready ? WHITE : LIGHTGRAY)) return;
     if (ready)
         HeroStarsViewOpenDialog(p, hero);
     else

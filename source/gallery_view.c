@@ -675,6 +675,7 @@ static void GalleryShowCurrentUnit(Gallery *g, Player *p, HomeBackground *scene)
     Texture2D portrait = g->card.portrait;
     HeroCardBuild(&g->card, &g->shown_unit);
     g->card.portrait = portrait;
+    g->card.gallery_preview = true;
 
     if (GalleryRecordClearNew(&p->gallery, definition->id)) ProgressionSave(p);
     const GalleryRecord *record = GalleryRecordFind(&p->gallery, definition->id);
