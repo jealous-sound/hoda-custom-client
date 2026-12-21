@@ -33,7 +33,7 @@
     "--nudge fights each hero with its own handicap raised by PCT percent, to show how steep the win rate is.\n"       \
     "--calibrate moves the handicaps toward an even win rate for ROUNDS rounds and writes them back.\n"                \
     "--ceiling lowers only the heroes that win more than PCT percent and writes just those, as the PvP trim list;\n"   \
-    "a trim smaller than 3 percent is left out.\n"                                                                     \
+    "a trim smaller than 3 percent is left out, and the four Legendary cows keep the trim set for their herd.\n"       \
     "With --adversarial it instead runs ROUNDS passes of that search, keeping the squads found, and each pass "        \
     "lowers\n"                                                                                                         \
     "a hero's handicap by its share of the meta and lets it recover toward the handicap it started with.\n"            \
@@ -605,6 +605,15 @@ static void BalanceWriteHandicaps(const Balance *b, const BalanceOptions *o) {
     fclose(file);
 }
 
+static bool BalanceTrimmedForItsHerd(const BalanceHero *hero) {
+    static const char *const herd[] = {
+        "UNIT_SUNHORNHEIFER", "UNIT_CINDERHOOF", "UNIT_FADEBORNHEIFER", "UNIT_BLIGHTMOTHER"
+    };
+    for (int i = 0; i < (int)(sizeof(herd) / sizeof(herd[0])); i++)
+        if (!strcmp(hero->id, herd[i])) return true;
+    return false;
+}
+
 static float BalanceCalibrationTargetPct(const BalanceOptions *o) {
     return o->ceiling_pct ? (float)o->ceiling_pct : BALANCE_EVEN_WIN_PCT;
 }
@@ -628,6 +637,7 @@ static void BalanceCalibrate(Balance *b, const BalanceOptions *o) {
         for (int i = 0; i < b->hero_count; i++) {
             const BalanceHero *hero = &b->heroes[i];
             if (!BalanceIsGated(o, hero) || !BalanceFought(hero)) continue;
+            if (o->ceiling_pct && BalanceTrimmedForItsHerd(hero)) continue;
             int *pct = &b->budget.heroes[i].budget_pct;
             *pct = BalanceCalibratedHandicap(o, round, *pct, BalanceWinPct(hero));
         }
