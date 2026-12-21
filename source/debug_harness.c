@@ -1001,13 +1001,16 @@ static int DebugAddStarHero(Game *game, const char *id, int rank) {
 }
 
 static void DebugPrepareHeroStars(Game *game, DebugShot *shot) {
-    bool merge = DebugShotIs(shot, "heroes_stars_merge");
-    if ((!merge && !DebugShotIs(shot, "heroes_stars")) || shot->flow_started) return;
+    bool merge = DebugShotIs(shot, "heroes_stars_merge"), help = DebugShotIs(shot, "heroes_stars_help");
+    if ((!merge && !help && !DebugShotIs(shot, "heroes_stars")) || shot->flow_started) return;
     shot->flow_started = true;
     const char *id = getenv("HOD_STAR_HERO") ? getenv("HOD_STAR_HERO") : DEBUG_STAR_HERO;
     int target = DebugAddStarHero(game, id, EnvInt("HOD_STAR_RANK", DEBUG_STAR_RANK));
-    int needed = HeroStarCopiesFor(game->player.roster[target].star_rank);
-    for (int i = 0; i < needed; i++) {
+    Character *hero = &game->player.roster[target];
+    hero->tier = (Tier)EnvInt("HOD_STAR_TIER", (int)hero->tier);
+    int needed = HeroStarCopiesFor(hero->star_rank);
+    int copies = EnvInt("HOD_STAR_COPIES", help ? 0 : needed);
+    for (int i = 0; i < copies; i++) {
         int copy = -1;
         DebugConsumeDefinition(game, id, &copy);
     }
@@ -1019,6 +1022,7 @@ static void DebugPrepareHeroStars(Game *game, DebugShot *shot) {
     RosterRefreshOrder(&game->heroes.roster, &game->player);
     game->heroes.selected = target;
     if (merge) HeroStarsViewOpenDialog(&game->player, target);
+    if (help) HeroStarsViewOpenHelp(&game->player, target, copies, needed);
 }
 
 static int DebugGearHero(const Game *game) {

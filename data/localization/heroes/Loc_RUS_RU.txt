@@ -1399,10 +1399,11 @@ HODA_HERO_STARS_TIER_BRONZE|Бронза
 HODA_HERO_STARS_TIER_SILVER|Серебро
 HODA_HERO_STARS_TIER_GOLD|Золото
 HODA_HERO_STARS_MERGE_BUTTON|Слить
-HODA_HERO_STARS_MERGE_TITLE|Слияние копий
-HODA_HERO_STARS_MERGE_ONE|Слить 1 копию героя «{0}» с этим героем?
-HODA_HERO_STARS_MERGE_MANY|Слить {0} копии героя «{1}» с этим героем?
+HODA_HERO_STARS_MERGE_TITLE|Слить копии с героем «{0}»?
 HODA_HERO_STARS_LEVEL_CAP|Макс. уровень вырастет с {0} до {1}
-HODA_HERO_STARS_NEEDS_TOP_TIER|Слияние копий на ступени {0}
+HODA_HERO_STARS_NEEDS_TOP_TIER|Звёзды доступны на ступени {0}
 HODA_HERO_STARS_MAXED|Все звёзды получены
 HODA_HERO_STARS_MERGE_COUNT|Слить {0}/{1}
+HODA_HERO_STARS_HELP_TITLE|Звёзды героя
+HODA_HERO_STARS_HELP|Лишние копии для следующей звезды: {0}/{1}\n\nКаждая слитая копия отдаёт свой опыт и даёт +1 к макс. уровню. Не считаются копии в отряде, в экспедиции, со снаряжением и с поддержкой.
+HODA_HERO_STARS_KEPT|Нельзя пожертвовать героя со звёздами.

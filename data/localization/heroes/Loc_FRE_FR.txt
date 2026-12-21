@@ -1399,10 +1399,11 @@ HODA_HERO_STARS_TIER_BRONZE|Bronze
 HODA_HERO_STARS_TIER_SILVER|Argent
 HODA_HERO_STARS_TIER_GOLD|Or
 HODA_HERO_STARS_MERGE_BUTTON|Fusionner
-HODA_HERO_STARS_MERGE_TITLE|Fusion de copies
-HODA_HERO_STARS_MERGE_ONE|Fusionner 1 copie de {0} avec ce héros ?
-HODA_HERO_STARS_MERGE_MANY|Fusionner {0} copies de {1} avec ce héros ?
+HODA_HERO_STARS_MERGE_TITLE|Fusionner avec {0} ?
 HODA_HERO_STARS_LEVEL_CAP|Le niveau max passe de {0} à {1}
-HODA_HERO_STARS_NEEDS_TOP_TIER|Fusion des copies au grade {0}
+HODA_HERO_STARS_NEEDS_TOP_TIER|Étoiles dès le grade {0}
 HODA_HERO_STARS_MAXED|Toutes les étoiles obtenues
 HODA_HERO_STARS_MERGE_COUNT|Fusionner {0}/{1}
+HODA_HERO_STARS_HELP_TITLE|Étoiles du héros
+HODA_HERO_STARS_HELP|Copies en trop pour la prochaine étoile : {0}/{1}\n\nChaque copie fusionnée donne son XP et +1 niveau max. Les copies ne comptent pas si elles sont dans une équipe, en expédition, équipées ou consolidées.
+HODA_HERO_STARS_KEPT|Vous ne pouvez pas sacrifier un héros étoilé.

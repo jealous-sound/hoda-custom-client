@@ -1,4 +1,5 @@
 
+#define HEROES_LEVEL_BADGE_TEXT_WIDTH 0.62f
 #define HEROES_GEAR_COLUMN_WIDTH 64.0f
 #define HEROES_DETAILS_HEAD_HEIGHT 93.0f
 #define HEROES_DETAILS_LEVEL_RIGHT 460.0f
@@ -993,7 +994,7 @@ static void HeroesDrawDetailsAt(HeroCard *card, Rectangle bounds) {
 
         char text[16];
         snprintf(text, sizeof(text), "%d", card->level);
-        float fs = 40.0f;
+        float fs = UiFitTextSize(title_font, text, 40.0f, 1.0f, bw * HEROES_LEVEL_BADGE_TEXT_WIDTH);
         UiDrawTextCentered(title_font, text, (Rectangle){badge.x, badge.y, bw, bw}, fs, WHITE);
 
         if (card->max_level > 0) {
@@ -1125,7 +1126,9 @@ static void RosterDrawCard(const HeroCard *card, Rectangle cell, const RosterCar
         UiDrawTexture(GuiTex(GUI_CARD_LEVEL), badge, WHITE);
         char level[16];
         snprintf(level, sizeof(level), "%d", card->level);
-        UiDrawTextCentered(font, level, badge, badge_size * 0.62f, WHITE);
+        float level_size =
+            UiFitTextSize(font, level, badge_size * 0.62f, 1.0f, badge_size * HEROES_LEVEL_BADGE_TEXT_WIDTH);
+        UiDrawTextCentered(font, level, badge, level_size, WHITE);
     }
 
     if (state->in_use) {
@@ -1286,7 +1289,7 @@ int GearViewTakeChangedHero(void);
 int GearViewShownWornSlot(int hero);
 void GearDrawWornItemCard(const Character *ch, int slot, Rectangle area);
 void HeroStarsViewDrawRow(const Player *p, int hero, Rectangle body, bool input);
-void HeroStarsViewDrawDialog(Player *p);
+void HeroStarsViewDrawDialog(const Heroes *h, Player *p);
 bool HeroStarsViewTakeMerge(HeroStarsMerge *out);
 
 static void HeroesTakeStarMerge(Heroes *h, const Player *p) {
@@ -1405,7 +1408,7 @@ HeroesButton HeroesDraw(Heroes *h, Player *p) {
         GearViewDrawSlots(p, hero, details, !stars_open);
     }
     GearViewDrawDialogs(p);
-    HeroStarsViewDrawDialog(p);
+    HeroStarsViewDrawDialog(h, p);
     HeroesTakeStarMerge(h, p);
     int changed_hero = GearViewTakeChangedHero();
     if (changed_hero >= 0) HeroesRebuildCard(h, p, changed_hero);

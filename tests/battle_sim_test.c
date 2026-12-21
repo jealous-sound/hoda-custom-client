@@ -8016,6 +8016,41 @@ static void TestHeroLevelTablesCoverGoldStars(void) {
     PlayerUnloadRoster(&player);
 }
 
+static void AssertLevelStepsKeepGrowing(const char *id, int last_original_level) {
+    Character ch = {0};
+    StrCopy(ch.id, sizeof(ch.id), id);
+    const ConsumeXpTable *table = ConsumeProfileFor(&ch)->level_table;
+    const int *row = table->xp + last_original_level - 1;
+    int step = row[0] - row[-1], growth = step - (row[-1] - row[-2]);
+    assert(step > 0 && growth >= 0);
+    for (int level = last_original_level + 1; level <= table->count; level++) {
+        step += growth;
+        assert(ConsumeXpForLevel(table, level) - ConsumeXpForLevel(table, level - 1) == step);
+    }
+}
+
+static void TestLevelsPastTheCatalogCapKeepTheUsualXpGrowth(void) {
+    AssertLevelStepsKeepGrowing("UNIT_MERRILL", CONSUME_CATALOG_TOP_LEVEL);
+    AssertLevelStepsKeepGrowing("UNIT_INFERNOGOLEM", 131 - CONSUME_STAR_RANK_LEVELS);
+    AssertLevelStepsKeepGrowing("UNIT_ELVENMAGE", 81 - CONSUME_STAR_RANK_LEVELS);
+}
+
+static void TestWispsEarnNoStars(void) {
+    cJSON *root = ProgressionLoadCharacterCatalog();
+    const cJSON *catalog = cJSON_GetObjectItemCaseSensitive(root, "characters");
+    Player player = {0};
+    ProgressionInitializePlayerDefaults(&player);
+    PlayerLoadRoster(&player, HOD_CACHE "characters.json", HOD_CACHE "player_starter.json");
+    int wisp, spare;
+    ConsumeTestAdd(&player, catalog, "UNIT_LEGENDARYWHITEWISP", &wisp);
+    ConsumeTestAdd(&player, catalog, "UNIT_LEGENDARYWHITEWISP", &spare);
+    assert(player.roster[wisp].tier == player.roster[wisp].max_tier);
+    assert(!HeroStarsEarnable(&player.roster[wisp]) && !PlayerStarTargetAllowed(&player, wisp));
+    assert(PlayerStarMerge(&player, wisp, &spare, 1) == -1);
+    cJSON_Delete(root);
+    PlayerUnloadRoster(&player);
+}
+
 static void TestHeroStarRanksClimbBronzeSilverGold(void) {
     const int copies[] = {1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 0};
     const int bonus[] = {0, 1, 2, 3, 4, 5, 7, 9, 11, 13, 15, 18, 21, 24, 27, 30};
@@ -8102,9 +8137,15 @@ static void TestStarMergeTakesOnlySpareCopies(void) {
     assert(PlayerStarMerge(&player, target, geared, 1) == -1);
     assert(player.roster_count == count + 6);
 
+    player.roster[low_copy].xp = 400;
+    int consumed = player.missions.counters[MISSION_STAT_CONSUMED];
+    int combined = player.missions.counters[MISSION_STAT_COMBINED];
     int moved = PlayerStarMerge(&player, target, cheapest, 1);
     assert(moved >= 0 && player.roster_count == count + 5);
     hero = &player.roster[moved];
+    assert(hero->xp >= 400);
+    assert(player.missions.counters[MISSION_STAT_CONSUMED] == consumed + 1);
+    assert(player.missions.counters[MISSION_STAT_COMBINED] == combined + 1);
     assert(hero->instance_id == target_instance && hero->star_rank == 1);
     assert(hero->stats[hero->tier].max_level == base_cap + 1);
     for (int i = 0; i < player.roster_count; i++) assert(player.roster[i].instance_id != low_instance);
@@ -13081,6 +13122,8 @@ int main(void) {
     TestStarGuaranteeCountersSurviveASave();
     TestAscendedHeroLoadsAboveTheOldLevelCap();
     TestHeroLevelTablesCoverGoldStars();
+    TestLevelsPastTheCatalogCapKeepTheUsualXpGrowth();
+    TestWispsEarnNoStars();
     TestHeroStarRanksClimbBronzeSilverGold();
     TestStarMergeTakesOnlySpareCopies();
     TestBattleHeroBuildCarriesStarRank();

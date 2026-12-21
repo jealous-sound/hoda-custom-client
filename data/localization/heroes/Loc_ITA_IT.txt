@@ -1399,10 +1399,11 @@ HODA_HERO_STARS_TIER_BRONZE|Bronzo
 HODA_HERO_STARS_TIER_SILVER|Argento
 HODA_HERO_STARS_TIER_GOLD|Oro
 HODA_HERO_STARS_MERGE_BUTTON|Fondi
-HODA_HERO_STARS_MERGE_TITLE|Fondi copie
-HODA_HERO_STARS_MERGE_ONE|Fondere 1 copia di {0} con questo eroe?
-HODA_HERO_STARS_MERGE_MANY|Fondere {0} copie di {1} con questo eroe?
+HODA_HERO_STARS_MERGE_TITLE|Fondere con {0}?
 HODA_HERO_STARS_LEVEL_CAP|Il livello max sale da {0} a {1}
-HODA_HERO_STARS_NEEDS_TOP_TIER|Fondi copie al rango {0}
+HODA_HERO_STARS_NEEDS_TOP_TIER|Stelle dal rango {0}
 HODA_HERO_STARS_MAXED|Tutte le stelle ottenute
 HODA_HERO_STARS_MERGE_COUNT|Fondi {0}/{1}
+HODA_HERO_STARS_HELP_TITLE|Stelle dell'eroe
+HODA_HERO_STARS_HELP|Copie in più per la prossima stella: {0}/{1}\n\nOgni copia fusa dà i suoi PE e +1 al livello max. Le copie non contano se sono in una squadra, in spedizione, equipaggiate o fortificate.
+HODA_HERO_STARS_KEPT|Non puoi sacrificare un eroe con stelle.

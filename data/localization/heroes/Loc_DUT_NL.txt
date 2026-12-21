@@ -1399,10 +1399,11 @@ HODA_HERO_STARS_TIER_BRONZE|Brons
 HODA_HERO_STARS_TIER_SILVER|Zilver
 HODA_HERO_STARS_TIER_GOLD|Goud
 HODA_HERO_STARS_MERGE_BUTTON|Samenvoegen
-HODA_HERO_STARS_MERGE_TITLE|Kopieën samenvoegen
-HODA_HERO_STARS_MERGE_ONE|1 kopie van {0} met deze held samenvoegen?
-HODA_HERO_STARS_MERGE_MANY|{0} kopieën van {1} met deze held samenvoegen?
+HODA_HERO_STARS_MERGE_TITLE|Samenvoegen met {0}?
 HODA_HERO_STARS_LEVEL_CAP|Max. level stijgt van {0} naar {1}
-HODA_HERO_STARS_NEEDS_TOP_TIER|Kopieën samenvoegen op niveau {0}
+HODA_HERO_STARS_NEEDS_TOP_TIER|Sterren vanaf niveau {0}
 HODA_HERO_STARS_MAXED|Alle sterren verdiend
 HODA_HERO_STARS_MERGE_COUNT|Samenvoegen {0}/{1}
+HODA_HERO_STARS_HELP_TITLE|Heldensterren
+HODA_HERO_STARS_HELP|Extra kopieën voor de volgende ster: {0}/{1}\n\nElke samengevoegde kopie geeft zijn XP en +1 max. level. Kopieën tellen niet als ze in een team zitten, op expeditie zijn, uitrusting dragen of versterkt zijn.
+HODA_HERO_STARS_KEPT|Je kunt geen held met sterren opofferen.

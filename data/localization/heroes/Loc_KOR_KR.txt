@@ -1399,10 +1399,11 @@ HODA_HERO_STARS_TIER_BRONZE|브론즈
 HODA_HERO_STARS_TIER_SILVER|실버
 HODA_HERO_STARS_TIER_GOLD|골드
 HODA_HERO_STARS_MERGE_BUTTON|합치기
-HODA_HERO_STARS_MERGE_TITLE|중복 영웅 합치기
-HODA_HERO_STARS_MERGE_ONE|중복된 {0} 1명을 이 영웅에 합칠까요?
-HODA_HERO_STARS_MERGE_MANY|중복된 {1} {0}명을 이 영웅에 합칠까요?
+HODA_HERO_STARS_MERGE_TITLE|{0}에 합칠까요?
 HODA_HERO_STARS_LEVEL_CAP|최대 레벨이 {0}에서 {1}(으)로 오릅니다
-HODA_HERO_STARS_NEEDS_TOP_TIER|티어 {0}에서 중복 영웅 합치기
+HODA_HERO_STARS_NEEDS_TOP_TIER|티어 {0}에서 별 해제
 HODA_HERO_STARS_MAXED|모든 별 획득
 HODA_HERO_STARS_MERGE_COUNT|합치기 {0}/{1}
+HODA_HERO_STARS_HELP_TITLE|영웅의 별
+HODA_HERO_STARS_HELP|다음 별에 쓸 중복 영웅: {0}/{1}\n\n합친 영웅마다 그 XP를 얻고 최대 레벨이 1 오릅니다. 분대에 있거나 원정 중이거나 장비를 착용했거나 강화된 영웅은 세지 않습니다.
+HODA_HERO_STARS_KEPT|별이 있는 영웅은 희생할 수 없습니다.

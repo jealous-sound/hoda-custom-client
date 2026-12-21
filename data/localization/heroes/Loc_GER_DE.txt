@@ -1399,10 +1399,11 @@ HODA_HERO_STARS_TIER_BRONZE|Bronze
 HODA_HERO_STARS_TIER_SILVER|Silber
 HODA_HERO_STARS_TIER_GOLD|Gold
 HODA_HERO_STARS_MERGE_BUTTON|Verschmelzen
-HODA_HERO_STARS_MERGE_TITLE|Kopien verschmelzen
-HODA_HERO_STARS_MERGE_ONE|1 Kopie von {0} mit diesem Helden verschmelzen?
-HODA_HERO_STARS_MERGE_MANY|{0} Kopien von {1} mit diesem Helden verschmelzen?
+HODA_HERO_STARS_MERGE_TITLE|Mit {0} verschmelzen?
 HODA_HERO_STARS_LEVEL_CAP|Max. Level steigt von {0} auf {1}
-HODA_HERO_STARS_NEEDS_TOP_TIER|Kopien ab Stufe {0} verschmelzen
+HODA_HERO_STARS_NEEDS_TOP_TIER|Sterne ab Stufe {0}
 HODA_HERO_STARS_MAXED|Alle Sterne erhalten
 HODA_HERO_STARS_MERGE_COUNT|Verschmelzen {0}/{1}
+HODA_HERO_STARS_HELP_TITLE|Heldensterne
+HODA_HERO_STARS_HELP|Überzählige Kopien für den nächsten Stern: {0}/{1}\n\nJede verschmolzene Kopie gibt ihre EP und +1 max. Level. Kopien zählen nicht, solange sie in einer Gruppe oder auf einer Expedition sind, Ausrüstung tragen oder erhöht sind.
+HODA_HERO_STARS_KEPT|Du kannst keinen Helden mit Sternen opfern.

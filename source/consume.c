@@ -112,10 +112,16 @@ static const ConsumeArchetype *ConsumeFindArchetype(const char *name) {
 static void ConsumeExtendXpTable(ConsumeXpTable *table, int rows) {
     if (rows > CONSUME_MAX_XP_ROWS) TraceLog(LOG_FATAL, "Consume: XP table %s cannot reach %d rows", table->name, rows);
     int step = table->xp[table->count - 1] - table->xp[table->count - 2];
+    int step_growth = step - (table->xp[table->count - 2] - table->xp[table->count - 3]);
     while (table->count < rows) {
+        step += step_growth;
         table->xp[table->count] = table->xp[table->count - 1] + step;
         table->count++;
     }
+}
+
+static void ConsumeDropUnreachableLevelRow(ConsumeXpTable *table) {
+    if (table->count > CONSUME_CATALOG_TOP_LEVEL) table->count = CONSUME_CATALOG_TOP_LEVEL;
 }
 
 static void ConsumeCatalogLoadXpTables(const cJSON *json) {
@@ -129,7 +135,10 @@ static void ConsumeCatalogLoadXpTables(const cJSON *json) {
             if (table->count >= CONSUME_MAX_XP_ROWS) TraceLog(LOG_FATAL, "Consume: XP table %s too long", table->name);
             table->xp[table->count++] = row->valueint;
         }
-        if (!strcmp(table->name, CONSUME_HERO_LEVEL_TABLE)) ConsumeExtendXpTable(table, CONSUME_ASCENDED_DEFAULT_ROWS);
+        if (!strcmp(table->name, CONSUME_HERO_LEVEL_TABLE)) {
+            ConsumeDropUnreachableLevelRow(table);
+            ConsumeExtendXpTable(table, CONSUME_ASCENDED_DEFAULT_ROWS);
+        }
     }
 }
 

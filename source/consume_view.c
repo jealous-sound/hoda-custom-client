@@ -357,6 +357,10 @@ static void ConsumePlaceUnit(ConsumeScreen *c, HeroesBackground *scene, const Pl
         ConsumeShowMessage(c, LocGet("CONSUME_CONFIRMATION_SQUAD_WARNING"));
         return;
     }
+    if (ch->star_rank > 0) {
+        ConsumeShowMessage(c, LocGet(HERO_STARS_KEPT_KEY));
+        return;
+    }
     if (ConsumeSeedNeedsWarning(c, ch)) {
         c->pending_seed = index;
         c->warning_disable = false;

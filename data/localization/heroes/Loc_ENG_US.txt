@@ -1399,10 +1399,11 @@ HODA_HERO_STARS_TIER_BRONZE|Bronze
 HODA_HERO_STARS_TIER_SILVER|Silver
 HODA_HERO_STARS_TIER_GOLD|Gold
 HODA_HERO_STARS_MERGE_BUTTON|Merge
-HODA_HERO_STARS_MERGE_TITLE|Merge Copies
-HODA_HERO_STARS_MERGE_ONE|Merge 1 copy of {0} into this hero?
-HODA_HERO_STARS_MERGE_MANY|Merge {0} copies of {1} into this hero?
+HODA_HERO_STARS_MERGE_TITLE|Merge into {0}?
 HODA_HERO_STARS_LEVEL_CAP|Max level rises from {0} to {1}
-HODA_HERO_STARS_NEEDS_TOP_TIER|Merge copies at tier {0}
+HODA_HERO_STARS_NEEDS_TOP_TIER|Stars unlock at tier {0}
 HODA_HERO_STARS_MAXED|All stars earned
 HODA_HERO_STARS_MERGE_COUNT|Merge {0}/{1}
+HODA_HERO_STARS_HELP_TITLE|Hero Stars
+HODA_HERO_STARS_HELP|Spare copies for the next star: {0}/{1}\n\nEach copy you merge gives its XP and +1 max level. Copies don't count while they are in a squad, on an expedition, wearing gear or fortified.
+HODA_HERO_STARS_KEPT|You can't sacrifice a hero with stars.

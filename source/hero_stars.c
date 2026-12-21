@@ -2,6 +2,7 @@
 #define HERO_STAR_TIERS 3
 #define HERO_STAR_RANK_MAX (HERO_STAR_TIERS * HERO_STARS_PER_TIER)
 #define HERO_STAR_MAX_COPIES_PER_STAR HERO_STAR_TIERS
+#define HERO_STARS_KEPT_KEY "HODA_HERO_STARS_KEPT"
 #define HERO_STAR_ART CACHE_BUNDLE_RESOURCE("MissionLineSmart", "star")
 
 typedef enum {
@@ -39,7 +40,7 @@ static const char *const HERO_STAR_TIER_KEYS[HERO_STAR_TIERS + 1] = {
 static const float HERO_STAR_PORTRAIT_CENTRE_Y = 83.0f / 128.0f;
 static const float HERO_STAR_PORTRAIT_SIZE = 20.0f / 128.0f;
 static const float HERO_STAR_PORTRAIT_SPACING = 19.0f / 128.0f;
-static const Color HERO_STAR_EMPTY_TINT = {36, 36, 36, 210};
+static const Color HERO_STAR_EMPTY_TINT = {74, 76, 80, 235};
 static const double HERO_STAR_EARNING_PULSE_HZ = 1.25;
 static const float HERO_STAR_EARNING_MIN_ALPHA = 0.2f;
 static const float HERO_STAR_EARNING_GROWTH = 0.22f;
@@ -82,8 +83,12 @@ void HeroStarsSetRank(Character *ch, int rank) {
     ch->star_rank = rank;
 }
 
+bool HeroStarsEarnable(const Character *ch) {
+    return ch->stats[ch->max_tier].catalog_max_level > 1;
+}
+
 bool HeroStarsTargetReady(const Character *ch) {
-    return ch->tier == ch->max_tier && ch->star_rank < HERO_STAR_RANK_MAX;
+    return HeroStarsEarnable(ch) && ch->tier == ch->max_tier && ch->star_rank < HERO_STAR_RANK_MAX;
 }
 
 static Color HeroStarRecolor(Color pixel, HeroStarTint tint) {
@@ -131,7 +136,7 @@ static void HeroStarsDrawRowWith(
     int shown = show_empty ? HERO_STARS_PER_TIER : lit;
     if (shown == 0) return;
     Texture2D star = HeroStarTexture(HeroStarTierOf(rank));
-    Texture2D empty = HeroStarTexture(HERO_STAR_TIER_GOLD);
+    Texture2D empty = HeroStarTexture(HERO_STAR_TIER_SILVER);
     float left = centre.x - spacing * (float)(shown - 1) * 0.5f;
     int earning = earning_pulse >= 0.0f ? lit - 1 : -1;
     for (int i = 0; i < shown; i++) {
