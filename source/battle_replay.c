@@ -27,6 +27,7 @@ static cJSON *BattleReplayUnitJson(const Character *ch, int slot, bool player_si
         return unit;
     }
     cJSON_AddNumberToObject(unit, "consume_xp", ch->consume_xp);
+    if (ch->star_rank > 0) cJSON_AddNumberToObject(unit, BATTLE_UNIT_STAR_RANK_KEY, ch->star_rank);
     BattleReplayAddWornGear(unit, ch);
     cJSON *fortify = FortifyChildrenJson(ch);
     if (fortify) cJSON_AddItemToObject(unit, "fortify", fortify);

@@ -1,3 +1,4 @@
+#define BATTLE_UNIT_STAR_RANK_KEY "star_rank"
 
 #define BATTLE_CHANGER_MAX_EFFECTS 4
 #define BATTLE_CHANGER_MAX_GROUPS 2
@@ -23,6 +24,7 @@ typedef struct {
 typedef struct {
     int consume_xp;
     bool ascended;
+    int star_rank;
     short gear_defs[GEAR_SLOT_CAPACITY];
     FortifyChild fortify[FORTIFY_SLOT_COUNT];
 } BattleHeroBuild;
@@ -56,6 +58,7 @@ bool BattleHeroBuildLoad(BattleHeroBuild *build, const cJSON *unit) {
     memset(build, 0, sizeof(*build));
     build->consume_xp = JsonInt(unit, "consume_xp");
     build->ascended = JsonBool(unit, "ascended");
+    build->star_rank = HeroStarClampRank(JsonInt(unit, BATTLE_UNIT_STAR_RANK_KEY));
     if (!BattleGearDefsLoad(build->gear_defs, cJSON_GetObjectItemCaseSensitive(unit, "gear"))) return false;
     return FortifyChildrenParse(build->fortify, cJSON_GetObjectItemCaseSensitive(unit, "fortify"));
 }
@@ -75,6 +78,7 @@ bool BattleWornGearLoad(Character *ch, const cJSON *unit) {
 bool BattleHeroBuildApply(Character *ch, const BattleHeroBuild *build) {
     if (!ConsumeCharacterHasProfile(ch)) return false;
     if (build->ascended) GearApplyAscension(ch);
+    HeroStarsSetRank(ch, build->star_rank);
     ch->consume_xp = build->consume_xp;
     ConsumeNormalizeCharacter(ch);
     memcpy(ch->gear.defs, build->gear_defs, sizeof(ch->gear.defs));

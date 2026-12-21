@@ -1395,3 +1395,14 @@ HODA_AURA_PLUS50HP_COWS_STACKING_CURSEIMMUNE_SUNHORN_CINDERHOOF_BLIGHTMOTHER_75S
 HODA_AURA_PLUS50HP_COWS_STACKING_DRAINIMMUNE_SUNHORN_CINDERHOOF_FADEBORN_DEFENDER50_25DMGRES_COWS|<color=green>+50% Health and Power for Cows (stacking). Power drain immunity for Sunhorn Heifer, Cinderhoof and Fadeborn Heifer. 50% Defender. +25% damage resist for Cows.</color>
 HODA_AURA_PLUS50HP_COWS_STACKING_DEFENDER50_50EFFRES_COWS|<color=green>+50% Health and Power for Cows (stacking). 50% Defender. +50% all effect resist for Cows.</color>
 HODA_GALLERY_COW_TITLE|Cows
+HODA_HERO_STARS_TIER_BRONZE|Bronze
+HODA_HERO_STARS_TIER_SILVER|Silver
+HODA_HERO_STARS_TIER_GOLD|Gold
+HODA_HERO_STARS_MERGE_BUTTON|Merge
+HODA_HERO_STARS_MERGE_TITLE|Merge Copies
+HODA_HERO_STARS_MERGE_ONE|Merge 1 copy of {0} into this hero?
+HODA_HERO_STARS_MERGE_MANY|Merge {0} copies of {1} into this hero?
+HODA_HERO_STARS_LEVEL_CAP|Max level rises from {0} to {1}
+HODA_HERO_STARS_NEEDS_TOP_TIER|Merge copies at tier {0}
+HODA_HERO_STARS_MAXED|All stars earned
+HODA_HERO_STARS_MERGE_COUNT|Merge {0}/{1}

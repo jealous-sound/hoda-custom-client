@@ -1395,3 +1395,14 @@ HODA_AURA_PLUS50HP_COWS_STACKING_CURSEIMMUNE_SUNHORN_CINDERHOOF_BLIGHTMOTHER_75S
 HODA_AURA_PLUS50HP_COWS_STACKING_DRAINIMMUNE_SUNHORN_CINDERHOOF_FADEBORN_DEFENDER50_25DMGRES_COWS|<color=green>+50% a la Salud y Fuerza de las vacas (se acumula). Inmunidad al drenaje de Fuerza para Novilla Cuernosol, Pezuña de Ceniza y Novilla del Velo. +50% de Defensor. +25% de resistencia al daño para las vacas.</color>
 HODA_AURA_PLUS50HP_COWS_STACKING_DEFENDER50_50EFFRES_COWS|<color=green>+50% a la Salud y Fuerza de las vacas (se acumula). +50% de Defensor. +50% de resistencia a todos los efectos para las vacas.</color>
 HODA_GALLERY_COW_TITLE|Vacas
+HODA_HERO_STARS_TIER_BRONZE|Bronce
+HODA_HERO_STARS_TIER_SILVER|Plata
+HODA_HERO_STARS_TIER_GOLD|Oro
+HODA_HERO_STARS_MERGE_BUTTON|Fusionar
+HODA_HERO_STARS_MERGE_TITLE|Fusionar copias
+HODA_HERO_STARS_MERGE_ONE|¿Fusionar 1 copia de {0} con este héroe?
+HODA_HERO_STARS_MERGE_MANY|¿Fusionar {0} copias de {1} con este héroe?
+HODA_HERO_STARS_LEVEL_CAP|El nivel máx. sube de {0} a {1}
+HODA_HERO_STARS_NEEDS_TOP_TIER|Fusiona copias en el nivel {0}
+HODA_HERO_STARS_MAXED|Todas las estrellas obtenidas
+HODA_HERO_STARS_MERGE_COUNT|Fusionar {0}/{1}

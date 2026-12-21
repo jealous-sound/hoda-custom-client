@@ -1395,3 +1395,14 @@ HODA_AURA_PLUS50HP_COWS_STACKING_CURSEIMMUNE_SUNHORN_CINDERHOOF_BLIGHTMOTHER_75S
 HODA_AURA_PLUS50HP_COWS_STACKING_DRAINIMMUNE_SUNHORN_CINDERHOOF_FADEBORN_DEFENDER50_25DMGRES_COWS|<color=green>+50 % здоровья и силы для коров (суммируется). Невосприимчивость к вытягиванию силы для Солнцерогая Бурёнка, Пепельное Копыто и Рождённая Тенью. +50 % Заступнику. +25 % сопротивления урону для коров.</color>
 HODA_AURA_PLUS50HP_COWS_STACKING_DEFENDER50_50EFFRES_COWS|<color=green>+50 % здоровья и силы для коров (суммируется). +50 % Заступнику. +50 % сопротивления всем эффектам для коров.</color>
 HODA_GALLERY_COW_TITLE|Коровы
+HODA_HERO_STARS_TIER_BRONZE|Бронза
+HODA_HERO_STARS_TIER_SILVER|Серебро
+HODA_HERO_STARS_TIER_GOLD|Золото
+HODA_HERO_STARS_MERGE_BUTTON|Слить
+HODA_HERO_STARS_MERGE_TITLE|Слияние копий
+HODA_HERO_STARS_MERGE_ONE|Слить 1 копию героя «{0}» с этим героем?
+HODA_HERO_STARS_MERGE_MANY|Слить {0} копии героя «{1}» с этим героем?
+HODA_HERO_STARS_LEVEL_CAP|Макс. уровень вырастет с {0} до {1}
+HODA_HERO_STARS_NEEDS_TOP_TIER|Слияние копий на ступени {0}
+HODA_HERO_STARS_MAXED|Все звёзды получены
+HODA_HERO_STARS_MERGE_COUNT|Слить {0}/{1}

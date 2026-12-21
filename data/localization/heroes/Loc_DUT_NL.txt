@@ -1395,3 +1395,14 @@ HODA_AURA_PLUS50HP_COWS_STACKING_CURSEIMMUNE_SUNHORN_CINDERHOOF_BLIGHTMOTHER_75S
 HODA_AURA_PLUS50HP_COWS_STACKING_DRAINIMMUNE_SUNHORN_CINDERHOOF_FADEBORN_DEFENDER50_25DMGRES_COWS|<color=green>+50% energie en kracht voor koeien (stapelend). Immuniteit tegen krachtaftap voor Zonnehoornvaars, Sintelhoef en Vervagingsvaars. +50% Verdediger. +25% schadeweerstand voor koeien.</color>
 HODA_AURA_PLUS50HP_COWS_STACKING_DEFENDER50_50EFFRES_COWS|<color=green>+50% energie en kracht voor koeien (stapelend). +50% Verdediger. +50% weerstand tegen alle effecten voor koeien.</color>
 HODA_GALLERY_COW_TITLE|Koeien
+HODA_HERO_STARS_TIER_BRONZE|Brons
+HODA_HERO_STARS_TIER_SILVER|Zilver
+HODA_HERO_STARS_TIER_GOLD|Goud
+HODA_HERO_STARS_MERGE_BUTTON|Samenvoegen
+HODA_HERO_STARS_MERGE_TITLE|Kopieën samenvoegen
+HODA_HERO_STARS_MERGE_ONE|1 kopie van {0} met deze held samenvoegen?
+HODA_HERO_STARS_MERGE_MANY|{0} kopieën van {1} met deze held samenvoegen?
+HODA_HERO_STARS_LEVEL_CAP|Max. level stijgt van {0} naar {1}
+HODA_HERO_STARS_NEEDS_TOP_TIER|Kopieën samenvoegen op niveau {0}
+HODA_HERO_STARS_MAXED|Alle sterren verdiend
+HODA_HERO_STARS_MERGE_COUNT|Samenvoegen {0}/{1}

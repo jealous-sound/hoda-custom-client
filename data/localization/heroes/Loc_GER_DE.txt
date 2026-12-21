@@ -1395,3 +1395,14 @@ HODA_AURA_PLUS50HP_COWS_STACKING_CURSEIMMUNE_SUNHORN_CINDERHOOF_BLIGHTMOTHER_75S
 HODA_AURA_PLUS50HP_COWS_STACKING_DRAINIMMUNE_SUNHORN_CINDERHOOF_FADEBORN_DEFENDER50_25DMGRES_COWS|<color=green>+50 % Gesundheit & Stärke für Kühe (kumulativ). Stärkeentzug-Immunität für Sonnenhorn-Färse, Aschenhuf und Färse des Nichts. +50 % Verteidiger. +25 % Schadensresistenz für Kühe.</color>
 HODA_AURA_PLUS50HP_COWS_STACKING_DEFENDER50_50EFFRES_COWS|<color=green>+50 % Gesundheit & Stärke für Kühe (kumulativ). +50 % Verteidiger. +50 % Resistenz gegen alle Effekte für Kühe.</color>
 HODA_GALLERY_COW_TITLE|Kühe
+HODA_HERO_STARS_TIER_BRONZE|Bronze
+HODA_HERO_STARS_TIER_SILVER|Silber
+HODA_HERO_STARS_TIER_GOLD|Gold
+HODA_HERO_STARS_MERGE_BUTTON|Verschmelzen
+HODA_HERO_STARS_MERGE_TITLE|Kopien verschmelzen
+HODA_HERO_STARS_MERGE_ONE|1 Kopie von {0} mit diesem Helden verschmelzen?
+HODA_HERO_STARS_MERGE_MANY|{0} Kopien von {1} mit diesem Helden verschmelzen?
+HODA_HERO_STARS_LEVEL_CAP|Max. Level steigt von {0} auf {1}
+HODA_HERO_STARS_NEEDS_TOP_TIER|Kopien ab Stufe {0} verschmelzen
+HODA_HERO_STARS_MAXED|Alle Sterne erhalten
+HODA_HERO_STARS_MERGE_COUNT|Verschmelzen {0}/{1}

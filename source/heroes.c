@@ -736,8 +736,10 @@ bool HeroesSyncRoster(Heroes *h, const Player *p) {
     return true;
 }
 
+bool HeroStarsViewDialogOpen(void);
+
 bool HeroesBoardInputBlocked(const Heroes *h) {
-    return h->selected >= 0 || GearViewIsOpen();
+    return h->selected >= 0 || GearViewIsOpen() || HeroStarsViewDialogOpen();
 }
 
 bool HeroesCloseDetails(Heroes *h) {
@@ -1093,7 +1095,9 @@ static void RosterDrawCard(const HeroCard *card, Rectangle cell, const RosterCar
     if (state->selected) UiDrawTexture(GuiTex(GUI_CARD_SELECT), UiRect(cell, 0.5f, 0.5f, 1.1f, 1.1f), WHITE);
     if (state->fortified)
         UiDrawTexture(GuiTex(GUI_ROSTER_FORTIFIED), HudFitRect(cell, 0.5f, 0.5f, 1.9f, 0.96f, 0.97f), tint);
-    UiDrawTexture(card->portrait, UiRect(cell, 0.5f, 0.5f, 0.85f, 0.85f), tint);
+    Rectangle portrait = UiRect(cell, 0.5f, 0.5f, 0.85f, 0.85f);
+    UiDrawTexture(card->portrait, portrait, tint);
+    HeroStarsDrawOnPortrait(card->ch->star_rank, portrait, tint);
 
     float bh = cell.height * 0.06f, bw = bh * 10.0f;
     Rectangle bar = {cell.x + (cell.width - bw) * 0.68f, cell.y + (cell.height - bh) * 0.855f, bw, bh};
@@ -1275,20 +1279,31 @@ int HeroesDrawSquadTabs(Heroes *h, const Player *p, Rectangle view) {
 void GearViewOpenInventory(void);
 void GearViewClose(void);
 bool GearViewAcceptsInput(void);
-void GearViewDrawSlots(Player *p, int hero, Rectangle details);
+void GearViewDrawSlots(Player *p, int hero, Rectangle details, bool screen_input);
 void GearViewDrawPanel(Player *p);
 void GearViewDrawDialogs(Player *p);
 int GearViewTakeChangedHero(void);
 int GearViewShownWornSlot(int hero);
 void GearDrawWornItemCard(const Character *ch, int slot, Rectangle area);
+void HeroStarsViewDrawRow(const Player *p, int hero, Rectangle body, bool input);
+void HeroStarsViewDrawDialog(Player *p);
+bool HeroStarsViewTakeMerge(HeroStarsMerge *out);
 
-static void HeroesDrawSelectedDetails(HeroCard *card, int hero, Rectangle details) {
+static void HeroesTakeStarMerge(Heroes *h, const Player *p) {
+    HeroStarsMerge merge;
+    if (!HeroStarsViewTakeMerge(&merge)) return;
+    HeroesApplyConsume(h, p, merge.copies, merge.copy_count, merge.new_target);
+    h->selected = merge.new_target;
+}
+
+static void HeroesDrawSelectedDetails(const Player *p, HeroCard *card, int hero, Rectangle details, bool input) {
     int worn_slot = GearViewShownWornSlot(hero);
     if (GearInSlot(card->ch, worn_slot)) {
         HeroesDrawDetailsHead(card, details);
         GearDrawWornItemCard(card->ch, worn_slot, HeroesDetailsBody(details));
     } else {
         HeroesDrawDetailsAt(card, details);
+        HeroStarsViewDrawRow(p, hero, HeroesDetailsBody(details), input);
     }
 }
 
@@ -1300,6 +1315,7 @@ HeroesButton HeroesDraw(Heroes *h, Player *p) {
     HeroesCardContext card_context = {h, p, TutorialRunning() ? HeroesNewestRosterIndex(p) : -1};
     int selected_before = h->selected;
     bool gear_open = GearViewIsOpen();
+    bool stars_open = HeroStarsViewDialogOpen();
     int hovered = -1;
     RosterSyncPinnedSquad(&h->roster, p);
     if (gear_open)
@@ -1315,7 +1331,7 @@ HeroesButton HeroesDraw(Heroes *h, Player *p) {
 
     {
         Vector2 mouse = UiMouse();
-        bool ui_input = !UiInputBlocked() && !gear_open;
+        bool ui_input = !UiInputBlocked() && !gear_open && !stars_open;
         if (h->selected >= 0) {
             Rectangle details = HeroesDetailsBounds(156.0f, UiWidth() - 256.0f);
             TutorialAnchorSet(TUTORIAL_ANCHOR_HEROES_DETAILS, details);
@@ -1361,7 +1377,7 @@ HeroesButton HeroesDraw(Heroes *h, Player *p) {
 
         Rectangle inventory = {HEROES_GEAR_BUTTON_X, y, x - HEROES_GEAR_BUTTON_X - gap, (float)h->gray.idle.height};
         h->gear.label = gear_open ? LocGet("BUTTON_STORE_HERO_TAB") : LocGet("HODA_GEAR_REVEAL_WINDOW_TITLE");
-        if (ButtonDrawEx(&h->gear, inventory, gear_open ? GearViewAcceptsInput() : buttons_active)) {
+        if (ButtonDrawEx(&h->gear, inventory, gear_open ? GearViewAcceptsInput() : buttons_active && !stars_open)) {
             if (gear_open)
                 GearViewClose();
             else
@@ -1383,10 +1399,14 @@ HeroesButton HeroesDraw(Heroes *h, Player *p) {
     if (h->selected >= 0) {
         int hero = (int)(h->cards[h->selected].ch - p->roster);
         Rectangle details = HeroesDetailsBounds(156.0f, UiWidth() - 256.0f);
-        HeroesDrawSelectedDetails(&h->cards[h->selected], hero, details);
-        GearViewDrawSlots(p, hero, details);
+        HeroesDrawSelectedDetails(
+            p, &h->cards[h->selected], hero, details, !UiInputBlocked() && !gear_open && !stars_open
+        );
+        GearViewDrawSlots(p, hero, details, !stars_open);
     }
     GearViewDrawDialogs(p);
+    HeroStarsViewDrawDialog(p);
+    HeroesTakeStarMerge(h, p);
     int changed_hero = GearViewTakeChangedHero();
     if (changed_hero >= 0) HeroesRebuildCard(h, p, changed_hero);
 

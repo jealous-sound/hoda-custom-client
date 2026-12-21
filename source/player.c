@@ -523,7 +523,65 @@ static int PlayerRosterCompact(Player *p, const bool *remove, int keep_index) {
 
 bool PlayerConsumeSeedAllowed(const Player *p, int target, int seed) {
     return seed >= 0 && seed < p->roster_count && seed != target && !PlayerSquadsContain(p, seed) &&
-           !PlayerHeroAway(p, seed) && !PlayerHeroAway(p, target);
+           !PlayerHeroAway(p, seed) && !PlayerHeroAway(p, target) && p->roster[seed].star_rank == 0;
+}
+
+bool FortifyHasChildren(const Character *ch);
+
+bool PlayerStarTargetAllowed(const Player *p, int target) {
+    return target >= 0 && target < p->roster_count && HeroStarsTargetReady(&p->roster[target]) &&
+           !PlayerHeroAway(p, target);
+}
+
+bool PlayerStarCopyAllowed(const Player *p, int target, int copy) {
+    if (target < 0 || target >= p->roster_count || copy < 0 || copy >= p->roster_count || copy == target) return false;
+    const Character *ch = &p->roster[copy];
+    return !strcmp(ch->id, p->roster[target].id) && ch->star_rank == 0 && !ch->ascended && !GearHasEquipped(ch) &&
+           !ch->gear.prestige_unlocked && !FortifyHasChildren(ch) && !PlayerSquadsContain(p, copy) &&
+           !PlayerHeroAway(p, copy);
+}
+
+static bool PlayerStarCopyCheaper(const Character *a, const Character *b) {
+    if (a->tier != b->tier) return a->tier < b->tier;
+    if (a->level != b->level) return a->level < b->level;
+    if (a->consume_xp != b->consume_xp) return a->consume_xp < b->consume_xp;
+    if (a->xp != b->xp) return a->xp < b->xp;
+    return a->instance_id > b->instance_id;
+}
+
+int PlayerStarCopies(const Player *p, int target, int *cheapest, int capacity) {
+    int eligible = 0, kept = 0;
+    for (int i = 0; i < p->roster_count; i++) {
+        if (!PlayerStarCopyAllowed(p, target, i)) continue;
+        eligible++;
+        const Character *copy = &p->roster[i];
+        if (kept == capacity && (capacity == 0 || !PlayerStarCopyCheaper(copy, &p->roster[cheapest[kept - 1]])))
+            continue;
+        int at = kept < capacity ? kept++ : kept - 1;
+        while (at > 0 && PlayerStarCopyCheaper(copy, &p->roster[cheapest[at - 1]])) {
+            cheapest[at] = cheapest[at - 1];
+            at--;
+        }
+        cheapest[at] = i;
+    }
+    return eligible;
+}
+
+int PlayerStarMerge(Player *p, int target, const int *copies, int count) {
+    if (!PlayerStarTargetAllowed(p, target) || count != HeroStarCopiesFor(p->roster[target].star_rank)) return -1;
+    bool *remove = (bool *)MemAlloc((unsigned int)p->roster_count);
+    bool valid = true;
+    for (int i = 0; i < count && valid; i++) {
+        valid = PlayerStarCopyAllowed(p, target, copies[i]) && !remove[copies[i]];
+        if (valid) remove[copies[i]] = true;
+    }
+    int result = -1;
+    if (valid) {
+        HeroStarsSetRank(&p->roster[target], p->roster[target].star_rank + 1);
+        result = PlayerRosterCompact(p, remove, target);
+    }
+    MemFree(remove);
+    return result;
 }
 
 int PlayerConsumeUnits(Player *p, int target, const int *seeds, int count) {

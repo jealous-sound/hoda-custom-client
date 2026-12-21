@@ -1395,3 +1395,14 @@ HODA_AURA_PLUS50HP_COWS_STACKING_CURSEIMMUNE_SUNHORN_CINDERHOOF_BLIGHTMOTHER_75S
 HODA_AURA_PLUS50HP_COWS_STACKING_DRAINIMMUNE_SUNHORN_CINDERHOOF_FADEBORN_DEFENDER50_25DMGRES_COWS|<color=green>+50% de Saúde e Força para Vacas (cumulativo). Imunidade a dreno de Força para Novilha Chifre-Solar, Casco de Cinzas e Novilha do Imaterial. +50% de Defensor. +25% de resistência a dano para Vacas.</color>
 HODA_AURA_PLUS50HP_COWS_STACKING_DEFENDER50_50EFFRES_COWS|<color=green>+50% de Saúde e Força para Vacas (cumulativo). +50% de Defensor. +50% de resistência a todos os efeitos para Vacas.</color>
 HODA_GALLERY_COW_TITLE|Vacas
+HODA_HERO_STARS_TIER_BRONZE|Bronze
+HODA_HERO_STARS_TIER_SILVER|Prata
+HODA_HERO_STARS_TIER_GOLD|Ouro
+HODA_HERO_STARS_MERGE_BUTTON|Fundir
+HODA_HERO_STARS_MERGE_TITLE|Fundir cópias
+HODA_HERO_STARS_MERGE_ONE|Fundir 1 cópia de {0} com este herói?
+HODA_HERO_STARS_MERGE_MANY|Fundir {0} cópias de {1} com este herói?
+HODA_HERO_STARS_LEVEL_CAP|O nível máx. sobe de {0} para {1}
+HODA_HERO_STARS_NEEDS_TOP_TIER|Funda cópias no Nível {0}
+HODA_HERO_STARS_MAXED|Todas as estrelas obtidas
+HODA_HERO_STARS_MERGE_COUNT|Fundir {0}/{1}

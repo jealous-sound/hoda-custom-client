@@ -1395,3 +1395,14 @@ HODA_AURA_PLUS50HP_COWS_STACKING_CURSEIMMUNE_SUNHORN_CINDERHOOF_BLIGHTMOTHER_75S
 HODA_AURA_PLUS50HP_COWS_STACKING_DRAINIMMUNE_SUNHORN_CINDERHOOF_FADEBORN_DEFENDER50_25DMGRES_COWS|<color=green>+50% Salute e Potere per le mucche (cumulabile). Immunità all'assorbimento di Potere per Giovenca Cornosole, Zoccolo di Cenere e Giovenca dell'Oblio. +50% Difensore. +25% resistenza ai danni per le mucche.</color>
 HODA_AURA_PLUS50HP_COWS_STACKING_DEFENDER50_50EFFRES_COWS|<color=green>+50% Salute e Potere per le mucche (cumulabile). +50% Difensore. +50% a tutte le resistenze agli effetti per le mucche.</color>
 HODA_GALLERY_COW_TITLE|Mucche
+HODA_HERO_STARS_TIER_BRONZE|Bronzo
+HODA_HERO_STARS_TIER_SILVER|Argento
+HODA_HERO_STARS_TIER_GOLD|Oro
+HODA_HERO_STARS_MERGE_BUTTON|Fondi
+HODA_HERO_STARS_MERGE_TITLE|Fondi copie
+HODA_HERO_STARS_MERGE_ONE|Fondere 1 copia di {0} con questo eroe?
+HODA_HERO_STARS_MERGE_MANY|Fondere {0} copie di {1} con questo eroe?
+HODA_HERO_STARS_LEVEL_CAP|Il livello max sale da {0} a {1}
+HODA_HERO_STARS_NEEDS_TOP_TIER|Fondi copie al rango {0}
+HODA_HERO_STARS_MAXED|Tutte le stelle ottenute
+HODA_HERO_STARS_MERGE_COUNT|Fondi {0}/{1}
