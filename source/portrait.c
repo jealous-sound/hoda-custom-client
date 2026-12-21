@@ -10,6 +10,7 @@
 #define PORTRAIT_FILL_DIAGONAL_WEIGHT 0.7f
 #define PORTRAIT_FILL_SMOOTHING_PASSES 24
 #define PORTRAIT_OVERLAY_DIR EXTRA_ASSET_DIR "gui/portrait_frames/"
+#define PORTRAIT_STAR_FILL_DIR EXTRA_ASSET_DIR "gui/portrait_star_fills/"
 #define PORTRAIT_PAINTED_MAX_STARS 3
 #define PORTRAIT_OVERLAY_OPAQUE_ALPHA 250
 #define PORTRAIT_REF_CAPACITY 256
@@ -223,6 +224,30 @@ void PortraitPaintOverPaintedStars(Image *portrait, int stars) {
     }
 }
 
+const char *PortraitStarFillRef(const char *icon) {
+    return TextFormat(PORTRAIT_STAR_FILL_DIR "%s.png", icon);
+}
+
+bool PortraitPaintBakedStarFill(Image *portrait, Image fill) {
+    if (!PortraitHasPaintedLayout(*portrait) || fill.width != PORTRAIT_SIZE || fill.height != PORTRAIT_SIZE)
+        return false;
+    Rectangle whole = {0, 0, PORTRAIT_SIZE, PORTRAIT_SIZE};
+    ImageDraw(portrait, fill, whole, whole, WHITE);
+    return true;
+}
+
+static void PortraitPaintOutLegendaryStars(Image *portrait, const char *icon, int stars) {
+    const char *ref = PortraitStarFillRef(icon);
+    if (ResourceExists(ref)) {
+        Image fill = ResourceLoadImage(ref);
+        ImageFormat(&fill, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
+        bool painted = PortraitPaintBakedStarFill(portrait, fill);
+        UnloadImage(fill);
+        if (painted) return;
+    }
+    PortraitPaintOverPaintedStars(portrait, stars);
+}
+
 Image PortraitCompose(Image portrait, Rectangle art, Image overlay, Rectangle window) {
     Image canvas = GenImageColor(overlay.width, overlay.height, BLANK);
     ImageDraw(&canvas, portrait, art, window, WHITE);
@@ -259,7 +284,8 @@ void PortraitOverlaysUnload(void) {
     }
 }
 
-static Texture2D PortraitLoadFramed(const char *ref, PortraitRarity rarity, const PortraitOverlay *overlay) {
+static Texture2D
+PortraitLoadFramed(const char *icon, const char *ref, PortraitRarity rarity, const PortraitOverlay *overlay) {
     Image image = ResourceLoadImage(ref);
     if (!image.data) return (Texture2D){0};
     ImageFormat(&image, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
@@ -268,7 +294,7 @@ static Texture2D PortraitLoadFramed(const char *ref, PortraitRarity rarity, cons
         UnloadImage(image);
         return painted;
     }
-    if (rarity.painted == RARITY_LEGENDARY) PortraitPaintOverPaintedStars(&image, rarity.painted_stars);
+    if (rarity.painted == RARITY_LEGENDARY) PortraitPaintOutLegendaryStars(&image, icon, rarity.painted_stars);
     Image framed = PortraitCompose(image, PortraitArtRect(rarity.painted), overlay->image, overlay->window);
     UnloadImage(image);
     Texture2D texture = LoadTextureFromImage(framed);
@@ -301,7 +327,7 @@ Texture2D GuiPortraitLoad(const char *icon, PortraitRarity rarity) {
     StrCopy(ref, sizeof(ref), GuiPortraitRef(icon));
     if (!ResourceExists(ref)) TraceLog(LOG_FATAL, "Assets: missing portrait %s", icon);
     const PortraitOverlay *overlay = PortraitOverlayFor(rarity);
-    Texture2D t = overlay ? PortraitLoadFramed(ref, rarity, overlay) : ResourceLoadTexture(ref);
+    Texture2D t = overlay ? PortraitLoadFramed(icon, ref, rarity, overlay) : ResourceLoadTexture(ref);
     if (t.id == 0) TraceLog(LOG_FATAL, "Assets: failed to load portrait %s", ref);
     GenTextureMipmaps(&t);
     SetTextureFilter(t, TEXTURE_FILTER_TRILINEAR);

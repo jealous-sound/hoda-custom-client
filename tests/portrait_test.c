@@ -147,6 +147,33 @@ static void TestPaintedStarsArePaintedOutOfTheArt(void) {
     UnloadImage(portrait);
 }
 
+static void TestABakedFillRepaintsOnlyItsOwnPixels(void) {
+    Image portrait = TestPortrait();
+    for (int y = TEST_STAR_TOP; y < TEST_STAR_BOTTOM; y++)
+        for (int x = TEST_STAR_LEFT; x < TEST_STAR_RIGHT; x++) *PortraitPixel(portrait, x, y) = TEST_PAINTED_STAR;
+    Image fill = GenImageColor(PORTRAIT_SIZE, PORTRAIT_SIZE, (Color){255, 0, 255, 0});
+    for (int y = TEST_STAR_TOP; y < TEST_STAR_BOTTOM; y++)
+        for (int x = TEST_STAR_LEFT; x < TEST_STAR_RIGHT; x++) *PortraitPixel(fill, x, y) = TEST_ART;
+    assert(PortraitPaintBakedStarFill(&portrait, fill));
+    for (int y = 0; y < PORTRAIT_SIZE; y++) {
+        for (int x = 0; x < PORTRAIT_SIZE; x++) {
+            Color expected = PortraitInsideArt(x, y) ? TEST_ART : TEST_OLD_FRAME;
+            assert(TestSameColor(*PortraitPixel(portrait, x, y), expected));
+        }
+    }
+    UnloadImage(fill);
+    UnloadImage(portrait);
+}
+
+static void TestABakedFillOfAnotherSizeIsRefused(void) {
+    Image portrait = TestPortrait();
+    Image fill = GenImageColor(PORTRAIT_SIZE / 2, PORTRAIT_SIZE / 2, TEST_PAINTED_STAR);
+    assert(!PortraitPaintBakedStarFill(&portrait, fill));
+    assert(TestSameColor(*PortraitPixel(portrait, PORTRAIT_ART_LEFT, PORTRAIT_ART_TOP), TEST_ART));
+    UnloadImage(fill);
+    UnloadImage(portrait);
+}
+
 static void TestGreenArtAwayFromThePaintedStarsIsKept(void) {
     Image portrait = TestPortrait();
     for (int y = TEST_STAR_TOP; y < TEST_STAR_BOTTOM; y++)
@@ -204,6 +231,8 @@ int main(void) {
     TestMythicArtIsCutAbovePaintedStarsKeepingItsShape();
     TestAMythicPortraitLeavesItsPaintedStarsOutOfTheWindow();
     TestPaintedStarsArePaintedOutOfTheArt();
+    TestABakedFillRepaintsOnlyItsOwnPixels();
+    TestABakedFillOfAnotherSizeIsRefused();
     TestGreenArtAwayFromThePaintedStarsIsKept();
     TestTheFillFollowsTheSurroundingShading();
     TestAPortraitOfAnotherSizeKeepsItsPaintedStars();

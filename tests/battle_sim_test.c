@@ -2805,6 +2805,19 @@ static void TestGeneratedFxCurvesAndDragonJet(void) {
     free(battle);
 }
 
+static bool TestPortraitHasPaintedStars(const char *ref, int stars) {
+    Image painted = ResourceLoadImage(ref);
+    ImageFormat(&painted, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
+    Image filled = ImageCopy(painted);
+    PortraitPaintOverPaintedStars(&filled, stars);
+    size_t bytes = (size_t)painted.width * (size_t)painted.height * sizeof(Color);
+    bool changed = memcmp(painted.data, filled.data, bytes) != 0;
+    if (changed) fprintf(stderr, "portrait with painted stars has no baked star fill: %s\n", ref);
+    UnloadImage(filled);
+    UnloadImage(painted);
+    return changed;
+}
+
 static void TestPortraitCoverage(void) {
     cJSON *root = JsonLoadFile(HOD_CACHE "characters.json");
     assert(root);
@@ -2831,6 +2844,9 @@ static void TestPortraitCoverage(void) {
             const char *ref = GuiPortraitRef(ch.icon_prefab[tier]);
             if (!ResourceExists(ref)) fprintf(stderr, "missing portrait: %s\n", ref);
             assert(ResourceExists(ref));
+            if (PortraitRarityOf(&ch).painted == RARITY_LEGENDARY &&
+                !ResourceExists(PortraitStarFillRef(ch.icon_prefab[tier])))
+                assert(!TestPortraitHasPaintedStars(ref, PortraitRarityOf(&ch).painted_stars));
             checked++;
         }
     }
