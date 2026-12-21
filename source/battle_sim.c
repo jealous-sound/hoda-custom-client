@@ -34,6 +34,8 @@ typedef struct {
 #define SIM_GEAR_TARGET_RULE_CAPACITY 16
 #define SIM_TARGET_ROLL_RESOLUTION 10000u
 #define SIM_IMMUNE_RESIST_PCT 100
+#define SIM_UNIVERSAL_DAMAGE_RESIST_MAX_PCT 75
+#define SIM_DAMAGE_RESIST_MAX_PCT 100
 #define SIM_GEAR_DEATH_PASSES 4
 #define SIM_GEAR_ACTION_RESERVE 64
 #define SIM_DEFENDER_ABSORB_PCT 25
@@ -1606,22 +1608,28 @@ static bool SimEffectLands(BattleSim *s, int chance_pct, int resist_pct) {
 static int SimDamageAfterResist(int damage, int shield, int resist) {
     if (damage <= 0 || (!shield && !resist)) return damage;
     int mitigated = damage - shield;
-    if (resist > RUNE_RESIST_MAX_PCT) resist = RUNE_RESIST_MAX_PCT;
+    if (resist > SIM_DAMAGE_RESIST_MAX_PCT) resist = SIM_DAMAGE_RESIST_MAX_PCT;
     if (resist != 0) mitigated = (int)lroundf(mitigated * ((100 - resist) / 100.0f));
     return mitigated > SIM_RUNE_SHIELDED_HIT_MIN_DAMAGE ? mitigated : SIM_RUNE_SHIELDED_HIT_MIN_DAMAGE;
 }
 
+static int SimDamageResistPct(int universal, int versus) {
+    if (universal > SIM_UNIVERSAL_DAMAGE_RESIST_MAX_PCT) universal = SIM_UNIVERSAL_DAMAGE_RESIST_MAX_PCT;
+    return universal + versus;
+}
+
 static int SimMitigatedDamage(const BattleSim *s, const SimUnit *actor, const SimUnit *t, int damage) {
     const RuneBonus *bonus = &s->rune_bonus[t->side];
-    int shield =
-        bonus->damage_shield + t->gear.raw_damage_resist + SimGearVersusStat(s, t, actor, GEAR_STAT_RAW_DAMAGE_RESIST);
-    int resist =
-        bonus->damage_resist_pct + t->gear.damage_resist_pct + SimGearVersusStat(s, t, actor, GEAR_STAT_DAMAGE_RESIST);
+    int shield = bonus->damage_shield + t->gear.raw_damage_resist;
+    int versus_shield = SimGearVersusStat(s, t, actor, GEAR_STAT_RAW_DAMAGE_RESIST);
+    int universal = bonus->damage_resist_pct + t->gear.damage_resist_pct;
+    int versus = SimGearVersusStat(s, t, actor, GEAR_STAT_DAMAGE_RESIST);
     if (s->stat_budget) {
-        resist += StatBudgetFlatResistPct(s->stat_budget, shield);
-        shield = 0;
+        universal += StatBudgetFlatResistPct(s->stat_budget, shield);
+        versus += StatBudgetFlatResistPct(s->stat_budget, versus_shield);
+        shield = versus_shield = 0;
     }
-    return SimDamageAfterResist(damage, shield, resist);
+    return SimDamageAfterResist(damage, shield + versus_shield, SimDamageResistPct(universal, versus));
 }
 
 static bool SimSideSeesStealth(const BattleSim *s, int side) {
