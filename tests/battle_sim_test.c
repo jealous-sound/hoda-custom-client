@@ -2820,6 +2820,12 @@ static void TestPortraitCoverage(void) {
         const char *overlay = PortraitOverlayRef(PortraitRarityOf(&ch));
         if (overlay && !ResourceExists(overlay)) fprintf(stderr, "missing portrait frame: %s\n", overlay);
         assert(!overlay || ResourceExists(overlay));
+        if (overlay) {
+            const PortraitOverlay *frame = PortraitOverlayFor(PortraitRarityOf(&ch));
+            Rectangle art = PortraitArtRect(RARITY_COMMON);
+            assert(frame && frame->window.x == art.x && frame->window.y == art.y);
+            assert(frame->window.width == art.width && frame->window.height == art.height);
+        }
         for (int tier = 0; tier < TIER_COUNT; tier++) {
             assert(ch.icon_prefab[tier][0]);
             const char *ref = GuiPortraitRef(ch.icon_prefab[tier]);

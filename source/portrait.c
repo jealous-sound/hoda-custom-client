@@ -3,20 +3,21 @@
 #define PORTRAIT_ART_TOP 9
 #define PORTRAIT_ART_RIGHT 119
 #define PORTRAIT_ART_BOTTOM 92
+#define PORTRAIT_MYTHIC_STAR_TOP 77
 #define PORTRAIT_STAR_MIN_GREEN 80
 #define PORTRAIT_STAR_GREEN_LEAD 15
 #define PORTRAIT_STAR_HALO 2
 #define PORTRAIT_FILL_DIAGONAL_WEIGHT 0.7f
 #define PORTRAIT_FILL_SMOOTHING_PASSES 24
 #define PORTRAIT_OVERLAY_DIR EXTRA_ASSET_DIR "gui/portrait_frames/"
-#define PORTRAIT_OVERLAY_MAX_STARS 3
+#define PORTRAIT_PAINTED_MAX_STARS 3
 #define PORTRAIT_OVERLAY_OPAQUE_ALPHA 250
 #define PORTRAIT_REF_CAPACITY 256
 
 typedef struct {
     Rarity painted;
     Rarity framed;
-    int stars;
+    int painted_stars;
 } PortraitRarity;
 
 typedef struct {
@@ -35,17 +36,18 @@ static const char *const PORTRAIT_OVERLAY_RARITY_NAMES[RARITY_MYTHIC + 1] = {
     [RARITY_RARE] = "rare",
     [RARITY_EPIC] = "epic",
     [RARITY_LEGENDARY] = "legendary",
+    [RARITY_MYTHIC] = "mythic",
 };
 
-static const PortraitZone PORTRAIT_PAINTED_STAR_ZONES[PORTRAIT_OVERLAY_MAX_STARS + 1] = {
+static const PortraitZone PORTRAIT_PAINTED_STAR_ZONES[PORTRAIT_PAINTED_MAX_STARS + 1] = {
     [1] = {53, 79, 75, PORTRAIT_ART_BOTTOM},
     [2] = {43, 79, 83, PORTRAIT_ART_BOTTOM},
     [3] = {33, 74, 95, PORTRAIT_ART_BOTTOM},
 };
 
-static PortraitOverlay portrait_overlays[RARITY_MYTHIC + 1][PORTRAIT_OVERLAY_MAX_STARS + 1];
+static PortraitOverlay portrait_overlays[RARITY_MYTHIC + 1];
 
-static int PortraitCardStars(Rarity painted, int stars) {
+static int PortraitPaintedStars(Rarity painted, int stars) {
     return painted == RARITY_LEGENDARY ? stars : 0;
 }
 
@@ -53,7 +55,7 @@ PortraitRarity PortraitRarityOf(const Character *ch) {
     return (PortraitRarity){
         ch->original_rarity,
         ch->ascended ? RARITY_MYTHIC : ch->rarity,
-        PortraitCardStars(ch->original_rarity, ch->stars),
+        PortraitPaintedStars(ch->original_rarity, ch->stars),
     };
 }
 
@@ -61,7 +63,7 @@ PortraitRarity PortraitRarityOfDefinition(const cJSON *def) {
     Rarity played = RarityFromString(JsonStr(def, "rarity"));
     const char *original = JsonStr(def, "original_rarity");
     Rarity painted = original[0] ? RarityFromString(original) : played;
-    return (PortraitRarity){painted, played, PortraitCardStars(painted, JsonInt(def, "stars"))};
+    return (PortraitRarity){painted, played, PortraitPaintedStars(painted, JsonInt(def, "stars"))};
 }
 
 PortraitRarity PortraitRarityAsPainted(void) {
@@ -71,8 +73,7 @@ PortraitRarity PortraitRarityAsPainted(void) {
 const char *PortraitOverlayRef(PortraitRarity rarity) {
     if (rarity.framed < RARITY_COMMON || rarity.framed > RARITY_MYTHIC) return NULL;
     const char *name = PORTRAIT_OVERLAY_RARITY_NAMES[rarity.framed];
-    if (!name || rarity.stars < 0 || rarity.stars > PORTRAIT_OVERLAY_MAX_STARS) return NULL;
-    return TextFormat(PORTRAIT_OVERLAY_DIR "%s_%d.png", name, rarity.stars);
+    return name ? TextFormat(PORTRAIT_OVERLAY_DIR "%s.png", name) : NULL;
 }
 
 static bool PortraitHasPaintedLayout(Image image) {
@@ -88,13 +89,17 @@ static bool PortraitInsideArt(int x, int y) {
     return x >= PORTRAIT_ART_LEFT && x < PORTRAIT_ART_RIGHT && y >= PORTRAIT_ART_TOP && y < PORTRAIT_ART_BOTTOM;
 }
 
-static Rectangle PortraitArtRect(void) {
+static Rectangle PortraitArtRectAbove(int bottom) {
+    int full_width = PORTRAIT_ART_RIGHT - PORTRAIT_ART_LEFT, full_height = PORTRAIT_ART_BOTTOM - PORTRAIT_ART_TOP;
+    int height = bottom - PORTRAIT_ART_TOP;
+    int width = (height * full_width + full_height / 2) / full_height;
     return (Rectangle){
-        PORTRAIT_ART_LEFT,
-        PORTRAIT_ART_TOP,
-        PORTRAIT_ART_RIGHT - PORTRAIT_ART_LEFT,
-        PORTRAIT_ART_BOTTOM - PORTRAIT_ART_TOP
+        (float)(PORTRAIT_ART_LEFT + (full_width - width) / 2), PORTRAIT_ART_TOP, (float)width, (float)height
     };
+}
+
+Rectangle PortraitArtRect(Rarity painted) {
+    return PortraitArtRectAbove(painted == RARITY_MYTHIC ? PORTRAIT_MYTHIC_STAR_TOP : PORTRAIT_ART_BOTTOM);
 }
 
 Rectangle PortraitOverlayWindow(Image overlay) {
@@ -189,7 +194,7 @@ static void PortraitFillSmooth(PortraitStarFill *fill) {
 }
 
 void PortraitPaintOverPaintedStars(Image *portrait, int stars) {
-    if (!PortraitHasPaintedLayout(*portrait) || stars < 1 || stars > PORTRAIT_OVERLAY_MAX_STARS) return;
+    if (!PortraitHasPaintedLayout(*portrait) || stars < 1 || stars > PORTRAIT_PAINTED_MAX_STARS) return;
     static PortraitStarFill fill;
     memset(&fill, 0, sizeof(fill));
     fill.zone = PORTRAIT_PAINTED_STAR_ZONES[stars];
@@ -218,9 +223,9 @@ void PortraitPaintOverPaintedStars(Image *portrait, int stars) {
     }
 }
 
-Image PortraitCompose(Image portrait, Image overlay, Rectangle window) {
+Image PortraitCompose(Image portrait, Rectangle art, Image overlay, Rectangle window) {
     Image canvas = GenImageColor(overlay.width, overlay.height, BLANK);
-    ImageDraw(&canvas, portrait, PortraitArtRect(), window, WHITE);
+    ImageDraw(&canvas, portrait, art, window, WHITE);
     ImageDraw(
         &canvas,
         overlay,
@@ -234,7 +239,7 @@ Image PortraitCompose(Image portrait, Image overlay, Rectangle window) {
 static const PortraitOverlay *PortraitOverlayFor(PortraitRarity rarity) {
     const char *ref = PortraitOverlayRef(rarity);
     if (!ref) return NULL;
-    PortraitOverlay *overlay = &portrait_overlays[rarity.framed][rarity.stars];
+    PortraitOverlay *overlay = &portrait_overlays[rarity.framed];
     if (!overlay->looked_up) {
         overlay->looked_up = true;
         if (ResourceExists(ref)) overlay->image = ResourceLoadImage(ref);
@@ -248,11 +253,9 @@ static const PortraitOverlay *PortraitOverlayFor(PortraitRarity rarity) {
 
 void PortraitOverlaysUnload(void) {
     for (int rarity = 0; rarity <= RARITY_MYTHIC; rarity++) {
-        for (int stars = 0; stars <= PORTRAIT_OVERLAY_MAX_STARS; stars++) {
-            PortraitOverlay *overlay = &portrait_overlays[rarity][stars];
-            if (overlay->image.data) UnloadImage(overlay->image);
-            *overlay = (PortraitOverlay){0};
-        }
+        PortraitOverlay *overlay = &portrait_overlays[rarity];
+        if (overlay->image.data) UnloadImage(overlay->image);
+        *overlay = (PortraitOverlay){0};
     }
 }
 
@@ -265,8 +268,8 @@ static Texture2D PortraitLoadFramed(const char *ref, PortraitRarity rarity, cons
         UnloadImage(image);
         return painted;
     }
-    if (rarity.painted == RARITY_LEGENDARY) PortraitPaintOverPaintedStars(&image, rarity.stars);
-    Image framed = PortraitCompose(image, overlay->image, overlay->window);
+    if (rarity.painted == RARITY_LEGENDARY) PortraitPaintOverPaintedStars(&image, rarity.painted_stars);
+    Image framed = PortraitCompose(image, PortraitArtRect(rarity.painted), overlay->image, overlay->window);
     UnloadImage(image);
     Texture2D texture = LoadTextureFromImage(framed);
     UnloadImage(framed);

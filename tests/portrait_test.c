@@ -51,25 +51,32 @@ static Image TestOverlay(void) {
     return overlay;
 }
 
-static void TestAHeroIsFramedAtItsPlayedRarityWithItsCardStars(void) {
+static void TestAHeroIsFramedAtItsPlayedRarityWithoutStars(void) {
     Character demoted = {.rarity = RARITY_RARE, .original_rarity = RARITY_LEGENDARY, .stars = 2};
     Character epic = {.rarity = RARITY_EPIC, .original_rarity = RARITY_EPIC};
+    Character legendary = {.rarity = RARITY_LEGENDARY, .original_rarity = RARITY_LEGENDARY, .stars = 3};
     Character ascended = {.rarity = RARITY_RARE, .original_rarity = RARITY_LEGENDARY, .stars = 3, .ascended = true};
+    Character banner = {.rarity = RARITY_MYTHIC, .original_rarity = RARITY_MYTHIC, .stars = 1};
     PortraitRarity from_demoted = PortraitRarityOf(&demoted);
-    assert(from_demoted.framed == RARITY_RARE && from_demoted.stars == 2);
-    assert(!strcmp(PortraitOverlayRef(from_demoted), PORTRAIT_OVERLAY_DIR "rare_2.png"));
-    assert(!strcmp(PortraitOverlayRef(PortraitRarityOf(&epic)), PORTRAIT_OVERLAY_DIR "epic_0.png"));
-    assert(!PortraitOverlayRef(PortraitRarityOf(&ascended)));
+    PortraitRarity from_ascended = PortraitRarityOf(&ascended);
+    assert(from_demoted.framed == RARITY_RARE && from_demoted.painted_stars == 2);
+    assert(from_ascended.framed == RARITY_MYTHIC && from_ascended.painted_stars == 3);
+    assert(!strcmp(PortraitOverlayRef(from_demoted), PORTRAIT_OVERLAY_DIR "rare.png"));
+    assert(!strcmp(PortraitOverlayRef(PortraitRarityOf(&epic)), PORTRAIT_OVERLAY_DIR "epic.png"));
+    assert(!strcmp(PortraitOverlayRef(PortraitRarityOf(&legendary)), PORTRAIT_OVERLAY_DIR "legendary.png"));
+    assert(!strcmp(PortraitOverlayRef(from_ascended), PORTRAIT_OVERLAY_DIR "mythic.png"));
+    assert(!strcmp(PortraitOverlayRef(PortraitRarityOf(&banner)), PORTRAIT_OVERLAY_DIR "mythic.png"));
+    assert(PortraitRarityOf(&banner).painted_stars == 0);
     assert(!PortraitOverlayRef(PortraitRarityAsPainted()));
 }
 
-static void TestACatalogEntryNamesItsFrameAndStars(void) {
+static void TestACatalogEntryNamesItsFrameAndPaintedStars(void) {
     cJSON *demoted = cJSON_Parse("{\"rarity\":\"Uncommon\",\"original_rarity\":\"Legendary\",\"stars\":3}");
     cJSON *older = cJSON_Parse("{\"rarity\":\"Rare\",\"stars\":1}");
     PortraitRarity from_demoted = PortraitRarityOfDefinition(demoted);
     PortraitRarity from_older = PortraitRarityOfDefinition(older);
-    assert(from_demoted.framed == RARITY_UNCOMMON && from_demoted.stars == 3);
-    assert(from_older.framed == RARITY_RARE && from_older.stars == 0);
+    assert(from_demoted.framed == RARITY_UNCOMMON && from_demoted.painted_stars == 3);
+    assert(from_older.framed == RARITY_RARE && from_older.painted_stars == 0);
     cJSON_Delete(older);
     cJSON_Delete(demoted);
 }
@@ -86,7 +93,7 @@ static void TestTheWindowIsTheSeeThroughPartOfTheOverlay(void) {
 static void TestTheNewFrameCoversTheOldOneAndTheArtFillsTheWindow(void) {
     Image portrait = TestPortrait();
     Image overlay = TestOverlay();
-    Image framed = PortraitCompose(portrait, overlay, PortraitOverlayWindow(overlay));
+    Image framed = PortraitCompose(portrait, PortraitArtRect(RARITY_EPIC), overlay, PortraitOverlayWindow(overlay));
     assert(framed.width == TEST_OVERLAY_SIZE && framed.height == TEST_OVERLAY_SIZE);
     for (int y = 0; y < TEST_OVERLAY_SIZE; y++) {
         for (int x = 0; x < TEST_OVERLAY_SIZE; x++) {
@@ -98,6 +105,32 @@ static void TestTheNewFrameCoversTheOldOneAndTheArtFillsTheWindow(void) {
                 assert(TestSameColor(pixel, TEST_NEW_FRAME));
         }
     }
+    UnloadImage(framed);
+    UnloadImage(overlay);
+    UnloadImage(portrait);
+}
+
+static void TestMythicArtIsCutAbovePaintedStarsKeepingItsShape(void) {
+    Rectangle full = PortraitArtRect(RARITY_LEGENDARY);
+    Rectangle mythic = PortraitArtRect(RARITY_MYTHIC);
+    assert(full.x == PORTRAIT_ART_LEFT && full.y == PORTRAIT_ART_TOP);
+    assert(
+        full.width == PORTRAIT_ART_RIGHT - PORTRAIT_ART_LEFT && full.height == PORTRAIT_ART_BOTTOM - PORTRAIT_ART_TOP
+    );
+    assert(mythic.y == PORTRAIT_ART_TOP && mythic.y + mythic.height == PORTRAIT_MYTHIC_STAR_TOP);
+    assert(fabsf(mythic.width / mythic.height - full.width / full.height) < 0.02f);
+    assert(fabsf((mythic.x + mythic.width / 2) - (full.x + full.width / 2)) <= 1.0f);
+}
+
+static void TestAMythicPortraitLeavesItsPaintedStarsOutOfTheWindow(void) {
+    Image portrait = TestPortrait();
+    for (int y = PORTRAIT_MYTHIC_STAR_TOP; y < PORTRAIT_ART_BOTTOM; y++)
+        for (int x = PORTRAIT_ART_LEFT; x < PORTRAIT_ART_RIGHT; x++) *PortraitPixel(portrait, x, y) = TEST_PAINTED_STAR;
+    Image overlay = TestOverlay();
+    Image framed = PortraitCompose(portrait, PortraitArtRect(RARITY_MYTHIC), overlay, PortraitOverlayWindow(overlay));
+    for (int y = TEST_WINDOW_TOP; y < TEST_WINDOW_BOTTOM; y++)
+        for (int x = TEST_WINDOW_LEFT; x < TEST_WINDOW_RIGHT; x++)
+            assert(TestCloseColor(*PortraitPixel(framed, x, y), TEST_ART));
     UnloadImage(framed);
     UnloadImage(overlay);
     UnloadImage(portrait);
@@ -164,10 +197,12 @@ static void TestAPortraitOfAnotherSizeKeepsItsPaintedStars(void) {
 
 int main(void) {
     SetTraceLogLevel(LOG_WARNING);
-    TestAHeroIsFramedAtItsPlayedRarityWithItsCardStars();
-    TestACatalogEntryNamesItsFrameAndStars();
+    TestAHeroIsFramedAtItsPlayedRarityWithoutStars();
+    TestACatalogEntryNamesItsFrameAndPaintedStars();
     TestTheWindowIsTheSeeThroughPartOfTheOverlay();
     TestTheNewFrameCoversTheOldOneAndTheArtFillsTheWindow();
+    TestMythicArtIsCutAbovePaintedStarsKeepingItsShape();
+    TestAMythicPortraitLeavesItsPaintedStarsOutOfTheWindow();
     TestPaintedStarsArePaintedOutOfTheArt();
     TestGreenArtAwayFromThePaintedStarsIsKept();
     TestTheFillFollowsTheSurroundingShading();
