@@ -12,3 +12,6 @@ HODA_PVP_NO_FINISHED_EVENTS|Nenhum evento concluído ainda.
 HODA_PVP_YOU|Você
 HODA_PVP_HUB_DEFENSE|Defesa
 HODA_PVP_WEEKLY_REWARD_RANK|Você terminou a semana na posição {0} da Área de Prova.
+HODA_NEXUS_EVENT_SECRET_COW_LEVEL_TITLE|A Fase Secreta das Vacas
+HODA_EVENT_NEXUS_NIGHTMARE_TITLE|Pesadelo
+HODA_NEXUS_GAME_CHANGER_PLUS100HEALTH_PLUS100POWER_TO_COWS|As Vacas ganham 100% de Saúde e Força.

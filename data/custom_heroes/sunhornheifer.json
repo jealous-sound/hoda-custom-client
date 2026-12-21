@@ -1,0 +1,184 @@
+{
+ "id": "UNIT_SUNHORNHEIFER",
+ "based_on": "UNIT_DRUFFALO",
+ "stats_from": "UNIT_HEROOFRIVERDANE",
+ "prefab": "c_sunhornheifer",
+ "character": {
+  "name": "Sunhorn Heifer",
+  "name_ru": "Солнцерогая Бурёнка",
+  "stars": 3,
+  "giant": false,
+  "speed": "Slow",
+  "faction": "White",
+  "faction_id": 2,
+  "faction_en": "White",
+  "groups": [
+   "Cow",
+   "Beast"
+  ],
+  "groups_en": [
+   "Cows",
+   "Creatures"
+  ],
+  "specialties": [
+   "ASSASSIN",
+   "STUN",
+   "TAUNT",
+   "ATTACKSINGLE",
+   "LEVY"
+  ],
+  "gear_slots": 4,
+  "has_prestige_slot": true,
+  "obtainable": true,
+  "reward_pool": "cows",
+  "ability": {
+   "key": "attack_one_levy50_stun_crit5all_bnsdmg3all_assassinate15",
+   "text": "Attacks a single target with +50% Levy, and stuns. Allies gain +5% 2X damage chance and +3% bonus damage. 15% chance to assassinate a single target.",
+   "target": "One",
+   "mechanics": [
+    "ATTACK",
+    "STUN",
+    "LEVY",
+    "ASSASSINATE",
+    "GAIN_CRIT_ALLIES",
+    "GAIN_DAMAGE_ALLIES"
+   ]
+  },
+  "equipped_rune": "aura_plus50hp_cows_stacking_stunimmune_cinderhoof_fadeborn_blightmother_stunimmune_allies_heal50_enemydeath",
+  "equipped_rune_text": "<color=green>+50% Health and Power for Cows (stacking). Stun immunity for Cinderhoof, Fadeborn Heifer and Blightmother. Immune to stun. Allies heal 50% when an enemy dies.</color>",
+  "target_weight": "",
+  "target_weight_text": ""
+ },
+ "stat_scale": {
+  "power": 1.15,
+  "health": 1.15
+ },
+ "look": {
+  "display_scale": 0.68,
+  "tiers": {
+   "I": {
+    "source": "c_druffalo_t1",
+    "halo": {
+     "shards": 0,
+     "radius": 0.22
+    }
+   },
+   "II": {
+    "source": "c_druffalo_t2",
+    "halo": {
+     "shards": 4,
+     "radius": 0.24
+    }
+   },
+   "III": {
+    "source": "c_druffalo_t3",
+    "halo": {
+     "shards": 6,
+     "radius": 0.26
+    }
+   },
+   "IV": {
+    "source": "c_druffalo_t4",
+    "halo": {
+     "shards": 8,
+     "radius": 0.28
+    }
+   }
+  },
+  "texture": [
+   {
+    "op": "image",
+    "path": "data/custom_heroes/textures/c_sunhornheifer.jpg"
+   }
+  ],
+  "halo": {
+   "name": "SunhornHalo",
+   "bone": "bronto_Head",
+   "offset": [
+    0.0,
+    0.62,
+    0.05
+   ],
+   "normal": [
+    0.0,
+    1.0,
+    0.15
+   ],
+   "radius": 0.26,
+   "tube": 0.016,
+   "shard_length": 0.07,
+   "shard_width": 0.02,
+   "core": [
+    255,
+    250,
+    220
+   ],
+   "edge": [
+    255,
+    190,
+    60
+   ],
+   "pulses": 8,
+   "spin": {
+    "idle": 1,
+    "attack": 2,
+    "cheer": 3
+   }
+  },
+  "clips": {
+   "idle": {
+    "clip": "idle"
+   },
+   "attack": {
+    "clip": "attack"
+   },
+   "hit": {
+    "clip": "hit"
+   },
+   "death": {
+    "clip": "death"
+   },
+   "cheer": {
+    "clip": "cheer"
+   }
+  },
+  "portrait": {
+   "focus_bone": "bronto_Head",
+   "focus_offset": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "distance": 4.2,
+   "yaw": 22,
+   "pitch": 6,
+   "light": [
+    0.4,
+    0.6,
+    0.8
+   ],
+   "rim": [
+    255,
+    230,
+    160
+   ],
+   "background": {
+    "top": [
+     110,
+     80,
+     30
+    ],
+    "bottom": [
+     44,
+     30,
+     10
+    ],
+    "glow": [
+     255,
+     210,
+     120
+    ]
+   }
+  }
+ }
+}

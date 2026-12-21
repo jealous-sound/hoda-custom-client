@@ -183,7 +183,7 @@ typedef struct {
     int count;
 } MapSceneTextures;
 
-typedef struct {
+struct MapSceneParticles {
     char owner[64];
     Shader shader;
     int tint_loc, premultiply_loc, vertex_premultiply_loc;
@@ -191,7 +191,7 @@ typedef struct {
     MapSceneTextures textures;
     MapSceneEmitter emitters[MAP_SCENE_MAX_EMITTERS];
     int count;
-} MapSceneParticles;
+};
 
 typedef struct {
     Vector3 position;

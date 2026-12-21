@@ -511,7 +511,7 @@ def prefab_path_hashes(env):
     return out
 
 
-def display_scaffolding(env):
+def display_scaffolding(env, base=None):
     gos = {o.path_id: o for o in env.objects if o.type.name == 'GameObject'}
     nodes, bones = {}, set()
     for o in env.objects:
@@ -531,7 +531,7 @@ def display_scaffolding(env):
                 children=[c['m_PathID'] for c in tt['m_Children']])
         except Exception:
             continue
-    return prefab_scaffold.display_scaffolding(nodes, bones)
+    return prefab_scaffold.display_scaffolding(nodes, bones, base)
 
 
 
@@ -692,21 +692,35 @@ def renderer_material_for_mesh(env, mesh_name, material_slot, cab_paths, base):
     return next(iter(unique.values())), None
 
 
+def mesh_texture_names(base, mesh_index):
+    suffix = str(mesh_index) if mesh_index else ''
+    return f'{base}_main{suffix}.png', f'{base}_rgba{suffix}.png'
+
+
 def fix_textures(env, dst_glb, out_dir, base, cab_paths):
-    notes = []
     gltf, blob = glb_writer.load_glb(dst_glb)
     meshes = gltf.get('meshes') or []
-    if len(meshes) != 1 or len(meshes[0].get('primitives', [])) != 1:
-        notes.append(f'texture repair expects one mesh/primitive, got {len(meshes)} mesh(es)')
-        return notes
-    mesh = meshes[0]
+    if not meshes or any(len(mesh.get('primitives', [])) != 1 for mesh in meshes):
+        return [f'texture repair expects one primitive per mesh, got {len(meshes)} mesh(es)']
+    notes, repaired = [], False
+    for mesh_index, mesh in enumerate(meshes):
+        mesh_notes, mesh_repaired = fix_mesh_texture(env, gltf, mesh, mesh_index, out_dir, base, cab_paths)
+        notes += mesh_notes
+        repaired = repaired or mesh_repaired
+    if repaired:
+        glb_writer.save_glb(dst_glb, gltf, blob)
+    return notes
+
+
+def fix_mesh_texture(env, gltf, mesh, mesh_index, out_dir, base, cab_paths):
+    notes = []
     primitive = mesh['primitives'][0]
     material_slot = 0
     material, error = renderer_material_for_mesh(
         env, mesh.get('name', ''), material_slot, cab_paths, base)
     if material is None:
         notes.append(error)
-        return notes
+        return notes, False
     material_env, material_obj = material
 
     try:
@@ -714,15 +728,15 @@ def fix_textures(env, dst_glb, out_dir, base, cab_paths):
         texenvs = material_texenvs(material_tt)
     except Exception as e:
         notes.append(f'renderer material read failed: {type(e).__name__}')
-        return notes
+        return notes, False
     main_pptr = texenvs.get('_MainTex', {}).get('m_Texture', {})
     alpha_pptr = texenvs.get('_AlphaTex', {}).get('m_Texture', {})
     if not main_pptr.get('m_PathID'):
         notes.append(f'{obj_name(material_obj)} has no _MainTex')
-        return notes
+        return notes, False
 
     os.makedirs(out_dir, exist_ok=True)
-    main_name = f'{base}_main.png'
+    main_name, rgba_name = mesh_texture_names(base, mesh_index)
     main_path = os.path.join(out_dir, main_name)
     main_img = export_texture(material_env, main_pptr, cab_paths, main_path)
     if main_img is None:
@@ -730,7 +744,7 @@ def fix_textures(env, dst_glb, out_dir, base, cab_paths):
             base, texture_name(material_env, main_pptr, cab_paths), main_path)
         if main_img is None:
             notes.append('renderer _MainTex export failed')
-            return notes
+            return notes, False
         notes.append(f'used reference FBX texture {os.path.basename(fallback)} -> {main_name}')
     else:
         notes.append(f'exported renderer _MainTex -> {main_name}')
@@ -745,7 +759,7 @@ def fix_textures(env, dst_glb, out_dir, base, cab_paths):
         material = materials[material_index]
     except (IndexError, TypeError):
         notes.append('glTF primitive has no material')
-        return notes
+        return notes, False
     images = gltf.get('images')
     if not isinstance(images, list):
         images = []
@@ -774,15 +788,13 @@ def fix_textures(env, dst_glb, out_dir, base, cab_paths):
             a = alpha_img.convert('RGB').getchannel('R').resize(rgb.size)
             rgba = rgb.copy()
             rgba.putalpha(a)
-            rgba_name = f'{base}_rgba.png'
             rgba.save(os.path.join(out_dir, rgba_name))
             images[image_index]['uri'] = rgba_name
             notes.append(f'split-alpha merged -> {rgba_name}')
         else:
             notes.append('renderer _AlphaTex export failed')
 
-    glb_writer.save_glb(dst_glb, gltf, blob)
-    return notes
+    return notes, True
 
 
 
@@ -887,7 +899,7 @@ def process_target(dirname, base, cab_paths, clip_index, force=False):
                                       force, sys.modules[__name__])
         env = load_env(cab)
 
-        scale, y, snote = display_scaffolding(env)
+        scale, y, snote = display_scaffolding(env, base)
         if snote:
             notes.append(snote)
         row['scale'] = scale

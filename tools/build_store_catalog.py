@@ -209,9 +209,13 @@ def gear(key, loc, order, header, icon, offers, count, rarity, bullets, tome_pct
         'id': key, 'kind': 'gear', **pack_text(loc, gear_info(count)), 'category': 'ITEMS', 'order': order,
         'header': header, 'icon': icon, 'offers': offers, 'bullets': bullets, 'schedule': None, 'rotation': None,
         'count': count,
-        'min_rarity': rarity[0], 'max_rarity': rarity[1], 'tome_chance_pct': tome_pct,
-        **tinted(header_tint),
+        'min_rarity': rarity[0], 'max_rarity': rarity[1], 'guaranteed_rarity': guaranteed_rarity(bullets),
+        'tome_chance_pct': tome_pct, **tinted(header_tint),
     }
+
+
+def guaranteed_rarity(bullets):
+    return max((item['rarity'] for item in bullets if item['text_key'] == GUARANTEED), default=0)
 
 
 def bullet(key, rarity=0):
@@ -458,6 +462,9 @@ def validate(catalog):
             errors.append(f"{pack['id']}: weights do not total 10000")
         if pack['kind'] == 'hero':
             errors += star_errors(pack, pool_stars) + star_guarantee_errors(pack)
+        if pack['kind'] == 'gear' and pack['guaranteed_rarity'] and not (
+                pack['min_rarity'] <= pack['guaranteed_rarity'] <= pack['max_rarity']):
+            errors.append(f"{pack['id']}: its guaranteed rarity is outside the rarities it rolls")
         if not pack['bullets'] and 'description_key' not in pack:
             errors.append(f"{pack['id']}: needs a description or a bullet")
     for group in {pack['rotation']['group'] for pack in catalog['packs'] if pack['rotation']}:

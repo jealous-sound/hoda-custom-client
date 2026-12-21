@@ -867,6 +867,7 @@ static void FortifyDrawRoster(FortifyScreen *f, const Heroes *h, const Player *p
     int hovered = RosterDraw(&f->roster, h->cards, p, input, FortifyDrawRosterCard, &context);
     if (input && hovered >= 0 && f->press == FORTIFY_PRESS_NONE && IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
         FortifyStartPress(f, FORTIFY_PRESS_ROSTER, hovered, -1);
+    if (RosterScrolling(&f->roster)) FortifyResetPress(f);
     if (ButtonDrawEx(&f->store, RosterPxAt(ROSTER_BOTTOM_LEFT, 13.0f, 828.0f, 81.0f, 61.0f), input))
         FortifyRequestLeave(f, FORTIFY_LEAVE_STORE);
     UiDrawTextLeftMiddle(

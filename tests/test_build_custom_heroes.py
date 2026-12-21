@@ -54,9 +54,10 @@ def spec(**overrides):
 class CatalogRowTest(unittest.TestCase):
     def test_derived_row_keeps_the_base_kit_under_its_own_identity(self):
         row = build_custom_heroes.catalog_row(spec(), shipped_base())
-        self.assertEqual(list(row)[:2], ["id", "based_on"])
+        self.assertEqual(list(row)[:3], ["id", "based_on", "stats_from"])
         self.assertEqual(row["id"], "UNIT_DERIVED")
         self.assertEqual(row["based_on"], "UNIT_BASE")
+        self.assertEqual(row["stats_from"], "UNIT_BASE")
         self.assertEqual(row["name"], "Derived Hero")
         self.assertEqual(row["name_ru"], "Базовый герой")
         self.assertTrue(row["obtainable"])
@@ -95,6 +96,30 @@ class CatalogRowTest(unittest.TestCase):
             self.assertEqual(stats["max_power"], plain["tiers"][tier]["max_power"] * 2)
         same = build_custom_heroes.catalog_row(spec(), shipped_base(), {spec()["id"]: "Legendary"}, bands)
         self.assertEqual(same, plain)
+
+    def test_stats_from_takes_another_heros_tiers_and_band(self):
+        shipped = shipped_base()
+        donor_tier = dict(BASE_TIER, base_power=50, max_power=150, max_level=15)
+        shipped["UNIT_DONOR"] = {"id": "UNIT_DONOR", "rarity": "Common", "tiers": {"I": donor_tier}}
+        bands = {
+            "Common": {"costs": {"hero": {"I": 1000}}},
+            "Rare": {"costs": {"hero": {"I": 3000}}},
+        }
+        row = build_custom_heroes.catalog_row(spec(stats_from="UNIT_DONOR"), shipped)
+        self.assertEqual((row["based_on"], row["stats_from"]), ("UNIT_BASE", "UNIT_DONOR"))
+        self.assertEqual(row["ability"], {"key": "ABILITY_BASE", "mechanics": ["ATTACK"]})
+        self.assertEqual(row["tiers"], {"I": donor_tier})
+        same = build_custom_heroes.catalog_row(spec(stats_from="UNIT_DONOR"), shipped, {"UNIT_DERIVED": "Common"}, bands)
+        self.assertEqual((same["rarity"], same["original_rarity"]), ("Common", "Common"))
+        self.assertEqual(same["tiers"], {"I": donor_tier})
+        placed = build_custom_heroes.catalog_row(spec(stats_from="UNIT_DONOR"), shipped, {"UNIT_DERIVED": "Rare"}, bands)
+        self.assertEqual(placed["rarity"], "Rare")
+        self.assertEqual(placed["tiers"]["I"]["max_power"], 450)
+        self.assertEqual(placed["tiers"]["I"]["max_level"], 15)
+
+    def test_unknown_stat_donor_is_rejected(self):
+        with self.assertRaises(SystemExit):
+            build_custom_heroes.catalog_row(spec(stats_from="UNIT_MISSING"), shipped_base())
 
     def test_the_base_catalog_is_left_untouched(self):
         shipped = shipped_base()

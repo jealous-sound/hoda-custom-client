@@ -103,6 +103,7 @@ typedef struct {
     int placed_spot;
     bool ladder_open;
     float ladder_scroll;
+    DragScroll ladder_drag;
     bool ladder_user_scrolled;
     bool ladder_snap;
 
@@ -492,6 +493,7 @@ static void ConsumeDrawRoster(ConsumeScreen *c, const Heroes *h, const Player *p
         c->press_pos = UiMouse();
         c->dragging = false;
     }
+    if (RosterScrolling(&c->roster)) ConsumeResetPress(c);
 
     if (ButtonDrawEx(&c->store, RosterPxAt(ROSTER_BOTTOM_LEFT, 13.0f, 828.0f, 81.0f, 61.0f), input))
         ConsumeRequestLeave(c, CONSUME_LEAVE_STORE);
@@ -794,7 +796,8 @@ static void ConsumeDrawLadder(ConsumeScreen *c, const Character *ch, int base_xp
     float max_scroll = fmaxf(rows * row_h - list.height, 0.0f);
     bool over = input && CheckCollisionPointRec(UiMouse(), list);
     float wheel = over ? GetMouseWheelMove() : 0.0f;
-    if (wheel != 0.0f) {
+    DragScrollUpdate(&c->ladder_drag, &c->ladder_scroll, list, input);
+    if (wheel != 0.0f || DragScrolling(&c->ladder_drag)) {
         c->ladder_user_scrolled = true;
         c->ladder_scroll -= wheel * ROSTER_SCROLL_STEP;
     } else if (!c->ladder_user_scrolled && next_row >= 0) {

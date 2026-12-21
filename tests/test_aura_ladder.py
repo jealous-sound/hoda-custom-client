@@ -123,6 +123,14 @@ class AuraTable(unittest.TestCase):
             ],
         )
 
+    def test_a_custom_hero_must_wear_the_aura_the_table_lists(self):
+        text = self.ENGLISH["HODA_AURA_LADDER_A"]
+        table = {"rules": RULES, "heroes": [self.TABLE_HERO]}
+        self.assertEqual(aura_ladder.problems([hero("UNIT_A", "Rare", text)], table, self.ENGLISH),
+                         ["UNIT_A: wears aura_old, not aura_ladder_a"])
+        self.assertEqual(
+            aura_ladder.problems([hero("UNIT_A", "Rare", text, equipped_rune="aura_ladder_a")], table, self.ENGLISH), [])
+
     def test_the_shipped_catalog_keeps_to_the_shipped_table(self):
         table = aura_ladder.load_table()
         english = aura_ladder.project_texts(aura_ladder.ENGLISH_HERO_TEXT)

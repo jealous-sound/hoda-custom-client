@@ -1,0 +1,42 @@
+HODA_GUILD_TABS_BOSS_BUTTON|Baas
+HODA_GUILD_BOSS_TITLE|Gildebaas
+HODA_GUILD_BOSS_ATTACK_BUTTON|Aanvallen
+HODA_GUILD_BOSS_ENDS_IN|Eindigt over {0}
+HODA_GUILD_BOSS_ATTACKS_LEFT|Aanvallen vandaag: {0}/{1}
+HODA_GUILD_BOSS_NEXT_ATTACKS|Nieuwe aanvallen over {0}
+HODA_GUILD_BOSS_MY_DAMAGE|Jouw schade: {0}   Beste klap: {1}
+HODA_GUILD_BOSS_GUILD_ROW|Kisten {0} — {1}% over
+HODA_GUILD_BOSS_GUILDS_TITLE|Gildes
+HODA_GUILD_BOSS_MEMBERS_TITLE|Leden
+HODA_GUILD_BOSS_NO_ATTACKS_YET|Niemand heeft de baas deze week al aangevallen.
+HODA_GUILD_BOSS_GUILD_TIER|Kisten {0}/{1}
+HODA_GUILD_BOSS_HEALTH_LEFT|Gezondheid baas: {0} / {1}
+HODA_GUILD_BOSS_GUILD_SLAIN|De baas is verslagen!
+HODA_GUILD_BOSS_MILESTONES_TITLE|Jouw mijlpalen
+HODA_GUILD_BOSS_TIERS_TITLE|Gildekisten (na afloop van de week)
+HODA_GUILD_BOSS_MILESTONE_ROW|{0} schade
+HODA_GUILD_BOSS_TIER_ROW|Kist {0}: {1} schade
+HODA_GUILD_BOSS_NEEDS_UPDATE|Werk het spel bij om tegen de gildebaas te vechten.
+HODA_GUILD_BOSS_SLAIN|Verslagen!
+HODA_GUILD_BOSS_BATTLE_OVER|Gevecht voorbij
+HODA_GUILD_BOSS_RESULT_DAMAGE|Toegebrachte schade: {0}
+HODA_GUILD_BOSS_RESULT_WEEK|Jouw schade deze week: {0}
+HODA_GUILD_BOSS_BACK_BUTTON|Terug naar gilde
+HODA_GUILD_BOSS_EVENT_REWARDS|Beloningen klaar: {0}
+HODA_GUILD_BOSS_FAVOURED_WARDENS_TEMPLARS|Wachters en Tempeliers krijgen +50% kracht
+HODA_GUILD_BOSS_FAVOURED_DWARVES_QUNARI|Dwergen en Qunari krijgen +50% kracht
+HODA_GUILD_BOSS_FAVOURED_FERELDEN_ELVES|Ferelden en Elfen krijgen +50% kracht
+HODA_GUILD_BOSS_FAVOURED_INQUISITION_CIRCLE|Inquisition en Kring krijgen +50% kracht
+HODA_GUILD_CHAT_EVENT_BOSS_TIER_TITLE|Gildebaas
+HODA_GUILD_CHAT_EVENT_BOSS_TIER_MESSAGE|{0} opende baaskist {1} voor de gilde!
+HODA_GUILD_CHAT_EVENT_BOSS_SLAIN_TITLE|Gildebaas
+HODA_GUILD_CHAT_EVENT_BOSS_SLAIN_MESSAGE|{0} deelde de laatste klap uit. De gildebaas is verslagen!
+HODA_GUILD_BOSS_LEVEL_HEALTH|Niveau {0}: {1} / {2}
+HODA_GUILD_BOSS_LEVEL_BEATEN|Niveau verslagen!
+HODA_GUILD_BOSS_LEVELS_BEATEN|{0} niveaus verslagen!
+HODA_GUILD_BOSS_LEVEL_ROW|Niveau {0} — {1}% over
+HODA_GUILD_BOSS_CHEST_ROW|Versla niveau {0}: {1} schade
+HODA_GUILD_BOSS_CHESTS_NEED_ATTACKS|Gildekisten vereisen {0} aanvallen deze week ({1}/{0})
+HODA_GUILD_CHAT_EVENT_BOSS_LEVEL_TITLE|Gildebaas
+HODA_GUILD_CHAT_EVENT_BOSS_LEVEL_MESSAGE|{0} versloeg baasniveau {1} voor de gilde!
+HODA_GUILD_BOSS_YOUR_DAMAGE|Jouw schade: {0}

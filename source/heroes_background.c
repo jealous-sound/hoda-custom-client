@@ -165,6 +165,8 @@ typedef struct {
 
     Shader mix_sh, rock_sh, diff_sh, wind_sh, plain_sh, decal_sh, mult_sh;
     WindLocs wind_loc;
+    bool winter;
+    MapSceneParticles *snow;
 
     Texture2D t_terr_grass, t_terr_stone, t_mask;
     Texture2D t_rock, t_rock2, t_spike, t_pole;
@@ -1068,6 +1070,11 @@ bool HeroesBackgroundDragDrop(HeroesBackground *scene, Player *player, bool over
 }
 
 #define HERO_NRM_SIGN (-1.0f)
+#define HERO_FERN_MATERIAL 1
+#define HERO_ROCK_MATERIAL 3
+#define HERO_TERRAIN_MATERIAL 4
+#define HERO_GRASS_MATERIAL 9
+#define HERO_LIGHT_GAIN 0.25f
 
 static void HeroMeshRebuild(Model *model, int i) {
     Mesh *src = &model->meshes[i];
@@ -1233,6 +1240,69 @@ static bool HeroInArena(Vector3 c) {
            c.z <= ARENA_MAX_Z;
 }
 
+static float HeroesBackgroundGain(void) {
+    return EnvFloat("HOD_GAIN", HERO_LIGHT_GAIN);
+}
+
+static Material *HeroMaterial(HeroesBackground *scene, int index) {
+    return index < scene->model.materialCount ? &scene->model.materials[index] : NULL;
+}
+
+static void HeroesBackgroundSeasonLoad(HeroesBackground *scene, bool winter) {
+    scene->winter = winter;
+    scene->rock_sh = winter ? SnowBlendShader(&SNOW_ON_STONE) : LoadShaderFromMemory(VS_LIT, FS_HERO_ROCK);
+    float gain = HeroesBackgroundGain();
+    SetShaderValue(scene->rock_sh, GetShaderLocation(scene->rock_sh, "uBright"), &gain, SHADER_UNIFORM_FLOAT);
+    scene->t_terr_grass = LoadTiled(winter ? WINTER_SNOW_COVER : CACHE_RESOURCE("background_grass_01_PSD"));
+    scene->t_grass = LoadTiled(winter ? WINTER_GRASS : CACHE_RESOURCE("grass_01"));
+    scene->t_fern = LoadTiled(winter ? WINTER_FERN_ATLAS : CACHE_RESOURCE("plant_atlas_UI"));
+    if (!winter) {
+        scene->t_rock = LoadTiled(CACHE_RESOURCE("background_layer_stone_03"));
+        scene->t_rock2 = LoadTiled(CACHE_RESOURCE("background_main_stone_02"));
+    }
+    Material *terrain = HeroMaterial(scene, HERO_TERRAIN_MATERIAL);
+    if (terrain) terrain->maps[MATERIAL_MAP_DIFFUSE].texture = scene->t_terr_grass;
+    Material *grass = HeroMaterial(scene, HERO_GRASS_MATERIAL);
+    if (grass) grass->maps[MATERIAL_MAP_DIFFUSE].texture = scene->t_grass;
+    Material *fern = HeroMaterial(scene, HERO_FERN_MATERIAL);
+    if (fern) fern->maps[MATERIAL_MAP_DIFFUSE].texture = scene->t_fern;
+    Material *rock = HeroMaterial(scene, HERO_ROCK_MATERIAL);
+    if (rock) {
+        rock->shader = scene->rock_sh;
+        if (winter) {
+            SnowBlendTexturesLoad(rock, &SNOW_ON_STONE);
+        } else {
+            rock->maps[MATERIAL_MAP_DIFFUSE].texture = scene->t_rock;
+            rock->maps[MATERIAL_MAP_SPECULAR].texture = scene->t_rock2;
+        }
+    }
+    scene->snow = winter ? WinterSnowLoad("heroes") : NULL;
+}
+
+static void HeroesBackgroundSeasonRelease(HeroesBackground *scene) {
+    Material *rock = HeroMaterial(scene, HERO_ROCK_MATERIAL);
+    if (rock && scene->winter) SnowBlendTexturesUnload(*rock);
+    if (rock) {
+        rock->maps[MATERIAL_MAP_DIFFUSE].texture = (Texture2D){0};
+        rock->maps[MATERIAL_MAP_SPECULAR].texture = (Texture2D){0};
+        rock->maps[MATERIAL_MAP_NORMAL].texture = (Texture2D){0};
+    }
+    Texture2D *seasonal[] = {&scene->t_terr_grass, &scene->t_grass, &scene->t_fern, &scene->t_rock, &scene->t_rock2};
+    for (int i = 0; i < (int)(sizeof(seasonal) / sizeof(seasonal[0])); i++) {
+        SceneTexUnload(*seasonal[i]);
+        *seasonal[i] = (Texture2D){0};
+    }
+    UnloadShader(scene->rock_sh);
+    WinterSnowUnload(scene->snow);
+    scene->snow = NULL;
+}
+
+static void HeroesBackgroundFollowSeason(HeroesBackground *scene) {
+    if (scene->winter == SeasonWinter()) return;
+    HeroesBackgroundSeasonRelease(scene);
+    HeroesBackgroundSeasonLoad(scene, SeasonWinter());
+}
+
 void HeroesBackgroundInitialize(
     HeroesBackground *scene, const char *mesh_dir, const char *char_dir, const Player *player
 ) {
@@ -1244,7 +1314,6 @@ void HeroesBackgroundInitialize(
         scene->fac_tex[s] = (Texture2D){0};
     }
     scene->mix_sh = LoadShaderFromMemory(VS_UNLIT, FS_HERO_MIX);
-    scene->rock_sh = LoadShaderFromMemory(VS_LIT, FS_HERO_ROCK);
     scene->diff_sh = LoadShaderFromMemory(VS_UNLIT, FS_HERO_DIFF);
     scene->wind_sh = LoadShaderFromMemory(VS_WIND, FS_HERO_WIND);
     scene->plain_sh = LoadShaderFromMemory(VS_UNLIT, FS_PLAIN);
@@ -1252,20 +1321,15 @@ void HeroesBackgroundInitialize(
     scene->mult_sh = LoadShaderFromMemory(VS_UNLIT, FS_MULTIPLY);
     scene->wind_loc = WindLocsGet(scene->wind_sh);
 
-    float gain = EnvFloat("HOD_GAIN", 0.25f);
-    Shader gain_shaders[3] = {scene->mix_sh, scene->rock_sh, scene->diff_sh};
-    for (int i = 0; i < 3; i++)
+    float gain = HeroesBackgroundGain();
+    Shader gain_shaders[] = {scene->mix_sh, scene->diff_sh};
+    for (int i = 0; i < (int)(sizeof(gain_shaders) / sizeof(gain_shaders[0])); i++)
         SetShaderValue(gain_shaders[i], GetShaderLocation(gain_shaders[i], "uBright"), &gain, SHADER_UNIFORM_FLOAT);
 
-    scene->t_terr_grass = LoadTiled(CACHE_RESOURCE("background_grass_01_PSD"));
     scene->t_terr_stone = LoadTiled(CACHE_RESOURCE("background_stone_01_PSD"));
     scene->t_mask = LoadTiled(CACHE_RESOURCE("background_platform_02_mask"));
-    scene->t_rock = LoadTiled(CACHE_RESOURCE("background_layer_stone_03"));
-    scene->t_rock2 = LoadTiled(CACHE_RESOURCE("background_main_stone_02"));
     scene->t_spike = LoadTiled(CACHE_RESOURCE("Sticks_barricade_Tex"));
     scene->t_pole = LoadTiled(CACHE_RESOURCE("flag_pole"));
-    scene->t_grass = LoadTiled(CACHE_RESOURCE("grass_01"));
-    scene->t_fern = LoadTiled(CACHE_RESOURCE("plant_atlas_UI"));
     scene->t_flag = LoadTiled(CACHE_RESOURCE("flag_Txture"));
 
     scene->t_circle = LoadSprite(CACHE_RESOURCE("formation_location_circle"));
@@ -1328,14 +1392,8 @@ void HeroesBackgroundInitialize(
     int mc = scene->model.materialCount;
     if (mc > 4) {
         mats[4].shader = scene->mix_sh;
-        mats[4].maps[MATERIAL_MAP_DIFFUSE].texture = scene->t_terr_grass;
         mats[4].maps[MATERIAL_MAP_SPECULAR].texture = scene->t_terr_stone;
         mats[4].maps[MATERIAL_MAP_NORMAL].texture = scene->t_mask;
-    }
-    if (mc > 3) {
-        mats[3].shader = scene->rock_sh;
-        mats[3].maps[MATERIAL_MAP_DIFFUSE].texture = scene->t_rock;
-        mats[3].maps[MATERIAL_MAP_SPECULAR].texture = scene->t_rock2;
     }
     if (mc > 5) {
         mats[5].shader = scene->diff_sh;
@@ -1347,12 +1405,11 @@ void HeroesBackgroundInitialize(
     }
     if (mc > 9) {
         mats[9].shader = scene->wind_sh;
-        mats[9].maps[MATERIAL_MAP_DIFFUSE].texture = scene->t_grass;
     }
     if (mc > 1) {
         mats[1].shader = scene->wind_sh;
-        mats[1].maps[MATERIAL_MAP_DIFFUSE].texture = scene->t_fern;
     }
+    HeroesBackgroundSeasonLoad(scene, SeasonWinter());
     scene->flag_mat = LoadMaterialDefault();
     scene->flag_mat.shader = scene->wind_sh;
     scene->flag_mat.maps[MATERIAL_MAP_DIFFUSE].texture = scene->t_flag;
@@ -1427,6 +1484,7 @@ void HeroesBackgroundUpdate(HeroesBackground *scene, float dt) {
         }
     }
     scene->glow_time += dt;
+    WinterSnowUpdate(scene->snow, dt);
     if (scene->shake_time > 0.0f) scene->shake_time -= dt;
 
     const char *fx = getenv("HOD_FX");
@@ -1452,8 +1510,9 @@ void HeroesBackgroundUpdate(HeroesBackground *scene, float dt) {
     }
 }
 
-static const SceneWind *HeroWind(HeroRole role) {
-    return (role == HR_GRASS) ? &SCENE_WIND_GRASS : &SCENE_WIND_FERN;
+static const SceneWind *HeroWind(HeroRole role, bool winter) {
+    if (role != HR_GRASS) return &SCENE_WIND_FERN;
+    return winter ? &SCENE_WIND_WINTER_GRASS : &SCENE_WIND_GRASS;
 }
 
 static void HeroGlowDraw(HeroesBackground *scene, Camera3D camera, Vector3 pos) {
@@ -1607,6 +1666,7 @@ static void HeroGroundDecalsDraw(HeroesBackground *scene, Vector3 eye, const Mat
 }
 
 void HeroesBackgroundDraw(HeroesBackground *scene) {
+    HeroesBackgroundFollowSeason(scene);
     if (scene->consume_board) {
         HeroesBackgroundDrawConsume(scene);
         return;
@@ -1661,7 +1721,7 @@ void HeroesBackgroundDraw(HeroesBackground *scene) {
     for (int i = 0; i < scene->mesh_count; i++) {
         HeroRole r = scene->mesh_role[i];
         if (r != HR_GRASS && r != HR_FERN) continue;
-        SetWindUniforms(scene->wind_sh, scene->wind_loc, HeroWind(r), scene->mesh_centre[i], t);
+        SetWindUniforms(scene->wind_sh, scene->wind_loc, HeroWind(r, scene->winter), scene->mesh_centre[i], t);
         DrawMesh(scene->model.meshes[i], scene->model.materials[scene->mesh_mat[i]], I);
     }
     for (int i = 0; i < scene->flag_count; i++)
@@ -1677,6 +1737,7 @@ void HeroesBackgroundDraw(HeroesBackground *scene) {
         );
     EndBlendMode();
 
+    WinterSnowDraw(scene->snow, cam);
     HeroGlowDraw(scene, scene->cam, HERO_SUN_GLOW_POSITION);
     HeroFxDraw(scene);
 
@@ -1718,15 +1779,11 @@ void HeroesBackgroundDestroy(HeroesBackground *scene) {
     UnloadSound(scene->snd_place);
     UnloadSound(scene->snd_fail);
     SquadPadAssetsDestroy(&scene->pads);
-    SceneTexUnload(scene->t_terr_grass);
+    HeroesBackgroundSeasonRelease(scene);
     SceneTexUnload(scene->t_terr_stone);
     SceneTexUnload(scene->t_mask);
-    SceneTexUnload(scene->t_rock);
-    SceneTexUnload(scene->t_rock2);
     SceneTexUnload(scene->t_spike);
     SceneTexUnload(scene->t_pole);
-    SceneTexUnload(scene->t_grass);
-    SceneTexUnload(scene->t_fern);
     SceneTexUnload(scene->t_flag);
 
     SceneTexUnload(scene->t_circle);
@@ -1745,7 +1802,6 @@ void HeroesBackgroundDestroy(HeroesBackground *scene) {
     UnloadMesh(scene->flag_mesh);
 
     UnloadShader(scene->mix_sh);
-    UnloadShader(scene->rock_sh);
     UnloadShader(scene->diff_sh);
     UnloadShader(scene->wind_sh);
     UnloadShader(scene->plain_sh);

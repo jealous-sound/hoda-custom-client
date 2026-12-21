@@ -12,3 +12,6 @@ HODA_PVP_NO_FINISHED_EVENTS|Aucun événement terminé pour l'instant.
 HODA_PVP_YOU|Vous
 HODA_PVP_HUB_DEFENSE|Défense
 HODA_PVP_WEEKLY_REWARD_RANK|Vous avez terminé la semaine au rang {0} de la Lice d'entraînement.
+HODA_NEXUS_EVENT_SECRET_COW_LEVEL_TITLE|Le niveau secret des vaches
+HODA_EVENT_NEXUS_NIGHTMARE_TITLE|Cauchemar
+HODA_NEXUS_GAME_CHANGER_PLUS100HEALTH_PLUS100POWER_TO_COWS|Vaches : Santé et Puissance +100 %.

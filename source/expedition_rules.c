@@ -1,4 +1,4 @@
-#define EXPEDITION_REWARD_ITEM_CAPACITY (EXPEDITION_SLOT_CAPACITY * EXPEDITION_DROP_CAPACITY)
+#define EXPEDITION_REWARD_ITEM_CAPACITY (EXPEDITION_ACTIVE_CAPACITY * EXPEDITION_DROP_CAPACITY)
 #define EXPEDITION_ACTION_START "expedition_start"
 #define EXPEDITION_ACTION_CLAIM "expedition_claim"
 #define EXPEDITION_ACTION_RECALL "expedition_recall"
@@ -24,6 +24,44 @@ typedef enum {
     EXPEDITION_CLAIM_NOTHING_READY,
     EXPEDITION_CLAIM_ROSTER_FULL,
 } ExpeditionClaimCheck;
+
+long long ExpeditionPeriod(ExpeditionKind kind, long long at) {
+    return kind == EXPEDITION_KIND_WEEKLY ? TimedQuestWeek(at) : TimedQuestDay(at);
+}
+
+static long long ExpeditionRotationStep(ExpeditionKind kind, long long now) {
+    return kind == EXPEDITION_KIND_WEEKLY ? TimedQuestWeek(now) : TimedQuestDay(now) + TIMED_QUEST_EPOCH_DAYS_TO_MONDAY;
+}
+
+int ExpeditionOffer(ExpeditionKind kind, long long now, int *defs) {
+    const ExpeditionPool *pool = ExpeditionPoolOf(kind);
+    if (!pool || pool->count == 0) return 0;
+    long long start = (ExpeditionRotationStep(kind, now) * pool->picks) % pool->count;
+    if (start < 0) start += pool->count;
+    for (int i = 0; i < pool->picks; i++) defs[i] = pool->defs[(start + i) % pool->count];
+    return pool->picks;
+}
+
+bool ExpeditionOffered(int def_index, long long now) {
+    const ExpeditionDef *def = ExpeditionAt(def_index);
+    if (!ExpeditionPeriodic(def)) return def != NULL;
+    int offered[EXPEDITION_POOL_CAPACITY];
+    int count = ExpeditionOffer(def->kind, now, offered);
+    for (int i = 0; i < count; i++)
+        if (offered[i] == def_index) return true;
+    return false;
+}
+
+bool ExpeditionDoneThisPeriod(const PlayerExpeditions *expeditions, int def_index, long long now) {
+    const ExpeditionDef *def = ExpeditionAt(def_index);
+    long long started = def ? expeditions->period_starts[def_index] : 0;
+    return ExpeditionPeriodic(def) && started > 0 &&
+           ExpeditionPeriod(def->kind, started) == ExpeditionPeriod(def->kind, now);
+}
+
+long long ExpeditionNewIn(ExpeditionKind kind, long long now) {
+    return TimedQuestResetIn(kind == EXPEDITION_KIND_WEEKLY ? TIMED_QUEST_WEEKLY : TIMED_QUEST_DAILY, now);
+}
 
 bool ExpeditionHeroAvailable(const Player *p, int roster_index) {
     return roster_index >= 0 && roster_index < p->roster_count && !PlayerSquadsContain(p, roster_index) &&
@@ -51,10 +89,21 @@ bool ExpeditionPartyGreatSuccess(const Player *p, int def_index, const int *part
     return def && ExpeditionGreatSuccess(def, members, known);
 }
 
-bool ExpeditionCanStart(const Player *p, int def_index) {
+bool ExpeditionOpen(const Player *p, int def_index, long long now) {
     const ExpeditionDef *def = ExpeditionAt(def_index);
     return ExpeditionUnlocked(def, p->level) && ExpeditionsFind(&p->expeditions, def_index) == EXPEDITION_NONE &&
-           p->expeditions.count < ExpeditionSlotsUnlocked(p->level);
+           ExpeditionChapterOpen(&p->expeditions, def_index) && ExpeditionOffered(def_index, now) &&
+           !ExpeditionDoneThisPeriod(&p->expeditions, def_index, now);
+}
+
+bool ExpeditionSlotFree(const Player *p, int def_index) {
+    return !ExpeditionUsesSlot(ExpeditionAt(def_index)) ||
+           ExpeditionsInSlots(&p->expeditions) < ExpeditionSlotsUnlocked(p->level);
+}
+
+bool ExpeditionCanStart(const Player *p, int def_index, long long now) {
+    return ExpeditionOpen(p, def_index, now) && ExpeditionSlotFree(p, def_index) &&
+           p->expeditions.count < EXPEDITION_ACTIVE_CAPACITY;
 }
 
 bool ExpeditionPartyValid(const Player *p, int def_index, const int *party, int count) {
@@ -115,7 +164,8 @@ int ExpeditionAutoFill(const Player *p, int def_index, int *party) {
 }
 
 bool ExpeditionStart(Player *p, int def_index, const int *party, int count, long long now) {
-    if (!ExpeditionCanStart(p, def_index) || !ExpeditionPartyValid(p, def_index, party, count)) return false;
+    if (!ExpeditionCanStart(p, def_index, now) || !ExpeditionPartyValid(p, def_index, party, count)) return false;
+    if (ExpeditionPeriodic(ExpeditionAt(def_index))) p->expeditions.period_starts[def_index] = now;
     PlayerExpedition *expedition = &p->expeditions.active[p->expeditions.count++];
     *expedition = (PlayerExpedition){
         .def = def_index,
@@ -141,9 +191,13 @@ cJSON *ExpeditionStartAction(const Player *p, int def_index, const int *party, i
     return fields;
 }
 
-bool ExpeditionRecall(Player *p, int def_index) {
+bool ExpeditionRecall(Player *p, int def_index, long long now) {
     int active = ExpeditionsFind(&p->expeditions, def_index);
     if (active < 0) return false;
+    if (ExpeditionDoneThisPeriod(&p->expeditions, def_index, now)) p->expeditions.period_starts[def_index] = 0;
+    TimedQuestsTakeBack(
+        &p->timed_quests, TIMED_QUEST_STAT_EXPEDITIONS_SENT, p->expeditions.active[active].started_at, now
+    );
     ExpeditionsRemoveAt(&p->expeditions, active);
     return true;
 }
@@ -267,6 +321,7 @@ static void ExpeditionPayOne(Player *p, int active, const cJSON *catalog, long l
     int party_count = ExpeditionActivePartyIndices(p, &expedition, party);
     bool great = ExpeditionPartyGreatSuccess(p, expedition.def, party, party_count);
     ExpeditionsRemoveAt(&p->expeditions, active);
+    if (def->kind == EXPEDITION_KIND_STORY) p->expeditions.completed[expedition.def] = true;
     uint32_t *rng = &p->store_rng_state;
     int gold = ExpeditionGreatSuccessAmount(ExpeditionRollBetween(rng, def->gold_min, def->gold_max), great);
     int gems = ExpeditionGreatSuccessAmount(ExpeditionRollBetween(rng, def->gems_min, def->gems_max), great);

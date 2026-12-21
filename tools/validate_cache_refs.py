@@ -11,13 +11,14 @@ from pathlib import Path
 import original_cache
 
 CLI_DESCRIPTION = (
-    'Check that every original-cache reference in the C sources, fx_presets.json and timed_quests.json names a cache '
-    'object'
+    'Check that every original-cache reference in the C sources, fx_presets.json, timed_quests.json and the '
+    'nexus_maps.json hub images names a cache object'
 )
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_DIR = ROOT / 'source'
 DEFAULT_PRESETS = ROOT / 'data' / 'fx_presets.json'
 DEFAULT_QUESTS = ROOT / 'data' / 'timed_quests.json'
+DEFAULT_NEXUS_MAPS = ROOT / 'data' / 'nexus_maps.json'
 LITERAL_REF = re.compile(r'CACHE_(?:BUNDLE_)?RESOURCE\(\s*"([^"]*)"\s*(?:,\s*"([^"]*)"\s*)?\)')
 FORMAT_MARK = '%'
 BARE_FX_TEXTURE = re.compile(r'\.tex\s*=\s*"|"[\w\-]+__[\w\- ]+\.png"')
@@ -48,6 +49,10 @@ def preset_textures(path: Path) -> list[tuple[str, str]]:
     ]
 
 
+def hub_images(path: Path) -> list[tuple[str, str]]:
+    return [(event['id'], event['hub_image']) for event in json.loads(path.read_text()) if event.get('hub_image')]
+
+
 def json_cache_refs(value: object) -> list[str]:
     if isinstance(value, str):
         return [value] if value.startswith(original_cache.CACHE_REF_PREFIX) else []
@@ -59,7 +64,7 @@ def resolves_any(ref: str) -> bool:
     return any(original_cache.resolves(ref, class_id) for class_id in original_cache.NAMED_CLASSES)
 
 
-def problems(source_dir: Path, presets: Path, quests: Path) -> list[str]:
+def problems(source_dir: Path, presets: Path, quests: Path, nexus_maps: Path) -> list[str]:
     found = []
     for path in sorted(source_dir.glob('*.c')):
         label = path.name
@@ -74,6 +79,9 @@ def problems(source_dir: Path, presets: Path, quests: Path) -> list[str]:
     for ref in json_cache_refs(json.loads(quests.read_text())):
         if not original_cache.resolves(ref, original_cache.TEXTURE_2D):
             found.append(f'{quests.name}: texture {ref} is not in the original cache')
+    for event, name in hub_images(nexus_maps):
+        if not original_cache.resolves(original_cache.cache_ref(name), original_cache.TEXTURE_2D):
+            found.append(f'{nexus_maps.name}: {event}: hub image {name} is not in the original cache')
     return found
 
 
@@ -82,8 +90,9 @@ def main() -> int:
     parser.add_argument('--source-dir', type=Path, default=SOURCE_DIR)
     parser.add_argument('--presets', type=Path, default=DEFAULT_PRESETS)
     parser.add_argument('--quests', type=Path, default=DEFAULT_QUESTS)
+    parser.add_argument('--nexus-maps', type=Path, default=DEFAULT_NEXUS_MAPS)
     args = parser.parse_args()
-    found = problems(args.source_dir, args.presets, args.quests)
+    found = problems(args.source_dir, args.presets, args.quests, args.nexus_maps)
     for problem in found:
         print(problem, file=sys.stderr)
     if found:

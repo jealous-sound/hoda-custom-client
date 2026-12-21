@@ -1488,3 +1488,49 @@ HODA_UI_UNFORTIFY_REMOVE_ALL|Remover todos
 HODA_UI_CONFIRM_UNFORTIFY_COST_HEADER|Custo da remoção
 HODA_WORLD_CHAT_LEVEL_HELPER|Alcance o nível {0} para escrever
 HODA_WORLD_CHAT_TITLE|Chat mundial
+HODA_UNIT_PASTURECOWI|Vaca do Pasto I
+HODA_UNIT_PASTURECOWII|Vaca do Pasto II
+HODA_UNIT_PASTURECOWIII|Vaca do Pasto III
+HODA_UNIT_PASTURECOWIV|Vaca do Pasto IV
+HODA_UNIT_BRECILIANLONGHORNI|Chifre-Longo de Brecilian I
+HODA_UNIT_BRECILIANLONGHORNII|Chifre-Longo de Brecilian II
+HODA_UNIT_BRECILIANLONGHORNIII|Chifre-Longo de Brecilian III
+HODA_UNIT_BRECILIANLONGHORNIV|Chifre-Longo de Brecilian IV
+HODA_UNIT_LYRIUMCOWI|Vaca de Lyrium I
+HODA_UNIT_LYRIUMCOWII|Vaca de Lyrium II
+HODA_UNIT_LYRIUMCOWIII|Vaca de Lyrium III
+HODA_UNIT_LYRIUMCOWIV|Vaca de Lyrium IV
+HODA_UNIT_SUNHORNHEIFERI|Novilha Chifre-Solar I
+HODA_UNIT_SUNHORNHEIFERII|Novilha Chifre-Solar II
+HODA_UNIT_SUNHORNHEIFERIII|Novilha Chifre-Solar III
+HODA_UNIT_SUNHORNHEIFERIV|Novilha Chifre-Solar IV
+HODA_UNIT_CINDERHOOFI|Casco de Cinzas I
+HODA_UNIT_CINDERHOOFII|Casco de Cinzas II
+HODA_UNIT_CINDERHOOFIII|Casco de Cinzas III
+HODA_UNIT_CINDERHOOFIV|Casco de Cinzas IV
+HODA_UNIT_FADEBORNHEIFERI|Novilha do Imaterial I
+HODA_UNIT_FADEBORNHEIFERII|Novilha do Imaterial II
+HODA_UNIT_FADEBORNHEIFERIII|Novilha do Imaterial III
+HODA_UNIT_FADEBORNHEIFERIV|Novilha do Imaterial IV
+HODA_UNIT_BLIGHTMOTHERI|Mãe da Praga I
+HODA_UNIT_BLIGHTMOTHERII|Mãe da Praga II
+HODA_UNIT_BLIGHTMOTHERIII|Mãe da Praga III
+HODA_UNIT_BLIGHTMOTHERIV|Mãe da Praga IV
+HODA_UNIT_HERDLORDI|O Senhor do Rebanho I
+HODA_UNIT_HERDLORDII|O Senhor do Rebanho II
+HODA_UNIT_HERDLORDIII|O Senhor do Rebanho III
+HODA_UNIT_HERDLORDIV|O Senhor do Rebanho IV
+HODA_AURA_PLUS15HP_COWS_STACKING_DEFENDER25|<color=green>+15% de Saúde e Força para Vacas (cumulativo). +25% de Defensor.</color>
+HODA_AURA_PLUS25HP_COWS_STACKING_PLUS15BNSDMG_COWS|<color=green>+25% de Saúde e Força para Vacas (cumulativo). +15% de dano extra para Vacas.</color>
+HODA_AURA_PLUS35HP_COWS_STACKING_50PDRES_ALLIES_GAIN10POWER_ONHIT|<color=green>+35% de Saúde e Força para Vacas (cumulativo). +50% de resistência a dreno de Força para aliados. Ganha 10% de Força quando sofre ataque.</color>
+HODA_AURA_PLUS50HP_COWS_STACKING_STUNIMMUNE_CINDERHOOF_FADEBORN_BLIGHTMOTHER_STUNIMMUNE_ALLIES_HEAL50_ENEMYDEATH|<color=green>+50% de Saúde e Força para Vacas (cumulativo). Imunidade a atordoamento para Casco de Cinzas, Novilha do Imaterial e Mãe da Praga. Imune a atordoamento. Aliados curam 50% quando um inimigo morre.</color>
+HODA_AURA_PLUS50HP_COWS_STACKING_SLOWIMMUNE_SUNHORN_FADEBORN_BLIGHTMOTHER_25BNSDMG_COWS_GAIN20POWER_ONHIT|<color=green>+50% de Saúde e Força para Vacas (cumulativo). Imunidade a lentidão para Novilha Chifre-Solar, Novilha do Imaterial e Mãe da Praga. +25% de dano extra para Vacas. Ganha 20% de Força quando sofre ataque.</color>
+HODA_AURA_PLUS50HP_COWS_STACKING_CURSEIMMUNE_SUNHORN_CINDERHOOF_BLIGHTMOTHER_75STUNCURSERES_ALLIES_DRAIN5_ONHIT|<color=green>+50% de Saúde e Força para Vacas (cumulativo). Imunidade a maldição para Novilha Chifre-Solar, Casco de Cinzas e Mãe da Praga. +75% de resistência a atordoamento e maldição para aliados. Ao sofrer ataque, drena 5% de Força de todos os inimigos.</color>
+HODA_AURA_PLUS50HP_COWS_STACKING_DRAINIMMUNE_SUNHORN_CINDERHOOF_FADEBORN_DEFENDER50_25DMGRES_COWS|<color=green>+50% de Saúde e Força para Vacas (cumulativo). Imunidade a dreno de Força para Novilha Chifre-Solar, Casco de Cinzas e Novilha do Imaterial. +50% de Defensor. +25% de resistência a dano para Vacas.</color>
+HODA_AURA_PLUS50HP_COWS_STACKING_DEFENDER50_50EFFRES_COWS|<color=green>+50% de Saúde e Força para Vacas (cumulativo). +50% de Defensor. +50% de resistência a todos os efeitos para Vacas.</color>
+HODA_GALLERY_COW_TITLE|Vacas
+HODA_AURA_LADDER_SUNHORNHEIFER|<color=green>+50% de Saúde e Força para Vacas (cumulativo). Imunidade a atordoamento para Casco de Cinzas, Novilha do Imaterial e Mãe da Praga. Imune a atordoamento. Aliados curam 50% quando um inimigo morre. +35% de Resistência a Drenagem de Força.</color>
+HODA_AURA_LADDER_CINDERHOOF|<color=green>+50% de Saúde e Força para Vacas (cumulativo). Imunidade a lentidão para Novilha Chifre-Solar, Novilha do Imaterial e Mãe da Praga. +25% de dano extra para Vacas. Ganha 20% de Força quando sofre ataque. +50% de Resistência a Atordoamento.</color>
+HODA_AURA_LADDER_FADEBORNHEIFER|<color=green>+50% de Saúde e Força para Vacas (cumulativo). Imunidade a maldição para Novilha Chifre-Solar, Casco de Cinzas e Mãe da Praga. +75% de resistência a atordoamento e maldição para aliados. Ao sofrer ataque, drena 5% de Força de todos os inimigos. Imune à drenagem de Força.</color>
+HODA_AURA_LADDER_BLIGHTMOTHER|<color=green>+50% de Saúde e Força para Vacas (cumulativo). Imunidade a dreno de Força para Novilha Chifre-Solar, Casco de Cinzas e Novilha do Imaterial. +50% de Defensor. +25% de resistência a dano para Vacas. +35% de resistência a atordoamento para Criaturas e Sicários.</color>
+HODA_AURA_LADDER_PASTURECOW|<color=green>+15% de Saúde e Força para Vacas (cumulativo).</color>

@@ -17,6 +17,9 @@ typedef struct {
 #define DEBUG_EXPEDITION_LONG_AGO 3600
 #define DEBUG_EXPEDITION_HALF_WAY 7200
 #define DEBUG_EXPEDITION_JUST_LEFT 600
+#define DEBUG_EXPEDITION_MYTHIC_LEVEL 60
+#define DEBUG_EXPEDITION_SCROLL_TO_END 1.0e6f
+#define DEBUG_EXPEDITION_CHAPTERS_DONE 3
 #define DEBUG_TUTORIAL_SELECT_FRAME 5
 #define DEBUG_PVP_TROPHIES 640
 #define DEBUG_NO_DETAIL (-1)
@@ -316,6 +319,11 @@ static int DebugNexusEvent(const Game *game) {
 static void DebugPrepareNexus(Game *game, DebugShot *shot) {
     if (!DebugShotIs(shot, "nexus")) return;
     game->screen = SCREEN_NEXUS;
+    if (EnvFlag("HOD_NEXUS_PREVIEW_TIME")) {
+        game->nexus.preview_node = game->nexus.selected_node;
+        game->nexus.preview_time = EnvFloat("HOD_NEXUS_PREVIEW_TIME", 0.0f);
+        game->nexus.loot_time = game->nexus.preview_time;
+    }
     if (shot->flow_started) return;
     int event = DebugNexusEvent(game);
     int difficulty = EnvInt("HOD_NEXUS_DIFF", 0);
@@ -328,6 +336,8 @@ static void DebugPrepareNexus(Game *game, DebugShot *shot) {
         game->player.nexus_run.nodes[i].wins = 1;
         game->player.nexus_run.escrow_gold += d->nodes[i].gold;
         game->player.nexus_run.escrow_xp += d->nodes[i].xp;
+        if (d->nodes[i].reward_rarity_count > 0)
+            game->player.nexus_run.escrow_units[d->nodes[i].reward_rarity[i % d->nodes[i].reward_rarity_count]]++;
     }
     if (EnvFlag("HOD_NEXUS_COMPLETE")) {
         game->player.nexus_run.committed = true;
@@ -1292,6 +1302,7 @@ static bool DebugPrepareOptions(Game *game, DebugShot *shot) {
     if (shot->frames_drawn > 0) return true;
     if (update) DebugSeedClientRelease(DEBUG_UPDATE_AVAILABLE_RELEASE);
     OptionsPopupOpen(&game->options);
+    OptionsScrollColumnTo(&game->options, OPTIONS_COLUMN_DISPLAY, EnvInt("HOD_OPTIONS_SCROLL", 0));
     if (language) OptionsShowLanguages(&game->options);
     return true;
 }
@@ -1816,6 +1827,47 @@ static void DebugStartExpedition(Game *game, const char *id, const char *const *
         TraceLog(LOG_WARNING, "Debug: cannot start expedition %s", id);
 }
 
+static void DebugSendExpedition(Game *game, const char *id, long long ago) {
+    Player *p = &game->player;
+    int def = ExpeditionIndexById(id), party[EXPEDITION_PARTY_CAPACITY];
+    int count = ExpeditionAutoFill(p, def, party);
+    if (!ExpeditionStart(p, def, party, count, ServerNow() - ago))
+        TraceLog(LOG_WARNING, "Debug: cannot send expedition %s", id);
+}
+
+static void DebugCompleteChapters(Player *p, const char *chain_id, int chapters) {
+    for (int chain = 0; chain < ExpeditionChainCount(); chain++) {
+        const ExpeditionChain *chronicle = ExpeditionChainAt(chain);
+        if (strcmp(chronicle->id, chain_id) != 0) continue;
+        for (int i = 0; i < chapters && i < chronicle->chapter_count; i++)
+            p->expeditions.completed[chronicle->chapters[i]] = true;
+    }
+}
+
+static void DebugPrepareExpeditionTabs(Game *game, const DebugShot *shot) {
+    Player *p = &game->player;
+    ExpeditionsView *v = &game->expeditions;
+    long long now = ServerNow();
+    if (DebugShotIs(shot, "expeditions_story")) {
+        DebugCompleteChapters(p, "fifth_blight", DEBUG_EXPEDITION_CHAPTERS_DONE);
+        DebugCompleteChapters(p, "tales_of_ferelden", EXPEDITION_CHAPTER_CAPACITY);
+        DebugCompleteChapters(p, "awakening", 1);
+        DebugSendExpedition(game, "aw_amaranthine", DEBUG_EXPEDITION_JUST_LEFT);
+        ExpeditionsSelectTab(v, EXPEDITIONS_TAB_STORY);
+    } else if (DebugShotIs(shot, "expeditions_timed")) {
+        int daily[EXPEDITION_POOL_CAPACITY], weekly[EXPEDITION_POOL_CAPACITY];
+        ExpeditionOffer(EXPEDITION_KIND_DAILY, now, daily);
+        int weeklies = ExpeditionOffer(EXPEDITION_KIND_WEEKLY, now, weekly);
+        DebugSendExpedition(game, ExpeditionAt(daily[0])->id, DEBUG_EXPEDITION_LONG_AGO * 4);
+        if (weeklies > 1) p->expeditions.period_starts[weekly[1]] = now - DEBUG_EXPEDITION_JUST_LEFT;
+        ExpeditionsSelectTab(v, EXPEDITIONS_TAB_TIMED);
+    } else if (DebugShotIs(shot, "expeditions_mythic")) {
+        p->level = EnvInt("HOD_EXPEDITION_LEVEL", DEBUG_EXPEDITION_MYTHIC_LEVEL);
+        ExpeditionsSelectTab(v, EXPEDITIONS_TAB_BOARD);
+        v->board_scroll.offset = DEBUG_EXPEDITION_SCROLL_TO_END;
+    }
+}
+
 static void DebugRevealExpeditionRewards(Game *game, const DebugShot *shot) {
     Player *p = &game->player;
     ExpeditionsView *v = &game->expeditions;
@@ -1868,6 +1920,7 @@ static void DebugPrepareExpeditions(Game *game, DebugShot *shot) {
     DebugStartExpedition(game, "hinterlands", gatherers, 2, DEBUG_EXPEDITION_JUST_LEFT);
     ExpeditionsOpen(&game->expeditions);
     ExpeditionsView *v = &game->expeditions;
+    DebugPrepareExpeditionTabs(game, shot);
     if (DebugShotIs(shot, "expeditions_roster")) {
         game->heroes.roster.sort = ROSTER_SORT_NEWEST;
         game->heroes.roster.pin_squad = false;
@@ -1887,6 +1940,17 @@ static void DebugPrepareExpeditions(Game *game, DebugShot *shot) {
     }
 }
 
+static void DebugSeedKeys(Player *player) {
+    const char *text = getenv("HOD_KEYS");
+    for (int key = 0; text && *text && key < NEXUS_KEY_COUNT; key++) {
+        char *end;
+        long count = strtol(text, &end, 10);
+        if (end == text) return;
+        player->keys[key] = (int)Clamp((float)count, 0.0f, (float)NEXUS_KEY_MAX);
+        text = *end == ',' ? end + 1 : end;
+    }
+}
+
 static void DebugPrepareNotice(Game *game) {
     const char *notice = getenv("HOD_NOTICE");
     if (!notice || game->notice.open) return;
@@ -1898,6 +1962,7 @@ static void DebugPrepareNotice(Game *game) {
 
 static void DebugShotPrepare(Game *game, DebugShot *shot) {
     DebugPrepareNotice(game);
+    DebugSeedKeys(&game->player);
     if (DebugPrepareTutorial(game, shot) || DebugPrepareNamePrompt(game, shot)) return;
     if (DebugPrepareOptions(game, shot) || DebugPrepareClientUpdate(game, shot)) return;
     if (DebugPrepareProfile(game, shot) || DebugPrepareRenown(game, shot)) return;

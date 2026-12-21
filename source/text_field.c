@@ -94,6 +94,35 @@ static void TextFieldType(TextField *field) {
     if (TextFieldPasteChord()) TextFieldPaste(field);
 }
 
+static void TextFieldTakePageTyping(TextField *field) {
+    char typed[TEXT_FIELD_CAPACITY];
+    if (!WindowTakeTypedText(field, typed, (int)sizeof(typed))) return;
+    field->text[0] = '\0';
+    for (const char *c = typed; *c;) {
+        int bytes = 0;
+        int codepoint = GetCodepointNext(c, &bytes);
+        if (bytes <= 0) break;
+        TextFieldInsert(field, codepoint);
+        c += bytes;
+    }
+}
+
+static void TextFieldOfferToPage(const TextField *field, Rectangle rect) {
+    float scale = UiScale();
+    float width = (float)GetScreenWidth(), height = (float)GetScreenHeight();
+    if (width <= 0.0f || height <= 0.0f) return;
+    WindowOfferTextField((WindowTextField){
+        .page_box =
+            {rect.x * scale / width, rect.y * scale / height, rect.width * scale / width, rect.height * scale / height},
+        .id = field,
+        .text = field->text,
+        .focused = field->focused,
+        .masked = field->masked,
+        .digits_only = field->digits_only,
+        .max_runes = field->max_runes,
+    });
+}
+
 void TextFieldBlur(TextField *field) {
     field->focused = false;
 }
@@ -165,8 +194,10 @@ TextFieldDraw(TextField *field, Rectangle rect, Font font, float size, const cha
     if (!interactive || field->read_only) field->focused = false;
     if (field->focused) {
         TextFieldType(field);
+        TextFieldTakePageTyping(field);
         if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER)) event = TEXT_FIELD_SUBMITTED;
     }
+    if (interactive && !field->read_only) TextFieldOfferToPage(field, rect);
     TextFieldDrawBox(rect, field->focused);
     Rectangle inner = {
         rect.x + TEXT_FIELD_PADDING, rect.y, fmaxf(rect.width - TEXT_FIELD_PADDING * 2.0f, 0.0f), rect.height

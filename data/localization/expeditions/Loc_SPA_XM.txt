@@ -1,28 +1,159 @@
 HODA_EXPEDITIONS_BUTTON|Expediciones
 HODA_EXPEDITIONS_TITLE|Expediciones
+HODA_EXPEDITION_AG_AYESLEIGH_DESCRIPTION|Pisa el campo de Ayesleigh, donde Garahel mató al archidemonio Andoral y puso fin a la Cuarta Ruina.
+HODA_EXPEDITION_AG_AYESLEIGH_NAME|Ayesleigh
+HODA_EXPEDITION_AG_FALL_OF_ARLATHAN_DESCRIPTION|Sigue las notas del hermano Genitivi al bosque de Arlathan, donde la capital élfica cayó ante el Imperio.
+HODA_EXPEDITION_AG_FALL_OF_ARLATHAN_NAME|La caída de Arlathan
+HODA_EXPEDITION_AG_GOLDEN_CITY_DESCRIPTION|Busca el templo en ruinas donde los maeses de Tevinter iniciaron su ritual para irrumpir en la Ciudad Dorada.
+HODA_EXPEDITION_AG_GOLDEN_CITY_NAME|La Ciudad Dorada
+HODA_EXPEDITION_AG_MARCH_ON_THE_DALES_DESCRIPTION|Recorre la marcha de Red Crossing a Halamshiral, donde cayó el último hogar de los elfos.
+HODA_EXPEDITION_AG_MARCH_ON_THE_DALES_NAME|Gloriosa Marcha a los Valles
+HODA_EXPEDITION_AG_PYRE_AT_MINRATHOUS_DESCRIPTION|Encuentra la plaza de Minrathous donde el arconte Hessarian quemó a Andraste tras la traición de Maferath.
+HODA_EXPEDITION_AG_PYRE_AT_MINRATHOUS_NAME|La pira de Minrathous
+HODA_EXPEDITION_AG_SILENT_PLAINS_DESCRIPTION|Cruza las Llanuras Silenciosas, donde los guardas grises mataron a Dumat y pusieron fin a la Primera Ruina.
+HODA_EXPEDITION_AG_SILENT_PLAINS_NAME|Las Llanuras Silenciosas
+HODA_EXPEDITION_AG_VALARIAN_FIELDS_DESCRIPTION|Recorre los Campos Valarianos, donde Andraste y Shartan derrotaron a los ejércitos del Imperio.
+HODA_EXPEDITION_AG_VALARIAN_FIELDS_NAME|Los Campos Valarianos
+HODA_EXPEDITION_AG_WEISSHAUPT_DESCRIPTION|Estudia las crónicas de la fundación de los guardas grises en la fortaleza de Weisshaupt, en los Anderfels.
+HODA_EXPEDITION_AG_WEISSHAUPT_NAME|Weisshaupt
 HODA_EXPEDITION_ARBOR_WILDS_DESCRIPTION|Explora los antiguos templos élficos ocultos en la Espesura de Arbor.
 HODA_EXPEDITION_ARBOR_WILDS_NAME|Ruinas de la Espesura de Arbor
 HODA_EXPEDITION_AUTO_FILL|Autocompletar
+HODA_EXPEDITION_AW_AMARANTHINE_DESCRIPTION|Da caza a los contrabandistas que desangran Amaranthine mientras los engendros tenebrosos cercan la ciudad.
+HODA_EXPEDITION_AW_AMARANTHINE_NAME|El camino a Amaranthine
+HODA_EXPEDITION_AW_BLACKMARSH_DESCRIPTION|Atraviesa el Velo en la aldea anegada del Pantano Negro y enfréntate a la Baronesa.
+HODA_EXPEDITION_AW_BLACKMARSH_NAME|El Pantano Negro
+HODA_EXPEDITION_AW_DRAKES_FALL_DESCRIPTION|Desciende a las cavernas de Drake's Fall y destruye a la Madre antes de que su prole se extienda.
+HODA_EXPEDITION_AW_DRAKES_FALL_NAME|Drake's Fall
+HODA_EXPEDITION_AW_KAL_HIROL_DESCRIPTION|Lucha junto a Sigrun, de la Legión de los Muertos, entre los nidos de madres de la camada de Kal'Hirol.
+HODA_EXPEDITION_AW_KAL_HIROL_NAME|Kal'Hirol
+HODA_EXPEDITION_AW_SIEGE_OF_AMARANTHINE_DESCRIPTION|Defiende las puertas de Amaranthine mientras la horda de la Madre marcha sobre la ciudad.
+HODA_EXPEDITION_AW_SIEGE_OF_AMARANTHINE_NAME|El asedio de Amaranthine
+HODA_EXPEDITION_AW_SILVERITE_MINE_DESCRIPTION|Persigue a los engendros tenebrosos que llevaron a Seranni, la hermana de Velanna, a la mina de argentita.
+HODA_EXPEDITION_AW_SILVERITE_MINE_NAME|La mina de argentita
+HODA_EXPEDITION_AW_VIGILS_KEEP_DESCRIPTION|Rompe el asedio del Alcázar de la Vigilia, donde engendros tenebrosos que hablan tomaron las murallas.
+HODA_EXPEDITION_AW_VIGILS_KEEP_NAME|El Alcázar de la Vigilia
+HODA_EXPEDITION_AW_WENDING_WOOD_DESCRIPTION|Halla a la maga dalishana que embosca a mercaderes en el bosque de los Mil Caminos y descubre su motivo.
+HODA_EXPEDITION_AW_WENDING_WOOD_NAME|El bosque de los Mil Caminos
 HODA_EXPEDITION_BONUS|Gran éxito: {0}
+HODA_EXPEDITION_CHAIN_AGES_OF_THEDAS_NAME|Eras de Thedas
+HODA_EXPEDITION_CHAIN_AWAKENING_NAME|El Despertar
+HODA_EXPEDITION_CHAIN_DREAD_WOLF_NAME|El Lobo Terrible
+HODA_EXPEDITION_CHAIN_FIFTH_BLIGHT_NAME|La Quinta Ruina
+HODA_EXPEDITION_CHAIN_HERALD_NAME|Heraldo de Andraste
+HODA_EXPEDITION_CHAIN_KIRKWALL_NAME|Campeón de Kirkwall
+HODA_EXPEDITION_CHAIN_TALES_OF_FERELDEN_NAME|Relatos de Ferelden
+HODA_EXPEDITION_CHAPTER|Capítulo {0}/{1}
+HODA_EXPEDITION_CHRONICLE_DONE|Crónica completada
 HODA_EXPEDITION_CLAIM_FAILED|No se pudo recoger la expedición. Inténtalo de nuevo.
 HODA_EXPEDITION_COLLECT_ALL|Recoger todo
 HODA_EXPEDITION_COMPLETE_TITLE|Expedición completada
+HODA_EXPEDITION_DAILY|Diaria
 HODA_EXPEDITION_DEEP_ROADS_DESCRIPTION|Explora un thaig perdido y recupera la artesanía enana olvidada.
 HODA_EXPEDITION_DEEP_ROADS_NAME|A los Caminos de las Profundidades
+HODA_EXPEDITION_DL_CHANTRY_BOARD_DESCRIPTION|Cumple los encargos del tablón del cantor en Lothering antes de que la Ruina llegue a la aldea.
+HODA_EXPEDITION_DL_CHANTRY_BOARD_NAME|El tablón del cantor
+HODA_EXPEDITION_DL_CLOSE_RIFTS_DESCRIPTION|Cierra las pequeñas grietas del Velo que no dejan de abrirse en los caminos de las Tierras Interiores.
+HODA_EXPEDITION_DL_CLOSE_RIFTS_NAME|Cerrar las grietas
+HODA_EXPEDITION_DL_DARKTOWN_DESCRIPTION|Recorre Ciudad Oscura con la guardia de la capitana Aveline y acaba con los esclavistas bajo Kirkwall.
+HODA_EXPEDITION_DL_DARKTOWN_NAME|Patrulla en Ciudad Oscura
+HODA_EXPEDITION_DL_DRUFFALO_DESCRIPTION|Arrea de vuelta a sus corrales a los druffalos que se escaparon de las granjas de Risco Rojo.
+HODA_EXPEDITION_DL_DRUFFALO_NAME|Arreo de druffalos
+HODA_EXPEDITION_DL_ELFROOT_DESCRIPTION|Recoge raíz élfica en las Tierras Interiores para los boticarios de la Inquisición.
+HODA_EXPEDITION_DL_ELFROOT_NAME|Raíz élfica para boticarios
+HODA_EXPEDITION_DL_MERCHANT_CARAVAN_DESCRIPTION|Escolta una caravana del Gremio de Mercaderes Enanos por los pasos de la Espalda Helada.
+HODA_EXPEDITION_DL_MERCHANT_CARAVAN_NAME|Caravana de mercaderes
+HODA_EXPEDITION_DL_PILGRIMS_ROAD_DESCRIPTION|Protege a los peregrinos que suben a Refugio por la montaña para ver la Urna de las Cenizas Sagradas.
+HODA_EXPEDITION_DL_PILGRIMS_ROAD_NAME|El camino de los peregrinos
+HODA_EXPEDITION_DONE_THIS_WEEK|Listo por esta semana
+HODA_EXPEDITION_DONE_TODAY|Listo por hoy
+HODA_EXPEDITION_DW_BEYOND_THE_ELUVIAN_DESCRIPTION|Cruza el eluvian hacia la brumosa Encrucijada, el antiguo camino élfico entre espejos.
+HODA_EXPEDITION_DW_BEYOND_THE_ELUVIAN_NAME|Más allá del eluvian
+HODA_EXPEDITION_DW_DARVAARAD_DESCRIPTION|Infíltrate en el Darvaarad, la fortaleza oculta de los qunari donde trama la Viddasala.
+HODA_EXPEDITION_DW_DARVAARAD_NAME|El Darvaarad
+HODA_EXPEDITION_DW_DRAGONS_BREATH_DESCRIPTION|Detén a los saarebas y su gaatlok antes de que los qunari ataquen el corazón del sur.
+HODA_EXPEDITION_DW_DRAGONS_BREATH_NAME|Aliento de dragón
+HODA_EXPEDITION_DW_EXALTED_COUNCIL_DESCRIPTION|Responde ante Ferelden y Orlais en el Palacio de Invierno mientras deciden el destino de la Inquisición.
+HODA_EXPEDITION_DW_EXALTED_COUNCIL_NAME|El Consejo Exaltado
+HODA_EXPEDITION_DW_FEN_HAREL_DESCRIPTION|Sigue los eluvians hasta la última ruina y escucha a Solas revelar quién es en realidad.
+HODA_EXPEDITION_DW_FEN_HAREL_NAME|Fen'Harel
+HODA_EXPEDITION_DW_QUNARI_IN_THE_PALACE_DESCRIPTION|Rastrea al guerrero qunari hallado muerto en el Palacio de Invierno hasta el eluvian por el que llegó.
+HODA_EXPEDITION_DW_QUNARI_IN_THE_PALACE_NAME|Un qunari en el palacio
 HODA_EXPEDITION_EMPRISE_DU_LION_DESCRIPTION|Rompe el asedio de lirio rojo de la Fortaleza de Suledin.
 HODA_EXPEDITION_EMPRISE_DU_LION_NAME|Asedio de Emprise du Lion
 HODA_EXPEDITION_FADE_RIFT_DESCRIPTION|Cierra una grieta en el Velo y recoge el lirio que deja atrás.
 HODA_EXPEDITION_FADE_RIFT_NAME|Sellar una grieta
+HODA_EXPEDITION_FB_BRECILIAN_FOREST_DESCRIPTION|Busca a la Dama del Bosque en las ruinas de Brecilia y acaba con la maldición que aflige a los dalishanos.
+HODA_EXPEDITION_FB_BRECILIAN_FOREST_NAME|La naturaleza de la bestia
+HODA_EXPEDITION_FB_BROKEN_CIRCLE_DESCRIPTION|Libera la Torre del Círculo de las abominaciones de Uldred y salva a los magos atrapados dentro.
+HODA_EXPEDITION_FB_BROKEN_CIRCLE_NAME|El Círculo Roto
+HODA_EXPEDITION_FB_DENERIM_DESCRIPTION|Asalta el Fuerte Drakon mientras el archidemonio Urthemiel incendia la capital de Ferelden.
+HODA_EXPEDITION_FB_DENERIM_NAME|La batalla de Denerim
+HODA_EXPEDITION_FB_KORCARI_WILDS_DESCRIPTION|Recupera los antiguos tratados de los guardas grises de un puesto en ruinas en la Espesura de Korcari.
+HODA_EXPEDITION_FB_KORCARI_WILDS_NAME|La Espesura de Korcari
+HODA_EXPEDITION_FB_ORZAMMAR_DESCRIPTION|Sigue a la paragón Branka por los Caminos de las Profundidades hasta el Yunque del Vacío.
+HODA_EXPEDITION_FB_ORZAMMAR_NAME|Una paragón sin parangón
+HODA_EXPEDITION_FB_OSTAGAR_DESCRIPTION|Enciende la almenara de la Torre de Ishal para que el teyrn Loghain cargue contra la horda en Ostagar.
+HODA_EXPEDITION_FB_OSTAGAR_NAME|La torre de Ishal
+HODA_EXPEDITION_FB_REDCLIFFE_DESCRIPTION|Defiende la aldea de Risco Rojo durante la noche mientras los muertos vivientes salen del castillo.
+HODA_EXPEDITION_FB_REDCLIFFE_NAME|El arl de Risco Rojo
+HODA_EXPEDITION_FB_URN_OF_ASHES_DESCRIPTION|Supera las pruebas del Guardián en las montañas sobre Refugio y toma una pizca de las cenizas de Andraste.
+HODA_EXPEDITION_FB_URN_OF_ASHES_NAME|La Urna de las Cenizas Sagradas
 HODA_EXPEDITION_GREAT_SUCCESS|¡Gran éxito!
 HODA_EXPEDITION_HERO_AWAY_MESSAGE|Este héroe está de expedición.
 HODA_EXPEDITION_HERO_XP|+{0} EXP
 HODA_EXPEDITION_HINTERLANDS_DESCRIPTION|Recoge raíz élfica y hierbas raras en las colinas de las Tierras Interiores.
 HODA_EXPEDITION_HINTERLANDS_NAME|Hierbas de las Tierras Interiores
+HODA_EXPEDITION_HR_ADAMANT_DESCRIPTION|Asalta la fortaleza de Adamant, detén a los demonios de la guarda comandante Clarel y escapa del Velo.
+HODA_EXPEDITION_HR_ADAMANT_NAME|Aquí yace el abismo
+HODA_EXPEDITION_HR_BREACH_DESCRIPTION|Lucha montaña arriba hasta las ruinas del Templo de las Cenizas Sagradas y sella la grieta bajo la Brecha.
+HODA_EXPEDITION_HR_BREACH_NAME|La Brecha
+HODA_EXPEDITION_HR_CHAMPIONS_OF_THE_JUST_DESCRIPTION|Desenmascara al demonio que lleva el rostro del lord buscador en el Reducto de Therinfal.
+HODA_EXPEDITION_HR_CHAMPIONS_OF_THE_JUST_NAME|Campeones de los justos
+HODA_EXPEDITION_HR_CROSSROADS_DESCRIPTION|Protege a los refugiados de la Encrucijada de la guerra entre magos y templarios y gánate a la madre Giselle.
+HODA_EXPEDITION_HR_CROSSROADS_NAME|La Encrucijada
+HODA_EXPEDITION_HR_DOOM_UPON_ALL_DESCRIPTION|Vuelve al templo en ruinas donde todo empezó y enfréntate a Corifeus y su falso archidemonio.
+HODA_EXPEDITION_HR_DOOM_UPON_ALL_NAME|La condena al mundo entero
+HODA_EXPEDITION_HR_HAVEN_BURNS_DESCRIPTION|Defiende Refugio de los templarios rojos del Antiguo el tiempo suficiente para que huyan los aldeanos.
+HODA_EXPEDITION_HR_HAVEN_BURNS_NAME|En tu corazón arderán
+HODA_EXPEDITION_HR_HUSHED_WHISPERS_DESCRIPTION|Enfréntate al maese Alexius en el castillo de Risco Rojo antes de que su magia del tiempo deshaga el mundo.
+HODA_EXPEDITION_HR_HUSHED_WHISPERS_NAME|En quedos susurros
+HODA_EXPEDITION_HR_WINTER_PALACE_DESCRIPTION|Desenmascara al asesino que acecha a la emperatriz Celene en el baile de máscaras del Palacio de Invierno.
+HODA_EXPEDITION_HR_WINTER_PALACE_NAME|Ojos crueles, corazones crueles
+HODA_EXPEDITION_KW_BONE_PIT_DESCRIPTION|Echa a la dragona celestial de la mina de Hubert en el Foso de Huesos antes de que desaparezcan más mineros.
+HODA_EXPEDITION_KW_BONE_PIT_NAME|El Foso de Huesos
+HODA_EXPEDITION_KW_DEEP_ROADS_EXPEDITION_DESCRIPTION|Únete a la expedición de Bartrand bajo las Marcas Libres y llega al thaig primigenio.
+HODA_EXPEDITION_KW_DEEP_ROADS_EXPEDITION_NAME|La expedición de Bartrand
+HODA_EXPEDITION_KW_DEMANDS_OF_THE_QUN_DESCRIPTION|Recupera el Tomo de Koslun antes de que se agote la paciencia del arishok.
+HODA_EXPEDITION_KW_DEMANDS_OF_THE_QUN_NAME|Exigencias del Qun
+HODA_EXPEDITION_KW_FLIGHT_FROM_LOTHERING_DESCRIPTION|Guía a la familia Hawke por el sur asolado por la Ruina hasta los barcos que zarpan hacia Kirkwall.
+HODA_EXPEDITION_KW_FLIGHT_FROM_LOTHERING_NAME|Huida de Lothering
+HODA_EXPEDITION_KW_GALLOWS_DESCRIPTION|Destapa los abusos templarios en el Cadalso mientras Meredith y Orsino se acercan a la guerra abierta.
+HODA_EXPEDITION_KW_GALLOWS_NAME|El Cadalso
+HODA_EXPEDITION_KW_LAST_STRAW_DESCRIPTION|Sobrevive a la noche en que arde la Capilla y enfréntate a Meredith y su espada de lirio rojo.
+HODA_EXPEDITION_KW_LAST_STRAW_NAME|La gota que colma el vaso
+HODA_EXPEDITION_KW_SUNDERMOUNT_DESCRIPTION|Entrega el amuleto de Flemeth a la custodia Marethari y llévalo al viejo altar del monte Hendido.
+HODA_EXPEDITION_KW_SUNDERMOUNT_NAME|El monte Hendido
+HODA_EXPEDITION_KW_WOUNDED_COAST_DESCRIPTION|Limpia la Costa Herida de saqueadores tal-vashoth y reúne oro para bajar a los Caminos de las Profundidades.
+HODA_EXPEDITION_KW_WOUNDED_COAST_NAME|La Costa Herida
 HODA_EXPEDITION_LEVEL_LOCK|Nivel {0}
 HODA_EXPEDITION_LOCKED_MESSAGE|Las expediciones se desbloquean en el nivel de jugador {0}.
 HODA_EXPEDITION_LOTHERING_DESCRIPTION|Protege el camino de los refugiados en Lothering y defiende las granjas de bandidos.
 HODA_EXPEDITION_LOTHERING_NAME|Patrulla de Lothering
+HODA_EXPEDITION_MY_FORBIDDEN_OASIS_DESCRIPTION|Rompe los sellos de un templo antiguo en el Oasis Prohibido y enfréntate a Xebenkeck, uno de los Prohibidos.
+HODA_EXPEDITION_MY_FORBIDDEN_OASIS_NAME|El Oasis Prohibido
+HODA_EXPEDITION_MY_LUSACAN_DESCRIPTION|Busca en los Caminos de las Profundidades la prisión de Lusacan, Dragón de la Noche, antes que los engendros.
+HODA_EXPEDITION_MY_LUSACAN_NAME|La prisión de Lusacan
+HODA_EXPEDITION_MY_NIGHTMARE_DESCRIPTION|Recorre el Velo, donde la Pesadilla se nutre de los miedos robados a los guardas grises, y halla la salida.
+HODA_EXPEDITION_MY_NIGHTMARE_NAME|La Pesadilla
+HODA_EXPEDITION_MY_RAZIKALE_DESCRIPTION|Sigue los sueños de Razikale, el Dragón del Misterio, hacia el último viejo dios que aún duerme.
+HODA_EXPEDITION_MY_RAZIKALE_NAME|El sueño de Razikale
+HODA_EXPEDITION_MY_TITANS_HEART_DESCRIPTION|Baja tras el último puesto de la Legión, adonde llevan las vetas de lirio: el corazón de un titán dormido.
+HODA_EXPEDITION_MY_TITANS_HEART_NAME|El corazón del titán
+HODA_EXPEDITION_MY_WELL_OF_SORROWS_DESCRIPTION|Supera a los guardianes del Templo de Mythal y escucha las voces del Pozo de las Penas.
+HODA_EXPEDITION_MY_WELL_OF_SORROWS_NAME|El Pozo de las Penas
 HODA_EXPEDITION_NEEDS|Requiere {0}
+HODA_EXPEDITION_NEW_IN|Nuevas en {0}
 HODA_EXPEDITION_NEXT_SLOT|Otro grupo en el nivel {0}
 HODA_EXPEDITION_NO_SLOT|No hay grupo libre
 HODA_EXPEDITION_ORLAIS_DESCRIPTION|Juega al Gran Juego en el Palacio de Invierno por oro, favores y regalos.
@@ -40,9 +171,44 @@ HODA_EXPEDITION_SLOTS|Grupos fuera: {0}/{1}
 HODA_EXPEDITION_SQUAD_HINT|Los héroes de un escuadrón se quedan en casa.
 HODA_EXPEDITION_STORM_COAST_DESCRIPTION|Revisa los naufragios de la Costa Tormentosa en busca de lo que dejó el mar.
 HODA_EXPEDITION_STORM_COAST_NAME|Restos de la Costa Tormentosa
+HODA_EXPEDITION_TAB_BOARD|Mesa de guerra
+HODA_EXPEDITION_TAB_STORY|Crónicas
+HODA_EXPEDITION_TAB_TIMED|Diarias y semanales
 HODA_EXPEDITION_TEVINTER_DESCRIPTION|Recluta agentes en Minrathous y ponlos de tu lado.
 HODA_EXPEDITION_TEVINTER_NAME|Red de espías de Tevinter
+HODA_EXPEDITION_TF_AMGARRAK_DESCRIPTION|Guía a Brogan Dace al thaig perdido de Amgarrak y detén al Cosechador.
+HODA_EXPEDITION_TF_AMGARRAK_NAME|Los gólems de Amgarrak
+HODA_EXPEDITION_TF_HONNLEATH_DESCRIPTION|Despierta al gólem inmóvil en la plaza de Honnleath y expulsa al demonio del sótano de Wilhelm.
+HODA_EXPEDITION_TF_HONNLEATH_NAME|El prisionero de piedra
+HODA_EXPEDITION_TF_LELIANAS_SONG_DESCRIPTION|Sigue a un bardo orlesiano por los callejones de Denerim y destapa la conspiración de Marjolaine.
+HODA_EXPEDITION_TF_LELIANAS_SONG_NAME|La canción de Leliana
+HODA_EXPEDITION_TF_RETURN_TO_OSTAGAR_DESCRIPTION|Busca en el campamento caído de Ostagar las piezas de la armadura perdida del rey Cailan.
+HODA_EXPEDITION_TF_RETURN_TO_OSTAGAR_NAME|Retorno a Ostagar
+HODA_EXPEDITION_TF_SOLDIERS_PEAK_DESCRIPTION|Recupera el Pico del Soldado, la fortaleza embrujada de los guardas grises, y descubre qué hizo Avernus.
+HODA_EXPEDITION_TF_SOLDIERS_PEAK_NAME|Castillo de los guardas
+HODA_EXPEDITION_TF_WITCH_HUNT_DESCRIPTION|Sigue el rastro de Morrigan con Ariane y Finn hasta el antiguo espejo que busca.
+HODA_EXPEDITION_TF_WITCH_HUNT_NAME|Caza de brujas
+HODA_EXPEDITION_TIMED_FOOTER|Las diarias y semanales no requieren un grupo libre.
 HODA_EXPEDITION_TIME_LEFT|Faltan {0}
 HODA_EXPEDITION_TRAIT_COUNT|{0}x {1}
+HODA_EXPEDITION_WEEKLY|Semanal
 HODA_EXPEDITION_WESTERN_APPROACH_DESCRIPTION|Sigue a un dragón por el desierto y recluta a los supervivientes.
 HODA_EXPEDITION_WESTERN_APPROACH_NAME|Cacería en la Aproximación Occidental
+HODA_EXPEDITION_WK_APOSTATE_HUNT_DESCRIPTION|Halla a los magos de sangre de las Marcas Libres antes de que los templarios quemen la aldea que los ocultó.
+HODA_EXPEDITION_WK_APOSTATE_HUNT_NAME|Caza de apóstatas
+HODA_EXPEDITION_WK_AVVAR_RAID_DESCRIPTION|Repele a una partida de saqueo avvarita que baja de las montañas de la Espalda Helada.
+HODA_EXPEDITION_WK_AVVAR_RAID_NAME|La incursión avvarita
+HODA_EXPEDITION_WK_BLADES_OF_HESSARIAN_DESCRIPTION|Desafía al líder de las Hojas de Hessarian en la Costa de la Tormenta y gana sus espadas para tu causa.
+HODA_EXPEDITION_WK_BLADES_OF_HESSARIAN_NAME|Las Hojas de Hessarian
+HODA_EXPEDITION_WK_CROWS_CONTRACT_DESCRIPTION|Protege a un enviado orlesiano de los Cuervos Antivanos, que aceptaron un contrato por su vida.
+HODA_EXPEDITION_WK_CROWS_CONTRACT_NAME|Un contrato de los Cuervos
+HODA_EXPEDITION_WK_HIGH_DRAGON_DESCRIPTION|Rastrea a una dragona celestial hasta su nido en la Costa de la Tormenta y hazte con sus escamas.
+HODA_EXPEDITION_WK_HIGH_DRAGON_NAME|Cacería de dragona celestial
+HODA_EXPEDITION_WK_LEGION_PATROL_DESCRIPTION|Marcha con la Legión de los Muertos y arrasa un nido de engendros en los Caminos de las Profundidades.
+HODA_EXPEDITION_WK_LEGION_PATROL_NAME|Patrulla de la Legión
+HODA_EXPEDITION_WK_RED_LYRIUM_DESCRIPTION|Desarticula la red del cártel que saca lirio rojo de contrabando de los Caminos de las Profundidades.
+HODA_EXPEDITION_WK_RED_LYRIUM_NAME|Contrabandistas de lirio rojo
+HODA_EXPEDITION_WK_RED_TEMPLAR_QUARRY_DESCRIPTION|Cierra las canteras de lirio rojo que explotan los templarios rojos en Emprise du Lion.
+HODA_EXPEDITION_WK_RED_TEMPLAR_QUARRY_NAME|Cantera de templarios rojos
+HODA_EXPEDITION_WK_VENATORI_DESCRIPTION|Da caza a los venatori que buscan antiguas reliquias de Tevinter en el Acceso Occidental.
+HODA_EXPEDITION_WK_VENATORI_NAME|Célula venatori

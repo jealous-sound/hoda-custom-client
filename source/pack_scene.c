@@ -34,10 +34,67 @@ static const PackMaterialKind PACK_SCENE_MATERIAL_KIND[] = {
 };
 #define PACK_SCENE_MATERIAL_KIND_COUNT ((int)(sizeof(PACK_SCENE_MATERIAL_KIND) / sizeof(PACK_SCENE_MATERIAL_KIND[0])))
 
+#define PACK_SCENE_ROCK_MATERIAL 1
+#define PACK_SCENE_SNOW_ROCK_MATERIAL 3
+#define PACK_SCENE_PORTAL_MATERIAL 4
+#define PACK_SCENE_FERN_MATERIAL 5
+#define PACK_SCENE_GRASS_MATERIAL 6
+#define PACK_SCENE_BRANCHES_MATERIAL 9
+#define PACK_SCENE_GROUND_MATERIAL 10
+#define PACK_SCENE_LIGHT_GAIN 0.178f
+
+static const SnowBlend PACK_SNOW_ON_PORTAL = {
+    .top = WINTER_SNOW_COVER,
+    .flank = CACHE_RESOURCE("portal_diff"),
+    .flank_normal = CACHE_RESOURCE("portal_N"),
+    .hardness = 2.0f,
+    .ratio = -0.5536624f,
+    .vc_scale = 12.0f,
+    .vc_shift = 0.0f,
+    .top_tiling = 1.0f,
+    .flank_tiling = 1.0f,
+    .normal_tiling = 1.0f,
+};
+
+static const SnowBlend PACK_SNOW_ON_BRANCHES = {
+    .top = WINTER_SNOW_COVER,
+    .flank = CACHE_RESOURCE("tree_portal_diff"),
+    .flank_normal = CACHE_RESOURCE("tree_portal_N"),
+    .hardness = 1.402615f,
+    .ratio = -0.1515385f,
+    .vc_scale = 12.0f,
+    .vc_shift = 0.02f,
+    .top_tiling = 2.0f,
+    .flank_tiling = 1.0f,
+    .normal_tiling = 1.0f,
+};
+
+typedef struct {
+    int material;
+    const SnowBlend *blend;
+} PackSnowMaterial;
+
+static const PackSnowMaterial PACK_SCENE_SNOW_MATERIALS[] = {
+    {PACK_SCENE_ROCK_MATERIAL, &SNOW_ON_STONE},
+    {PACK_SCENE_SNOW_ROCK_MATERIAL, &SNOW_ON_STONE},
+    {PACK_SCENE_PORTAL_MATERIAL, &PACK_SNOW_ON_PORTAL},
+    {PACK_SCENE_BRANCHES_MATERIAL, &PACK_SNOW_ON_BRANCHES},
+};
+#define PACK_SCENE_SNOW_MATERIAL_COUNT ((int)(sizeof(PACK_SCENE_SNOW_MATERIALS) / sizeof(PACK_SCENE_SNOW_MATERIALS[0])))
+
+#define PACK_SCENE_WINTER_GROUND_STONE CACHE_RESOURCE("background_stone_01_PSD")
+#define PACK_SCENE_WINTER_GROUND_MASK CACHE_RESOURCE("background_platform_02_mask")
+
 #define PACK_SCENE_FERN_CUTOFF 0.679f
 #define PACK_SCENE_GRASS_CUTOFF 0.276f
 #define PACK_SCENE_FERN_TINT ((Vector3){1.0f, 1.0f, 1.0f})
 #define PACK_SCENE_GRASS_TINT ((Vector3){0.8811f, 0.9412f, 0.7543f})
+#define PACK_SCENE_WINTER_GRASS_TINT ((Vector3){1.0f, 1.0f, 1.0f})
+
+typedef struct {
+    Shader shader;
+    Texture2D diffuse, specular, normal;
+} PackMaterialLook;
 
 typedef struct {
     Rarity rarity;
@@ -56,6 +113,12 @@ typedef struct PackScene {
     Shader prop_sh, parts_sh, ground_sh, foliage_sh, plain_sh;
     int foliage_cutoff_loc, foliage_vcscale_loc, foliage_vcshift_loc, foliage_tint_loc;
     Texture2D ground_detail, ground_mask;
+    bool winter;
+    PackMaterialLook summer_looks[PACK_SCENE_MATERIAL_KIND_COUNT];
+    Shader snow_sh[PACK_SCENE_SNOW_MATERIAL_COUNT];
+    Shader winter_ground_sh;
+    Texture2D ground_cover, winter_ground_stone, winter_ground_mask, winter_fern, winter_grass;
+    MapSceneParticles *snow;
 
     SquadPadAssets pads;
     SquadPad reveal_pad;
@@ -166,6 +229,200 @@ static PackMaterialKind PackSceneMaterialKind(int material_index) {
     return PACK_SCENE_MATERIAL_KIND[material_index];
 }
 
+static int PackSceneSnowMaterialSlot(int material_index) {
+    for (int i = 0; i < PACK_SCENE_SNOW_MATERIAL_COUNT; i++)
+        if (PACK_SCENE_SNOW_MATERIALS[i].material == material_index) return i;
+    return -1;
+}
+
+static void PackSceneApplyWinter(PackScene *scene) {
+    scene->winter = true;
+    float gain = PACK_SCENE_LIGHT_GAIN;
+    for (int i = 0; i < PACK_SCENE_SNOW_MATERIAL_COUNT; i++) {
+        const PackSnowMaterial *snow = &PACK_SCENE_SNOW_MATERIALS[i];
+        if (snow->material >= scene->model.materialCount || !scene->model.materials[snow->material].maps) continue;
+        scene->snow_sh[i] = SnowBlendShader(snow->blend);
+        SetShaderValue(scene->snow_sh[i], GetShaderLocation(scene->snow_sh[i], "uBright"), &gain, SHADER_UNIFORM_FLOAT);
+        scene->model.materials[snow->material].shader = scene->snow_sh[i];
+        SnowBlendTexturesLoad(&scene->model.materials[snow->material], snow->blend);
+    }
+    scene->winter_ground_sh = LoadShaderFromMemory(VS_UNLIT, FS_HERO_MIX);
+    SetShaderValue(
+        scene->winter_ground_sh, GetShaderLocation(scene->winter_ground_sh, "uBright"), &gain, SHADER_UNIFORM_FLOAT
+    );
+    scene->ground_cover = LoadTiled(WINTER_SNOW_COVER);
+    scene->winter_ground_stone = LoadTiled(PACK_SCENE_WINTER_GROUND_STONE);
+    scene->winter_ground_mask = LoadTiled(PACK_SCENE_WINTER_GROUND_MASK);
+    if (PACK_SCENE_GROUND_MATERIAL < scene->model.materialCount) {
+        Material *ground = &scene->model.materials[PACK_SCENE_GROUND_MATERIAL];
+        ground->shader = scene->winter_ground_sh;
+        if (ground->maps) {
+            ground->maps[MATERIAL_MAP_SPECULAR].texture = scene->winter_ground_stone;
+            ground->maps[MATERIAL_MAP_NORMAL].texture = scene->winter_ground_mask;
+        }
+    }
+    scene->winter_fern = LoadTiled(WINTER_FERN_ATLAS);
+    scene->winter_grass = LoadTiled(WINTER_GRASS);
+    const struct {
+        int material;
+        Texture2D texture;
+    } diffuse_swaps[] = {
+        {PACK_SCENE_GROUND_MATERIAL, scene->ground_cover},
+        {PACK_SCENE_FERN_MATERIAL, scene->winter_fern},
+        {PACK_SCENE_GRASS_MATERIAL, scene->winter_grass},
+    };
+    for (int i = 0; i < (int)(sizeof(diffuse_swaps) / sizeof(diffuse_swaps[0])); i++) {
+        if (diffuse_swaps[i].material >= scene->model.materialCount) continue;
+        Material *material = &scene->model.materials[diffuse_swaps[i].material];
+        if (material->maps) material->maps[MATERIAL_MAP_DIFFUSE].texture = diffuse_swaps[i].texture;
+    }
+    scene->snow = WinterSnowLoad("pack");
+}
+
+static void PackSceneCaptureSummer(PackScene *scene) {
+    for (int i = 0; i < scene->model.materialCount && i < PACK_SCENE_MATERIAL_KIND_COUNT; i++) {
+        const Material *material = &scene->model.materials[i];
+        if (!material->maps) continue;
+        scene->summer_looks[i] = (PackMaterialLook){
+            material->shader,
+            material->maps[MATERIAL_MAP_DIFFUSE].texture,
+            material->maps[MATERIAL_MAP_SPECULAR].texture,
+            material->maps[MATERIAL_MAP_NORMAL].texture,
+        };
+    }
+}
+
+static void PackSceneRestoreSummer(PackScene *scene) {
+    for (int i = 0; i < scene->model.materialCount && i < PACK_SCENE_MATERIAL_KIND_COUNT; i++) {
+        Material *material = &scene->model.materials[i];
+        if (!material->maps) continue;
+        const PackMaterialLook *look = &scene->summer_looks[i];
+        material->shader = look->shader;
+        material->maps[MATERIAL_MAP_DIFFUSE].texture = look->diffuse;
+        material->maps[MATERIAL_MAP_SPECULAR].texture = look->specular;
+        material->maps[MATERIAL_MAP_NORMAL].texture = look->normal;
+    }
+}
+
+static void PackSceneReleaseWinter(PackScene *scene) {
+    if (!scene->winter) return;
+    scene->winter = false;
+    for (int i = 0; i < PACK_SCENE_SNOW_MATERIAL_COUNT; i++) {
+        int material = PACK_SCENE_SNOW_MATERIALS[i].material;
+        if (!IsShaderValid(scene->snow_sh[i])) continue;
+        SnowBlendTexturesUnload(scene->model.materials[material]);
+        scene->model.materials[material].shader = (Shader){0};
+        UnloadShader(scene->snow_sh[i]);
+    }
+    UnloadShader(scene->winter_ground_sh);
+    Texture2D *textures[] = {
+        &scene->ground_cover,
+        &scene->winter_ground_stone,
+        &scene->winter_ground_mask,
+        &scene->winter_fern,
+        &scene->winter_grass,
+    };
+    for (int i = 0; i < (int)(sizeof(textures) / sizeof(textures[0])); i++) {
+        SceneTexUnload(*textures[i]);
+        *textures[i] = (Texture2D){0};
+    }
+    for (int i = 0; i < PACK_SCENE_SNOW_MATERIAL_COUNT; i++) scene->snow_sh[i] = (Shader){0};
+    scene->winter_ground_sh = (Shader){0};
+    WinterSnowUnload(scene->snow);
+    scene->snow = NULL;
+}
+
+static void PackSceneFollowSeason(PackScene *scene) {
+    if (!scene->shader_loaded || scene->winter == SeasonWinter()) return;
+    if (scene->winter) {
+        PackSceneReleaseWinter(scene);
+        PackSceneRestoreSummer(scene);
+    } else {
+        PackSceneApplyWinter(scene);
+    }
+}
+
+static Mesh PackSceneMeshWithNormals(Mesh source) {
+    Mesh lit = {0};
+    lit.vertexCount = source.vertexCount;
+    lit.triangleCount = source.triangleCount;
+    size_t vectors = sizeof(float) * 3 * (size_t)source.vertexCount;
+    lit.vertices = MemAlloc((unsigned int)vectors);
+    lit.normals = MemAlloc((unsigned int)vectors);
+    memcpy(lit.vertices, source.vertices, vectors);
+    if (source.texcoords) {
+        size_t size = sizeof(float) * 2 * (size_t)source.vertexCount;
+        lit.texcoords = MemAlloc((unsigned int)size);
+        memcpy(lit.texcoords, source.texcoords, size);
+    }
+    if (source.colors) {
+        size_t size = 4 * (size_t)source.vertexCount;
+        lit.colors = MemAlloc((unsigned int)size);
+        memcpy(lit.colors, source.colors, size);
+    }
+    if (source.indices) {
+        size_t size = sizeof(unsigned short) * 3 * (size_t)source.triangleCount;
+        lit.indices = MemAlloc((unsigned int)size);
+        memcpy(lit.indices, source.indices, size);
+    }
+
+    int *weld = MemAlloc(sizeof(int) * (unsigned int)source.vertexCount);
+    for (int v = 0; v < source.vertexCount; v++) {
+        weld[v] = v;
+        for (int u = 0; u < v; u++) {
+            if (memcmp(&source.vertices[u * 3], &source.vertices[v * 3], sizeof(float) * 3) == 0) {
+                weld[v] = weld[u];
+                break;
+            }
+        }
+    }
+    for (int t = 0; t < source.triangleCount; t++) {
+        int corner[3];
+        for (int k = 0; k < 3; k++) corner[k] = source.indices ? source.indices[t * 3 + k] : t * 3 + k;
+        Vector3 a = {
+            source.vertices[corner[0] * 3], source.vertices[corner[0] * 3 + 1], source.vertices[corner[0] * 3 + 2]
+        };
+        Vector3 b = {
+            source.vertices[corner[1] * 3], source.vertices[corner[1] * 3 + 1], source.vertices[corner[1] * 3 + 2]
+        };
+        Vector3 c = {
+            source.vertices[corner[2] * 3], source.vertices[corner[2] * 3 + 1], source.vertices[corner[2] * 3 + 2]
+        };
+        Vector3 face = Vector3CrossProduct(Vector3Subtract(b, a), Vector3Subtract(c, a));
+        for (int k = 0; k < 3; k++) {
+            float *n = &lit.normals[weld[corner[k]] * 3];
+            n[0] += face.x;
+            n[1] += face.y;
+            n[2] += face.z;
+        }
+    }
+    for (int v = 0; v < source.vertexCount; v++) {
+        const float *shared = &lit.normals[weld[v] * 3];
+        Vector3 n = Vector3Normalize((Vector3){shared[0], shared[1], shared[2]});
+        lit.normals[v * 3] = n.x;
+        lit.normals[v * 3 + 1] = n.y;
+        lit.normals[v * 3 + 2] = n.z;
+    }
+    MemFree(weld);
+    UploadMesh(&lit, false);
+    return lit;
+}
+
+static void PackSceneLightSnowMeshes(PackScene *scene) {
+    for (int i = 0; i < scene->model.meshCount; i++) {
+        Mesh *mesh = &scene->model.meshes[i];
+        int material = scene->model.meshMaterial ? scene->model.meshMaterial[i] : 0;
+        if (mesh->vertexCount <= 0 || !mesh->vertices || PackSceneSnowMaterialSlot(material) < 0) continue;
+        Mesh lit = PackSceneMeshWithNormals(*mesh);
+        UnloadMesh(*mesh);
+        *mesh = lit;
+    }
+}
+
+void PackSceneUpdate(PackScene *scene, float dt) {
+    WinterSnowUpdate(scene->snow, dt);
+}
+
 static void PackSceneApplyMaterials(PackScene *scene) {
     scene->prop_sh = LoadShaderFromMemory(VS_UNLIT, FS_HOME_DIFF);
     scene->parts_sh = LoadShaderFromMemory(VS_UNLIT, FS_HOME_DIFF);
@@ -180,7 +437,7 @@ static void PackSceneApplyMaterials(PackScene *scene) {
         return;
     }
 
-    float gain = 0.178f, one = 1.0f;
+    float gain = PACK_SCENE_LIGHT_GAIN, one = 1.0f;
     SetShaderValue(scene->prop_sh, GetShaderLocation(scene->prop_sh, "uBright"), &gain, SHADER_UNIFORM_FLOAT);
     SetShaderValue(scene->ground_sh, GetShaderLocation(scene->ground_sh, "uBright"), &gain, SHADER_UNIFORM_FLOAT);
     float parts_gain = gain * 0.32f;
@@ -218,6 +475,8 @@ static void PackSceneApplyMaterials(PackScene *scene) {
                 break;
         }
     }
+    PackSceneCaptureSummer(scene);
+    if (SeasonWinter()) PackSceneApplyWinter(scene);
 }
 
 static bool PackSceneMeshIndexIsKept(int index) {
@@ -230,6 +489,7 @@ static bool PackSceneMeshIndexIsKept(int index) {
 
 static void PackSceneReleaseModel(PackScene *scene) {
     if (!scene) return;
+    PackSceneReleaseWinter(scene);
 
     if (scene->model.materials) {
         for (int material_index = 0; material_index < scene->model.materialCount; material_index++) {
@@ -347,6 +607,7 @@ bool PackSceneInitialize(PackScene *scene) {
             scene->model.meshes[mesh_index] = (Mesh){0};
         }
     }
+    PackSceneLightSnowMeshes(scene);
     return true;
 }
 
@@ -443,6 +704,7 @@ void PackSceneDraw(PackScene *scene, float reveal_mix, float time, PackReveal re
         PackSceneDrawFallback();
         return;
     }
+    PackSceneFollowSeason(scene);
 
     Camera3D camera = PackSceneCamera(reveal_mix, reveal.tall);
     Matrix transform = MatrixScale(1.0f, 1.0f, -1.0f);
@@ -462,11 +724,13 @@ void PackSceneDraw(PackScene *scene, float reveal_mix, float time, PackReveal re
         if (material_index < 0 || material_index >= scene->model.materialCount) material_index = 0;
         if (!scene->model.materials || scene->model.materialCount <= 0) continue;
         if (scene->shader_loaded && PackSceneMaterialKind(material_index) == PACK_MAT_FOLIAGE) {
-            bool fern = material_index == 5;
+            bool fern = material_index == PACK_SCENE_FERN_MATERIAL;
             float cutoff = fern ? PACK_SCENE_FERN_CUTOFF : PACK_SCENE_GRASS_CUTOFF;
             float vc_scale = fern ? 3.0f : 1.4f;
             float vc_shift = fern ? 0.1f : 0.2f;
-            Vector3 tint = fern ? PACK_SCENE_FERN_TINT : PACK_SCENE_GRASS_TINT;
+            Vector3 tint = fern            ? PACK_SCENE_FERN_TINT
+                           : scene->winter ? PACK_SCENE_WINTER_GRASS_TINT
+                                           : PACK_SCENE_GRASS_TINT;
             SetShaderValue(scene->foliage_sh, scene->foliage_tint_loc, &tint, SHADER_UNIFORM_VEC3);
             SetShaderValue(scene->foliage_sh, scene->foliage_cutoff_loc, &cutoff, SHADER_UNIFORM_FLOAT);
             SetShaderValue(scene->foliage_sh, scene->foliage_vcscale_loc, &vc_scale, SHADER_UNIFORM_FLOAT);
@@ -476,6 +740,7 @@ void PackSceneDraw(PackScene *scene, float reveal_mix, float time, PackReveal re
     }
     PackSceneDrawMockBase(scene, time, reveal);
     PackSceneDrawResultPad(scene, time, reveal);
+    WinterSnowDraw(scene->snow, camera);
     rlEnableBackfaceCulling();
     rlSetCullFace(RL_CULL_FACE_BACK);
     EndMode3D();

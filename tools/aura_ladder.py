@@ -106,6 +106,8 @@ def problems(rows: list[dict], table: dict, english: dict[str, str]) -> list[str
         if row is None:
             found.append(f'{hero["id"]}: not in the catalog')
             continue
+        if row['equipped_rune'] != hero['aura']:
+            found.append(f'{hero["id"]}: wears {row["equipped_rune"]}, not {hero["aura"]}')
         found.extend(line_problems(hero, english.get(project_key(hero['aura']), '')))
     found.extend(problem for row in rows if ranked(row) and (problem := rule_problem(row, table['rules'])))
     return found

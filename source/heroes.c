@@ -136,6 +136,8 @@ typedef struct {
     int filter_row_count;
     float menu_scroll;
     float scroll;
+    DragScroll menu_drag;
+    DragScroll drag;
     bool pin_squad;
     int pinned_squad;
     int pinned_units[SQUAD_SLOT_COUNT];
@@ -583,8 +585,9 @@ static void RosterDrawMenu(Roster *r, const Player *p, bool input) {
     float content_bottom = RosterMenuRowRect(r, count - 1).y + r->menu_scroll + RosterMenuRowRect(r, 0).height;
     bool over = input && CheckCollisionPointRec(UiMouse(), view);
     if (over) r->menu_scroll -= GetMouseWheelMove() * ROSTER_SCROLL_STEP;
+    DragScrollUpdate(&r->menu_drag, &r->menu_scroll, view, input);
     r->menu_scroll = Clamp(r->menu_scroll, 0.0f, fmaxf(content_bottom - (view.y + view.height), 0.0f));
-    bool released = over && IsMouseButtonReleased(MOUSE_BUTTON_LEFT);
+    bool released = over && !DragScrolling(&r->menu_drag) && IsMouseButtonReleased(MOUSE_BUTTON_LEFT);
 
     float ui = UiScale();
     BeginScissorMode(0, (int)(view.y * ui), (int)(ROSTER_PANEL_WIDTH * ui), (int)(view.height * ui));
@@ -617,6 +620,10 @@ static void RosterDrawMenu(Roster *r, const Player *p, bool input) {
     EndScissorMode();
 }
 
+static bool RosterScrolling(const Roster *r) {
+    return r->menu == ROSTER_MENU_NONE && DragScrolling(&r->drag);
+}
+
 static int
 RosterDraw(Roster *r, const HeroCard *cards, const Player *p, bool input, RosterCardDrawFn draw, const void *context) {
     RosterDrawTray();
@@ -639,6 +646,7 @@ RosterDraw(Roster *r, const HeroCard *cards, const Player *p, bool input, Roster
     float max_scroll = fmaxf(rows * cell - view.height, 0.0f);
     bool over = input && CheckCollisionPointRec(UiMouse(), view);
     if (over) r->scroll -= GetMouseWheelMove() * ROSTER_SCROLL_STEP;
+    DragScrollUpdate(&r->drag, &r->scroll, view, input);
     r->scroll = Clamp(r->scroll, 0.0f, max_scroll);
 
     int hovered = -1;
@@ -1326,6 +1334,7 @@ HeroesButton HeroesDraw(Heroes *h, Player *p) {
                 h->press_card = hovered;
                 h->press_pos = mouse;
             }
+            if (RosterScrolling(&h->roster)) h->press_card = -1;
             if (ui_input && h->press_card >= 0 && IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
                 float dx = fabsf(mouse.x - h->press_pos.x), dy = fabsf(mouse.y - h->press_pos.y);
                 if (dx >= HEROES_DRAG_THRESHOLD || dy >= HEROES_DRAG_THRESHOLD) {

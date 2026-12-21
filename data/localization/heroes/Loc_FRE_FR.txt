@@ -1488,3 +1488,49 @@ HODA_UI_UNFORTIFY_REMOVE_ALL|Tout retirer
 HODA_UI_CONFIRM_UNFORTIFY_COST_HEADER|Coût du retrait
 HODA_WORLD_CHAT_LEVEL_HELPER|Atteignez le niveau {0} pour écrire
 HODA_WORLD_CHAT_TITLE|Chat mondial
+HODA_UNIT_PASTURECOWI|Vache des pâturages I
+HODA_UNIT_PASTURECOWII|Vache des pâturages II
+HODA_UNIT_PASTURECOWIII|Vache des pâturages III
+HODA_UNIT_PASTURECOWIV|Vache des pâturages IV
+HODA_UNIT_BRECILIANLONGHORNI|Longhorn de Brecilian I
+HODA_UNIT_BRECILIANLONGHORNII|Longhorn de Brecilian II
+HODA_UNIT_BRECILIANLONGHORNIII|Longhorn de Brecilian III
+HODA_UNIT_BRECILIANLONGHORNIV|Longhorn de Brecilian IV
+HODA_UNIT_LYRIUMCOWI|Vache de lyrium I
+HODA_UNIT_LYRIUMCOWII|Vache de lyrium II
+HODA_UNIT_LYRIUMCOWIII|Vache de lyrium III
+HODA_UNIT_LYRIUMCOWIV|Vache de lyrium IV
+HODA_UNIT_SUNHORNHEIFERI|Génisse Cornesoleil I
+HODA_UNIT_SUNHORNHEIFERII|Génisse Cornesoleil II
+HODA_UNIT_SUNHORNHEIFERIII|Génisse Cornesoleil III
+HODA_UNIT_SUNHORNHEIFERIV|Génisse Cornesoleil IV
+HODA_UNIT_CINDERHOOFI|Sabot-de-Cendre I
+HODA_UNIT_CINDERHOOFII|Sabot-de-Cendre II
+HODA_UNIT_CINDERHOOFIII|Sabot-de-Cendre III
+HODA_UNIT_CINDERHOOFIV|Sabot-de-Cendre IV
+HODA_UNIT_FADEBORNHEIFERI|Génisse de l'Immatériel I
+HODA_UNIT_FADEBORNHEIFERII|Génisse de l'Immatériel II
+HODA_UNIT_FADEBORNHEIFERIII|Génisse de l'Immatériel III
+HODA_UNIT_FADEBORNHEIFERIV|Génisse de l'Immatériel IV
+HODA_UNIT_BLIGHTMOTHERI|Mère de l'Enclin I
+HODA_UNIT_BLIGHTMOTHERII|Mère de l'Enclin II
+HODA_UNIT_BLIGHTMOTHERIII|Mère de l'Enclin III
+HODA_UNIT_BLIGHTMOTHERIV|Mère de l'Enclin IV
+HODA_UNIT_HERDLORDI|Le Seigneur du troupeau I
+HODA_UNIT_HERDLORDII|Le Seigneur du troupeau II
+HODA_UNIT_HERDLORDIII|Le Seigneur du troupeau III
+HODA_UNIT_HERDLORDIV|Le Seigneur du troupeau IV
+HODA_AURA_PLUS15HP_COWS_STACKING_DEFENDER25|<color=green>Vaches : Santé et Puissance +15 % (cumulable). Défense +25 %.</color>
+HODA_AURA_PLUS25HP_COWS_STACKING_PLUS15BNSDMG_COWS|<color=green>Vaches : Santé et Puissance +25 % (cumulable). Vaches : dégâts supplémentaires +15 %.</color>
+HODA_AURA_PLUS35HP_COWS_STACKING_50PDRES_ALLIES_GAIN10POWER_ONHIT|<color=green>Vaches : Santé et Puissance +35 % (cumulable). Alliés : résistance à l'absorption de Puissance +50 %. Puissance +10 % si touchée.</color>
+HODA_AURA_PLUS50HP_COWS_STACKING_STUNIMMUNE_CINDERHOOF_FADEBORN_BLIGHTMOTHER_STUNIMMUNE_ALLIES_HEAL50_ENEMYDEATH|<color=green>Vaches : Santé et Puissance +50 % (cumulable). Sabot-de-Cendre, Génisse de l'Immatériel et Mère de l'Enclin : immunité à l'assommement. Immunisée contre l'assommement. Les alliés récupèrent 50 % de Santé quand un ennemi meurt.</color>
+HODA_AURA_PLUS50HP_COWS_STACKING_SLOWIMMUNE_SUNHORN_FADEBORN_BLIGHTMOTHER_25BNSDMG_COWS_GAIN20POWER_ONHIT|<color=green>Vaches : Santé et Puissance +50 % (cumulable). Génisse Cornesoleil, Génisse de l'Immatériel et Mère de l'Enclin : immunité au ralentissement. Vaches : dégâts supplémentaires +25 %. Puissance +20 % si touchée.</color>
+HODA_AURA_PLUS50HP_COWS_STACKING_CURSEIMMUNE_SUNHORN_CINDERHOOF_BLIGHTMOTHER_75STUNCURSERES_ALLIES_DRAIN5_ONHIT|<color=green>Vaches : Santé et Puissance +50 % (cumulable). Génisse Cornesoleil, Sabot-de-Cendre et Mère de l'Enclin : immunité aux malédictions. Alliés : résistance à l'assommement et aux malédictions +75 %. Si touchée, draine 5 % de Puissance à tous les ennemis.</color>
+HODA_AURA_PLUS50HP_COWS_STACKING_DRAINIMMUNE_SUNHORN_CINDERHOOF_FADEBORN_DEFENDER50_25DMGRES_COWS|<color=green>Vaches : Santé et Puissance +50 % (cumulable). Génisse Cornesoleil, Sabot-de-Cendre et Génisse de l'Immatériel : immunité à l'absorption de Puissance. Défense +50 %. Vaches : résistance aux dégâts +25 %.</color>
+HODA_AURA_PLUS50HP_COWS_STACKING_DEFENDER50_50EFFRES_COWS|<color=green>Vaches : Santé et Puissance +50 % (cumulable). Défense +50 %. Vaches : résistance à tous les effets +50 %.</color>
+HODA_GALLERY_COW_TITLE|Vaches
+HODA_AURA_LADDER_SUNHORNHEIFER|<color=green>Vaches : Santé et Puissance +50 % (cumulable). Sabot-de-Cendre, Génisse de l'Immatériel et Mère de l'Enclin : immunité à l'assommement. Immunisée contre l'assommement. Les alliés récupèrent 50 % de Santé quand un ennemi meurt. Résistance au drain de Puissance +35 %.</color>
+HODA_AURA_LADDER_CINDERHOOF|<color=green>Vaches : Santé et Puissance +50 % (cumulable). Génisse Cornesoleil, Génisse de l'Immatériel et Mère de l'Enclin : immunité au ralentissement. Vaches : dégâts supplémentaires +25 %. Puissance +20 % si touchée. Résistance à l'assommement +50 %.</color>
+HODA_AURA_LADDER_FADEBORNHEIFER|<color=green>Vaches : Santé et Puissance +50 % (cumulable). Génisse Cornesoleil, Sabot-de-Cendre et Mère de l'Enclin : immunité aux malédictions. Alliés : résistance à l'assommement et aux malédictions +75 %. Si touchée, draine 5 % de Puissance à tous les ennemis. Immunisée contre le drain de Puissance.</color>
+HODA_AURA_LADDER_BLIGHTMOTHER|<color=green>Vaches : Santé et Puissance +50 % (cumulable). Génisse Cornesoleil, Sabot-de-Cendre et Génisse de l'Immatériel : immunité à l'absorption de Puissance. Défense +50 %. Vaches : résistance aux dégâts +25 %. Créatures et psychomanciens : résistance à l'assommement +35 %.</color>
+HODA_AURA_LADDER_PASTURECOW|<color=green>Vaches : Santé et Puissance +15 % (cumulable).</color>

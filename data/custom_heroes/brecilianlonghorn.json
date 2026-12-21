@@ -1,0 +1,123 @@
+{
+ "id": "UNIT_BRECILIANLONGHORN",
+ "based_on": "UNIT_DRUFFALO",
+ "stats_from": "UNIT_BARTRANDTETHRAS",
+ "prefab": "c_brecilianlonghorn",
+ "character": {
+  "name": "Brecilian Longhorn",
+  "name_ru": "Бресилианский Длиннорог",
+  "stars": 0,
+  "giant": false,
+  "speed": "Normal",
+  "faction": "Red",
+  "faction_id": 4,
+  "faction_en": "Red",
+  "groups": [
+   "Cow",
+   "Beast"
+  ],
+  "groups_en": [
+   "Cows",
+   "Creatures"
+  ],
+  "specialties": [
+   "ATTACKSINGLE",
+   "STUN"
+  ],
+  "gear_slots": 4,
+  "has_prestige_slot": true,
+  "obtainable": true,
+  "reward_pool": "cows",
+  "ability": {
+   "key": "ABILITY_DAMAGE_ONE_STUN50",
+   "text": "Attacks a single target with a 50% chance to stun.",
+   "target": "One",
+   "mechanics": [
+    "ATTACK",
+    "STUN"
+   ]
+  },
+  "equipped_rune": "aura_plus25hp_cows_stacking_plus15bnsdmg_cows",
+  "equipped_rune_text": "<color=green>+25% Health and Power for Cows (stacking). +15% bonus damage for Cows.</color>",
+  "target_weight": "",
+  "target_weight_text": ""
+ },
+ "look": {
+  "display_scale": 0.64,
+  "tiers": {
+   "I": {
+    "source": "c_druffalo_t1"
+   },
+   "II": {
+    "source": "c_druffalo_t2"
+   },
+   "III": {
+    "source": "c_druffalo_t3"
+   },
+   "IV": {
+    "source": "c_druffalo_t4"
+   }
+  },
+  "texture": [
+   {
+    "op": "image",
+    "path": "data/custom_heroes/textures/c_brecilianlonghorn.jpg"
+   }
+  ],
+  "clips": {
+   "idle": {
+    "clip": "idle"
+   },
+   "attack": {
+    "clip": "attack"
+   },
+   "hit": {
+    "clip": "hit"
+   },
+   "death": {
+    "clip": "death"
+   },
+   "cheer": {
+    "clip": "cheer"
+   }
+  },
+  "portrait": {
+   "focus_bone": "bronto_Head",
+   "focus_offset": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "distance": 4.2,
+   "yaw": 22,
+   "pitch": 6,
+   "light": [
+    0.4,
+    0.6,
+    0.8
+   ],
+   "rim": [
+    255,
+    200,
+    160
+   ],
+   "background": {
+    "top": [
+     90,
+     40,
+     30
+    ],
+    "bottom": [
+     36,
+     18,
+     14
+    ],
+    "glow": [
+     240,
+     150,
+     90
+    ]
+   }
+  }
+ }
+}

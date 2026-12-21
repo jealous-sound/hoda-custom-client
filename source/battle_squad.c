@@ -161,6 +161,12 @@ static const BattleSpot BATTLE_ENEMY_SPOTS[SQUAD_SLOT_COUNT] = {
     {-4.0209f, 17.5386f},
 };
 
+#define BATTLE_GIANT_SCALE 2.0f
+
+static float BattleUnitScale(const Character *ch) {
+    return ch && ch->giant ? BATTLE_GIANT_SCALE : 1.0f;
+}
+
 static float BattleFeetY(float pad_scale) {
     return BATTLE_PAD_BOTTOM_Y + 2.0f * HOME_PAD_HALF_THICK * pad_scale;
 }
@@ -181,6 +187,7 @@ typedef struct {
     Matrix shadow_xform[2][SQUAD_SLOT_COUNT];
     float unit_scale[2][SQUAD_SLOT_COUNT];
     float pad_scale[2][SQUAD_SLOT_COUNT];
+    float figure_height[2][SQUAD_SLOT_COUNT];
     Shader unit_sh, mult_sh;
 } BattleSquads;
 
@@ -226,6 +233,13 @@ static void BattleFilesFetch(const BattleUnitModel models[2][SQUAD_SLOT_COUNT]) 
     ResourceFileBatchFetch(&textures);
 }
 
+static float BattleFigureHeight(const HomeSquadUnit *unit) {
+    if (!unit->active || unit->model.meshCount <= 0) return 0.0f;
+    BoundingBox bounds = GetModelBoundingBox(unit->model);
+    Matrix xform = HomeSquadUnitDrawXform(unit);
+    return fabsf(Vector3Transform(bounds.max, xform).y - Vector3Transform(bounds.min, xform).y);
+}
+
 static void BattleSquadsLoad(
     BattleSquads *sq, const Player *player, const BattleRoster *enemy, const char *mesh_dir, const char *char_dir
 ) {
@@ -257,7 +271,7 @@ static void BattleSquadsLoad(
                 continue;
             }
             const BattleSpot *spot = side == 0 ? &BATTLE_PLAYER_SPOTS[s] : &BATTLE_ENEMY_SPOTS[s];
-            float k = ch->giant ? 2.0f : 1.0f;
+            float k = BattleUnitScale(ch);
             float feet_y = BattleFeetY(k);
             sq->pad_scale[side][s] = k;
 
@@ -273,6 +287,7 @@ static void BattleSquadsLoad(
                     MatrixTranslate(spot->x, feet_y, spot->z)
                 );
                 HomeSquadUnitLoad(&sq->units[side][s], path, sq->unit_sh, xform, side * SQUAD_SLOT_COUNT + s);
+                sq->figure_height[side][s] = BattleFigureHeight(&sq->units[side][s]);
                 sq->clips[side][s] = SkinnedClipsLoad(path, NULL, 0, &sq->clip_counts[side][s]);
                 if (UnitClipsHoldGround(path))
                     for (int a = 1; a < sq->clip_counts[side][s]; a++)

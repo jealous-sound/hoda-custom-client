@@ -26,6 +26,7 @@ typedef enum {
     MISSIONS_REVENGE,
     MISSIONS_REVENGE_PLAYER,
     MISSIONS_CLAIM_GUILD_EVENT,
+    MISSIONS_CLAIM_GUILD_BOSS,
 } MissionsAction;
 
 static const Color MISSIONS_TEXT = {235, 232, 220, 255};
@@ -340,8 +341,15 @@ static void MissionsDrawAchievements(MissionsScreen *s, Hud *hud, Player *p, Rec
     MissionsDrawSummary(s, &p->missions, summary);
 }
 
-MissionsAction
-MissionsDraw(MissionsScreen *s, Hud *hud, Heroes *heroes, Player *p, const GoalsGuildAward *award, float dt) {
+MissionsAction MissionsDraw(
+    MissionsScreen *s,
+    Hud *hud,
+    Heroes *heroes,
+    Player *p,
+    const GoalsGuildAward *award,
+    const GoalsBossChests *chests,
+    float dt
+) {
     Rectangle root = UiRoot();
     DrawRectangle(0, 0, root.width, root.height, (Color){0, 0, 0, 170});
     Rectangle panel = UiRect(root, 0.5f, 0.6f, 940.0f, 597.0f);
@@ -382,7 +390,7 @@ MissionsDraw(MissionsScreen *s, Hud *hud, Heroes *heroes, Player *p, const Goals
     } else if (s->tab == GOALS_TAB_BATTLES) {
         goal = GoalsDrawBattles(&s->tabs, &s->scroll, &p->pvp, content, interactive, now);
     } else {
-        goal = GoalsDrawEvents(&s->tabs, &s->scroll, &p->pvp, award, &pvp_ladder, content, interactive, now);
+        goal = GoalsDrawEvents(&s->tabs, &s->scroll, &p->pvp, award, chests, &pvp_ladder, content, interactive, now);
     }
     if (goal == GOALS_CLAIM_EVENT) {
         int selected = s->tabs.selected;
@@ -401,6 +409,7 @@ MissionsDraw(MissionsScreen *s, Hud *hud, Heroes *heroes, Player *p, const Goals
     if (goal == GOALS_REVENGE) action = MISSIONS_REVENGE;
     if (goal == GOALS_REVENGE_PLAYER) action = MISSIONS_REVENGE_PLAYER;
     if (goal == GOALS_CLAIM_GUILD_EVENT) action = MISSIONS_CLAIM_GUILD_EVENT;
+    if (goal == GOALS_CLAIM_GUILD_BOSS) action = MISSIONS_CLAIM_GUILD_BOSS;
 
     float close_size = 61.0f;
     Rectangle close = {

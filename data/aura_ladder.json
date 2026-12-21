@@ -202,6 +202,16 @@
    ]
   },
   {
+   "id": "UNIT_BLIGHTMOTHER",
+   "aura": "aura_ladder_blightmother",
+   "added": [
+    {
+     "line": "+35% stun resist for Creatures and Reavers.",
+     "from": "UNIT_HIGHDRAGON"
+    }
+   ]
+  },
+  {
    "id": "UNIT_BRIALA",
    "aura": "aura_ladder_briala",
    "added": [
@@ -250,6 +260,16 @@
     {
      "line": "Grants medium Power to allies when an enemy dies.",
      "from": "UNIT_HUNTERSHADEDRACOLISK"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_CINDERHOOF",
+   "aura": "aura_ladder_cinderhoof",
+   "added": [
+    {
+     "line": "+50% stun resist.",
+     "from": "UNIT_NUGGALOPE"
     }
    ]
   },
@@ -410,6 +430,16 @@
     {
      "line": "+50% stun resist for Reavers.",
      "from": "UNIT_CULTISTOVERSEER"
+    }
+   ]
+  },
+  {
+   "id": "UNIT_FADEBORNHEIFER",
+   "aura": "aura_ladder_fadebornheifer",
+   "added": [
+    {
+     "line": "Immune to power drain.",
+     "from": "UNIT_FIRSTENCHANTERORSINO"
     }
    ]
   },
@@ -927,6 +957,13 @@
    ]
   },
   {
+   "id": "UNIT_PASTURECOW",
+   "aura": "aura_ladder_pasturecow",
+   "dropped": [
+    "25% Defender."
+   ]
+  },
+  {
    "id": "UNIT_PLAIDEWEAVEDORIAN",
    "aura": "aura_ladder_plaideweavedorian",
    "added": [
@@ -1209,6 +1246,16 @@
    "aura": "aura_ladder_stenoftheberesaad",
    "dropped": [
     "+10% damage resist to red faction."
+   ]
+  },
+  {
+   "id": "UNIT_SUNHORNHEIFER",
+   "aura": "aura_ladder_sunhornheifer",
+   "added": [
+    {
+     "line": "+35% power drain resist.",
+     "from": "UNIT_GUARDSMANDONNIC"
+    }
    ]
   },
   {

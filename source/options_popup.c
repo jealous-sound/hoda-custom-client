@@ -18,9 +18,16 @@
 #define OPTIONS_COUNTER_FONT_SIZE 16.0f
 #define OPTIONS_BUTTON_LABEL_SCALE 0.4f
 #define OPTIONS_OK_LABEL_SCALE (20.0f / 76.0f)
-#define OPTIONS_SECTION_ROW_COUNT 5
+#define OPTIONS_VISIBLE_SECTION_ROWS 5
+#define OPTIONS_NO_COLUMN (-1)
 #define OPTIONS_ROW_STEP 56.0f
 #define OPTIONS_ROW_HEIGHT 48.0f
+#define OPTIONS_SECTION_VIEW_HEIGHT ((OPTIONS_VISIBLE_SECTION_ROWS - 1) * OPTIONS_ROW_STEP + OPTIONS_ROW_HEIGHT)
+#define OPTIONS_SECTION_DRAG_STEP (OPTIONS_ROW_STEP * 0.5f)
+#define OPTIONS_SCROLLBAR_GAP 6.0f
+#define OPTIONS_SCROLLBAR_WIDTH 5.0f
+#define OPTIONS_SCROLLBAR_TRACK_COLOR ((Color){255, 255, 255, 24})
+#define OPTIONS_SCROLLBAR_THUMB_COLOR ((Color){236, 200, 120, 200})
 #define OPTIONS_ROW_PADDING 12.0f
 #define OPTIONS_CONTROL_WIDTH 210.0f
 #define OPTIONS_VERSION_WIDTH 270.0f
@@ -124,12 +131,13 @@ typedef enum {
     OPTIONS_ROW_FRAME_RATE,
     OPTIONS_ROW_VSYNC,
     OPTIONS_ROW_SHOW_FPS,
+    OPTIONS_ROW_WINTER_SCENERY,
     OPTIONS_ROW_LANGUAGE,
     OPTIONS_ROW_VERSION,
     OPTIONS_ROW_COUNT,
 } OptionsRow;
 
-#define OPTIONS_FOOTER_SLOT OPTIONS_SECTION_ROW_COUNT
+#define OPTIONS_FOOTER_SLOT (-1)
 
 typedef struct {
     const char *label_key;
@@ -184,6 +192,12 @@ static const OptionsRowSpec OPTIONS_ROWS[OPTIONS_ROW_COUNT] = {
          OPTIONS_COLUMN_DISPLAY,
          4,
          .setting = SETTINGS_SWITCH_SHOW_FPS},
+    [OPTIONS_ROW_WINTER_SCENERY] =
+        {"HODA_SETTINGS_WINTER_SCENERY",
+         OPTIONS_CONTROL_SWITCH,
+         OPTIONS_COLUMN_DISPLAY,
+         5,
+         .setting = SETTINGS_SWITCH_WINTER_SCENERY},
     [OPTIONS_ROW_LANGUAGE] =
         {"HODA_OPTIONS_LANGUAGE", OPTIONS_CONTROL_LANGUAGE, OPTIONS_COLUMN_AUDIO, OPTIONS_FOOTER_SLOT},
     [OPTIONS_ROW_VERSION] = {
@@ -205,6 +219,9 @@ typedef struct {
     OptionsPage page;
     int selected_row;
     float scroll;
+    int section_top[OPTIONS_COLUMN_COUNT];
+    int section_drag_column;
+    float section_drag;
     int dragged_slider;
     Font title_font;
     Font menu_font;
@@ -273,7 +290,28 @@ void OptionsPopupOpen(OptionsPopup *o) {
     o->page = OPTIONS_PAGE_SETTINGS;
     o->scrim_armed = false;
     o->row_armed = false;
+    for (int column = 0; column < OPTIONS_COLUMN_COUNT; column++) o->section_top[column] = 0;
+    o->section_drag_column = OPTIONS_NO_COLUMN;
     o->dragged_slider = OPTIONS_NO_SLIDER;
+}
+
+int OptionsColumnRowCount(OptionsColumn column) {
+    int count = 0;
+    for (int row = 0; row < OPTIONS_ROW_COUNT; row++) {
+        const OptionsRowSpec *spec = &OPTIONS_ROWS[row];
+        if (spec->column == column && spec->slot != OPTIONS_FOOTER_SLOT && spec->slot >= count) count = spec->slot + 1;
+    }
+    return count;
+}
+
+static int OptionsColumnLastTop(OptionsColumn column) {
+    int hidden = OptionsColumnRowCount(column) - OPTIONS_VISIBLE_SECTION_ROWS;
+    return hidden > 0 ? hidden : 0;
+}
+
+void OptionsScrollColumnTo(OptionsPopup *o, OptionsColumn column, int top) {
+    int last = OptionsColumnLastTop(column);
+    o->section_top[column] = top < 0 ? 0 : top > last ? last : top;
 }
 
 void OptionsPopupClose(OptionsPopup *o) {
@@ -383,10 +421,72 @@ static void OptionsApplySwitch(SettingsSwitch setting, bool on) {
         ClearWindowState(FLAG_VSYNC_HINT);
 }
 
-static Rectangle OptionsRowRect(const OptionsRowSpec *spec) {
-    float y =
-        spec->slot == OPTIONS_FOOTER_SLOT ? OPTIONS_FOOTER_ROW_Y : OPTIONS_FIRST_ROW_Y + spec->slot * OPTIONS_ROW_STEP;
+bool OptionsRowShown(const OptionsPopup *o, const OptionsRowSpec *spec) {
+    if (spec->slot == OPTIONS_FOOTER_SLOT) return true;
+    int top = o->section_top[spec->column];
+    return spec->slot >= top && spec->slot < top + OPTIONS_VISIBLE_SECTION_ROWS;
+}
+
+static Rectangle OptionsRowRect(const OptionsPopup *o, const OptionsRowSpec *spec) {
+    float y = spec->slot == OPTIONS_FOOTER_SLOT
+                  ? OPTIONS_FOOTER_ROW_Y
+                  : OPTIONS_FIRST_ROW_Y + (spec->slot - o->section_top[spec->column]) * OPTIONS_ROW_STEP;
     return OptionsPlace((Rectangle){OPTIONS_COLUMN_X[spec->column], y, OPTIONS_COLUMN_WIDTH, OPTIONS_ROW_HEIGHT});
+}
+
+static bool OptionsPointerOnSlider(const OptionsPopup *o, Vector2 pointer) {
+    for (int row = 0; row < OPTIONS_ROW_COUNT; row++) {
+        const OptionsRowSpec *spec = &OPTIONS_ROWS[row];
+        if (spec->control != OPTIONS_CONTROL_SLIDER || !OptionsRowShown(o, spec)) continue;
+        if (CheckCollisionPointRec(pointer, OptionsRowRect(o, spec))) return true;
+    }
+    return false;
+}
+
+static Rectangle OptionsColumnView(OptionsColumn column) {
+    return OptionsPlace(
+        (Rectangle){OPTIONS_COLUMN_X[column], OPTIONS_FIRST_ROW_Y, OPTIONS_COLUMN_WIDTH, OPTIONS_SECTION_VIEW_HEIGHT}
+    );
+}
+
+static int OptionsScrollableColumnAt(const OptionsPopup *o, Vector2 pointer) {
+    if (o->dragged_slider != OPTIONS_NO_SLIDER || OptionsPointerOnSlider(o, pointer)) return OPTIONS_NO_COLUMN;
+    for (int column = 0; column < OPTIONS_COLUMN_COUNT; column++)
+        if (OptionsColumnLastTop(column) > 0 && CheckCollisionPointRec(pointer, OptionsColumnView(column)))
+            return column;
+    return OPTIONS_NO_COLUMN;
+}
+
+static void OptionsUpdateSectionScroll(OptionsPopup *o) {
+    int column = OptionsScrollableColumnAt(o, UiMouse());
+    float wheel = column != OPTIONS_NO_COLUMN ? GetMouseWheelMove() : 0.0f;
+    if (wheel != 0.0f) OptionsScrollColumnTo(o, column, o->section_top[column] + (wheel < 0.0f ? 1 : -1));
+    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+        o->section_drag_column = column;
+        o->section_drag = 0.0f;
+    }
+    int dragged = o->section_drag_column;
+    if (dragged == OPTIONS_NO_COLUMN) return;
+    if (!IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
+        o->section_drag_column = OPTIONS_NO_COLUMN;
+        return;
+    }
+    o->section_drag += UiMouseDelta().y;
+    if (fabsf(o->section_drag) < OPTIONS_SECTION_DRAG_STEP) return;
+    OptionsScrollColumnTo(o, dragged, o->section_top[dragged] + (o->section_drag < 0.0f ? 1 : -1));
+    o->section_drag = 0.0f;
+}
+
+static void OptionsDrawColumnScrollbar(const OptionsPopup *o, OptionsColumn column) {
+    int rows = OptionsColumnRowCount(column);
+    if (rows <= OPTIONS_VISIBLE_SECTION_ROWS) return;
+    Rectangle view = OptionsColumnView(column);
+    Rectangle track = {view.x + view.width + OPTIONS_SCROLLBAR_GAP, view.y, OPTIONS_SCROLLBAR_WIDTH, view.height};
+    DrawRectangleRec(track, OPTIONS_SCROLLBAR_TRACK_COLOR);
+    Rectangle thumb = track;
+    thumb.height = track.height * OPTIONS_VISIBLE_SECTION_ROWS / rows;
+    thumb.y += track.height * o->section_top[column] / rows;
+    DrawRectangleRec(thumb, OPTIONS_SCROLLBAR_THUMB_COLOR);
 }
 
 static Rectangle OptionsInset(Rectangle area) {
@@ -548,7 +648,8 @@ static void OptionsDrawVersion(OptionsPopup *o, Rectangle control) {
 
 static void OptionsDrawRow(OptionsPopup *o, int row) {
     const OptionsRowSpec *spec = &OPTIONS_ROWS[row];
-    Rectangle area = OptionsRowRect(spec);
+    if (!OptionsRowShown(o, spec)) return;
+    Rectangle area = OptionsRowRect(o, spec);
     bool live = spec->control != OPTIONS_CONTROL_VERSION;
     bool hover = live && (CheckCollisionPointRec(UiMouse(), area) || o->dragged_slider == row);
     DrawRectangleRec(area, hover ? OPTIONS_ROW_HOVER_SHADE : OPTIONS_ROW_SHADE);
@@ -604,6 +705,8 @@ static void OptionsDrawSettings(OptionsPopup *o) {
     for (int column = 0; column < OPTIONS_COLUMN_COUNT; column++) OptionsDrawHeading(o, column);
     DrawRectangleRec(OptionsPlace(OPTIONS_DIVIDER), OPTIONS_DIVIDER_COLOR);
     UiDrawTexture(GuiTex(GUI_OPTIONS_RULE), OptionsPlace(OPTIONS_FOOTER_RULE), WHITE);
+    OptionsUpdateSectionScroll(o);
+    for (int column = 0; column < OPTIONS_COLUMN_COUNT; column++) OptionsDrawColumnScrollbar(o, column);
     for (int row = 0; row < OPTIONS_ROW_COUNT; row++) OptionsDrawRow(o, row);
     bool closed = ButtonDraw(&o->close, OptionsPlace(OPTIONS_CLOSE));
     if (OptionsScrimClicked(o, panel)) {

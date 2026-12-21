@@ -2,13 +2,23 @@
 #define UI_DESIGN_H 720.0f
 
 static float ui_chosen_scale = SETTINGS_FULL_UI_SCALE;
+static float ui_fit_width = 0.0f;
 
 void UiSetChosenScale(float scale) {
     ui_chosen_scale = scale;
 }
 
-float UiScale(void) {
+static float UiHeightScale(void) {
     return GetScreenHeight() / UI_DESIGN_H * ui_chosen_scale;
+}
+
+float UiScale(void) {
+    if (ui_fit_width <= 0.0f) return UiHeightScale();
+    return fminf(UiHeightScale(), GetScreenWidth() / ui_fit_width);
+}
+
+float UiUnfittedLength(float length) {
+    return length * (UiHeightScale() / UiScale());
 }
 
 float UiWidth(void) {
@@ -117,6 +127,20 @@ void UiFrameEnd(void) {
     EndMode2D();
 }
 
+void UiFitWidthBegin(float width) {
+    if (UiWidth() >= width) return;
+    UiFrameEnd();
+    ui_fit_width = width;
+    UiFrameBegin();
+}
+
+void UiFitWidthEnd(void) {
+    if (ui_fit_width <= 0.0f) return;
+    UiFrameEnd();
+    ui_fit_width = 0.0f;
+    UiFrameBegin();
+}
+
 void UiDrawTexture(Texture2D texture, Rectangle dst, Color tint) {
     Rectangle src = {0.0f, 0.0f, (float)texture.width, (float)texture.height};
     DrawTexturePro(texture, src, dst, (Vector2){0.0f, 0.0f}, 0.0f, tint);
@@ -126,6 +150,15 @@ void UiDrawTextCentered(Font font, const char *text, Rectangle rect, float size,
     Vector2 measured = MeasureTextEx(font, text, size, 1.0f);
     Vector2 at = {rect.x + (rect.width - measured.x) * 0.5f, rect.y + (rect.height - measured.y) * 0.5f};
     DrawTextEx(font, text, at, size, 1.0f, color);
+}
+
+float UiFitTextSize(Font font, const char *text, float size, float spacing, float width) {
+    float measured = MeasureTextEx(font, text, size, spacing).x;
+    if (measured <= width) return size;
+    float gaps = spacing * (float)(GetCodepointCount(text) - 1);
+    float glyphs = measured - gaps;
+    if (glyphs <= 0.0f) return size;
+    return size * fmaxf(width - gaps, 0.0f) / glyphs;
 }
 
 void UiDrawTextLeftMiddle(Font font, const char *text, Rectangle rect, float size, Color color) {

@@ -101,6 +101,15 @@ class DisplayScaffoldingTest(unittest.TestCase):
         prefab.add("qm_ketojan_t1_fbx")
         self.assertEqual(prefab.scaffolding()[:2], (None, None))
 
+    def test_a_cab_holding_another_tiers_prefab_scales_by_the_units_own(self) -> None:
+        prefab = Prefab()
+        prefab.add("hf_bw_advisorleliana_t3_fbx", prefab.unit_root("hf_bw_advisorleliana_t3"), scale=2 * PREFAB_SCALE)
+        prefab.add("hf_bw_advisorleliana_t1_fbx", prefab.unit_root("hf_bw_advisorleliana_t1"), scale=PREFAB_SCALE)
+
+        scale, _, _ = prefab_scaffold.display_scaffolding(prefab.nodes, prefab.bones, "hf_bw_advisorleliana_t1")
+
+        self.assertEqual(scale, PREFAB_SCALE)
+
 
 class ShrunkModelAuditTest(unittest.TestCase):
     def test_a_model_folded_down_a_decade_is_shrunk(self) -> None:

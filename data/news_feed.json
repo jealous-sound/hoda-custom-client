@@ -199,8 +199,8 @@
     "event": "PHnT",
     "title": "",
     "subtitle": "",
-    "summary": "",
-    "message": ""
+    "summary": "Nexus_Event_Unholy_Defense_Strategic_Desc_Key",
+    "message": "Nexus_Event_Unholy_Defense_Strategic_Desc_Long_Key"
   },
   {
     "event": "DailyMonday",
@@ -250,5 +250,12 @@
     "subtitle": "",
     "summary": "Nexus_Event_Sunday_GoldXP_Daily_Desc_Key",
     "message": "Nexus_Event_Sunday_GoldXP_Daily_Desc_Long_Key"
+  },
+  {
+    "event": "SecretCowLevel",
+    "title": "",
+    "subtitle": "",
+    "summary": "HODA_NEWS_SECRET_COW_LEVEL_SUMMARY",
+    "message": "HODA_NEWS_SECRET_COW_LEVEL_MESSAGE"
   }
 ]

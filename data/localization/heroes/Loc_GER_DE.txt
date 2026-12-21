@@ -1488,3 +1488,49 @@ HODA_UI_UNFORTIFY_REMOVE_ALL|Alle entfernen
 HODA_UI_CONFIRM_UNFORTIFY_COST_HEADER|Kosten für das Entfernen
 HODA_WORLD_CHAT_LEVEL_HELPER|Erreiche Stufe {0}, um zu schreiben
 HODA_WORLD_CHAT_TITLE|Weltchat
+HODA_UNIT_PASTURECOWI|Weidekuh I
+HODA_UNIT_PASTURECOWII|Weidekuh II
+HODA_UNIT_PASTURECOWIII|Weidekuh III
+HODA_UNIT_PASTURECOWIV|Weidekuh IV
+HODA_UNIT_BRECILIANLONGHORNI|Brecilianisches Langhorn I
+HODA_UNIT_BRECILIANLONGHORNII|Brecilianisches Langhorn II
+HODA_UNIT_BRECILIANLONGHORNIII|Brecilianisches Langhorn III
+HODA_UNIT_BRECILIANLONGHORNIV|Brecilianisches Langhorn IV
+HODA_UNIT_LYRIUMCOWI|Lyriumkuh I
+HODA_UNIT_LYRIUMCOWII|Lyriumkuh II
+HODA_UNIT_LYRIUMCOWIII|Lyriumkuh III
+HODA_UNIT_LYRIUMCOWIV|Lyriumkuh IV
+HODA_UNIT_SUNHORNHEIFERI|Sonnenhorn-Färse I
+HODA_UNIT_SUNHORNHEIFERII|Sonnenhorn-Färse II
+HODA_UNIT_SUNHORNHEIFERIII|Sonnenhorn-Färse III
+HODA_UNIT_SUNHORNHEIFERIV|Sonnenhorn-Färse IV
+HODA_UNIT_CINDERHOOFI|Aschenhuf I
+HODA_UNIT_CINDERHOOFII|Aschenhuf II
+HODA_UNIT_CINDERHOOFIII|Aschenhuf III
+HODA_UNIT_CINDERHOOFIV|Aschenhuf IV
+HODA_UNIT_FADEBORNHEIFERI|Färse des Nichts I
+HODA_UNIT_FADEBORNHEIFERII|Färse des Nichts II
+HODA_UNIT_FADEBORNHEIFERIII|Färse des Nichts III
+HODA_UNIT_FADEBORNHEIFERIV|Färse des Nichts IV
+HODA_UNIT_BLIGHTMOTHERI|Mutter der Verderbnis I
+HODA_UNIT_BLIGHTMOTHERII|Mutter der Verderbnis II
+HODA_UNIT_BLIGHTMOTHERIII|Mutter der Verderbnis III
+HODA_UNIT_BLIGHTMOTHERIV|Mutter der Verderbnis IV
+HODA_UNIT_HERDLORDI|Der Herdenfürst I
+HODA_UNIT_HERDLORDII|Der Herdenfürst II
+HODA_UNIT_HERDLORDIII|Der Herdenfürst III
+HODA_UNIT_HERDLORDIV|Der Herdenfürst IV
+HODA_AURA_PLUS15HP_COWS_STACKING_DEFENDER25|<color=green>+15 % Gesundheit & Stärke für Kühe (kumulativ). +25 % Verteidiger.</color>
+HODA_AURA_PLUS25HP_COWS_STACKING_PLUS15BNSDMG_COWS|<color=green>+25 % Gesundheit & Stärke für Kühe (kumulativ). +15 % Bonusschaden für Kühe.</color>
+HODA_AURA_PLUS35HP_COWS_STACKING_50PDRES_ALLIES_GAIN10POWER_ONHIT|<color=green>+35 % Gesundheit & Stärke für Kühe (kumulativ). +50 % Stärkeentzug-Resistenz für Verbündete. Gewinnt bei erlittenem Treffer 10 % Stärke.</color>
+HODA_AURA_PLUS50HP_COWS_STACKING_STUNIMMUNE_CINDERHOOF_FADEBORN_BLIGHTMOTHER_STUNIMMUNE_ALLIES_HEAL50_ENEMYDEATH|<color=green>+50 % Gesundheit & Stärke für Kühe (kumulativ). Betäubungsimmunität für Aschenhuf, Färse des Nichts und Mutter der Verderbnis. Immun gegen Betäubung. Verbündete heilen sich beim Tod eines Gegners um 50 %.</color>
+HODA_AURA_PLUS50HP_COWS_STACKING_SLOWIMMUNE_SUNHORN_FADEBORN_BLIGHTMOTHER_25BNSDMG_COWS_GAIN20POWER_ONHIT|<color=green>+50 % Gesundheit & Stärke für Kühe (kumulativ). Verlangsamungsimmunität für Sonnenhorn-Färse, Färse des Nichts und Mutter der Verderbnis. +25 % Bonusschaden für Kühe. Gewinnt bei erlittenem Treffer 20 % Stärke.</color>
+HODA_AURA_PLUS50HP_COWS_STACKING_CURSEIMMUNE_SUNHORN_CINDERHOOF_BLIGHTMOTHER_75STUNCURSERES_ALLIES_DRAIN5_ONHIT|<color=green>+50 % Gesundheit & Stärke für Kühe (kumulativ). Fluchimmunität für Sonnenhorn-Färse, Aschenhuf und Mutter der Verderbnis. +75 % Betäubungs- und Fluchresistenz für Verbündete. Entzieht bei erlittenem Treffer allen Gegnern 5 % Stärke.</color>
+HODA_AURA_PLUS50HP_COWS_STACKING_DRAINIMMUNE_SUNHORN_CINDERHOOF_FADEBORN_DEFENDER50_25DMGRES_COWS|<color=green>+50 % Gesundheit & Stärke für Kühe (kumulativ). Stärkeentzug-Immunität für Sonnenhorn-Färse, Aschenhuf und Färse des Nichts. +50 % Verteidiger. +25 % Schadensresistenz für Kühe.</color>
+HODA_AURA_PLUS50HP_COWS_STACKING_DEFENDER50_50EFFRES_COWS|<color=green>+50 % Gesundheit & Stärke für Kühe (kumulativ). +50 % Verteidiger. +50 % Resistenz gegen alle Effekte für Kühe.</color>
+HODA_GALLERY_COW_TITLE|Kühe
+HODA_AURA_LADDER_SUNHORNHEIFER|<color=green>+50 % Gesundheit & Stärke für Kühe (kumulativ). Betäubungsimmunität für Aschenhuf, Färse des Nichts und Mutter der Verderbnis. Immun gegen Betäubung. Verbündete heilen sich beim Tod eines Gegners um 50 %. +35 % Stärkeentzug-Resistenz.</color>
+HODA_AURA_LADDER_CINDERHOOF|<color=green>+50 % Gesundheit & Stärke für Kühe (kumulativ). Verlangsamungsimmunität für Sonnenhorn-Färse, Färse des Nichts und Mutter der Verderbnis. +25 % Bonusschaden für Kühe. Gewinnt bei erlittenem Treffer 20 % Stärke. +50 % Betäubungsresistenz.</color>
+HODA_AURA_LADDER_FADEBORNHEIFER|<color=green>+50 % Gesundheit & Stärke für Kühe (kumulativ). Fluchimmunität für Sonnenhorn-Färse, Aschenhuf und Mutter der Verderbnis. +75 % Betäubungs- und Fluchresistenz für Verbündete. Entzieht bei erlittenem Treffer allen Gegnern 5 % Stärke. Immun gegen Stärkeentzug.</color>
+HODA_AURA_LADDER_BLIGHTMOTHER|<color=green>+50 % Gesundheit & Stärke für Kühe (kumulativ). Stärkeentzug-Immunität für Sonnenhorn-Färse, Aschenhuf und Färse des Nichts. +50 % Verteidiger. +25 % Schadensresistenz für Kühe. +35 % Betäubungsresistenz für Kreaturen und Plünderer.</color>
+HODA_AURA_LADDER_PASTURECOW|<color=green>+15 % Gesundheit & Stärke für Kühe (kumulativ).</color>

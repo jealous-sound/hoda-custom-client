@@ -1488,3 +1488,49 @@ HODA_UI_UNFORTIFY_REMOVE_ALL|Quitar todos
 HODA_UI_CONFIRM_UNFORTIFY_COST_HEADER|Coste de retirada
 HODA_WORLD_CHAT_LEVEL_HELPER|Alcanza el nivel {0} para escribir
 HODA_WORLD_CHAT_TITLE|Chat mundial
+HODA_UNIT_PASTURECOWI|Vaca de pastoreo I
+HODA_UNIT_PASTURECOWII|Vaca de pastoreo II
+HODA_UNIT_PASTURECOWIII|Vaca de pastoreo III
+HODA_UNIT_PASTURECOWIV|Vaca de pastoreo IV
+HODA_UNIT_BRECILIANLONGHORNI|Cuernilargo de Brecilian I
+HODA_UNIT_BRECILIANLONGHORNII|Cuernilargo de Brecilian II
+HODA_UNIT_BRECILIANLONGHORNIII|Cuernilargo de Brecilian III
+HODA_UNIT_BRECILIANLONGHORNIV|Cuernilargo de Brecilian IV
+HODA_UNIT_LYRIUMCOWI|Vaca de lirio I
+HODA_UNIT_LYRIUMCOWII|Vaca de lirio II
+HODA_UNIT_LYRIUMCOWIII|Vaca de lirio III
+HODA_UNIT_LYRIUMCOWIV|Vaca de lirio IV
+HODA_UNIT_SUNHORNHEIFERI|Novilla Cuernosol I
+HODA_UNIT_SUNHORNHEIFERII|Novilla Cuernosol II
+HODA_UNIT_SUNHORNHEIFERIII|Novilla Cuernosol III
+HODA_UNIT_SUNHORNHEIFERIV|Novilla Cuernosol IV
+HODA_UNIT_CINDERHOOFI|Pezuña de Ceniza I
+HODA_UNIT_CINDERHOOFII|Pezuña de Ceniza II
+HODA_UNIT_CINDERHOOFIII|Pezuña de Ceniza III
+HODA_UNIT_CINDERHOOFIV|Pezuña de Ceniza IV
+HODA_UNIT_FADEBORNHEIFERI|Novilla del Velo I
+HODA_UNIT_FADEBORNHEIFERII|Novilla del Velo II
+HODA_UNIT_FADEBORNHEIFERIII|Novilla del Velo III
+HODA_UNIT_FADEBORNHEIFERIV|Novilla del Velo IV
+HODA_UNIT_BLIGHTMOTHERI|Madre de la Ruina I
+HODA_UNIT_BLIGHTMOTHERII|Madre de la Ruina II
+HODA_UNIT_BLIGHTMOTHERIII|Madre de la Ruina III
+HODA_UNIT_BLIGHTMOTHERIV|Madre de la Ruina IV
+HODA_UNIT_HERDLORDI|El Señor de la Manada I
+HODA_UNIT_HERDLORDII|El Señor de la Manada II
+HODA_UNIT_HERDLORDIII|El Señor de la Manada III
+HODA_UNIT_HERDLORDIV|El Señor de la Manada IV
+HODA_AURA_PLUS15HP_COWS_STACKING_DEFENDER25|<color=green>+15% a la Salud y Fuerza de las vacas (se acumula). +25% de Defensor.</color>
+HODA_AURA_PLUS25HP_COWS_STACKING_PLUS15BNSDMG_COWS|<color=green>+25% a la Salud y Fuerza de las vacas (se acumula). +15% de daño adicional para las vacas.</color>
+HODA_AURA_PLUS35HP_COWS_STACKING_50PDRES_ALLIES_GAIN10POWER_ONHIT|<color=green>+35% a la Salud y Fuerza de las vacas (se acumula). +50% de resistencia al drenaje de Fuerza para los aliados. Gana un 10% de Fuerza cuando la golpean.</color>
+HODA_AURA_PLUS50HP_COWS_STACKING_STUNIMMUNE_CINDERHOOF_FADEBORN_BLIGHTMOTHER_STUNIMMUNE_ALLIES_HEAL50_ENEMYDEATH|<color=green>+50% a la Salud y Fuerza de las vacas (se acumula). Inmunidad a Aturdir para Pezuña de Ceniza, Novilla del Velo y Madre de la Ruina. Inmune a Aturdir. Los aliados se curan un 50% cuando muere un enemigo.</color>
+HODA_AURA_PLUS50HP_COWS_STACKING_SLOWIMMUNE_SUNHORN_FADEBORN_BLIGHTMOTHER_25BNSDMG_COWS_GAIN20POWER_ONHIT|<color=green>+50% a la Salud y Fuerza de las vacas (se acumula). Inmunidad a Ralentizar para Novilla Cuernosol, Novilla del Velo y Madre de la Ruina. +25% de daño adicional para las vacas. Gana un 20% de Fuerza cuando la golpean.</color>
+HODA_AURA_PLUS50HP_COWS_STACKING_CURSEIMMUNE_SUNHORN_CINDERHOOF_BLIGHTMOTHER_75STUNCURSERES_ALLIES_DRAIN5_ONHIT|<color=green>+50% a la Salud y Fuerza de las vacas (se acumula). Inmunidad a maldiciones para Novilla Cuernosol, Pezuña de Ceniza y Madre de la Ruina. +75% de resistencia a Aturdir y a maldiciones para los aliados. Al recibir un golpe, drena un 5% de Fuerza de todos los enemigos.</color>
+HODA_AURA_PLUS50HP_COWS_STACKING_DRAINIMMUNE_SUNHORN_CINDERHOOF_FADEBORN_DEFENDER50_25DMGRES_COWS|<color=green>+50% a la Salud y Fuerza de las vacas (se acumula). Inmunidad al drenaje de Fuerza para Novilla Cuernosol, Pezuña de Ceniza y Novilla del Velo. +50% de Defensor. +25% de resistencia al daño para las vacas.</color>
+HODA_AURA_PLUS50HP_COWS_STACKING_DEFENDER50_50EFFRES_COWS|<color=green>+50% a la Salud y Fuerza de las vacas (se acumula). +50% de Defensor. +50% de resistencia a todos los efectos para las vacas.</color>
+HODA_GALLERY_COW_TITLE|Vacas
+HODA_AURA_LADDER_SUNHORNHEIFER|<color=green>+50% a la Salud y Fuerza de las vacas (se acumula). Inmunidad a Aturdir para Pezuña de Ceniza, Novilla del Velo y Madre de la Ruina. Inmune a Aturdir. Los aliados se curan un 50% cuando muere un enemigo. +35% de resistencia al Drenaje de fuerza.</color>
+HODA_AURA_LADDER_CINDERHOOF|<color=green>+50% a la Salud y Fuerza de las vacas (se acumula). Inmunidad a Ralentizar para Novilla Cuernosol, Novilla del Velo y Madre de la Ruina. +25% de daño adicional para las vacas. Gana un 20% de Fuerza cuando la golpean. +50% de resistencia a Aturdir.</color>
+HODA_AURA_LADDER_FADEBORNHEIFER|<color=green>+50% a la Salud y Fuerza de las vacas (se acumula). Inmunidad a maldiciones para Novilla Cuernosol, Pezuña de Ceniza y Madre de la Ruina. +75% de resistencia a Aturdir y a maldiciones para los aliados. Al recibir un golpe, drena un 5% de Fuerza de todos los enemigos. Inmune a Drenaje de fuerza.</color>
+HODA_AURA_LADDER_BLIGHTMOTHER|<color=green>+50% a la Salud y Fuerza de las vacas (se acumula). Inmunidad al drenaje de Fuerza para Novilla Cuernosol, Pezuña de Ceniza y Novilla del Velo. +50% de Defensor. +25% de resistencia al daño para las vacas. +35% a la resistencia a Aturdir de las criaturas y segadores.</color>
+HODA_AURA_LADDER_PASTURECOW|<color=green>+15% a la Salud y Fuerza de las vacas (se acumula).</color>

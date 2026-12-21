@@ -1488,3 +1488,49 @@ HODA_UI_UNFORTIFY_REMOVE_ALL|Remove All
 HODA_UI_CONFIRM_UNFORTIFY_COST_HEADER|Removal cost
 HODA_WORLD_CHAT_LEVEL_HELPER|Reach level {0} to write
 HODA_WORLD_CHAT_TITLE|World Chat
+HODA_UNIT_PASTURECOWI|Pasture Cow I
+HODA_UNIT_PASTURECOWII|Pasture Cow II
+HODA_UNIT_PASTURECOWIII|Pasture Cow III
+HODA_UNIT_PASTURECOWIV|Pasture Cow IV
+HODA_UNIT_BRECILIANLONGHORNI|Brecilian Longhorn I
+HODA_UNIT_BRECILIANLONGHORNII|Brecilian Longhorn II
+HODA_UNIT_BRECILIANLONGHORNIII|Brecilian Longhorn III
+HODA_UNIT_BRECILIANLONGHORNIV|Brecilian Longhorn IV
+HODA_UNIT_LYRIUMCOWI|Lyrium Cow I
+HODA_UNIT_LYRIUMCOWII|Lyrium Cow II
+HODA_UNIT_LYRIUMCOWIII|Lyrium Cow III
+HODA_UNIT_LYRIUMCOWIV|Lyrium Cow IV
+HODA_UNIT_SUNHORNHEIFERI|Sunhorn Heifer I
+HODA_UNIT_SUNHORNHEIFERII|Sunhorn Heifer II
+HODA_UNIT_SUNHORNHEIFERIII|Sunhorn Heifer III
+HODA_UNIT_SUNHORNHEIFERIV|Sunhorn Heifer IV
+HODA_UNIT_CINDERHOOFI|Cinderhoof I
+HODA_UNIT_CINDERHOOFII|Cinderhoof II
+HODA_UNIT_CINDERHOOFIII|Cinderhoof III
+HODA_UNIT_CINDERHOOFIV|Cinderhoof IV
+HODA_UNIT_FADEBORNHEIFERI|Fadeborn Heifer I
+HODA_UNIT_FADEBORNHEIFERII|Fadeborn Heifer II
+HODA_UNIT_FADEBORNHEIFERIII|Fadeborn Heifer III
+HODA_UNIT_FADEBORNHEIFERIV|Fadeborn Heifer IV
+HODA_UNIT_BLIGHTMOTHERI|Blightmother I
+HODA_UNIT_BLIGHTMOTHERII|Blightmother II
+HODA_UNIT_BLIGHTMOTHERIII|Blightmother III
+HODA_UNIT_BLIGHTMOTHERIV|Blightmother IV
+HODA_UNIT_HERDLORDI|The Herdlord I
+HODA_UNIT_HERDLORDII|The Herdlord II
+HODA_UNIT_HERDLORDIII|The Herdlord III
+HODA_UNIT_HERDLORDIV|The Herdlord IV
+HODA_AURA_PLUS15HP_COWS_STACKING_DEFENDER25|<color=green>+15% Health and Power for Cows (stacking). 25% Defender.</color>
+HODA_AURA_PLUS25HP_COWS_STACKING_PLUS15BNSDMG_COWS|<color=green>+25% Health and Power for Cows (stacking). +15% bonus damage for Cows.</color>
+HODA_AURA_PLUS35HP_COWS_STACKING_50PDRES_ALLIES_GAIN10POWER_ONHIT|<color=green>+35% Health and Power for Cows (stacking). +50% power drain resist for allies. Gains 10% Power when hit.</color>
+HODA_AURA_PLUS50HP_COWS_STACKING_STUNIMMUNE_CINDERHOOF_FADEBORN_BLIGHTMOTHER_STUNIMMUNE_ALLIES_HEAL50_ENEMYDEATH|<color=green>+50% Health and Power for Cows (stacking). Stun immunity for Cinderhoof, Fadeborn Heifer and Blightmother. Immune to stun. Allies heal 50% when an enemy dies.</color>
+HODA_AURA_PLUS50HP_COWS_STACKING_SLOWIMMUNE_SUNHORN_FADEBORN_BLIGHTMOTHER_25BNSDMG_COWS_GAIN20POWER_ONHIT|<color=green>+50% Health and Power for Cows (stacking). Slow immunity for Sunhorn Heifer, Fadeborn Heifer and Blightmother. +25% bonus damage for Cows. Gains 20% Power when hit.</color>
+HODA_AURA_PLUS50HP_COWS_STACKING_CURSEIMMUNE_SUNHORN_CINDERHOOF_BLIGHTMOTHER_75STUNCURSERES_ALLIES_DRAIN5_ONHIT|<color=green>+50% Health and Power for Cows (stacking). Curse immunity for Sunhorn Heifer, Cinderhoof and Blightmother. +75% stun and curse resist for allies. When hit, drains 5% power from all enemies.</color>
+HODA_AURA_PLUS50HP_COWS_STACKING_DRAINIMMUNE_SUNHORN_CINDERHOOF_FADEBORN_DEFENDER50_25DMGRES_COWS|<color=green>+50% Health and Power for Cows (stacking). Power drain immunity for Sunhorn Heifer, Cinderhoof and Fadeborn Heifer. 50% Defender. +25% damage resist for Cows.</color>
+HODA_AURA_PLUS50HP_COWS_STACKING_DEFENDER50_50EFFRES_COWS|<color=green>+50% Health and Power for Cows (stacking). 50% Defender. +50% all effect resist for Cows.</color>
+HODA_GALLERY_COW_TITLE|Cows
+HODA_AURA_LADDER_SUNHORNHEIFER|<color=green>+50% Health and Power for Cows (stacking). Stun immunity for Cinderhoof, Fadeborn Heifer and Blightmother. Immune to stun. Allies heal 50% when an enemy dies. +35% power drain resist.</color>
+HODA_AURA_LADDER_CINDERHOOF|<color=green>+50% Health and Power for Cows (stacking). Slow immunity for Sunhorn Heifer, Fadeborn Heifer and Blightmother. +25% bonus damage for Cows. Gains 20% Power when hit. +50% stun resist.</color>
+HODA_AURA_LADDER_FADEBORNHEIFER|<color=green>+50% Health and Power for Cows (stacking). Curse immunity for Sunhorn Heifer, Cinderhoof and Blightmother. +75% stun and curse resist for allies. When hit, drains 5% power from all enemies. Immune to power drain.</color>
+HODA_AURA_LADDER_BLIGHTMOTHER|<color=green>+50% Health and Power for Cows (stacking). Power drain immunity for Sunhorn Heifer, Cinderhoof and Fadeborn Heifer. 50% Defender. +25% damage resist for Cows. +35% stun resist for Creatures and Reavers.</color>
+HODA_AURA_LADDER_PASTURECOW|<color=green>+15% Health and Power for Cows (stacking).</color>

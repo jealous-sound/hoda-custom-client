@@ -1,0 +1,142 @@
+{
+ "id": "UNIT_BLIGHTMOTHER",
+ "based_on": "UNIT_DRUFFALO",
+ "stats_from": "UNIT_THEELDERONE",
+ "prefab": "c_blightmother",
+ "character": {
+  "name": "Blightmother",
+  "name_ru": "Мать Мора",
+  "stars": 3,
+  "giant": false,
+  "speed": "Slow",
+  "faction": "Black",
+  "faction_id": 17,
+  "faction_en": "Black",
+  "groups": [
+   "Cow",
+   "Beast"
+  ],
+  "groups_en": [
+   "Cows",
+   "Creatures"
+  ],
+  "specialties": [
+   "ATTACKCOLUMN",
+   "DEFENDER",
+   "HEAL",
+   "PERCEPTIVE",
+   "ATTACKROW",
+   "CURSEPOWER",
+   "MULTIATTACK",
+   "LEVY",
+   "ATTACKFRIENDLY",
+   "RETALIATE",
+   "CURSEHEALTH",
+   "POWERGAIN"
+  ],
+  "gear_slots": 4,
+  "has_prestige_slot": true,
+  "obtainable": true,
+  "reward_pool": "cows",
+  "ability": {
+   "key": "attack_row_curse_gain50_attackcolumn_levy25_attackself_3dmg",
+   "text": "Attacks a row and curses, gains 50% power, then attacks a column with 25% levy. Attacks self for 3% damage.",
+   "target": "Row",
+   "mechanics": [
+    "ATTACK",
+    "CURSE_POWER",
+    "CURSE_HEALTH",
+    "GAIN_POWER_SELF",
+    "MULTIATTACK",
+    "LEVY",
+    "DAMAGE_SELF"
+   ]
+  },
+  "equipped_rune": "aura_plus50hp_cows_stacking_drainimmune_sunhorn_cinderhoof_fadeborn_defender50_25dmgres_cows",
+  "equipped_rune_text": "<color=green>+50% Health and Power for Cows (stacking). Power drain immunity for Sunhorn Heifer, Cinderhoof and Fadeborn Heifer. 50% Defender. +25% damage resist for Cows.</color>",
+  "target_weight": "AURA_TAUNT",
+  "target_weight_text": "<color=orange>More likely to be hit.</color>"
+ },
+ "stat_scale": {
+  "power": 1.15,
+  "health": 1.15
+ },
+ "look": {
+  "display_scale": 0.7,
+  "tiers": {
+   "I": {
+    "source": "c_druffalo_t1"
+   },
+   "II": {
+    "source": "c_druffalo_t2"
+   },
+   "III": {
+    "source": "c_druffalo_t3"
+   },
+   "IV": {
+    "source": "c_druffalo_t4"
+   }
+  },
+  "texture": [
+   {
+    "op": "image",
+    "path": "data/custom_heroes/textures/c_blightmother.jpg"
+   }
+  ],
+  "clips": {
+   "idle": {
+    "clip": "idle"
+   },
+   "attack": {
+    "clip": "attack"
+   },
+   "hit": {
+    "clip": "hit"
+   },
+   "death": {
+    "clip": "death"
+   },
+   "cheer": {
+    "clip": "cheer"
+   }
+  },
+  "portrait": {
+   "focus_bone": "bronto_Head",
+   "focus_offset": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "distance": 4.2,
+   "yaw": 22,
+   "pitch": 6,
+   "light": [
+    0.4,
+    0.6,
+    0.8
+   ],
+   "rim": [
+    200,
+    255,
+    170
+   ],
+   "background": {
+    "top": [
+     40,
+     50,
+     30
+    ],
+    "bottom": [
+     14,
+     18,
+     10
+    ],
+    "glow": [
+     150,
+     200,
+     90
+    ]
+   }
+  }
+ }
+}

@@ -1488,3 +1488,49 @@ HODA_UI_UNFORTIFY_REMOVE_ALL|Alles verwijderen
 HODA_UI_CONFIRM_UNFORTIFY_COST_HEADER|Kosten voor verwijderen
 HODA_WORLD_CHAT_LEVEL_HELPER|Bereik level {0} om te schrijven
 HODA_WORLD_CHAT_TITLE|Wereldchat
+HODA_UNIT_PASTURECOWI|Weidekoe I
+HODA_UNIT_PASTURECOWII|Weidekoe II
+HODA_UNIT_PASTURECOWIII|Weidekoe III
+HODA_UNIT_PASTURECOWIV|Weidekoe IV
+HODA_UNIT_BRECILIANLONGHORNI|Breciliaanse langhoorn I
+HODA_UNIT_BRECILIANLONGHORNII|Breciliaanse langhoorn II
+HODA_UNIT_BRECILIANLONGHORNIII|Breciliaanse langhoorn III
+HODA_UNIT_BRECILIANLONGHORNIV|Breciliaanse langhoorn IV
+HODA_UNIT_LYRIUMCOWI|Lyriumkoe I
+HODA_UNIT_LYRIUMCOWII|Lyriumkoe II
+HODA_UNIT_LYRIUMCOWIII|Lyriumkoe III
+HODA_UNIT_LYRIUMCOWIV|Lyriumkoe IV
+HODA_UNIT_SUNHORNHEIFERI|Zonnehoornvaars I
+HODA_UNIT_SUNHORNHEIFERII|Zonnehoornvaars II
+HODA_UNIT_SUNHORNHEIFERIII|Zonnehoornvaars III
+HODA_UNIT_SUNHORNHEIFERIV|Zonnehoornvaars IV
+HODA_UNIT_CINDERHOOFI|Sintelhoef I
+HODA_UNIT_CINDERHOOFII|Sintelhoef II
+HODA_UNIT_CINDERHOOFIII|Sintelhoef III
+HODA_UNIT_CINDERHOOFIV|Sintelhoef IV
+HODA_UNIT_FADEBORNHEIFERI|Vervagingsvaars I
+HODA_UNIT_FADEBORNHEIFERII|Vervagingsvaars II
+HODA_UNIT_FADEBORNHEIFERIII|Vervagingsvaars III
+HODA_UNIT_FADEBORNHEIFERIV|Vervagingsvaars IV
+HODA_UNIT_BLIGHTMOTHERI|Moeder der Plaag I
+HODA_UNIT_BLIGHTMOTHERII|Moeder der Plaag II
+HODA_UNIT_BLIGHTMOTHERIII|Moeder der Plaag III
+HODA_UNIT_BLIGHTMOTHERIV|Moeder der Plaag IV
+HODA_UNIT_HERDLORDI|De Kuddeheer I
+HODA_UNIT_HERDLORDII|De Kuddeheer II
+HODA_UNIT_HERDLORDIII|De Kuddeheer III
+HODA_UNIT_HERDLORDIV|De Kuddeheer IV
+HODA_AURA_PLUS15HP_COWS_STACKING_DEFENDER25|<color=green>+15% energie en kracht voor koeien (stapelend). +25% Verdediger.</color>
+HODA_AURA_PLUS25HP_COWS_STACKING_PLUS15BNSDMG_COWS|<color=green>+25% energie en kracht voor koeien (stapelend). +15% bonusschade voor koeien.</color>
+HODA_AURA_PLUS35HP_COWS_STACKING_50PDRES_ALLIES_GAIN10POWER_ONHIT|<color=green>+35% energie en kracht voor koeien (stapelend). +50% weerstand tegen krachtaftap voor reisgezellen. Krijgt 10% kracht als ze wordt geraakt.</color>
+HODA_AURA_PLUS50HP_COWS_STACKING_STUNIMMUNE_CINDERHOOF_FADEBORN_BLIGHTMOTHER_STUNIMMUNE_ALLIES_HEAL50_ENEMYDEATH|<color=green>+50% energie en kracht voor koeien (stapelend). Immuniteit tegen verlamming voor Sintelhoef, Vervagingsvaars en Moeder der Plaag. Immuun voor verlamming. Reisgezellen genezen 50% als een vijand doodgaat.</color>
+HODA_AURA_PLUS50HP_COWS_STACKING_SLOWIMMUNE_SUNHORN_FADEBORN_BLIGHTMOTHER_25BNSDMG_COWS_GAIN20POWER_ONHIT|<color=green>+50% energie en kracht voor koeien (stapelend). Immuniteit tegen vertraging voor Zonnehoornvaars, Vervagingsvaars en Moeder der Plaag. +25% bonusschade voor koeien. Krijgt 20% kracht als ze wordt geraakt.</color>
+HODA_AURA_PLUS50HP_COWS_STACKING_CURSEIMMUNE_SUNHORN_CINDERHOOF_BLIGHTMOTHER_75STUNCURSERES_ALLIES_DRAIN5_ONHIT|<color=green>+50% energie en kracht voor koeien (stapelend). Immuniteit tegen vervloekingen voor Zonnehoornvaars, Sintelhoef en Moeder der Plaag. +75% weerstand tegen verlamming en vervloekingen voor reisgezellen. Tapt bij een treffer 5% kracht af bij alle vijanden.</color>
+HODA_AURA_PLUS50HP_COWS_STACKING_DRAINIMMUNE_SUNHORN_CINDERHOOF_FADEBORN_DEFENDER50_25DMGRES_COWS|<color=green>+50% energie en kracht voor koeien (stapelend). Immuniteit tegen krachtaftap voor Zonnehoornvaars, Sintelhoef en Vervagingsvaars. +50% Verdediger. +25% schadeweerstand voor koeien.</color>
+HODA_AURA_PLUS50HP_COWS_STACKING_DEFENDER50_50EFFRES_COWS|<color=green>+50% energie en kracht voor koeien (stapelend). +50% Verdediger. +50% weerstand tegen alle effecten voor koeien.</color>
+HODA_GALLERY_COW_TITLE|Koeien
+HODA_AURA_LADDER_SUNHORNHEIFER|<color=green>+50% energie en kracht voor koeien (stapelend). Immuniteit tegen verlamming voor Sintelhoef, Vervagingsvaars en Moeder der Plaag. Immuun voor verlamming. Reisgezellen genezen 50% als een vijand doodgaat. +35% krachtaftapweerstand.</color>
+HODA_AURA_LADDER_CINDERHOOF|<color=green>+50% energie en kracht voor koeien (stapelend). Immuniteit tegen vertraging voor Zonnehoornvaars, Vervagingsvaars en Moeder der Plaag. +25% bonusschade voor koeien. Krijgt 20% kracht als ze wordt geraakt. +50% verlammingsweerstand.</color>
+HODA_AURA_LADDER_FADEBORNHEIFER|<color=green>+50% energie en kracht voor koeien (stapelend). Immuniteit tegen vervloekingen voor Zonnehoornvaars, Sintelhoef en Moeder der Plaag. +75% weerstand tegen verlamming en vervloekingen voor reisgezellen. Tapt bij een treffer 5% kracht af bij alle vijanden. Immuun voor krachtaftapping.</color>
+HODA_AURA_LADDER_BLIGHTMOTHER|<color=green>+50% energie en kracht voor koeien (stapelend). Immuniteit tegen krachtaftap voor Zonnehoornvaars, Sintelhoef en Vervagingsvaars. +50% Verdediger. +25% schadeweerstand voor koeien. +35% verlammingsweerstand voor monsters en plunderaars.</color>
+HODA_AURA_LADDER_PASTURECOW|<color=green>+15% energie en kracht voor koeien (stapelend).</color>

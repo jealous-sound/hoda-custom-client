@@ -1,0 +1,42 @@
+HODA_GUILD_TABS_BOSS_BUTTON|Boss
+HODA_GUILD_BOSS_TITLE|Gildenboss
+HODA_GUILD_BOSS_ATTACK_BUTTON|Angreifen
+HODA_GUILD_BOSS_ENDS_IN|Endet in {0}
+HODA_GUILD_BOSS_ATTACKS_LEFT|Angriffe heute: {0}/{1}
+HODA_GUILD_BOSS_NEXT_ATTACKS|Neue Angriffe in {0}
+HODA_GUILD_BOSS_MY_DAMAGE|Dein Schaden: {0}   Bester Treffer: {1}
+HODA_GUILD_BOSS_GUILD_ROW|Truhen {0} — {1}% übrig
+HODA_GUILD_BOSS_GUILDS_TITLE|Gilden
+HODA_GUILD_BOSS_MEMBERS_TITLE|Mitglieder
+HODA_GUILD_BOSS_NO_ATTACKS_YET|Diese Woche hat noch niemand den Boss angegriffen.
+HODA_GUILD_BOSS_GUILD_TIER|Truhen {0}/{1}
+HODA_GUILD_BOSS_HEALTH_LEFT|Boss-Leben: {0} / {1}
+HODA_GUILD_BOSS_GUILD_SLAIN|Der Boss ist bezwungen!
+HODA_GUILD_BOSS_MILESTONES_TITLE|Deine Meilensteine
+HODA_GUILD_BOSS_TIERS_TITLE|Gildentruhen (nach Wochenende)
+HODA_GUILD_BOSS_MILESTONE_ROW|{0} Schaden
+HODA_GUILD_BOSS_TIER_ROW|Truhe {0}: {1} Schaden
+HODA_GUILD_BOSS_NEEDS_UPDATE|Aktualisiere das Spiel, um gegen den Gildenboss zu kämpfen.
+HODA_GUILD_BOSS_SLAIN|Bezwungen!
+HODA_GUILD_BOSS_BATTLE_OVER|Kampf vorbei
+HODA_GUILD_BOSS_RESULT_DAMAGE|Verursachter Schaden: {0}
+HODA_GUILD_BOSS_RESULT_WEEK|Dein Schaden diese Woche: {0}
+HODA_GUILD_BOSS_BACK_BUTTON|Zurück zur Gilde
+HODA_GUILD_BOSS_EVENT_REWARDS|Belohnungen bereit: {0}
+HODA_GUILD_BOSS_FAVOURED_WARDENS_TEMPLARS|Wächter und Templer erhalten +50 % Stärke
+HODA_GUILD_BOSS_FAVOURED_DWARVES_QUNARI|Zwerge und Qunari erhalten +50 % Stärke
+HODA_GUILD_BOSS_FAVOURED_FERELDEN_ELVES|Ferelden und Elfen erhalten +50 % Stärke
+HODA_GUILD_BOSS_FAVOURED_INQUISITION_CIRCLE|Inquisition und Zirkel erhalten +50 % Stärke
+HODA_GUILD_CHAT_EVENT_BOSS_TIER_TITLE|Gildenboss
+HODA_GUILD_CHAT_EVENT_BOSS_TIER_MESSAGE|{0} hat Boss-Truhe {1} für die Gilde geöffnet!
+HODA_GUILD_CHAT_EVENT_BOSS_SLAIN_TITLE|Gildenboss
+HODA_GUILD_CHAT_EVENT_BOSS_SLAIN_MESSAGE|{0} hat den letzten Schlag geführt. Der Gildenboss ist bezwungen!
+HODA_GUILD_BOSS_LEVEL_HEALTH|Stufe {0}: {1} / {2}
+HODA_GUILD_BOSS_LEVEL_BEATEN|Stufe besiegt!
+HODA_GUILD_BOSS_LEVELS_BEATEN|{0} Stufen besiegt!
+HODA_GUILD_BOSS_LEVEL_ROW|Stufe {0} — {1}% übrig
+HODA_GUILD_BOSS_CHEST_ROW|Stufe {0} besiegen: {1} Schaden
+HODA_GUILD_BOSS_CHESTS_NEED_ATTACKS|Gildentruhen brauchen {0} Angriffe diese Woche ({1}/{0})
+HODA_GUILD_CHAT_EVENT_BOSS_LEVEL_TITLE|Gildenboss
+HODA_GUILD_CHAT_EVENT_BOSS_LEVEL_MESSAGE|{0} hat Boss-Stufe {1} für die Gilde besiegt!
+HODA_GUILD_BOSS_YOUR_DAMAGE|Dein Schaden: {0}

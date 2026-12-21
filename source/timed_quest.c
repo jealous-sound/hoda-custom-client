@@ -346,6 +346,17 @@ void TimedQuestsCount(PlayerTimedQuests *q, TimedQuestStat stat, long long amoun
     if (first_battle_today) TimedQuestsAdd(q, TIMED_QUEST_STAT_ACTIVE_DAYS, 1);
 }
 
+void TimedQuestsTakeBack(PlayerTimedQuests *q, TimedQuestStat stat, long long counted_at, long long now) {
+    if (stat < 0 || stat >= TIMED_QUEST_STAT_COUNT) return;
+    TimedQuestsRoll(q, now);
+    bool counted_in[TIMED_QUEST_PERIOD_COUNT] = {
+        [TIMED_QUEST_DAILY] = TimedQuestDay(counted_at) == q->day,
+        [TIMED_QUEST_WEEKLY] = TimedQuestWeek(counted_at) == q->week,
+    };
+    for (int period = 0; period < TIMED_QUEST_PERIOD_COUNT; period++)
+        if (counted_in[period] && q->counts[period][stat] > 0) q->counts[period][stat]--;
+}
+
 typedef enum { TIMED_QUEST_BATTLE_CAMPAIGN, TIMED_QUEST_BATTLE_PVP, TIMED_QUEST_BATTLE_NEXUS } TimedQuestBattleMode;
 
 void TimedQuestsRecordBattle(

@@ -32,6 +32,7 @@
 #define GOLDEN_BUDGETED_DUEL_BATTLES 32
 #define GOLDEN_RENOWN_BATTLES 18
 #define GOLDEN_BUDGETED_RENOWN_BATTLES 18
+#define GOLDEN_GUILD_BOSS_BATTLES_PER_BOSS 4
 #define GOLDEN_RENOWN_SIDE_CYCLE 3
 #define GOLDEN_RENOWN_MAX_PCT 10
 #define GOLDEN_RENOWN_MAX_CRIT_PERMILLE 25
@@ -360,6 +361,22 @@ static void GoldenRenownBattles(Golden *g, const char *name_format, int count, b
             battle++;
     }
     g->trimmed_lead = false;
+}
+
+static void GoldenGuildBossBattles(Golden *g) {
+    const GuildBossRules *rules = GuildBossRulesEnsure();
+    if (!rules) TraceLog(LOG_FATAL, "Golden: no guild boss rules in %s", GUILD_BOSS_RULES_PATH);
+    static BattleRoster roster;
+    for (int boss = 0; boss < rules->boss_count; boss++) {
+        if (!GuildBossRoster(&roster, &rules->bosses[boss]))
+            TraceLog(LOG_FATAL, "Golden: guild boss %s is not in the catalog", rules->bosses[boss].unit);
+        for (int battle = 0; battle < GOLDEN_GUILD_BOSS_BATTLES_PER_BOSS; battle++) {
+            cJSON *player = GoldenFortifiedSide(g);
+            cJSON *enemy = BattleReplayRosterJson(&roster, false);
+            cJSON *changer = BattleReplayChangerJson(roster.game_changer);
+            GoldenAddBattle(g, TextFormat("guild-boss-%d-%02d", boss, battle), player, enemy, changer);
+        }
+    }
 }
 
 static bool GoldenHeroesCovered(const Golden *g) {
@@ -799,6 +816,7 @@ int main(int argc, char **argv) {
     GoldenDuelBattles(g, "budgeted-duel-%03d", GOLDEN_BUDGETED_DUEL_BATTLES, true);
     GoldenRenownBattles(g, "renown-%03d", GOLDEN_RENOWN_BATTLES, false);
     GoldenRenownBattles(g, "budgeted-renown-%03d", GOLDEN_BUDGETED_RENOWN_BATTLES, true);
+    GoldenGuildBossBattles(g);
     cJSON *recipes = GoldenBuiltinRecipes();
 
     const GoldenSection replay_sections[] = {

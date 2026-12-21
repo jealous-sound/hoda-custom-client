@@ -329,6 +329,7 @@ AccountFormEvent AccountFormDraw(AccountForm *form) {
 
     Rectangle buttons = MessagePopupChoiceRow(popup);
     bool ready = !form->busy && AccountFormFilled(form);
+    if (entered && !ready && !form->busy) AccountFormFocusNext(form);
     bool cancelled = ButtonDrawEx(&form->cancel, UiRect(buttons, 0.0f, 0.0f, 0.5f, 1.0f), !form->busy);
     bool submitted = ButtonDrawEx(&form->submit, UiRect(buttons, 1.0f, 0.0f, 0.5f, 1.0f), ready);
     if (cancelled) return ACCOUNT_FORM_CANCELLED;

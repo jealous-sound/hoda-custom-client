@@ -27,7 +27,9 @@ UPDATE_TEST_TARGET = tests/client_update_test
 INSTALL_TEST_TARGET = tests/client_install_test
 SERVER_ACTIONS_TEST_TARGET = tests/server_actions_test
 BUTTON_TEST_TARGET = tests/button_test
+DRAG_SCROLL_TEST_TARGET = tests/drag_scroll_test
 SETTINGS_TEST_TARGET = tests/settings_test
+SEASON_TEST_TARGET = tests/season_test
 STORE_LISTING_TEST_TARGET = tests/store_listing_test
 PORTRAIT_TEST_TARGET = tests/portrait_test
 RESOURCE_READ_TEST_TARGET = tests/resource_read_test
@@ -164,8 +166,14 @@ $(SERVER_ACTIONS_TEST_TARGET): tests/server_actions_test.c $(DEPS) Makefile
 $(BUTTON_TEST_TARGET): tests/button_test.c $(DEPS) Makefile
 	$(CC) $(CFLAGS) tests/button_test.c $(SUPPORT_SRC) -o $(BUTTON_TEST_TARGET) $(LDFLAGS) $(LIBS)
 
+$(DRAG_SCROLL_TEST_TARGET): tests/drag_scroll_test.c $(DEPS) Makefile
+	$(CC) $(CFLAGS) tests/drag_scroll_test.c $(SUPPORT_SRC) -o $(DRAG_SCROLL_TEST_TARGET) $(LDFLAGS) $(LIBS)
+
 $(SETTINGS_TEST_TARGET): tests/settings_test.c $(DEPS) Makefile
 	$(CC) $(CFLAGS) tests/settings_test.c $(SUPPORT_SRC) -o $(SETTINGS_TEST_TARGET) $(LDFLAGS) $(LIBS)
+
+$(SEASON_TEST_TARGET): tests/season_test.c $(DEPS) Makefile
+	$(CC) $(CFLAGS) tests/season_test.c $(SUPPORT_SRC) -o $(SEASON_TEST_TARGET) $(LDFLAGS) $(LIBS)
 
 $(STORE_LISTING_TEST_TARGET): tests/store_listing_test.c $(DEPS) Makefile
 	$(CC) $(CFLAGS) tests/store_listing_test.c $(SUPPORT_SRC) -o $(STORE_LISTING_TEST_TARGET) $(LDFLAGS) $(LIBS)
@@ -182,7 +190,7 @@ $(PLATFORM_HTTP_TEST_TARGET): tests/platform_http_test.c $(DEPS) Makefile
 $(BATTLE_ARENA_TEST_TARGET): tests/battle_arena_test.c $(DEPS) Makefile
 	$(CC) $(CFLAGS) tests/battle_arena_test.c $(SUPPORT_SRC) -o $(BATTLE_ARENA_TEST_TARGET) $(LDFLAGS) $(LIBS)
 
-ci-test: $(CONTENT_TEST_TARGET) $(UPDATE_TEST_TARGET) $(INSTALL_TEST_TARGET) $(SERVER_ACTIONS_TEST_TARGET) $(BUTTON_TEST_TARGET) $(SETTINGS_TEST_TARGET) $(STORE_LISTING_TEST_TARGET) $(PORTRAIT_TEST_TARGET) $(RESOURCE_READ_TEST_TARGET) $(PLATFORM_HTTP_TEST_TARGET) $(BATTLE_ARENA_TEST_TARGET) $(GOLDEN_TARGET) $(STRENGTH_TARGET)
+ci-test: $(CONTENT_TEST_TARGET) $(UPDATE_TEST_TARGET) $(INSTALL_TEST_TARGET) $(SERVER_ACTIONS_TEST_TARGET) $(BUTTON_TEST_TARGET) $(DRAG_SCROLL_TEST_TARGET) $(SETTINGS_TEST_TARGET) $(SEASON_TEST_TARGET) $(STORE_LISTING_TEST_TARGET) $(PORTRAIT_TEST_TARGET) $(RESOURCE_READ_TEST_TARGET) $(PLATFORM_HTTP_TEST_TARGET) $(BATTLE_ARENA_TEST_TARGET) $(GOLDEN_TARGET) $(STRENGTH_TARGET)
 	python3 tools/validate_ability_recipes.py
 	python3 tools/validate_intrinsic_passives.py
 	python3 tools/build_hero_auras.py --check
@@ -191,13 +199,15 @@ ci-test: $(CONTENT_TEST_TARGET) $(UPDATE_TEST_TARGET) $(INSTALL_TEST_TARGET) $(S
 	python3 tools/validate_localization.py
 	python3 tools/validate_roster_levels.py
 	python3 tools/validate_enemy_rosters.py
-	python3 -m unittest tests/test_release_manifest.py tests/test_roster_levels.py tests/test_enemy_rosters.py tests/test_patch_notes.py tests/test_nexus_scenes.py tests/test_campaign_scenes.py tests/test_map_particles.py tests/test_build_hero_auras.py tests/test_aura_ladder.py tests/test_web_build.py tests/test_publish_web.py tests/test_fetch_content_cache.py tests/test_cache_reach.py tests/test_shared_textures.py tests/test_build_5x_gui.py tests/test_build_hero_bases.py tests/test_battle_scenes.py
+	python3 -m unittest tests/test_release_manifest.py tests/test_roster_levels.py tests/test_enemy_rosters.py tests/test_patch_notes.py tests/test_nexus_scenes.py tests/test_campaign_scenes.py tests/test_map_particles.py tests/test_build_hero_auras.py tests/test_aura_ladder.py tests/test_web_build.py tests/test_publish_web.py tests/test_fetch_content_cache.py tests/test_cache_reach.py tests/test_shared_textures.py tests/test_build_5x_gui.py tests/test_build_hero_bases.py tests/test_battle_scenes.py tests/test_build_winter_scenes.py
 	./$(CONTENT_TEST_TARGET)
 	./$(UPDATE_TEST_TARGET)
 	./$(INSTALL_TEST_TARGET)
 	./$(SERVER_ACTIONS_TEST_TARGET)
 	./$(BUTTON_TEST_TARGET)
+	./$(DRAG_SCROLL_TEST_TARGET)
 	./$(SETTINGS_TEST_TARGET)
+	./$(SEASON_TEST_TARGET)
 	./$(STORE_LISTING_TEST_TARGET)
 	./$(PORTRAIT_TEST_TARGET)
 	./$(RESOURCE_READ_TEST_TARGET)
@@ -208,7 +218,7 @@ ci-test: $(CONTENT_TEST_TARGET) $(UPDATE_TEST_TARGET) $(INSTALL_TEST_TARGET) $(S
 
 test: ci-test $(TEST_TARGET)
 	python3 client-additional-data/validate_characters.py
-	python3 -m unittest tests/test_current_tier_models.py tests/test_import_fbx.py tests/test_pvp_rewards.py tests/test_pvp_rule_events.py tests/test_build_dist.py tests/test_build_custom_heroes.py tests/test_content_packs.py tests/test_hero_rarity.py tests/test_level_caps.py tests/test_unit_texture.py tests/test_body_frame.py tests/test_human_muscles.py tests/test_stray_scale_folds.py tests/test_audit_character_models.py tests/test_prefab_scaffold.py tests/test_skeleton_binding.py tests/test_donor_takes.py
+	python3 -m unittest tests/test_current_tier_models.py tests/test_import_fbx.py tests/test_pvp_rewards.py tests/test_pvp_rule_events.py tests/test_build_dist.py tests/test_build_custom_heroes.py tests/test_content_packs.py tests/test_hero_rarity.py tests/test_level_caps.py tests/test_unit_texture.py tests/test_body_frame.py tests/test_human_muscles.py tests/test_stray_scale_folds.py tests/test_audit_character_models.py tests/test_prefab_scaffold.py tests/test_prefab_renderers.py tests/test_skeleton_binding.py tests/test_donor_takes.py
 	python3 tools/audit_character_models.py --deep
 	python3 tools/validate_unit_audio.py
 	python3 tools/validate_unit_vfx.py
@@ -234,6 +244,8 @@ test: ci-test $(TEST_TARGET)
 run: $(TARGET)
 ifneq ($(wildcard $(LOCAL_PLAY)),)
 	HOD_CLIENT_DIR="$(CURDIR)" HOD_CLIENT_EXECUTABLE="$(APP_EXECUTABLE)" "$(LOCAL_PLAY)"
+else ifneq ($(origin BACKEND_DIR),file)
+	$(error BACKEND_DIR=$(BACKEND_DIR) has no $(LOCAL_PLAY); fix the path, or leave BACKEND_DIR unset to play Online Game on $(SERVER_URL))
 else
 	@echo "No backend checkout at $(BACKEND_DIR): Online Game plays on $(SERVER_URL)"
 	"./$(APP_EXECUTABLE)"
@@ -285,7 +297,7 @@ web-publish: web
 FORCE:
 
 clean:
-	rm -rf "$(APP_NAME).app" build $(TEST_TARGET) $(CONTENT_TEST_TARGET) $(UPDATE_TEST_TARGET) $(INSTALL_TEST_TARGET) $(SERVER_ACTIONS_TEST_TARGET) $(BUTTON_TEST_TARGET) $(STORE_LISTING_TEST_TARGET) $(PORTRAIT_TEST_TARGET) $(RESOURCE_READ_TEST_TARGET) $(PLATFORM_HTTP_TEST_TARGET) $(BATTLE_ARENA_TEST_TARGET) $(GOLDEN_TARGET) $(BALANCE_TARGET) $(STRENGTH_TARGET)
+	rm -rf "$(APP_NAME).app" build $(TEST_TARGET) $(CONTENT_TEST_TARGET) $(UPDATE_TEST_TARGET) $(INSTALL_TEST_TARGET) $(SERVER_ACTIONS_TEST_TARGET) $(BUTTON_TEST_TARGET) $(DRAG_SCROLL_TEST_TARGET) $(SEASON_TEST_TARGET) $(STORE_LISTING_TEST_TARGET) $(PORTRAIT_TEST_TARGET) $(RESOURCE_READ_TEST_TARGET) $(PLATFORM_HTTP_TEST_TARGET) $(BATTLE_ARENA_TEST_TARGET) $(GOLDEN_TARGET) $(BALANCE_TARGET) $(STRENGTH_TARGET)
 
 format:
 	clang-format -i source/*.c

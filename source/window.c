@@ -1,4 +1,15 @@
 #define WINDOW_MONITOR_SHARE_LIMIT 0.8f
+#define WINDOW_TEXT_FIELD_CAP 16
+
+typedef struct {
+    Rectangle page_box;
+    const void *id;
+    const char *text;
+    bool focused;
+    bool masked;
+    bool digits_only;
+    int max_runes;
+} WindowTextField;
 
 #if defined(__APPLE__)
 #define WINDOW_PIXEL_DENSITY_FLAGS FLAG_WINDOW_HIGHDPI
@@ -45,6 +56,9 @@ typedef struct {
 static WindowFrame window_frame;
 static double window_frame_interval_milliseconds;
 static bool window_loader_wanted;
+static WindowTextField window_text_fields[WINDOW_TEXT_FIELD_CAP];
+static int window_text_field_count;
+static unsigned int window_typed_sequence;
 
 // clang-format off
 EM_JS(int, WindowPageTurned, (void), { return Module.hodPageTurned ? 1 : 0; });
@@ -52,6 +66,23 @@ EM_JS(int, WindowPageWidth, (void), { return Module.canvas.clientWidth; });
 EM_JS(int, WindowPageHeight, (void), { return Module.canvas.clientHeight; });
 EM_JS(double, WindowPageDensity, (void), { return window.devicePixelRatio || 1; });
 EM_JS(void, WindowPagePublishLoader, (int wanted), { Module.hodLoaderWanted = wanted !== 0; });
+
+EM_JS(void, WindowPagePublishTextFields,
+      (const float *boxes, int count, int focused, double field, const char *text, int masked, int digits_only,
+       int max_runes, double applied), {
+    if (typeof Module.hodShowTextFields !== "function") return;
+    var flat = Array.from(HEAPF32.subarray(boxes >> 2, (boxes >> 2) + count * 4));
+    var shown = focused >= 0 ? UTF8ToString(text) : "";
+    Module.hodShowTextFields(flat, focused, field, shown, masked !== 0, digits_only !== 0, max_runes, applied);
+});
+
+EM_JS(int, WindowPageTypedText, (double field, char *out, int capacity, unsigned int *sequence), {
+    var typed = Module.hodTypedText;
+    if (!typed || typed.field !== field || typed.sequence === HEAPU32[sequence >> 2]) return 0;
+    HEAPU32[sequence >> 2] = typed.sequence;
+    stringToUTF8(typed.text, out, capacity);
+    return 1;
+});
 
 EM_JS(void, WindowPageLoaderArt, (const unsigned char *png, int size), {
     if (typeof Module.hodSetLoaderArt !== "function") return;
@@ -100,6 +131,40 @@ static void WindowSetLoaderArt(Image ring) {
 static bool WindowShowPageLoader(void) {
     window_loader_wanted = true;
     return true;
+}
+
+static void WindowOfferTextField(WindowTextField field) {
+    if (window_text_field_count < WINDOW_TEXT_FIELD_CAP) window_text_fields[window_text_field_count++] = field;
+}
+
+static bool WindowTakeTypedText(const void *field, char *out, int capacity) {
+    return WindowPageTypedText((double)(uintptr_t)field, out, capacity, &window_typed_sequence) != 0;
+}
+
+static void WindowPublishTextFields(void) {
+    float boxes[WINDOW_TEXT_FIELD_CAP * 4];
+    int focused = -1;
+    for (int i = 0; i < window_text_field_count; i++) {
+        const WindowTextField *field = &window_text_fields[i];
+        boxes[i * 4] = field->page_box.x;
+        boxes[i * 4 + 1] = field->page_box.y;
+        boxes[i * 4 + 2] = field->page_box.width;
+        boxes[i * 4 + 3] = field->page_box.height;
+        if (field->focused && focused < 0) focused = i;
+    }
+    const WindowTextField *typed = focused >= 0 ? &window_text_fields[focused] : &(WindowTextField){0};
+    WindowPagePublishTextFields(
+        boxes,
+        window_text_field_count,
+        focused,
+        (double)(uintptr_t)typed->id,
+        typed->text ? typed->text : "",
+        typed->masked,
+        typed->digits_only,
+        typed->max_runes,
+        window_typed_sequence
+    );
+    window_text_field_count = 0;
 }
 
 static int WindowDevicePixels(int page_pixels) {
@@ -184,6 +249,7 @@ static void WindowEndFrame(void) {
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
     }
     WindowPagePublishLoader(window_loader_wanted);
+    WindowPublishTextFields();
     EndDrawing();
 }
 
@@ -244,6 +310,17 @@ static void WindowSetLoaderArt(Image ring) {
 }
 
 static bool WindowShowPageLoader(void) {
+    return false;
+}
+
+static void WindowOfferTextField(WindowTextField field) {
+    (void)field;
+}
+
+static bool WindowTakeTypedText(const void *field, char *out, int capacity) {
+    (void)field;
+    (void)out;
+    (void)capacity;
     return false;
 }
 
