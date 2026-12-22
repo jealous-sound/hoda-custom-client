@@ -5547,7 +5547,7 @@ static void TestNexusAwardGrantsHeroesAtTheRarityTheyShow(void) {
     static Player player;
     memset(&player, 0, sizeof(player));
     ProgressionInitializePlayerDefaults(&player);
-    const Rarity escrowed[] = {RARITY_COMMON, RARITY_EPIC, RARITY_LEGENDARY, RARITY_LEGENDARY, RARITY_LEGENDARY};
+    const Rarity escrowed[] = {RARITY_COMMON, RARITY_UNCOMMON, RARITY_RARE, RARITY_EPIC, RARITY_EPIC};
     const int escrowed_count = (int)(sizeof(escrowed) / sizeof(escrowed[0]));
     for (uint32_t seed = 1; seed <= 20; seed++) {
         PlayerLoadRoster(&player, HOD_CACHE "characters.json", HOD_CACHE "player_starter.json");
@@ -5559,9 +5559,51 @@ static void TestNexusAwardGrantsHeroesAtTheRarityTheyShow(void) {
         assert(award.unit_count == escrowed_count && player.roster_count == roster_before + escrowed_count);
         for (int n = 0; n < award.unit_count; n++) {
             const Character *hero = &player.roster[award.unit_roster[n]];
-            assert(CharacterDrawnRarity(hero) == escrowed[n] && hero->rarity < RARITY_LEGENDARY);
+            assert(hero->rarity == escrowed[n]);
         }
     }
+}
+
+static void TestAnUnclaimedLegendaryRollStillGrantsTheBestHeroTheEventHas(void) {
+    static Player player;
+    memset(&player, 0, sizeof(player));
+    ProgressionInitializePlayerDefaults(&player);
+    PlayerLoadRoster(&player, HOD_CACHE "characters.json", HOD_CACHE "player_starter.json");
+    player.nexus_run = (PlayerNexusRun){.committed = true};
+    player.nexus_run.escrow_units[RARITY_LEGENDARY] = 2;
+    NexusAward award = NexusAwardEscrow(&player, NULL);
+    assert(award.unit_count == 2);
+    for (int n = 0; n < award.unit_count; n++) assert(player.roster[award.unit_roster[n]].rarity == RARITY_EPIC);
+}
+
+static void TestMissionsCountHeroesAtTheRarityTheyPlayAt(void) {
+    Character heroes[] = {
+        {.id = "UNIT_A", .tier = TIER_IV, .level = 40},
+        {.id = "UNIT_A", .tier = TIER_IV, .level = 40, .ascended = true},
+        {.id = "UNIT_B", .tier = TIER_IV, .level = 60, .ascended = true},
+    };
+    static Player player;
+    player.roster = heroes;
+    player.roster_count = (int)(sizeof(heroes) / sizeof(heroes[0]));
+    for (int i = 0; i < player.roster_count; i++) {
+        heroes[i].rarity = RARITY_RARE;
+        heroes[i].original_rarity = RARITY_LEGENDARY;
+    }
+    assert(MissionCollected(&player, RARITY_RARE, TIER_IV) == 2);
+    assert(MissionCollected(&player, RARITY_LEGENDARY, TIER_IV) == 0);
+    assert(MissionCollected(&player, RARITY_MYTHIC, TIER_IV) == 0);
+    assert(MissionHighestHeroLevel(&player, &(MissionDef){.rarity = RARITY_RARE}) == 60);
+    assert(MissionHighestHeroLevel(&player, &(MissionDef){.rarity = RARITY_LEGENDARY}) == 0);
+}
+
+static void TestExpeditionRarityNeedsReadThePanel(void) {
+    ExpeditionTrait epic_or_better = {.kind = EXPEDITION_TRAIT_RARITY, .rarity = RARITY_EPIC, .count = 1};
+    Character hero = {.rarity = RARITY_RARE, .original_rarity = RARITY_LEGENDARY};
+    assert(!ExpeditionTraitMatches(&epic_or_better, &hero));
+    hero.ascended = true;
+    assert(ExpeditionTraitMatches(&epic_or_better, &hero));
+    Character epic = {.rarity = RARITY_EPIC, .original_rarity = RARITY_EPIC};
+    assert(ExpeditionTraitMatches(&epic_or_better, &epic));
 }
 
 static void TestFactionDailiesOnlyAwardHeroesOfTheirFaction(void) {
@@ -5641,7 +5683,7 @@ static void TestTheWispDailyAwardsOnlyWispsLegendaryIncluded(void) {
         for (int n = 0; n < award.unit_count; n++) {
             const Character *hero = &player.roster[award.unit_roster[n]];
             assert(strstr(hero->id, NEXUS_WISP_ID_TAG));
-            assert(CharacterDrawnRarity(hero) == RARITY_COMMON + n);
+            assert(hero->rarity == RARITY_COMMON + n);
             legendary_seen = legendary_seen || hero->rarity == RARITY_LEGENDARY;
         }
     }
@@ -5681,7 +5723,7 @@ static void TestTheCowLevelAwardsOnlyCowsLegendaryIncluded(void) {
         for (int n = 0; n < award.unit_count; n++) {
             const Character *hero = &player.roster[award.unit_roster[n]];
             assert(CharacterInGroup(hero, "Cow") && !hero->giant);
-            assert(CharacterDrawnRarity(hero) == cow_rarities[n]);
+            assert(hero->rarity == cow_rarities[n]);
             legendary_seen = legendary_seen || hero->rarity == RARITY_LEGENDARY;
         }
     }
@@ -5699,13 +5741,9 @@ static void TestTheCowLevelAwardsOnlyCowsLegendaryIncluded(void) {
     }
 }
 
-static int TestNexusRewardHeroesShownAt(const NexusEvent *event, Rarity shown) {
+static int TestNexusRewardHeroesAt(const NexusEvent *event, Rarity rarity) {
     cJSON *catalog_root = ProgressionLoadCharacterCatalog();
-    int count = 0;
-    const cJSON *entry = NULL;
-    cJSON_ArrayForEach(entry, cJSON_GetObjectItemCaseSensitive(catalog_root, "characters")) {
-        count += NexusRewardHeroShownAt(entry, shown, event);
-    }
+    int count = NexusRewardPoolCount(cJSON_GetObjectItemCaseSensitive(catalog_root, "characters"), rarity, event);
     cJSON_Delete(catalog_root);
     return count;
 }
@@ -5731,7 +5769,7 @@ static void TestKeyedEventsAwardOnlyTheHeroesTheyList(void) {
         int wanted = 0, droppable = 0;
         bool rolls[RARITY_MYTHIC + 1] = {0};
         for (int rarity = RARITY_COMMON; rarity <= RARITY_MYTHIC; rarity++) {
-            int heroes = TestNexusRewardHeroesShownAt(&event, (Rarity)rarity);
+            int heroes = TestNexusRewardHeroesAt(&event, (Rarity)rarity);
             droppable += heroes;
             rolls[rarity] = heroes > 0;
             wanted += rolls[rarity];
@@ -9633,7 +9671,7 @@ static void TestPvpSquadRulesCapAndListRarities(void) {
     assert(PvpTestJudge(&capped, NULL, NULL, NULL, NULL, PVP_RULE_ANY_SIDE).kind == PVP_SQUAD_EMPTY);
 }
 
-static void TestPvpSquadRulesJudgeTheDrawnRarity(void) {
+static void TestPvpSquadRulesJudgeTheRarityOnThePanel(void) {
     PvpSquadRules rares = PvpTestRules(
         "{\"max_rarity\":\"\",\"rarities\":[\"Rare\"],\"unique_heroes\":false,"
         "\"members\":{\"factions\":[],\"groups\":[]},\"sides\":[]}"
@@ -9642,10 +9680,10 @@ static void TestPvpSquadRulesJudgeTheDrawnRarity(void) {
     drawn_legendary.original_rarity = RARITY_LEGENDARY;
     Character drawn_rare = PvpTestHero("UNIT_B", RARITY_EPIC, FACTION_RED, false, NULL);
     drawn_rare.original_rarity = RARITY_RARE;
-    assert(PvpTestJudge(&rares, &drawn_legendary, NULL, NULL, NULL, PVP_RULE_ANY_SIDE).kind == PVP_SQUAD_RARITY);
-    assert(PvpTestJudge(&rares, &drawn_rare, NULL, NULL, NULL, PVP_RULE_ANY_SIDE).kind == PVP_SQUAD_ALLOWED);
-    drawn_rare.ascended = true;
+    assert(PvpTestJudge(&rares, &drawn_legendary, NULL, NULL, NULL, PVP_RULE_ANY_SIDE).kind == PVP_SQUAD_ALLOWED);
     assert(PvpTestJudge(&rares, &drawn_rare, NULL, NULL, NULL, PVP_RULE_ANY_SIDE).kind == PVP_SQUAD_RARITY);
+    drawn_legendary.ascended = true;
+    assert(PvpTestJudge(&rares, &drawn_legendary, NULL, NULL, NULL, PVP_RULE_ANY_SIDE).kind == PVP_SQUAD_RARITY);
 }
 
 static void TestPvpSquadRulesFactionsLetLargeCreaturesJoinButGroupsDoNot(void) {
@@ -12757,7 +12795,7 @@ int main(void) {
     TestPvpEventResultsKeepNineteenUnclaimedFirst();
     TestPvpEventMatchmakingFollowsBanners();
     TestPvpSquadRulesCapAndListRarities();
-    TestPvpSquadRulesJudgeTheDrawnRarity();
+    TestPvpSquadRulesJudgeTheRarityOnThePanel();
     TestPvpSquadRulesFactionsLetLargeCreaturesJoinButGroupsDoNot();
     TestPvpSquadRulesSidesPickTheFirstSideTheWholeSquadFits();
     TestPvpRuleEventBotsDefendWithSquadsTheRuleAllows();
@@ -12960,6 +12998,9 @@ int main(void) {
     TestServerActionsStayLocalWithoutABackend();
     TestNexusAwardReadsTheServerReply();
     TestNexusAwardGrantsHeroesAtTheRarityTheyShow();
+    TestAnUnclaimedLegendaryRollStillGrantsTheBestHeroTheEventHas();
+    TestMissionsCountHeroesAtTheRarityTheyPlayAt();
+    TestExpeditionRarityNeedsReadThePanel();
     TestNexusRecapTapOpensOnlyARevealedHeroCard();
     TestMessagePopupBackArrowStraddlesTheTopLeftCorner();
     TestQuestsEnterMapNeedsRosterRoom();

@@ -454,10 +454,6 @@ Rarity CharacterShownRarity(const Character *ch) {
     return ch->ascended ? RARITY_MYTHIC : ch->rarity;
 }
 
-Rarity CharacterDrawnRarity(const Character *ch) {
-    return ch->ascended ? RARITY_MYTHIC : ch->original_rarity;
-}
-
 bool CharacterInGroup(const Character *ch, const char *group) {
     for (int g = 0; g < ch->group_count; g++)
         if (!strcmp(ch->groups[g], group)) return true;

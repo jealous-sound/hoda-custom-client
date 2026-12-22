@@ -89,7 +89,7 @@ class HeroRarityTable(unittest.TestCase):
         self.assertEqual(
             validate_hero_rarity.play_reward_problems(nexus, pvp, CATALOG),
             [
-                "Hard_Map step 2: the Nexus rolls rarity 4, and no hero below Legendary is shown at it",
+                "Hard_Map step 2: the Nexus rolls rarity 4, and no hero below Legendary has it",
                 "UNIT_GODDESS: a PvP prize hands out a Legendary hero",
                 "a PvP prize hands out a bloodstone voucher",
             ],
@@ -110,7 +110,7 @@ class HeroRarityTable(unittest.TestCase):
         self.assertEqual(
             validate_hero_rarity.play_reward_problems(nexus, {"events": {}}, catalog),
             [
-                "Easy_Red step 1: the Nexus rolls rarity 3, and no Red hero below Legendary is shown at it",
+                "Easy_Red step 1: the Nexus rolls rarity 3, and no Red hero below Legendary has it",
                 "OddDaily: the Nexus rewards heroes of an unknown faction Purple",
             ],
         )
@@ -134,7 +134,7 @@ class HeroRarityTable(unittest.TestCase):
         self.assertEqual(
             validate_hero_rarity.play_reward_problems(nexus, {"events": {}}, catalog),
             [
-                "Hard_Wisp step 1: the Nexus rolls rarity 1, and no Wisp hero is shown at it",
+                "Hard_Wisp step 1: the Nexus rolls rarity 1, and no Wisp hero has it",
                 "OddPool: the Nexus rewards from an unknown pool nugs",
                 "Mixed: the Nexus rewards both the Red faction and the wisps pool",
             ],
@@ -155,14 +155,14 @@ class HeroRarityTable(unittest.TestCase):
         self.assertEqual(
             validate_hero_rarity.play_reward_problems(nexus, {"events": {}}, catalog),
             [
-                "Hard_Cow step 1: the Nexus rolls rarity 4, and no obtainable cows hero is shown at it",
-                "Easy_Any step 1: the Nexus rolls rarity 1, and no hero below Legendary is shown at it",
-                "Easy_Any step 1: the Nexus rolls rarity 4, and no hero below Legendary is shown at it",
-                "Easy_Any step 1: the Nexus rolls rarity 5, and no hero below Legendary is shown at it",
+                "Hard_Cow step 1: the Nexus rolls rarity 4, and no obtainable cows hero has it",
+                "Easy_Any step 1: the Nexus rolls rarity 1, and no hero below Legendary has it",
+                "Easy_Any step 1: the Nexus rolls rarity 4, and no hero below Legendary has it",
+                "Easy_Any step 1: the Nexus rolls rarity 5, and no hero below Legendary has it",
             ],
         )
 
-    def test_an_event_with_its_own_list_rolls_only_rarities_a_listed_hero_is_shown_at(self):
+    def test_an_event_with_its_own_list_rolls_only_rarities_a_listed_hero_has(self):
         catalog = {
             "UNIT_GOAT": {"id": "UNIT_GOAT", "name": "Goat", "rarity": "Common", "obtainable": True},
             "UNIT_GOAT_L": {"id": "UNIT_GOAT_L", "name": "Legendary Goat", "rarity": "Legendary", "obtainable": True},
@@ -190,17 +190,17 @@ class HeroRarityTable(unittest.TestCase):
                 "Plane: the Nexus lists UNIT_LOST, which is no hero the game hands out",
                 "Plane: the Nexus lists UNIT_MYTH, which is no hero the game hands out",
                 "Plane: the Nexus lists UNIT_GHOST, which is no hero the game hands out",
-                "Hard_Plane step 1: the Nexus rolls rarity 3, and no hero on its own list is shown at it",
+                "Hard_Plane step 1: the Nexus rolls rarity 3, and no hero on its own list has it",
                 "Mixed: the Nexus rewards both its own hero list and a faction or pool",
             ],
         )
 
-    def test_the_nexus_rolls_the_rarity_a_hero_is_shown_at_but_never_hands_out_a_legendary(self):
+    def test_the_nexus_never_rolls_a_legendary_even_for_a_hero_drawn_as_one(self):
         nexus = [{"difficulties": [{"id": "Easy_Map", "nodes": [{"step": 1, "reward_rarity": [1, 5]}]}]}]
         no_events = {"events": {}}
         self.assertEqual(
             validate_hero_rarity.play_reward_problems(nexus, no_events, CATALOG),
-            ["Easy_Map step 1: the Nexus rolls rarity 5, and no hero below Legendary is shown at it"],
+            ["Easy_Map step 1: the Nexus rolls rarity 5, and no hero below Legendary has it"],
         )
         drawn_legendary = {
             "id": "UNIT_SPY",
@@ -209,7 +209,8 @@ class HeroRarityTable(unittest.TestCase):
             "original_rarity": "Legendary",
         }
         self.assertEqual(
-            validate_hero_rarity.play_reward_problems(nexus, no_events, dict(CATALOG, UNIT_SPY=drawn_legendary)), []
+            validate_hero_rarity.play_reward_problems(nexus, no_events, dict(CATALOG, UNIT_SPY=drawn_legendary)),
+            ["Easy_Map step 1: the Nexus rolls rarity 5, and no hero below Legendary has it"],
         )
 
     def test_every_hero_needs_exactly_one_row(self):
