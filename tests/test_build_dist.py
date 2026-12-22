@@ -215,10 +215,12 @@ class ShippedContentTest(unittest.TestCase):
         names = {text for path in self.names_data for text in cache_reach.data_strings(path)}
         self.assert_resolves_as_with_every_bundle({original_cache.cache_ref(name) for name in names})
 
-    def test_releases_that_draw_starred_bases_find_their_star_texture(self) -> None:
-        texture = build_dist.BASE_STAR_TEXTURE_RELEASES_BEFORE_STARLESS_BASES_DRAW
-        self.assertTrue(self.resolve(texture, original_cache.TEXTURE_2D, shipped_only=True))
-        self.assert_resolves_as_with_every_bundle({original_cache.cache_ref(texture)})
+    def test_the_base_star_texture_ships_even_when_no_data_file_names_it(self) -> None:
+        shipped = build_dist.runtime_bundle_files(ROOT, loose=[])
+        texture = original_cache.cache_ref(build_dist.BASE_STAR_TEXTURE_RELEASES_BEFORE_STARLESS_BASES_DRAW)
+        holders = self.resolve(texture, original_cache.TEXTURE_2D, shipped_only=False)
+        self.assertTrue(holders)
+        self.assertLessEqual(holders, set(shipped))
 
     def test_every_mesh_path_the_sources_name_ships(self) -> None:
         mesh_root = ROOT / build_dist.MESH_DIR
