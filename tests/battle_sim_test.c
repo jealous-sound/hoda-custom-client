@@ -5628,6 +5628,40 @@ static void TestTheWispDailyAwardsOnlyWispsLegendaryIncluded(void) {
     assert(legendary_seen);
 }
 
+static int NexusRollsOf(const cJSON *node, Rarity rarity) {
+    int rolls = 0;
+    const cJSON *rolled = NULL;
+    cJSON_ArrayForEach(rolled, cJSON_GetObjectItemCaseSensitive(node, "reward_rarity")) rolls +=
+        rolled->valueint == (int)rarity;
+    return rolls;
+}
+
+static void TestLegendaryCowsDropOnlyFromTheHardestBossesAndRarely(void) {
+    const struct {
+        const char *difficulty;
+        int legendary_one_in;
+    } bosses[] = {{"medium", 0}, {"hard", 0}, {"insane", 6}, {"nightmare", 4}};
+    cJSON *maps = JsonLoadFile("data/nexus_maps.json");
+    const cJSON *cow_level = NULL, *map = NULL;
+    cJSON_ArrayForEach(map, maps) if (!strcmp(JsonStr(map, "id"), "SecretCowLevel")) cow_level = map;
+    const cJSON *difficulties = cJSON_GetObjectItemCaseSensitive(cow_level, "difficulties");
+    assert(cJSON_GetArraySize(difficulties) == (int)(sizeof(bosses) / sizeof(bosses[0])));
+    for (int d = 0; d < cJSON_GetArraySize(difficulties); d++) {
+        const cJSON *difficulty = cJSON_GetArrayItem(difficulties, d), *node = NULL;
+        assert(!strcmp(JsonStr(difficulty, "difficulty"), bosses[d].difficulty));
+        cJSON_ArrayForEach(node, cJSON_GetObjectItemCaseSensitive(difficulty, "nodes")) {
+            bool legendary_here = JsonBool(node, "boss") && bosses[d].legendary_one_in;
+            assert(NexusRollsOf(node, RARITY_LEGENDARY) == (legendary_here ? 1 : 0));
+            if (legendary_here)
+                assert(
+                    cJSON_GetArraySize(cJSON_GetObjectItemCaseSensitive(node, "reward_rarity")) ==
+                    bosses[d].legendary_one_in
+                );
+        }
+    }
+    cJSON_Delete(maps);
+}
+
 static void TestTheCowLevelAwardsOnlyCowsLegendaryIncluded(void) {
     static const Rarity cow_rarities[] = {RARITY_COMMON, RARITY_RARE, RARITY_EPIC, RARITY_LEGENDARY};
     const int cow_rarity_count = (int)(sizeof(cow_rarities) / sizeof(cow_rarities[0]));
@@ -13083,6 +13117,7 @@ int main(void) {
     TestQuestsEnterMapNeedsRosterRoom();
     TestFactionDailiesOnlyAwardHeroesOfTheirFaction();
     TestTheWispDailyAwardsOnlyWispsLegendaryIncluded();
+    TestLegendaryCowsDropOnlyFromTheHardestBossesAndRarely();
     TestTheCowLevelAwardsOnlyCowsLegendaryIncluded();
     TestKeyedEventsAwardOnlyTheHeroesTheyList();
     TestNexusLootRowsStayInsideTheLorePanelBody();
