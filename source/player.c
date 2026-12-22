@@ -527,6 +527,7 @@ bool PlayerConsumeSeedAllowed(const Player *p, int target, int seed) {
 }
 
 bool FortifyHasChildren(const Character *ch);
+bool PlayerSpendGold(Player *p, int cost);
 
 bool PlayerStarTargetAllowed(const Player *p, int target) {
     return target >= 0 && target < p->roster_count && HeroStarsTargetReady(&p->roster[target]) &&
@@ -597,7 +598,7 @@ int PlayerStarMerge(Player *p, int target, const int *copies, int count) {
         fed[i] = &p->roster[copies[i]];
     }
     int result = -1;
-    if (valid) {
+    if (valid && PlayerSpendGold(p, HeroStarGoldBetween(rank, reached))) {
         HeroStarsSetRank(&p->roster[target], reached);
         PlayerFeedHeroes(p, target, fed, count);
         result = PlayerRosterCompact(p, remove, target);

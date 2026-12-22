@@ -21,7 +21,6 @@
 #define GEAR_VIEW_FILTER_ROW 68.0f
 #define GEAR_VIEW_SLOT_GAP 6.0f
 #define GEAR_VIEW_SLOT_TOP 103.0f
-#define GEAR_VIEW_PRICE_GEM_GAP 10.0f
 #define GEAR_VIEW_SCROLL_SPEED 40.0f
 #define GEAR_VIEW_MESSAGE_CAPACITY 640
 #define GEAR_VIEW_DETAILS_CAPACITY 960
@@ -64,9 +63,6 @@ typedef struct {
 #define GEAR_DIALOG_PRICED_MESSAGE_BOTTOM 0.6f
 #define GEAR_DIALOG_MESSAGE_WIDTH 0.84f
 #define GEAR_DIALOG_MESSAGE_TEXT 22.0f
-#define GEAR_DIALOG_PRICE_TEXT 22.0f
-#define GEAR_DIALOG_PRICE_AMOUNT_TEXT 26.0f
-#define GEAR_DIALOG_PRICE_LABEL_GAP 12.0f
 
 typedef enum {
     GEAR_FILTER_ALL,
@@ -459,25 +455,7 @@ static void GearViewDrawAscendBody(const Player *p, Rectangle content) {
 }
 
 static void GearViewDrawPriceRow(Rectangle popup, const char *label, GuiId icon, int amount) {
-    Rectangle currency = UiRect(popup, 0.62f, 0.68f, 0.2f, 0.11f);
-    float middle = currency.y + currency.height * 0.5f;
-    UiDrawTextRight(
-        GuiFont(FNT_MENU),
-        label,
-        (Rectangle){0.0f, middle, currency.x - GEAR_DIALOG_PRICE_LABEL_GAP, 0.0f},
-        GEAR_DIALOG_PRICE_TEXT,
-        WHITE
-    );
-    UiDrawTexture(GuiTex(GUI_REWARD_BRUSH), currency, WHITE);
-    Rectangle coin = UiRect(currency, 0.9f, 0.4f, currency.height * 0.9f, currency.height * 0.9f);
-    UiDrawTexture(GuiTex(icon), coin, WHITE);
-    UiDrawTextRight(
-        GuiFont(FNT_COOL),
-        TextFormat("%d", amount),
-        (Rectangle){0.0f, middle, coin.x - GEAR_VIEW_PRICE_GEM_GAP, 0.0f},
-        GEAR_DIALOG_PRICE_AMOUNT_TEXT,
-        WHITE
-    );
+    MessagePopupDrawPrice(UiRect(popup, 0.62f, 0.68f, 0.2f, 0.11f), label, icon, amount, WHITE);
 }
 
 static void GearViewDrawChoice(Player *p, Rectangle popup, Button *accept) {

@@ -12,6 +12,10 @@
 #define MESSAGE_POPUP_LINE_SPACING 1.25f
 #define MESSAGE_POPUP_TITLE_SIZE 30.0f
 #define MESSAGE_POPUP_MESSAGE_SIZE 22.0f
+#define MESSAGE_POPUP_PRICE_LABEL_SIZE 22.0f
+#define MESSAGE_POPUP_PRICE_AMOUNT_SIZE 26.0f
+#define MESSAGE_POPUP_PRICE_LABEL_GAP 12.0f
+#define MESSAGE_POPUP_PRICE_ICON_GAP 10.0f
 #define MESSAGE_POPUP_TEXT_COLOR ((Color){242, 236, 218, 255})
 
 static float
@@ -87,6 +91,27 @@ static void MessagePopupDrawText(Font font, const char *text, Rectangle rect, fl
     float y = rect.y + (rect.height - count * line_h) * 0.5f;
     Color current = color;
     for (int i = 0; i < count; i++) MessagePopupDrawLine(font, lines[i], rect, y + i * line_h, size, color, &current);
+}
+
+static void MessagePopupDrawPrice(Rectangle currency, const char *label, GuiId icon, int amount, Color amount_color) {
+    float middle = currency.y + currency.height * 0.5f;
+    UiDrawTextRight(
+        GuiFont(FNT_MENU),
+        label,
+        (Rectangle){0.0f, middle, currency.x - MESSAGE_POPUP_PRICE_LABEL_GAP, 0.0f},
+        MESSAGE_POPUP_PRICE_LABEL_SIZE,
+        WHITE
+    );
+    UiDrawTexture(GuiTex(GUI_REWARD_BRUSH), currency, WHITE);
+    Rectangle coin = UiRect(currency, 0.9f, 0.4f, currency.height * 0.9f, currency.height * 0.9f);
+    UiDrawTexture(GuiTex(icon), coin, WHITE);
+    UiDrawTextRight(
+        GuiFont(FNT_COOL),
+        TextFormat("%d", amount),
+        (Rectangle){0.0f, middle, coin.x - MESSAGE_POPUP_PRICE_ICON_GAP, 0.0f},
+        MESSAGE_POPUP_PRICE_AMOUNT_SIZE,
+        amount_color
+    );
 }
 
 static void MessagePopupDrawScrim(void) {

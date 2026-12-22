@@ -7,7 +7,10 @@
 #define HERO_STARS_VIEW_LABEL_CAP 64
 #define HERO_STARS_VIEW_TEXT_SIZE 18.0f
 #define HERO_STARS_VIEW_STAR_SPACING 1.08f
-#define HERO_STARS_VIEW_DIALOG_BAND_CENTRE 0.42f
+#define HERO_STARS_VIEW_DIALOG_BAND_CENTRE 0.37f
+#define HERO_STARS_VIEW_DIALOG_LEVEL_CAP_Y 0.61f
+#define HERO_STARS_VIEW_DIALOG_PRICE_X 0.54f
+#define HERO_STARS_VIEW_DIALOG_PRICE_Y 0.71f
 #define HERO_STARS_VIEW_DIALOG_CARD_SIZE 112.0f
 #define HERO_STARS_VIEW_DIALOG_CARD_GAP 6.0f
 #define HERO_STARS_VIEW_DIALOG_CARDS_SHOWN 3
@@ -28,6 +31,7 @@ static const Color HERO_STARS_VIEW_TIER_COLORS[HERO_STAR_TIERS + 1] = {
     [HERO_STAR_TIER_GOLD] = {255, 214, 92, 255},
 };
 static const Color HERO_STARS_VIEW_HINT_COLOR = {150, 150, 150, 255};
+static const Color HERO_STARS_VIEW_UNAFFORDABLE_COLOR = {255, 96, 80, 255};
 
 typedef enum {
     HERO_STARS_DIALOG_NONE,
@@ -44,6 +48,7 @@ typedef struct {
     Button decline;
     Button dismiss;
     char merge_label[HERO_STARS_VIEW_LABEL_CAP];
+    const char *help_title;
     char help[HERO_STARS_VIEW_MESSAGE_CAP];
     HeroStarsDialog dialog;
     double opened_at;
@@ -93,7 +98,6 @@ static void HeroStarsViewEnsure(void) {
         ButtonLoadText(GUI_BTN_GOLD, GUI_BTN_GOLD_ON, LocGet("HODA_HERO_STARS_MERGE_BUTTON"), font, anchor, 0.3f);
     hero_stars_view.decline =
         ButtonLoadText(GUI_BTN_GREY, GUI_BTN_GREY_ON, LocGet("CONFIRM_DIALOG_NO"), font, anchor, 0.3f);
-    ButtonSetClickSound(&hero_stars_view.accept, SND_PACK_RARE);
     hero_stars_view.accept_all =
         ButtonLoadText(GUI_BTN_GOLD, GUI_BTN_GOLD_ON, LocGet("HODA_HERO_STARS_MERGE_ALL_BUTTON"), font, anchor, 0.3f);
     hero_stars_view.dismiss =
@@ -133,7 +137,8 @@ static void HeroStarsViewDrawLabel(const char *text, Rectangle area, float scale
 }
 
 static int HeroStarsViewReachableRank(const Player *p, int hero) {
-    return HeroStarRankWithCopies(p->roster[hero].star_rank, PlayerStarCopies(p, hero, NULL, 0));
+    int rank = p->roster[hero].star_rank;
+    return HeroStarRankWithGold(rank, HeroStarRankWithCopies(rank, PlayerStarCopies(p, hero, NULL, 0)), p->gold);
 }
 
 static void HeroStarsViewPreview(const Player *p, int hero, int rank_after) {
@@ -152,10 +157,17 @@ static void HeroStarsViewOpenDialog(const Player *p, int hero) {
 }
 
 static void HeroStarsViewOpenHelp(const Player *p, int hero, int owned, int needed) {
+    hero_stars_view.help_title = LocGet("HODA_HERO_STARS_HELP_TITLE");
     if (PlayerHeroAway(p, hero))
         StrCopy(hero_stars_view.help, sizeof(hero_stars_view.help), LocGet("HODA_EXPEDITION_HERO_AWAY_MESSAGE"));
     else
         LocFormatInt2(hero_stars_view.help, sizeof(hero_stars_view.help), "HODA_HERO_STARS_HELP", owned, needed);
+    hero_stars_view.dialog = HERO_STARS_DIALOG_HELP;
+}
+
+static void HeroStarsViewOpenGoldShort(void) {
+    hero_stars_view.help_title = LocGet("ERROR_NOT_ENOUGH_GOLD_TITLE");
+    StrCopy(hero_stars_view.help, sizeof(hero_stars_view.help), LocGet("MESSAGE_CANT_AFFORD_BODY"));
     hero_stars_view.dialog = HERO_STARS_DIALOG_HELP;
 }
 
@@ -333,18 +345,30 @@ static void HeroStarsViewDrawMergeDialog(const Heroes *h, Player *p) {
     UiDrawTextCentered(
         GuiFont(FNT_MENU),
         cap_line,
-        UiRect(content, 0.5f, 0.74f, 1.0f, 0.08f),
+        UiRect(content, 0.5f, HERO_STARS_VIEW_DIALOG_LEVEL_CAP_Y, 1.0f, 0.08f),
         HERO_STARS_VIEW_DIALOG_TEXT_SIZE,
         MESSAGE_POPUP_TEXT_COLOR
+    );
+    int gold = HeroStarGoldBetween(pending->rank_before, pending->rank_after);
+    bool affordable = p->gold >= gold;
+    MessagePopupDrawPrice(
+        UiRect(popup, HERO_STARS_VIEW_DIALOG_PRICE_X, HERO_STARS_VIEW_DIALOG_PRICE_Y, 0.2f, 0.11f),
+        LocGet("REFRESH_COST"),
+        GUI_HUD_GOLD,
+        gold,
+        affordable ? WHITE : HERO_STARS_VIEW_UNAFFORDABLE_COLOR
     );
 
     int reachable = HeroStarsViewReachableRank(p, pending->target);
     int buttons = reachable > pending->rank_after ? 3 : 2;
     bool declined = ButtonDraw(&hero_stars_view.decline, HeroStarsViewDialogButton(popup, 0, buttons));
+    ButtonSetClickSound(&hero_stars_view.accept, affordable ? SND_PACK_RARE : SND_UI_CLICK);
     bool accepted = ButtonDraw(&hero_stars_view.accept, HeroStarsViewDialogButton(popup, 1, buttons));
     bool all = buttons == 3 && ButtonDraw(&hero_stars_view.accept_all, HeroStarsViewDialogButton(popup, 2, buttons));
     if (declined)
         hero_stars_view.dialog = HERO_STARS_DIALOG_NONE;
+    else if (accepted && !affordable)
+        HeroStarsViewOpenGoldShort();
     else if (accepted)
         HeroStarsViewConfirm(p);
     else if (all)
@@ -354,7 +378,7 @@ static void HeroStarsViewDrawMergeDialog(const Heroes *h, Player *p) {
 static void HeroStarsViewDrawHelpDialog(void) {
     Rectangle popup = MessagePopupDrawFrame();
     Rectangle content = MessagePopupContent(popup);
-    HeroStarsViewDrawTitle(LocGet("HODA_HERO_STARS_HELP_TITLE"), content);
+    HeroStarsViewDrawTitle(hero_stars_view.help_title, content);
     MessagePopupDrawText(
         GuiFont(FNT_MENU),
         hero_stars_view.help,
