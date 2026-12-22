@@ -377,7 +377,8 @@ static void PvpEventViewDrawCallout(const PvpEventView *v, const PlayerPvp *pvp,
     );
     Rectangle next = PvpEventFit(callout, 0.0f, -1.0f, 0.61f, 0.5f, 0.0f);
     UiDrawTextLeftMiddle(v->body, LocGet("PVP_EVENT_NEXT"), next, 18.0f, PVP_EVENT_VIEW_DIM);
-    UiDrawTextRight(v->font, TextFormat("%d", milestone->banners), next, 20.0f, PVP_EVENT_VIEW_TEXT);
+    const char *amount = TextFormat("%d", PvpEventViewHeadlineAmount(&milestone->reward));
+    UiDrawTextRight(v->font, amount, next, 20.0f, PVP_EVENT_VIEW_TEXT);
     UiDrawTexture(PvpRewardTexture(&milestone->reward), PvpEventFit(callout, 0.7f, -1.0f, 1.0f, 0.5f, 1.0f), WHITE);
 
     char left[48], earned[48];

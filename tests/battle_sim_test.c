@@ -9925,6 +9925,30 @@ static void TestPvpEventPrizesAreOwnableAndHaveArt(void) {
     }
 }
 
+static void TestPvpMilestonesShowTheirWholePrize(const PvpEvent *events, int count) {
+    enum { GEM_STEP_BANNERS = 500, GEM_STEP_GEMS = 5 };
+    for (int i = 0; i < count; i++) {
+        bool gem_step_seen = false;
+        for (int step = 0; step < events[i].milestone_count; step++) {
+            const PvpEventMilestone *milestone = &events[i].milestones[step];
+            const PvpReward *reward = &milestone->reward;
+            assert((reward->gold > 0) + (reward->gems > 0) + reward->prize_count == 1);
+            int paid = reward->gold + reward->gems + (reward->prize_count ? reward->prizes[0].count : 0);
+            assert(PvpEventViewHeadlineAmount(reward) == paid);
+            if (milestone->banners != GEM_STEP_BANNERS) continue;
+            gem_step_seen = true;
+            assert(reward->gems == GEM_STEP_GEMS && paid == GEM_STEP_GEMS);
+        }
+        assert(gem_step_seen);
+    }
+}
+
+static void TestPvpEventMilestonesShowTheAmountTheyPay(void) {
+    const PvpEventRules *rules = &PvpTableEnsure()->events;
+    TestPvpMilestonesShowTheirWholePrize(rules->catalog, rules->catalog_count);
+    TestPvpMilestonesShowTheirWholePrize(rules->guild_catalog, rules->guild_catalog_count);
+}
+
 static const PvpEvent *TestPvpEventNamed(const char *key) {
     const PvpEventRules *rules = &PvpTableEnsure()->events;
     for (int i = 0; i < rules->catalog_count; i++)
@@ -13314,6 +13338,7 @@ int main(void) {
     TestADuelIsFoughtAgainstTheRivalsHeroBuilds();
     TestPvpEventBannersMilestonesAndClaim();
     TestPvpEventPrizesAreOwnableAndHaveArt();
+    TestPvpEventMilestonesShowTheAmountTheyPay();
     TestPvpEventMilestonesPayWispGearAndTome();
     TestPvpEventClaimPaysWholeBundleOnce();
     TestPvpEventClaimPaysPackVouchers();
