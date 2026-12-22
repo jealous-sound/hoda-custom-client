@@ -584,8 +584,10 @@ static void PlayerFeedHeroes(Player *p, int target, const Character *const *fed,
 }
 
 int PlayerStarMerge(Player *p, int target, const int *copies, int count) {
-    if (!PlayerStarTargetAllowed(p, target) || count != HeroStarCopiesFor(p->roster[target].star_rank)) return -1;
-    const Character *fed[HERO_STAR_MAX_COPIES_PER_STAR];
+    if (!PlayerStarTargetAllowed(p, target)) return -1;
+    int rank = p->roster[target].star_rank, reached = HeroStarRankWithCopies(rank, count);
+    if (reached == rank || count != HeroStarCopiesBetween(rank, reached)) return -1;
+    const Character *fed[HERO_STAR_COPIES_TO_MAX];
     bool *remove = (bool *)MemAlloc((unsigned int)p->roster_count);
     bool valid = true;
     for (int i = 0; i < count && valid; i++) {
@@ -596,7 +598,7 @@ int PlayerStarMerge(Player *p, int target, const int *copies, int count) {
     }
     int result = -1;
     if (valid) {
-        HeroStarsSetRank(&p->roster[target], p->roster[target].star_rank + 1);
+        HeroStarsSetRank(&p->roster[target], reached);
         PlayerFeedHeroes(p, target, fed, count);
         result = PlayerRosterCompact(p, remove, target);
     }

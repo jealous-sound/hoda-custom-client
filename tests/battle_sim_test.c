@@ -8112,6 +8112,20 @@ static void TestHeroStarRanksClimbBronzeSilverGold(void) {
     assert(fabsf(HeroStarsEarningPulse(0.0) - 0.5f) < 0.001f);
 }
 
+static void TestSpareCopiesReachSeveralStarsAtOnce(void) {
+    const struct {
+        int rank, copies, reached;
+    } cases[] = {
+        {0, 0, 0}, {0, 1, 1}, {0, 5, 5}, {0, 6, 5}, {0, 7, 6}, {3, 48, 15}, {0, 29, 14}, {0, 30, 15}, {10, 2, 10}
+    };
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++)
+        assert(HeroStarRankWithCopies(cases[i].rank, cases[i].copies) == cases[i].reached);
+    assert(HeroStarCopiesBetween(0, HERO_STAR_RANK_MAX) == HERO_STAR_COPIES_TO_MAX);
+    assert(HeroStarCopiesBetween(4, 6) == 3);
+    assert(HeroStarsLitBefore(1, 4) == 1 && HeroStarsLitBefore(0, 4) == 0 && HeroStarsLitBefore(5, 6) == 0);
+    assert(HeroStarsLitBefore(3, HERO_STAR_RANK_MAX) == 0 && HeroStarsLitBefore(11, 13) == 1);
+}
+
 static const char *StarTestUnownedRare(const cJSON *catalog, const Player *player) {
     const cJSON *entry = NULL;
     cJSON_ArrayForEach(entry, (cJSON *)catalog) {
@@ -8124,6 +8138,43 @@ static const char *StarTestUnownedRare(const cJSON *catalog, const Player *playe
     }
     assert(false);
     return NULL;
+}
+
+static void TestMergingEveryCopyMatchesMergingStarByStar(void) {
+    cJSON *root = ProgressionLoadCharacterCatalog();
+    const cJSON *catalog = cJSON_GetObjectItemCaseSensitive(root, "characters");
+    enum { SPARE_COPIES = 48 };
+    int xp[2], level[2], left[2];
+    for (int at_once = 0; at_once < 2; at_once++) {
+        GearTestReset();
+        Player player = {0};
+        ProgressionInitializePlayerDefaults(&player);
+        PlayerLoadRoster(&player, HOD_CACHE "characters.json", HOD_CACHE "player_starter.json");
+        const char *rare = StarTestUnownedRare(catalog, &player);
+        int target, copy;
+        Character *hero = ConsumeTestAdd(&player, catalog, rare, &target);
+        hero->tier = hero->max_tier;
+        for (int i = 0; i < SPARE_COPIES; i++) ConsumeTestAdd(&player, catalog, rare, &copy);
+        int count = player.roster_count;
+        while (PlayerStarTargetAllowed(&player, target)) {
+            int rank = player.roster[target].star_rank, copies[HERO_STAR_COPIES_TO_MAX];
+            int owned = PlayerStarCopies(&player, target, NULL, 0);
+            int reached = at_once ? HeroStarRankWithCopies(rank, owned) : rank + 1;
+            int spent = HeroStarCopiesBetween(rank, reached);
+            PlayerStarCopies(&player, target, copies, spent);
+            target = PlayerStarMerge(&player, target, copies, spent);
+            assert(target >= 0 && player.roster[target].star_rank == reached);
+        }
+        assert(player.roster[target].star_rank == HERO_STAR_RANK_MAX);
+        xp[at_once] = player.roster[target].xp;
+        level[at_once] = player.roster[target].level;
+        left[at_once] = PlayerStarCopies(&player, target, NULL, 0);
+        assert(player.roster_count == count - HERO_STAR_COPIES_TO_MAX);
+        PlayerUnloadRoster(&player);
+    }
+    assert(left[0] == SPARE_COPIES - HERO_STAR_COPIES_TO_MAX && left[1] == left[0]);
+    assert(xp[1] == xp[0] && level[1] == level[0]);
+    cJSON_Delete(root);
 }
 
 static void TestStarMergeTakesOnlySpareCopies(void) {
@@ -8151,11 +8202,11 @@ static void TestStarMergeTakesOnlySpareCopies(void) {
     assert(PlayerStarTargetAllowed(&player, target));
     assert(!PlayerStarCopyAllowed(&player, target, target) && !PlayerStarCopyAllowed(&player, target, other));
 
-    int cheapest[HERO_STAR_MAX_COPIES_PER_STAR];
+    int cheapest[HERO_STAR_COPIES_TO_MAX];
     assert(PlayerStarCopies(&player, target, cheapest, 1) == 2);
     assert(cheapest[0] == low_copy);
-    int two[] = {low_copy, high_copy};
-    assert(PlayerStarMerge(&player, target, two, 2) == -1);
+    int twice[] = {low_copy, low_copy};
+    assert(PlayerStarMerge(&player, target, twice, 2) == -1 && PlayerStarMerge(&player, target, twice, 0) == -1);
     int squad[] = {squad_copy};
     assert(PlayerStarMerge(&player, target, squad, 1) == -1);
     int geared[] = {geared_copy};
@@ -13152,6 +13203,8 @@ int main(void) {
     TestHeroPanelRowsShareTheXpBarColumn();
     TestHeroStarRanksClimbBronzeSilverGold();
     TestStarMergeTakesOnlySpareCopies();
+    TestSpareCopiesReachSeveralStarsAtOnce();
+    TestMergingEveryCopyMatchesMergingStarByStar();
     TestBattleHeroBuildCarriesStarRank();
     TestMissionSeriesPicksTheClaimableTier();
     TestMissionProgressNeverDrops();

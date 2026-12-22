@@ -1,7 +1,7 @@
 #define HERO_STARS_PER_TIER 5
 #define HERO_STAR_TIERS 3
 #define HERO_STAR_RANK_MAX (HERO_STAR_TIERS * HERO_STARS_PER_TIER)
-#define HERO_STAR_MAX_COPIES_PER_STAR HERO_STAR_TIERS
+#define HERO_STAR_COPIES_TO_MAX (HERO_STARS_PER_TIER * HERO_STAR_TIERS * (HERO_STAR_TIERS + 1) / 2)
 #define HERO_STARS_KEPT_KEY "HODA_HERO_STARS_KEPT"
 #define HERO_STAR_ART CACHE_BUNDLE_RESOURCE("MissionLineSmart", "star")
 
@@ -14,7 +14,9 @@ typedef enum {
 
 typedef struct {
     int target;
-    int copies[HERO_STAR_MAX_COPIES_PER_STAR];
+    int rank_before;
+    int rank_after;
+    int copies[HERO_STAR_COPIES_TO_MAX];
     int copy_count;
     int new_target;
 } HeroStarsMerge;
@@ -37,6 +39,7 @@ static const char *const HERO_STAR_TIER_KEYS[HERO_STAR_TIERS + 1] = {
     [HERO_STAR_TIER_GOLD] = "HODA_HERO_STARS_TIER_GOLD",
 };
 
+static const float HERO_STARS_ROW_STAR_OVERLAP = 0.95f;
 static const float HERO_STAR_PORTRAIT_CENTRE_Y = 83.0f / 128.0f;
 static const float HERO_STAR_PORTRAIT_SIZE = 20.0f / 128.0f;
 static const float HERO_STAR_PORTRAIT_SPACING = 19.0f / 128.0f;
@@ -70,6 +73,20 @@ int HeroStarBonusLevels(int rank) {
     int levels = 0;
     for (int below = 0; below < HeroStarClampRank(rank); below++) levels += HeroStarCopiesFor(below);
     return levels;
+}
+
+int HeroStarRankWithCopies(int rank, int copies) {
+    rank = HeroStarClampRank(rank);
+    while (rank < HERO_STAR_RANK_MAX && copies >= HeroStarCopiesFor(rank)) copies -= HeroStarCopiesFor(rank++);
+    return rank;
+}
+
+int HeroStarCopiesBetween(int rank, int reached) {
+    return HeroStarBonusLevels(reached) - HeroStarBonusLevels(rank);
+}
+
+int HeroStarsLitBefore(int rank, int reached) {
+    return HeroStarTierOf(rank) == HeroStarTierOf(reached) ? HeroStarsLit(rank) : 0;
 }
 
 const char *HeroStarTierName(HeroStarTier tier) {
@@ -130,7 +147,7 @@ static Rectangle HeroStarSlot(Vector2 centre, float left, float spacing, float s
 }
 
 static void HeroStarsDrawRowWith(
-    int rank, Vector2 centre, float size, float spacing, bool show_empty, Color tint, float earning_pulse
+    int rank, int earned, Vector2 centre, float size, float spacing, bool show_empty, Color tint, float pulse
 ) {
     int lit = HeroStarsLit(rank);
     int shown = show_empty ? HERO_STARS_PER_TIER : lit;
@@ -138,31 +155,49 @@ static void HeroStarsDrawRowWith(
     Texture2D star = HeroStarTexture(HeroStarTierOf(rank));
     Texture2D empty = HeroStarTexture(HERO_STAR_TIER_SILVER);
     float left = centre.x - spacing * (float)(shown - 1) * 0.5f;
-    int earning = earning_pulse >= 0.0f ? lit - 1 : -1;
     for (int i = 0; i < shown; i++) {
         Rectangle dst = HeroStarSlot(centre, left, spacing, size, i);
-        if (i >= lit || i == earning) UiDrawTexture(empty, dst, HERO_STAR_EMPTY_TINT);
+        if (i >= earned) UiDrawTexture(empty, dst, HERO_STAR_EMPTY_TINT);
         if (i >= lit) continue;
-        if (i != earning) {
+        if (i < earned) {
             UiDrawTexture(star, dst, tint);
             continue;
         }
-        float grown = size * (1.0f + HERO_STAR_EARNING_GROWTH * earning_pulse);
-        Color fade = Fade(tint, HERO_STAR_EARNING_MIN_ALPHA + (1.0f - HERO_STAR_EARNING_MIN_ALPHA) * earning_pulse);
+        float grown = size * (1.0f + HERO_STAR_EARNING_GROWTH * pulse);
+        Color fade = Fade(tint, HERO_STAR_EARNING_MIN_ALPHA + (1.0f - HERO_STAR_EARNING_MIN_ALPHA) * pulse);
         UiDrawTexture(star, HeroStarSlot(centre, left, spacing, grown, i), fade);
     }
 }
 
 void HeroStarsDrawRow(int rank, Vector2 centre, float size, float spacing, bool show_empty, Color tint) {
-    HeroStarsDrawRowWith(rank, centre, size, spacing, show_empty, tint, -1.0f);
+    HeroStarsDrawRowWith(rank, HeroStarsLit(rank), centre, size, spacing, show_empty, tint, 0.0f);
 }
 
 float HeroStarsEarningPulse(double seconds) {
     return 0.5f + 0.5f * sinf((float)(seconds * HERO_STAR_EARNING_PULSE_HZ * 2.0 * PI));
 }
 
-void HeroStarsDrawEarning(int rank, Vector2 centre, float size, float spacing, float pulse) {
-    HeroStarsDrawRowWith(rank, centre, size, spacing, true, WHITE, Clamp(pulse, 0.0f, 1.0f));
+void HeroStarsDrawEarning(int rank, int reached, Vector2 centre, float size, float spacing, float pulse) {
+    int earned = HeroStarsLitBefore(rank, reached);
+    HeroStarsDrawRowWith(reached, earned, centre, size, spacing, true, WHITE, Clamp(pulse, 0.0f, 1.0f));
+}
+
+static float HeroStarsRowStarSize(Rectangle row) {
+    return row.width / (HERO_STARS_ROW_STAR_OVERLAP * (float)(HERO_STARS_PER_TIER - 1) + 1.0f);
+}
+
+static Vector2 HeroStarsRowCentre(Rectangle row) {
+    return (Vector2){row.x + row.width * 0.5f, row.y + row.height * 0.5f};
+}
+
+void HeroStarsDrawInRow(int rank, Rectangle row) {
+    float size = HeroStarsRowStarSize(row);
+    HeroStarsDrawRow(rank, HeroStarsRowCentre(row), size, size * HERO_STARS_ROW_STAR_OVERLAP, true, WHITE);
+}
+
+void HeroStarsDrawEarningInRow(int rank, int reached, Rectangle row, float pulse) {
+    float size = HeroStarsRowStarSize(row);
+    HeroStarsDrawEarning(rank, reached, HeroStarsRowCentre(row), size, size * HERO_STARS_ROW_STAR_OVERLAP, pulse);
 }
 
 void HeroStarsDrawOnPortrait(int rank, Rectangle portrait, Color tint) {

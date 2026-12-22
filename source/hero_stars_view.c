@@ -4,13 +4,16 @@
 #define HERO_STARS_VIEW_BUTTON_ART_WIDTH 256.0f
 #define HERO_STARS_VIEW_BUTTON_PLATE_LEFT 1.0f
 #define HERO_STARS_VIEW_BUTTON_PLATE_RIGHT 252.0f
-#define HERO_STARS_VIEW_ROW_STAR_OVERLAP 0.95f
 #define HERO_STARS_VIEW_LABEL_CAP 64
 #define HERO_STARS_VIEW_TEXT_SIZE 18.0f
 #define HERO_STARS_VIEW_STAR_SPACING 1.08f
 #define HERO_STARS_VIEW_DIALOG_BAND_CENTRE 0.42f
 #define HERO_STARS_VIEW_DIALOG_CARD_SIZE 112.0f
 #define HERO_STARS_VIEW_DIALOG_CARD_GAP 6.0f
+#define HERO_STARS_VIEW_DIALOG_CARDS_SHOWN 3
+#define HERO_STARS_VIEW_DIALOG_PILE_STEP 24.0f
+#define HERO_STARS_VIEW_DIALOG_PILE_COUNT_SIZE 30.0f
+#define HERO_STARS_VIEW_DIALOG_BUTTON_SPAN 0.28f
 #define HERO_STARS_VIEW_DIALOG_ARROW_SIZE 34.0f
 #define HERO_STARS_VIEW_DIALOG_ARROW_GAP 20.0f
 #define HERO_STARS_VIEW_DIALOG_STAR_SIZE 44.0f
@@ -37,6 +40,7 @@ typedef struct {
     Button merge_ready;
     Button merge_short;
     Button accept;
+    Button accept_all;
     Button decline;
     Button dismiss;
     char merge_label[HERO_STARS_VIEW_LABEL_CAP];
@@ -49,6 +53,14 @@ typedef struct {
     uint64_t celebrated_instance;
     double celebrated_at;
 } HeroStarsView;
+
+typedef struct {
+    int shown;
+    float step;
+    float cards_width;
+    float width;
+    char count_label[16];
+} HeroStarsViewCopies;
 
 static HeroStarsView hero_stars_view;
 
@@ -82,6 +94,8 @@ static void HeroStarsViewEnsure(void) {
     hero_stars_view.decline =
         ButtonLoadText(GUI_BTN_GREY, GUI_BTN_GREY_ON, LocGet("CONFIRM_DIALOG_NO"), font, anchor, 0.3f);
     ButtonSetClickSound(&hero_stars_view.accept, SND_PACK_RARE);
+    hero_stars_view.accept_all =
+        ButtonLoadText(GUI_BTN_GOLD, GUI_BTN_GOLD_ON, LocGet("HODA_HERO_STARS_MERGE_ALL_BUTTON"), font, anchor, 0.3f);
     hero_stars_view.dismiss =
         ButtonLoadText(GUI_BTN_GREY, GUI_BTN_GREY_ON, LocGet("RUNE_SINGLE_CONFIRMATION_OK_BUTTON"), font, anchor, 0.3f);
     hero_stars_view.loaded = true;
@@ -104,14 +118,11 @@ static bool HeroStarsViewCelebrates(const Character *ch) {
 }
 
 static void HeroStarsViewDrawStars(const Character *ch, Rectangle row) {
-    float size = row.width / (HERO_STARS_VIEW_ROW_STAR_OVERLAP * (float)(HERO_STARS_PER_TIER - 1) + 1.0f);
-    float spacing = size * HERO_STARS_VIEW_ROW_STAR_OVERLAP;
-    Vector2 centre = {row.x + row.width * 0.5f, row.y + row.height * 0.5f};
     if (HeroStarsViewCelebrates(ch)) {
         float pulse = HeroStarsEarningPulse(GetTime() - hero_stars_view.celebrated_at);
-        HeroStarsDrawEarning(ch->star_rank, centre, size, spacing, pulse);
+        HeroStarsDrawEarningInRow(hero_stars_view.done.rank_before, ch->star_rank, row, pulse);
     } else {
-        HeroStarsDrawRow(ch->star_rank, centre, size, spacing, true, WHITE);
+        HeroStarsDrawInRow(ch->star_rank, row);
     }
 }
 
@@ -121,13 +132,23 @@ static void HeroStarsViewDrawLabel(const char *text, Rectangle area, float scale
     UiDrawTextLeftMiddle(font, text, area, size, color);
 }
 
-static void HeroStarsViewOpenDialog(const Player *p, int hero) {
+static int HeroStarsViewReachableRank(const Player *p, int hero) {
+    return HeroStarRankWithCopies(p->roster[hero].star_rank, PlayerStarCopies(p, hero, NULL, 0));
+}
+
+static void HeroStarsViewPreview(const Player *p, int hero, int rank_after) {
     HeroStarsMerge *pending = &hero_stars_view.pending;
     pending->target = hero;
-    pending->copy_count = HeroStarCopiesFor(p->roster[hero].star_rank);
+    pending->rank_before = p->roster[hero].star_rank;
+    pending->rank_after = rank_after;
+    pending->copy_count = HeroStarCopiesBetween(pending->rank_before, rank_after);
     PlayerStarCopies(p, hero, pending->copies, pending->copy_count);
     hero_stars_view.dialog = HERO_STARS_DIALOG_MERGE;
     hero_stars_view.opened_at = GetTime();
+}
+
+static void HeroStarsViewOpenDialog(const Player *p, int hero) {
+    HeroStarsViewPreview(p, hero, p->roster[hero].star_rank + 1);
 }
 
 static void HeroStarsViewOpenHelp(const Player *p, int hero, int owned, int needed) {
@@ -220,15 +241,36 @@ static Rectangle HeroStarsViewCopyCell(float left, float centre_y) {
     return (Rectangle){left, centre_y - size * 0.5f, size, size};
 }
 
-static float HeroStarsViewDrawCopies(const Heroes *h, float left, float centre_y) {
-    const HeroStarsMerge *pending = &hero_stars_view.pending;
-    for (int i = 0; i < pending->copy_count; i++) {
-        const HeroCard *card = &h->cards[pending->copies[i]];
-        RosterCardState state = {.progress = card->xp_frac, .maxed = card->xp_frac >= 1.0f};
-        RosterDrawCard(card, HeroStarsViewCopyCell(left, centre_y), &state);
-        left += HERO_STARS_VIEW_DIALOG_CARD_SIZE + HERO_STARS_VIEW_DIALOG_CARD_GAP;
+static HeroStarsViewCopies HeroStarsViewLayoutCopies(int count) {
+    HeroStarsViewCopies copies = {
+        .shown = count, .step = HERO_STARS_VIEW_DIALOG_CARD_SIZE + HERO_STARS_VIEW_DIALOG_CARD_GAP
+    };
+    if (count > HERO_STARS_VIEW_DIALOG_CARDS_SHOWN) {
+        copies.shown = HERO_STARS_VIEW_DIALOG_CARDS_SHOWN;
+        copies.step = HERO_STARS_VIEW_DIALOG_PILE_STEP;
+        snprintf(copies.count_label, sizeof(copies.count_label), "x%d", count);
     }
-    return left - HERO_STARS_VIEW_DIALOG_CARD_GAP;
+    copies.cards_width = copies.step * (float)(copies.shown - 1) + HERO_STARS_VIEW_DIALOG_CARD_SIZE;
+    copies.width = copies.cards_width;
+    if (copies.count_label[0])
+        copies.width +=
+            HERO_STARS_VIEW_DIALOG_CARD_GAP +
+            MeasureTextEx(GuiFont(FNT_COOL), copies.count_label, HERO_STARS_VIEW_DIALOG_PILE_COUNT_SIZE, 1.0f).x;
+    return copies;
+}
+
+static void HeroStarsViewDrawCopies(const Heroes *h, const HeroStarsViewCopies *copies, float left, float centre_y) {
+    const HeroStarsMerge *pending = &hero_stars_view.pending;
+    const int *dearest = pending->copies + pending->copy_count - copies->shown;
+    for (int i = 0; i < copies->shown; i++) {
+        const HeroCard *card = &h->cards[dearest[i]];
+        RosterCardState state = {.progress = card->xp_frac, .maxed = card->xp_frac >= 1.0f};
+        RosterDrawCard(card, HeroStarsViewCopyCell(left + copies->step * (float)i, centre_y), &state);
+    }
+    if (!copies->count_label[0]) return;
+    float size = HERO_STARS_VIEW_DIALOG_PILE_COUNT_SIZE;
+    Rectangle area = {left + copies->cards_width + HERO_STARS_VIEW_DIALOG_CARD_GAP, centre_y - size * 0.5f, 0.0f, size};
+    UiDrawTextLeftMiddle(GuiFont(FNT_COOL), copies->count_label, area, size, MESSAGE_POPUP_TEXT_COLOR);
 }
 
 static void HeroStarsViewDrawTierName(HeroStarTier tier, float centre_x, float ink_top) {
@@ -241,26 +283,39 @@ static void HeroStarsViewDrawTierName(HeroStarTier tier, float centre_x, float i
     DrawTextEx(font, name, at, size, 1.0f, HERO_STARS_VIEW_TIER_COLORS[tier]);
 }
 
-static void HeroStarsViewDrawExchange(const Heroes *h, const Character *ch, Rectangle content) {
+static void HeroStarsViewDrawExchange(const Heroes *h, Rectangle content) {
     float star = HERO_STARS_VIEW_DIALOG_STAR_SIZE, spacing = star * HERO_STARS_VIEW_STAR_SPACING;
     float stars_width = spacing * (float)(HERO_STARS_PER_TIER - 1) + star;
     float arrow = HERO_STARS_VIEW_DIALOG_ARROW_SIZE, arrow_gap = HERO_STARS_VIEW_DIALOG_ARROW_GAP;
-    int copies = hero_stars_view.pending.copy_count;
-    float copies_width = (float)copies * (HERO_STARS_VIEW_DIALOG_CARD_SIZE + HERO_STARS_VIEW_DIALOG_CARD_GAP) -
-                         HERO_STARS_VIEW_DIALOG_CARD_GAP;
-    float left = content.x + (content.width - copies_width - arrow - arrow_gap * 2.0f - stars_width) * 0.5f;
+    const HeroStarsMerge *pending = &hero_stars_view.pending;
+    HeroStarsViewCopies copies = HeroStarsViewLayoutCopies(pending->copy_count);
+    float left = content.x + (content.width - copies.width - arrow - arrow_gap * 2.0f - stars_width) * 0.5f;
     float centre_y = content.y + content.height * HERO_STARS_VIEW_DIALOG_BAND_CENTRE;
     float portrait_top = RosterCardPortrait(HeroStarsViewCopyCell(left, centre_y)).y;
     float stars_y = centre_y + HERO_STARS_VIEW_DIALOG_STAR_ROW_DROP;
 
-    left = HeroStarsViewDrawCopies(h, left, centre_y) + arrow_gap;
+    HeroStarsViewDrawCopies(h, &copies, left, centre_y);
+    left += copies.width + arrow_gap;
     UiDrawTexture(GuiTex(GUI_GALLERY_PAGE_ARROW), (Rectangle){left, stars_y - arrow * 0.5f, arrow, arrow}, WHITE);
     left += arrow + arrow_gap;
 
-    int next = ch->star_rank + 1;
     float stars_x = left + stars_width * 0.5f;
-    HeroStarsViewDrawTierName(HeroStarTierOf(next), stars_x, portrait_top);
-    HeroStarsDrawEarning(next, (Vector2){stars_x, stars_y}, star, spacing, HeroStarsViewEarningPulse());
+    HeroStarsViewDrawTierName(HeroStarTierOf(pending->rank_after), stars_x, portrait_top);
+    HeroStarsDrawEarning(
+        pending->rank_before,
+        pending->rank_after,
+        (Vector2){stars_x, stars_y},
+        star,
+        spacing,
+        HeroStarsViewEarningPulse()
+    );
+}
+
+static Rectangle HeroStarsViewDialogButton(Rectangle popup, int index, int count) {
+    Rectangle row = MessagePopupChoiceRow(popup);
+    float width = popup.width * HERO_STARS_VIEW_DIALOG_BUTTON_SPAN;
+    float left = popup.x + (popup.width - width * (float)count) * 0.5f;
+    return (Rectangle){left + width * (float)index, row.y, width, row.height};
 }
 
 static void HeroStarsViewDrawMergeDialog(const Heroes *h, Player *p) {
@@ -271,7 +326,7 @@ static void HeroStarsViewDrawMergeDialog(const Heroes *h, Player *p) {
     char title[HERO_STARS_VIEW_MESSAGE_CAP], cap_line[128];
     LocFormat1(title, sizeof(title), "HODA_HERO_STARS_MERGE_TITLE", CharacterName(ch));
     HeroStarsViewDrawTitle(title, content);
-    HeroStarsViewDrawExchange(h, ch, content);
+    HeroStarsViewDrawExchange(h, content);
 
     int cap = ch->stats[ch->tier].max_level;
     LocFormatInt2(cap_line, sizeof(cap_line), "HODA_HERO_STARS_LEVEL_CAP", cap, cap + pending->copy_count);
@@ -283,12 +338,17 @@ static void HeroStarsViewDrawMergeDialog(const Heroes *h, Player *p) {
         MESSAGE_POPUP_TEXT_COLOR
     );
 
-    Rectangle row = MessagePopupChoiceRow(popup);
-    if (ButtonDraw(&hero_stars_view.decline, UiRect(row, 0.0f, 0.0f, 0.5f, 1.0f))) {
+    int reachable = HeroStarsViewReachableRank(p, pending->target);
+    int buttons = reachable > pending->rank_after ? 3 : 2;
+    bool declined = ButtonDraw(&hero_stars_view.decline, HeroStarsViewDialogButton(popup, 0, buttons));
+    bool accepted = ButtonDraw(&hero_stars_view.accept, HeroStarsViewDialogButton(popup, 1, buttons));
+    bool all = buttons == 3 && ButtonDraw(&hero_stars_view.accept_all, HeroStarsViewDialogButton(popup, 2, buttons));
+    if (declined)
         hero_stars_view.dialog = HERO_STARS_DIALOG_NONE;
-        return;
-    }
-    if (ButtonDraw(&hero_stars_view.accept, UiRect(row, 1.0f, 0.0f, 0.5f, 1.0f))) HeroStarsViewConfirm(p);
+    else if (accepted)
+        HeroStarsViewConfirm(p);
+    else if (all)
+        HeroStarsViewPreview(p, pending->target, reachable);
 }
 
 static void HeroStarsViewDrawHelpDialog(void) {

@@ -1086,7 +1086,7 @@ static void HeroesDrawDetailsText(HeroCard *card, Rectangle body) {
     HeroesDrawRich(font, card->description, rest, card->desc_fs * scale, HEROES_DETAILS_WHITE);
 }
 
-static void HeroesDrawDetailsAt(HeroCard *card, Rectangle bounds) {
+static void HeroesDrawDetailsWithoutStars(HeroCard *card, Rectangle bounds) {
     Rectangle body = HeroesDetailsBody(bounds);
     UiDrawTexture(GuiTex(GUI_UNIT_DETAILS), body, WHITE);
     HeroesDrawDetailsHead(card, bounds);
@@ -1095,6 +1095,12 @@ static void HeroesDrawDetailsAt(HeroCard *card, Rectangle bounds) {
     HeroesDrawDetailsXp(card, body);
     HeroesDrawDetailsStats(card, body);
     HeroesDrawDetailsText(card, body);
+}
+
+static void HeroesDrawDetailsAt(HeroCard *card, Rectangle bounds) {
+    HeroesDrawDetailsWithoutStars(card, bounds);
+    int rank = card->ch->star_rank;
+    if (rank > 0) HeroStarsDrawInRow(rank, HeroesDetailsPart(HeroesDetailsBody(bounds), HEROES_DETAILS_STARS));
 }
 
 static void HeroesDrawDetails(HeroCard *card, float span_x, float span_w) {
@@ -1320,7 +1326,7 @@ static void HeroesDrawSelectedDetails(const Player *p, HeroCard *card, int hero,
         HeroesDrawDetailsHead(card, details);
         GearDrawWornItemCard(card->ch, worn_slot, HeroesDetailsBody(details));
     } else {
-        HeroesDrawDetailsAt(card, details);
+        HeroesDrawDetailsWithoutStars(card, details);
         HeroStarsViewDrawRow(p, hero, HeroesDetailsBody(details), input);
     }
 }
