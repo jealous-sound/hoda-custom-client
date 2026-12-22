@@ -6238,6 +6238,84 @@ static void TestRosterFiltersFindHeroesByFactionRarityAndGroup(void) {
     }
 }
 
+static bool RosterTestShows(const Roster *roster, int index) {
+    for (int i = 0; i < roster->order_count; i++)
+        if (roster->order[i] == index) return true;
+    return false;
+}
+
+static bool RosterTestSquadCanEnterWith(const PvpEvent *event, const Character *hero) {
+    const Character *alone[SQUAD_SLOT_COUNT] = {hero};
+    return PvpSquadRulesJudge(&event->rules, alone, PVP_RULE_ANY_SIDE).kind == PVP_SQUAD_ALLOWED;
+}
+
+static bool RosterTestBattleBoosts(const PvpEvent *event, const Character *hero) {
+    static SimUnit units[SIM_UNIT_COUNT];
+    memset(units, 0, sizeof(units));
+    units[0] = (SimUnit){.present = true, .ch = hero, .power = 100, .max_health = 100};
+    SimUnitsGameChanger(units, &event->changer, NULL);
+    return units[0].power > 100 || units[0].max_health > 100;
+}
+
+static void TestRosterEventFilterFollowsTheLivePvpEvent(void) {
+    static Player player;
+    static Roster roster;
+    RosterTestLoadCatalogRoster(&player);
+    memset(&roster, 0, sizeof(roster));
+    roster.filter = ROSTER_FILTER_EVENT;
+
+    const PvpEventRules *rules = &PvpTableEnsure()->events;
+    long long shift_before = server_now_shift;
+    long long first = PvpEventCycle(ServerNow());
+    int boosting = 0, restricting = 0, neither = 0;
+    for (long long step = 0; step < rules->guild_every_cycles * rules->catalog_count; step++) {
+        const PvpEvent *event = PvpEventForCycle(first + step);
+        RosterSyncEvent(&roster, &player);
+        assert(roster.event_cycle == first + step);
+        for (int i = 0; i < player.roster_count; i++) {
+            const Character *hero = &player.roster[i];
+            bool expected = event->changer.effect_count > 0
+                                ? RosterTestBattleBoosts(event, hero)
+                                : event->rules.active && RosterTestSquadCanEnterWith(event, hero);
+            assert(RosterTestShows(&roster, i) == expected);
+        }
+        RosterOpenMenu(&roster, &player, ROSTER_MENU_FILTER);
+        assert(roster.filter_rows[ROSTER_FILTER_EVENT].count == roster.order_count);
+        bool boosts = event->changer.effect_count > 0;
+        assert((roster.order_count > 0) == (boosts || event->rules.active));
+        boosting += boosts;
+        restricting += !boosts && event->rules.active;
+        neither += !boosts && !event->rules.active;
+        ServerNowShift(server_now_shift + rules->duration_seconds);
+    }
+    assert(boosting > 0 && restricting > 0 && neither > 0);
+    ServerNowShift(shift_before);
+}
+
+static void TestRosterDuplicatesFilterShowsEveryCopyOfARepeatedHero(void) {
+    static Player player;
+    static Roster roster;
+    RosterTestLoadCatalogRoster(&player);
+    memset(&roster, 0, sizeof(roster));
+    int last = player.roster_count - 1;
+    Character *copy = &player.roster[last];
+    StrCopy(copy->id, sizeof(copy->id), player.roster[0].id);
+    copy->tier = player.roster[0].tier == TIER_I ? TIER_II : TIER_I;
+
+    roster.filter = ROSTER_FILTER_DUPLICATES;
+    RosterRefreshOrder(&roster, &player);
+    for (int i = 0; i < player.roster_count; i++)
+        assert(RosterTestShows(&roster, i) == (PlayerRosterDefinitionCount(&player, player.roster[i].id) > 1));
+    assert(RosterTestShows(&roster, 0) && RosterTestShows(&roster, last));
+    assert(roster.order_count < player.roster_count);
+    RosterOpenMenu(&roster, &player, ROSTER_MENU_FILTER);
+    assert(roster.filter_rows[ROSTER_FILTER_DUPLICATES].count == roster.order_count);
+
+    player.roster_count = 1;
+    RosterRefreshOrder(&roster, &player);
+    assert(roster.order_count == 0);
+}
+
 static long long RosterTestSortValue(RosterSort sort, const Character *hero) {
     switch (sort) {
         case ROSTER_SORT_NEWEST:
@@ -8663,17 +8741,20 @@ static void TestNexusGameChangerNarrowsByFactionAndUnit(void) {
     Character character;
     Ability ability;
     TestCharacter(&character, &ability, "changer_target", "ABILITY_DAMAGE_ONE", TARGET_ONE, 100, 1000);
-    SimUnit unit = {.ch = &character, .faction = 2};
-    BattleChangerEffect faction = {.faction_mask = 2};
-    BattleChangerEffect other_faction = {.faction_mask = 4};
-    assert(SimChangerEffectMatches(&faction, &unit));
-    assert(!SimChangerEffectMatches(&other_faction, &unit));
+    character.faction = FACTION_WHITE;
+    BattleChangerEffect faction = {.faction_mask = SimFactionMask(FACTION_WHITE)};
+    BattleChangerEffect other_faction = {.faction_mask = SimFactionMask(FACTION_RED)};
+    assert(SimChangerEffectMatches(&faction, &character));
+    assert(!SimChangerEffectMatches(&other_faction, &character));
+    character.giant = true;
+    assert(!SimChangerEffectMatches(&faction, &character));
+    character.giant = false;
     BattleChangerEffect wrong_unit = {.unit_count = 1};
     StrCopy(wrong_unit.units[0], sizeof(wrong_unit.units[0]), "UNIT_SOMEONE_ELSE");
-    assert(!SimChangerEffectMatches(&wrong_unit, &unit));
+    assert(!SimChangerEffectMatches(&wrong_unit, &character));
     BattleChangerEffect same_unit = {.unit_count = 1};
     StrCopy(same_unit.units[0], sizeof(same_unit.units[0]), character.id);
-    assert(SimChangerEffectMatches(&same_unit, &unit));
+    assert(SimChangerEffectMatches(&same_unit, &character));
 }
 
 static void TestNexusGameChangerTableAffectsRealRosters(void) {
@@ -13566,6 +13647,8 @@ int main(void) {
     TestGalleryRecordsBattleCasualties();
     TestGalleryPersistence();
     TestRosterFiltersFindHeroesByFactionRarityAndGroup();
+    TestRosterEventFilterFollowsTheLivePvpEvent();
+    TestRosterDuplicatesFilterShowsEveryCopyOfARepeatedHero();
     TestRosterSortsOrderHeroesAndTapAgainReverses();
     TestGalleryShowsTiersACombineSkips();
     TestRuneCatalogCraftChains();

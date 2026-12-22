@@ -941,6 +941,12 @@ static void DebugPrepareRosterMenu(Game *game, DebugShot *shot) {
         roster->sort = (RosterSort)sort;
         RosterRefreshOrder(roster, &game->player);
     }
+    int filter = EnvInt("HOD_ROSTER_FILTER", -1);
+    if (filter >= 0 && filter < ROSTER_FILTER_FIXED_CHOICES && roster->filter != (RosterFilter)filter) {
+        DebugPinPvpEvent(getenv("HOD_PVP_EVENT"));
+        roster->filter = (RosterFilter)filter;
+        RosterRefreshOrder(roster, &game->player);
+    }
     if (roster->menu != ROSTER_MENU_NONE) return;
     if (DebugShotIs(shot, "heroes_filter")) RosterOpenMenu(roster, &game->player, ROSTER_MENU_FILTER);
     if (DebugShotIs(shot, "heroes_sort")) RosterOpenMenu(roster, &game->player, ROSTER_MENU_SORT);

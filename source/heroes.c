@@ -56,6 +56,8 @@ typedef struct {
 
 typedef enum {
     ROSTER_FILTER_ALL,
+    ROSTER_FILTER_EVENT,
+    ROSTER_FILTER_DUPLICATES,
     ROSTER_FILTER_RED,
     ROSTER_FILTER_BLUE,
     ROSTER_FILTER_WHITE,
@@ -78,6 +80,8 @@ typedef enum {
 
 static const char *const ROSTER_FILTER_KEYS[ROSTER_FILTER_COUNT] = {
     "ROSTER_FILTER_ALL_HEROES",
+    "ROSTER_FILTER_EVENT",
+    "HODA_ROSTER_FILTER_DUPLICATES",
     "ROSTER_FILTER_RED_FACTION",
     "ROSTER_FILTER_BLUE_FACTION",
     "ROSTER_FILTER_WHITE_FACTION",
@@ -131,12 +135,18 @@ typedef struct {
 #define ROSTER_FILTER_ROW_CAPACITY (ROSTER_FILTER_FIXED_CHOICES + ROSTER_MAX_GROUPS)
 
 typedef struct {
+    const PvpEvent *event;
+    bool has_copies[PLAYER_ROSTER_CAPACITY];
+} RosterFilterFacts;
+
+typedef struct {
     int order[PLAYER_ROSTER_CAPACITY];
     int order_count;
     RosterSort sort;
     bool sort_reversed;
     RosterFilter filter;
     char group[CHARACTER_GROUP_KEY_CAPACITY];
+    long long event_cycle;
     RosterMenu menu;
     RosterFilterRow filter_rows[ROSTER_FILTER_ROW_CAPACITY];
     int filter_row_count;
@@ -361,8 +371,44 @@ static Rectangle RosterTileRect(const Roster *r, int index) {
     };
 }
 
-static bool RosterFilterAccepts(RosterFilter filter, const char *group, const Character *ch) {
+static int RosterCompareIds(const void *left, const void *right) {
+    return strcmp((*(const Character *const *)left)->id, (*(const Character *const *)right)->id);
+}
+
+static void RosterMarkCopies(bool has_copies[PLAYER_ROSTER_CAPACITY], const Player *p) {
+    static const Character *by_id[PLAYER_ROSTER_CAPACITY];
+    for (int i = 0; i < p->roster_count; i++) {
+        by_id[i] = &p->roster[i];
+        has_copies[i] = false;
+    }
+    qsort(by_id, (size_t)p->roster_count, sizeof(*by_id), RosterCompareIds);
+    for (int i = 1; i < p->roster_count; i++) {
+        if (strcmp(by_id[i - 1]->id, by_id[i]->id) != 0) continue;
+        has_copies[by_id[i - 1] - p->roster] = true;
+        has_copies[by_id[i] - p->roster] = true;
+    }
+}
+
+static long long RosterEventCycle(void) {
+    return PvpEventCycle(ServerNow());
+}
+
+static const RosterFilterFacts *RosterGatherFilterFacts(const Player *p, long long event_cycle) {
+    static RosterFilterFacts facts;
+    facts.event = PvpEventForCycle(event_cycle);
+    RosterMarkCopies(facts.has_copies, p);
+    return &facts;
+}
+
+static bool RosterFilterAccepts(
+    RosterFilter filter, const char *group, const RosterFilterFacts *facts, const Player *p, int index
+) {
+    const Character *ch = &p->roster[index];
     switch (filter) {
+        case ROSTER_FILTER_EVENT:
+            return PvpEventFavoursHero(facts->event, ch);
+        case ROSTER_FILTER_DUPLICATES:
+            return facts->has_copies[index];
         case ROSTER_FILTER_RED:
             return !ch->giant && FactionIsRed(ch->faction);
         case ROSTER_FILTER_BLUE:
@@ -448,9 +494,11 @@ static int RosterCompareEntries(const Roster *r, const Player *p, const RosterSo
 static void RosterRefreshOrder(Roster *r, const Player *p) {
     static RosterSortKey keys[PLAYER_ROSTER_CAPACITY];
     r->order_count = 0;
+    r->event_cycle = RosterEventCycle();
+    const RosterFilterFacts *facts = RosterGatherFilterFacts(p, r->event_cycle);
     for (int i = 0; i < p->roster_count; i++) {
         const Character *ch = &p->roster[i];
-        if (!RosterFilterAccepts(r->filter, r->group, ch)) continue;
+        if (!RosterFilterAccepts(r->filter, r->group, facts, p, i)) continue;
         keys[i] = (RosterSortKey){
             .pin = RosterPinRank(r, p, i),
             .rank = RosterSortRank(r->sort, ch),
@@ -474,6 +522,10 @@ static void RosterSyncPinnedSquad(Roster *r, const Player *p) {
     r->pinned_squad = p->current_squad;
     memcpy(r->pinned_units, units, sizeof(units));
     RosterRefreshOrder(r, p);
+}
+
+static void RosterSyncEvent(Roster *r, const Player *p) {
+    if (r->filter == ROSTER_FILTER_EVENT && r->event_cycle != RosterEventCycle()) RosterRefreshOrder(r, p);
 }
 
 static void RosterInitialize(Roster *r, const Player *p) {
@@ -504,11 +556,12 @@ static int RosterOwnedGroups(const Player *p, char groups[][CHARACTER_GROUP_KEY_
     return count;
 }
 
-static void RosterAddFilterRow(Roster *r, const Player *p, RosterFilter filter, const char *group) {
+static void
+RosterAddFilterRow(Roster *r, const Player *p, const RosterFilterFacts *facts, RosterFilter filter, const char *group) {
     RosterFilterRow *row = &r->filter_rows[r->filter_row_count++];
     *row = (RosterFilterRow){.filter = filter};
     StrCopy(row->group, sizeof(row->group), group);
-    for (int i = 0; i < p->roster_count; i++) row->count += RosterFilterAccepts(filter, group, &p->roster[i]);
+    for (int i = 0; i < p->roster_count; i++) row->count += RosterFilterAccepts(filter, group, facts, p, i);
 }
 
 static void RosterOpenMenu(Roster *r, const Player *p, RosterMenu menu) {
@@ -516,11 +569,12 @@ static void RosterOpenMenu(Roster *r, const Player *p, RosterMenu menu) {
     r->menu_scroll = 0.0f;
     if (menu != ROSTER_MENU_FILTER) return;
     r->filter_row_count = 0;
+    const RosterFilterFacts *facts = RosterGatherFilterFacts(p, RosterEventCycle());
     for (int filter = 0; filter < ROSTER_FILTER_FIXED_CHOICES; filter++)
-        RosterAddFilterRow(r, p, (RosterFilter)filter, "");
+        RosterAddFilterRow(r, p, facts, (RosterFilter)filter, "");
     char groups[ROSTER_MAX_GROUPS][CHARACTER_GROUP_KEY_CAPACITY];
     int group_count = RosterOwnedGroups(p, groups);
-    for (int g = 0; g < group_count; g++) RosterAddFilterRow(r, p, ROSTER_FILTER_GROUP, groups[g]);
+    for (int g = 0; g < group_count; g++) RosterAddFilterRow(r, p, facts, ROSTER_FILTER_GROUP, groups[g]);
 }
 
 static void RosterToggleMenu(Roster *r, const Player *p, RosterMenu menu) {
@@ -632,6 +686,7 @@ static bool RosterScrolling(const Roster *r) {
 
 static int
 RosterDraw(Roster *r, const HeroCard *cards, const Player *p, bool input, RosterCardDrawFn draw, const void *context) {
+    RosterSyncEvent(r, p);
     RosterDrawTray();
 
     r->category.label = RosterFilterTitle(r->filter, r->group);

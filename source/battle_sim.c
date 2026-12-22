@@ -762,6 +762,10 @@ static unsigned SimFactionMask(Faction f) {
     }
 }
 
+static unsigned SimHeroFactionMask(const Character *ch) {
+    return ch->giant ? 0 : SimFactionMask(ch->faction);
+}
+
 static bool SimHasAdvantage(unsigned attacker, unsigned target) {
     unsigned ror4 = ((target >> 1) | (target << 3)) & 15u;
     return (attacker & ror4) != 0;
@@ -849,7 +853,7 @@ static void SimUnitsInit(SimUnit *units, int side, int slot, const Character *ch
     u->init_class = ch->speed == SPEED_QUICK  ? SIM_INIT_CLASS_FAST
                     : ch->speed == SPEED_SLOW ? SIM_INIT_CLASS_SLOW
                                               : SIM_INIT_CLASS_MEDIUM;
-    u->faction = ch->giant ? 0 : SimFactionMask(ch->faction);
+    u->faction = SimHeroFactionMask(ch);
     if (!ch->giant && SquadSlotIsFront(slot)) u->max_health = (u->max_health * 3 + 1) / 2;
     if (!ch->giant && SquadSlotIsBack(slot)) u->crit_pct *= 1.5f;
     u->health = u->max_health;
@@ -2345,13 +2349,19 @@ static void SimUnitsRenownBonus(SimUnit *units, int side, const RenownBattleBonu
     }
 }
 
-static bool SimChangerEffectMatches(const BattleChangerEffect *effect, const SimUnit *u) {
+static bool SimChangerEffectMatches(const BattleChangerEffect *effect, const Character *ch) {
     for (int i = 0; i < effect->group_count; i++)
-        if (!SimPassiveHasGroup(u->ch, effect->groups[i])) return false;
-    if (effect->faction_mask && !(u->faction & effect->faction_mask)) return false;
+        if (!SimPassiveHasGroup(ch, effect->groups[i])) return false;
+    if (effect->faction_mask && !(SimHeroFactionMask(ch) & effect->faction_mask)) return false;
     if (effect->unit_count == 0) return true;
     for (int i = 0; i < effect->unit_count; i++)
-        if (!strcmp(u->ch->id, effect->units[i])) return true;
+        if (!strcmp(ch->id, effect->units[i])) return true;
+    return false;
+}
+
+bool SimChangerBoostsHero(const BattleGameChanger *changer, const Character *ch) {
+    for (int e = 0; e < changer->effect_count; e++)
+        if (SimChangerEffectMatches(&changer->effects[e], ch)) return true;
     return false;
 }
 
@@ -2362,7 +2372,7 @@ static void SimUnitsGameChanger(SimUnit *units, const BattleGameChanger *changer
         if (!u->present) continue;
         for (int e = 0; e < changer->effect_count; e++) {
             const BattleChangerEffect *effect = &changer->effects[e];
-            if (!SimChangerEffectMatches(effect, u)) continue;
+            if (!SimChangerEffectMatches(effect, u->ch)) continue;
             int power_pct = effect->power_pct, health_pct = effect->health_pct;
             if (stat_budget) {
                 power_pct = StatBudgetCappedChangerPct(stat_budget, power_pct);
