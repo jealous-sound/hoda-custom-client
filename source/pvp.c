@@ -435,6 +435,17 @@ PvpSquadRulesJudge(const PvpSquadRules *rules, const Character *const heroes[SQU
     return PvpSquadJudgeSide(rules, heroes, side);
 }
 
+bool PvpSquadRulesAdmitHero(const PvpSquadRules *rules, const Character *ch) {
+    const Character *alone[SQUAD_SLOT_COUNT] = {ch};
+    return PvpSquadRulesJudge(rules, alone, PVP_RULE_ANY_SIDE).kind == PVP_SQUAD_ALLOWED;
+}
+
+bool PvpEventFavoursHero(const PvpEvent *event, const Character *ch) {
+    if (!PvpSquadRulesAdmitHero(&event->rules, ch)) return false;
+    bool boosts_heroes = event->changer.effect_count > 0;
+    return boosts_heroes ? SimChangerBoostsHero(&event->changer, ch) : event->rules.active;
+}
+
 static void PvpEventParse(PvpEvent *event, const cJSON *item, bool guild) {
     StrCopy(event->title_key, sizeof(event->title_key), JsonStr(item, "title_key"));
     PvpEventLadderParse(event, item);
