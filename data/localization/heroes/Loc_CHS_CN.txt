@@ -1534,3 +1534,16 @@ HODA_AURA_LADDER_CINDERHOOF|<color=green>牛增加50%生命值和力量（效果
 HODA_AURA_LADDER_FADEBORNHEIFER|<color=green>牛增加50%生命值和力量（效果可叠加）。日角小母牛、余烬蹄和荒疫之母对诅咒免疫。友军增加75%击晕和诅咒抗性。被击中时吸取所有敌人5%的力量。对力量吸取免疫。</color>
 HODA_AURA_LADDER_BLIGHTMOTHER|<color=green>牛增加50%生命值和力量（效果可叠加）。日角小母牛、余烬蹄和影界小母牛对力量吸取免疫。增加50%守卫者效果。牛增加25%伤害抗性。生物和掠夺者增加35%击晕抗性。</color>
 HODA_AURA_LADDER_PASTURECOW|<color=green>牛增加15%生命值和力量（效果可叠加）。</color>
+HODA_HERO_STARS_TIER_BRONZE|青铜
+HODA_HERO_STARS_TIER_SILVER|白银
+HODA_HERO_STARS_TIER_GOLD|黄金
+HODA_HERO_STARS_MERGE_BUTTON|融合
+HODA_HERO_STARS_MERGE_ALL_BUTTON|全部融合
+HODA_HERO_STARS_MERGE_TITLE|融合到{0}？
+HODA_HERO_STARS_LEVEL_CAP|等级上限从{0}提高到{1}
+HODA_HERO_STARS_NEEDS_TOP_TIER|{0}级解锁星
+HODA_HERO_STARS_MAXED|已获得全部星
+HODA_HERO_STARS_MERGE_COUNT|融合 {0}/{1}
+HODA_HERO_STARS_HELP_TITLE|英雄之星
+HODA_HERO_STARS_HELP|下一颗星所需的多余同名英雄：{0}/{1}\n\n每融合一个，可获得其经验值，等级上限提高1。在队伍中、远征中、穿戴装备或已强化的英雄不计入。
+HODA_HERO_STARS_KEPT|您不能牺牲带星的英雄。

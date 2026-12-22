@@ -1534,3 +1534,16 @@ HODA_AURA_LADDER_CINDERHOOF|<color=green>+50% a la Salud y Fuerza de las vacas (
 HODA_AURA_LADDER_FADEBORNHEIFER|<color=green>+50% a la Salud y Fuerza de las vacas (se acumula). Inmunidad a maldiciones para Novilla Cuernosol, Pezuña de Ceniza y Madre de la Ruina. +75% de resistencia a Aturdir y a maldiciones para los aliados. Al recibir un golpe, drena un 5% de Fuerza de todos los enemigos. Inmune a Drenaje de fuerza.</color>
 HODA_AURA_LADDER_BLIGHTMOTHER|<color=green>+50% a la Salud y Fuerza de las vacas (se acumula). Inmunidad al drenaje de Fuerza para Novilla Cuernosol, Pezuña de Ceniza y Novilla del Velo. +50% de Defensor. +25% de resistencia al daño para las vacas. +35% a la resistencia a Aturdir de las criaturas y segadores.</color>
 HODA_AURA_LADDER_PASTURECOW|<color=green>+15% a la Salud y Fuerza de las vacas (se acumula).</color>
+HODA_HERO_STARS_TIER_BRONZE|Bronce
+HODA_HERO_STARS_TIER_SILVER|Plata
+HODA_HERO_STARS_TIER_GOLD|Oro
+HODA_HERO_STARS_MERGE_BUTTON|Fusionar
+HODA_HERO_STARS_MERGE_ALL_BUTTON|Fusionar todo
+HODA_HERO_STARS_MERGE_TITLE|¿Fusionar con {0}?
+HODA_HERO_STARS_LEVEL_CAP|El nivel máx. sube de {0} a {1}
+HODA_HERO_STARS_NEEDS_TOP_TIER|Estrellas desde el nivel {0}
+HODA_HERO_STARS_MAXED|Todas las estrellas obtenidas
+HODA_HERO_STARS_MERGE_COUNT|Fusionar {0}/{1}
+HODA_HERO_STARS_HELP_TITLE|Estrellas del héroe
+HODA_HERO_STARS_HELP|Copias sobrantes para la próxima estrella: {0}/{1}\n\nCada copia fusionada da su EXP y +1 al nivel máx. Las copias no cuentan si están en un pelotón, de expedición, llevan equipo o están fortificadas.
+HODA_HERO_STARS_KEPT|No puedes sacrificar a un héroe con estrellas.

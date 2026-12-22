@@ -159,6 +159,7 @@ typedef struct {
     int gear_slots;
     bool has_prestige_slot;
     bool ascended;
+    int star_rank;
     GearLoadout gear;
 
     char icon_prefab[TIER_COUNT][64];

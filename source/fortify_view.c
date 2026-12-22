@@ -484,6 +484,10 @@ static void FortifyRelease(FortifyScreen *f, const FortifyLayout *l, const Playe
         FortifyShowMessage(f, LocGet("FORTIFY_ERROR_MEMBER_OF_SQUAD_BODY"));
         return;
     }
+    if (unit->star_rank > 0) {
+        FortifyShowMessage(f, LocGet(HERO_STARS_KEPT_KEY));
+        return;
+    }
     if (FortifyReplacementBlocked(parent, slot, unit)) return;
     f->warn_slot = slot;
     f->warn_unit = index;

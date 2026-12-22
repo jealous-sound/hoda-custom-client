@@ -1534,3 +1534,16 @@ HODA_AURA_LADDER_CINDERHOOF|<color=green>牛の 体力と パワー +50% (累積
 HODA_AURA_LADDER_FADEBORNHEIFER|<color=green>牛の 体力と パワー +50% (累積)。 陽角の若牝牛、灰燼の蹄、ﾌﾞﾗｲﾄの母は 呪いを 受けない。 味方の 気絶耐性と 呪い耐性 +75%。 攻撃を 受けると 全ての敵から パワーを 5%吸収。 パワー吸収 無視。</color>
 HODA_AURA_LADDER_BLIGHTMOTHER|<color=green>牛の 体力と パワー +50% (累積)。 陽角の若牝牛、灰燼の蹄、ﾌｪｲﾄﾞ生まれの若牝牛は パワーを 吸収されない。 ディフェンダー+50%。 牛の ダメージ耐性 +25%。 クリーチャーと リーバーの 気絶耐性 +35%。</color>
 HODA_AURA_LADDER_PASTURECOW|<color=green>牛の 体力と パワー +15% (累積)。</color>
+HODA_HERO_STARS_TIER_BRONZE|ブロンズ
+HODA_HERO_STARS_TIER_SILVER|シルバー
+HODA_HERO_STARS_TIER_GOLD|ゴールド
+HODA_HERO_STARS_MERGE_BUTTON|融合
+HODA_HERO_STARS_MERGE_ALL_BUTTON|すべて融合
+HODA_HERO_STARS_MERGE_TITLE|{0}に融合しますか？
+HODA_HERO_STARS_LEVEL_CAP|最大レベルが{0}から{1}に上がります
+HODA_HERO_STARS_NEEDS_TOP_TIER|合成段階{0}で星を解放
+HODA_HERO_STARS_MAXED|すべての星を獲得
+HODA_HERO_STARS_MERGE_COUNT|融合 {0}/{1}
+HODA_HERO_STARS_HELP_TITLE|ユニットの星
+HODA_HERO_STARS_HELP|次の星に使える同じユニット：{0}/{1}\n\n融合した1体ごとに、そのXPを獲得し、最大レベルが1上がります。部隊に入っている、遠征中、装備中、強化済みのユニットは数に入りません。
+HODA_HERO_STARS_KEPT|星を持つユニットは生贄にできません

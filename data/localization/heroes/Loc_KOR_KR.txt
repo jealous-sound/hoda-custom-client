@@ -1534,3 +1534,16 @@ HODA_AURA_LADDER_CINDERHOOF|<color=green>소의 체력과 힘 50% 증가 (중첩
 HODA_AURA_LADDER_FADEBORNHEIFER|<color=green>소의 체력과 힘 50% 증가 (중첩 가능). 태양뿔 암소, 잿불 발굽, 블라이트 어미소의 저주 면역. 동료의 기절 및 저주 저항 75% 증가. 공격받으면 모든 적의 힘을 5% 흡수합니다. 파워 드레인에 면역입니다.</color>
 HODA_AURA_LADDER_BLIGHTMOTHER|<color=green>소의 체력과 힘 50% 증가 (중첩 가능). 태양뿔 암소, 잿불 발굽, 어둠에서 태어난 암소의 힘 흡수 면역. 디펜더 50% 증가. 소의 대미지 저항 25% 증가. 크리처와 약탈자의 기절 저항 35% 증가.</color>
 HODA_AURA_LADDER_PASTURECOW|<color=green>소의 체력과 힘 15% 증가 (중첩 가능).</color>
+HODA_HERO_STARS_TIER_BRONZE|브론즈
+HODA_HERO_STARS_TIER_SILVER|실버
+HODA_HERO_STARS_TIER_GOLD|골드
+HODA_HERO_STARS_MERGE_BUTTON|합치기
+HODA_HERO_STARS_MERGE_ALL_BUTTON|모두 합치기
+HODA_HERO_STARS_MERGE_TITLE|{0}에 합칠까요?
+HODA_HERO_STARS_LEVEL_CAP|최대 레벨이 {0}에서 {1}(으)로 오릅니다
+HODA_HERO_STARS_NEEDS_TOP_TIER|티어 {0}에서 별 해제
+HODA_HERO_STARS_MAXED|모든 별 획득
+HODA_HERO_STARS_MERGE_COUNT|합치기 {0}/{1}
+HODA_HERO_STARS_HELP_TITLE|영웅의 별
+HODA_HERO_STARS_HELP|다음 별에 쓸 중복 영웅: {0}/{1}\n\n합친 영웅마다 그 XP를 얻고 최대 레벨이 1 오릅니다. 분대에 있거나 원정 중이거나 장비를 착용했거나 강화된 영웅은 세지 않습니다.
+HODA_HERO_STARS_KEPT|별이 있는 영웅은 희생할 수 없습니다.

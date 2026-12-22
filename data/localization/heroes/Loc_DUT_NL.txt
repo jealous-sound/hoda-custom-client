@@ -1534,3 +1534,16 @@ HODA_AURA_LADDER_CINDERHOOF|<color=green>+50% energie en kracht voor koeien (sta
 HODA_AURA_LADDER_FADEBORNHEIFER|<color=green>+50% energie en kracht voor koeien (stapelend). Immuniteit tegen vervloekingen voor Zonnehoornvaars, Sintelhoef en Moeder der Plaag. +75% weerstand tegen verlamming en vervloekingen voor reisgezellen. Tapt bij een treffer 5% kracht af bij alle vijanden. Immuun voor krachtaftapping.</color>
 HODA_AURA_LADDER_BLIGHTMOTHER|<color=green>+50% energie en kracht voor koeien (stapelend). Immuniteit tegen krachtaftap voor Zonnehoornvaars, Sintelhoef en Vervagingsvaars. +50% Verdediger. +25% schadeweerstand voor koeien. +35% verlammingsweerstand voor monsters en plunderaars.</color>
 HODA_AURA_LADDER_PASTURECOW|<color=green>+15% energie en kracht voor koeien (stapelend).</color>
+HODA_HERO_STARS_TIER_BRONZE|Brons
+HODA_HERO_STARS_TIER_SILVER|Zilver
+HODA_HERO_STARS_TIER_GOLD|Goud
+HODA_HERO_STARS_MERGE_BUTTON|Samenvoegen
+HODA_HERO_STARS_MERGE_ALL_BUTTON|Alles samenvoegen
+HODA_HERO_STARS_MERGE_TITLE|Samenvoegen met {0}?
+HODA_HERO_STARS_LEVEL_CAP|Max. level stijgt van {0} naar {1}
+HODA_HERO_STARS_NEEDS_TOP_TIER|Sterren vanaf niveau {0}
+HODA_HERO_STARS_MAXED|Alle sterren verdiend
+HODA_HERO_STARS_MERGE_COUNT|Samenvoegen {0}/{1}
+HODA_HERO_STARS_HELP_TITLE|Heldensterren
+HODA_HERO_STARS_HELP|Extra kopieën voor de volgende ster: {0}/{1}\n\nElke samengevoegde kopie geeft zijn XP en +1 max. level. Kopieën tellen niet als ze in een team zitten, op expeditie zijn, uitrusting dragen of versterkt zijn.
+HODA_HERO_STARS_KEPT|Je kunt geen held met sterren opofferen.

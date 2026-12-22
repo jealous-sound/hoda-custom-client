@@ -152,6 +152,21 @@ void UiDrawTextCentered(Font font, const char *text, Rectangle rect, float size,
     DrawTextEx(font, text, at, size, 1.0f, color);
 }
 
+Vector2 UiTextInkSpan(Font font, const char *text, float size) {
+    float scale = size / (float)font.baseSize;
+    float top = INFINITY, bottom = -INFINITY;
+    for (const char *c = text; *c;) {
+        int bytes = 0;
+        int codepoint = GetCodepointNext(c, &bytes);
+        c += bytes > 0 ? bytes : 1;
+        if (codepoint == ' ') continue;
+        int glyph = GetGlyphIndex(font, codepoint);
+        top = fminf(top, font.glyphs[glyph].offsetY * scale);
+        bottom = fmaxf(bottom, (font.glyphs[glyph].offsetY + font.recs[glyph].height) * scale);
+    }
+    return top <= bottom ? (Vector2){top, bottom} : (Vector2){0.0f, size};
+}
+
 float UiFitTextSize(Font font, const char *text, float size, float spacing, float width) {
     float measured = MeasureTextEx(font, text, size, spacing).x;
     if (measured <= width) return size;

@@ -523,7 +523,87 @@ static int PlayerRosterCompact(Player *p, const bool *remove, int keep_index) {
 
 bool PlayerConsumeSeedAllowed(const Player *p, int target, int seed) {
     return seed >= 0 && seed < p->roster_count && seed != target && !PlayerSquadsContain(p, seed) &&
-           !PlayerHeroAway(p, seed) && !PlayerHeroAway(p, target);
+           !PlayerHeroAway(p, seed) && !PlayerHeroAway(p, target) && p->roster[seed].star_rank == 0;
+}
+
+bool FortifyHasChildren(const Character *ch);
+
+bool PlayerStarTargetAllowed(const Player *p, int target) {
+    return target >= 0 && target < p->roster_count && HeroStarsTargetReady(&p->roster[target]) &&
+           !PlayerHeroAway(p, target);
+}
+
+bool PlayerStarCopyAllowed(const Player *p, int target, int copy) {
+    if (target < 0 || target >= p->roster_count || copy < 0 || copy >= p->roster_count || copy == target) return false;
+    const Character *ch = &p->roster[copy];
+    return !strcmp(ch->id, p->roster[target].id) && ch->star_rank == 0 && !ch->ascended && !GearHasEquipped(ch) &&
+           !ch->gear.prestige_unlocked && !FortifyHasChildren(ch) && !PlayerSquadsContain(p, copy) &&
+           !PlayerHeroAway(p, copy);
+}
+
+static bool PlayerStarCopyCheaper(const Character *a, const Character *b) {
+    if (a->tier != b->tier) return a->tier < b->tier;
+    if (a->level != b->level) return a->level < b->level;
+    if (a->consume_xp != b->consume_xp) return a->consume_xp < b->consume_xp;
+    if (a->xp != b->xp) return a->xp < b->xp;
+    return a->instance_id > b->instance_id;
+}
+
+int PlayerStarCopies(const Player *p, int target, int *cheapest, int capacity) {
+    int eligible = 0, kept = 0;
+    for (int i = 0; i < p->roster_count; i++) {
+        if (!PlayerStarCopyAllowed(p, target, i)) continue;
+        eligible++;
+        const Character *copy = &p->roster[i];
+        if (kept == capacity && (capacity == 0 || !PlayerStarCopyCheaper(copy, &p->roster[cheapest[kept - 1]])))
+            continue;
+        int at = kept < capacity ? kept++ : kept - 1;
+        while (at > 0 && PlayerStarCopyCheaper(copy, &p->roster[cheapest[at - 1]])) {
+            cheapest[at] = cheapest[at - 1];
+            at--;
+        }
+        cheapest[at] = i;
+    }
+    return eligible;
+}
+
+static void PlayerFeedHeroes(Player *p, int target, const Character *const *fed, int count) {
+    Character *ch = &p->roster[target];
+    ConsumeOutcome outcome = ConsumeCompute(ch, fed, count);
+    ch->xp = outcome.xp;
+    ch->level = outcome.level;
+    ch->consume_xp = outcome.consume_xp;
+    ch->consume_level = outcome.consume_level;
+    ch->tier = outcome.tier;
+    ch->crit_chance = outcome.crit_chance;
+    GalleryRecordOwned(&p->gallery, ch->id, ch->tier, false);
+    p->missions.counters[MISSION_STAT_CONSUMED] += count;
+    TimedQuestsCount(&p->timed_quests, TIMED_QUEST_STAT_CONSUMED, count, ServerNow());
+    for (int i = 0; i < count; i++)
+        if (!strcmp(fed[i]->id, ch->id)) p->missions.counters[MISSION_STAT_COMBINED]++;
+}
+
+int PlayerStarMerge(Player *p, int target, const int *copies, int count) {
+    if (!PlayerStarTargetAllowed(p, target)) return -1;
+    int rank = p->roster[target].star_rank, reached = HeroStarRankWithCopies(rank, count);
+    if (reached == rank || count != HeroStarCopiesBetween(rank, reached)) return -1;
+    const Character *fed[HERO_STAR_COPIES_TO_MAX];
+    bool *remove = (bool *)MemAlloc((unsigned int)p->roster_count);
+    bool valid = true;
+    for (int i = 0; i < count && valid; i++) {
+        valid = PlayerStarCopyAllowed(p, target, copies[i]) && !remove[copies[i]];
+        if (!valid) break;
+        remove[copies[i]] = true;
+        fed[i] = &p->roster[copies[i]];
+    }
+    int result = -1;
+    if (valid) {
+        HeroStarsSetRank(&p->roster[target], reached);
+        PlayerFeedHeroes(p, target, fed, count);
+        result = PlayerRosterCompact(p, remove, target);
+    }
+    MemFree(remove);
+    return result;
 }
 
 int PlayerConsumeUnits(Player *p, int target, const int *seeds, int count) {
@@ -539,20 +619,7 @@ int PlayerConsumeUnits(Player *p, int target, const int *seeds, int count) {
     }
     int result = -1;
     if (valid) {
-        Character *ch = &p->roster[target];
-        ConsumeOutcome outcome = ConsumeCompute(ch, seed_units, count);
-        ch->xp = outcome.xp;
-        ch->level = outcome.level;
-        ch->consume_xp = outcome.consume_xp;
-        ch->consume_level = outcome.consume_level;
-        ch->tier = outcome.tier;
-        ch->crit_chance = outcome.crit_chance;
-        GalleryRecordOwned(&p->gallery, ch->id, ch->tier, false);
-        p->missions.counters[MISSION_STAT_CONSUMED] += count;
-        TimedQuestsCount(&p->timed_quests, TIMED_QUEST_STAT_CONSUMED, count, ServerNow());
-        for (int i = 0; i < count; i++) {
-            if (!strcmp(seed_units[i]->id, ch->id)) p->missions.counters[MISSION_STAT_COMBINED]++;
-        }
+        PlayerFeedHeroes(p, target, seed_units, count);
         result = PlayerRosterCompact(p, remove, target);
     }
     MemFree(seed_units);

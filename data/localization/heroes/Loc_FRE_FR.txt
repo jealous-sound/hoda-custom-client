@@ -1534,3 +1534,16 @@ HODA_AURA_LADDER_CINDERHOOF|<color=green>Vaches : Santé et Puissance +50 % (cum
 HODA_AURA_LADDER_FADEBORNHEIFER|<color=green>Vaches : Santé et Puissance +50 % (cumulable). Génisse Cornesoleil, Sabot-de-Cendre et Mère de l'Enclin : immunité aux malédictions. Alliés : résistance à l'assommement et aux malédictions +75 %. Si touchée, draine 5 % de Puissance à tous les ennemis. Immunisée contre le drain de Puissance.</color>
 HODA_AURA_LADDER_BLIGHTMOTHER|<color=green>Vaches : Santé et Puissance +50 % (cumulable). Génisse Cornesoleil, Sabot-de-Cendre et Génisse de l'Immatériel : immunité à l'absorption de Puissance. Défense +50 %. Vaches : résistance aux dégâts +25 %. Créatures et psychomanciens : résistance à l'assommement +35 %.</color>
 HODA_AURA_LADDER_PASTURECOW|<color=green>Vaches : Santé et Puissance +15 % (cumulable).</color>
+HODA_HERO_STARS_TIER_BRONZE|Bronze
+HODA_HERO_STARS_TIER_SILVER|Argent
+HODA_HERO_STARS_TIER_GOLD|Or
+HODA_HERO_STARS_MERGE_BUTTON|Fusionner
+HODA_HERO_STARS_MERGE_ALL_BUTTON|Tout fusionner
+HODA_HERO_STARS_MERGE_TITLE|Fusionner avec {0} ?
+HODA_HERO_STARS_LEVEL_CAP|Le niveau max passe de {0} à {1}
+HODA_HERO_STARS_NEEDS_TOP_TIER|Étoiles dès le grade {0}
+HODA_HERO_STARS_MAXED|Toutes les étoiles obtenues
+HODA_HERO_STARS_MERGE_COUNT|Fusionner {0}/{1}
+HODA_HERO_STARS_HELP_TITLE|Étoiles du héros
+HODA_HERO_STARS_HELP|Copies en trop pour la prochaine étoile : {0}/{1}\n\nChaque copie fusionnée donne son XP et +1 niveau max. Les copies ne comptent pas si elles sont dans une équipe, en expédition, équipées ou consolidées.
+HODA_HERO_STARS_KEPT|Vous ne pouvez pas sacrifier un héros étoilé.

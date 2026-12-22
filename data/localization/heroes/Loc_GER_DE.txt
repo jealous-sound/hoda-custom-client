@@ -1534,3 +1534,16 @@ HODA_AURA_LADDER_CINDERHOOF|<color=green>+50 % Gesundheit & Stärke für Kühe (
 HODA_AURA_LADDER_FADEBORNHEIFER|<color=green>+50 % Gesundheit & Stärke für Kühe (kumulativ). Fluchimmunität für Sonnenhorn-Färse, Aschenhuf und Mutter der Verderbnis. +75 % Betäubungs- und Fluchresistenz für Verbündete. Entzieht bei erlittenem Treffer allen Gegnern 5 % Stärke. Immun gegen Stärkeentzug.</color>
 HODA_AURA_LADDER_BLIGHTMOTHER|<color=green>+50 % Gesundheit & Stärke für Kühe (kumulativ). Stärkeentzug-Immunität für Sonnenhorn-Färse, Aschenhuf und Färse des Nichts. +50 % Verteidiger. +25 % Schadensresistenz für Kühe. +35 % Betäubungsresistenz für Kreaturen und Plünderer.</color>
 HODA_AURA_LADDER_PASTURECOW|<color=green>+15 % Gesundheit & Stärke für Kühe (kumulativ).</color>
+HODA_HERO_STARS_TIER_BRONZE|Bronze
+HODA_HERO_STARS_TIER_SILVER|Silber
+HODA_HERO_STARS_TIER_GOLD|Gold
+HODA_HERO_STARS_MERGE_BUTTON|Verschmelzen
+HODA_HERO_STARS_MERGE_ALL_BUTTON|Alle verschmelzen
+HODA_HERO_STARS_MERGE_TITLE|Mit {0} verschmelzen?
+HODA_HERO_STARS_LEVEL_CAP|Max. Level steigt von {0} auf {1}
+HODA_HERO_STARS_NEEDS_TOP_TIER|Sterne ab Stufe {0}
+HODA_HERO_STARS_MAXED|Alle Sterne erhalten
+HODA_HERO_STARS_MERGE_COUNT|Verschmelzen {0}/{1}
+HODA_HERO_STARS_HELP_TITLE|Heldensterne
+HODA_HERO_STARS_HELP|Überzählige Kopien für den nächsten Stern: {0}/{1}\n\nJede verschmolzene Kopie gibt ihre EP und +1 max. Level. Kopien zählen nicht, solange sie in einer Gruppe oder auf einer Expedition sind, Ausrüstung tragen oder erhöht sind.
+HODA_HERO_STARS_KEPT|Du kannst keinen Helden mit Sternen opfern.

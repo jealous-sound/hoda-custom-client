@@ -1,7 +1,11 @@
 #define CONSUME_TABLES_PATH "data/consume_tables.json"
 #define CONSUME_MAX_XP_TABLES 16
-#define CONSUME_MAX_XP_ROWS 104
-#define CONSUME_ASCENDED_LEVEL_CAP 100
+#define CONSUME_CATALOG_TOP_LEVEL 95
+#define CONSUME_ASCENSION_LEVELS 5
+#define CONSUME_STAR_RANK_LEVELS 30
+#define CONSUME_ASCENDED_DEFAULT_ROWS (CONSUME_CATALOG_TOP_LEVEL + CONSUME_ASCENSION_LEVELS)
+#define CONSUME_LONGEST_LOADED_LEVEL_ROWS 101
+#define CONSUME_MAX_XP_ROWS (CONSUME_LONGEST_LOADED_LEVEL_ROWS + CONSUME_STAR_RANK_LEVELS)
 #define CONSUME_HERO_LEVEL_TABLE "unit-level-Default"
 #define CONSUME_MAX_PROGRESSIONS 4
 #define CONSUME_MAX_PROGRESSION_ROWS 48
@@ -31,6 +35,7 @@ typedef struct {
     char name[32];
     int xp[CONSUME_MAX_XP_ROWS];
     int count;
+    bool hero_levels;
 } ConsumeXpTable;
 
 typedef struct {
@@ -83,7 +88,7 @@ typedef struct {
 
 static ConsumeCatalog consume_catalog;
 
-static const ConsumeXpTable *ConsumeFindXpTable(const char *name) {
+static ConsumeXpTable *ConsumeFindXpTable(const char *name) {
     for (int i = 0; i < consume_catalog.xp_table_count; i++)
         if (!strcmp(consume_catalog.xp_tables[i].name, name)) return &consume_catalog.xp_tables[i];
     TraceLog(LOG_FATAL, "Consume: unknown XP table %s", name);
@@ -105,11 +110,18 @@ static const ConsumeArchetype *ConsumeFindArchetype(const char *name) {
 }
 
 static void ConsumeExtendXpTable(ConsumeXpTable *table, int rows) {
+    if (rows > CONSUME_MAX_XP_ROWS) TraceLog(LOG_FATAL, "Consume: XP table %s cannot reach %d rows", table->name, rows);
     int step = table->xp[table->count - 1] - table->xp[table->count - 2];
+    int step_growth = step - (table->xp[table->count - 2] - table->xp[table->count - 3]);
     while (table->count < rows) {
+        step += step_growth;
         table->xp[table->count] = table->xp[table->count - 1] + step;
         table->count++;
     }
+}
+
+static void ConsumeDropUnreachableLevelRow(ConsumeXpTable *table) {
+    if (table->count > CONSUME_CATALOG_TOP_LEVEL) table->count = CONSUME_CATALOG_TOP_LEVEL;
 }
 
 static void ConsumeCatalogLoadXpTables(const cJSON *json) {
@@ -123,7 +135,10 @@ static void ConsumeCatalogLoadXpTables(const cJSON *json) {
             if (table->count >= CONSUME_MAX_XP_ROWS) TraceLog(LOG_FATAL, "Consume: XP table %s too long", table->name);
             table->xp[table->count++] = row->valueint;
         }
-        if (!strcmp(table->name, CONSUME_HERO_LEVEL_TABLE)) ConsumeExtendXpTable(table, CONSUME_ASCENDED_LEVEL_CAP);
+        if (!strcmp(table->name, CONSUME_HERO_LEVEL_TABLE)) {
+            ConsumeDropUnreachableLevelRow(table);
+            ConsumeExtendXpTable(table, CONSUME_ASCENDED_DEFAULT_ROWS);
+        }
     }
 }
 
@@ -164,13 +179,22 @@ static void ConsumeCatalogLoadProfiles(const cJSON *json) {
         if (consume_catalog.profile_count >= CONSUME_MAX_PROFILES) TraceLog(LOG_FATAL, "Consume: too many profiles");
         ConsumeProfile *profile = &consume_catalog.profiles[consume_catalog.profile_count++];
         StrCopy(profile->id, sizeof(profile->id), entry->string);
-        profile->level_table = ConsumeFindXpTable(JsonStr(entry, "level_table"));
+        ConsumeXpTable *level_table = ConsumeFindXpTable(JsonStr(entry, "level_table"));
+        level_table->hero_levels = true;
+        profile->level_table = level_table;
         profile->consume_table = ConsumeFindXpTable(JsonStr(entry, "consume_table"));
         profile->progression = ConsumeFindProgression(JsonStr(entry, "progression"));
         profile->archetype = ConsumeFindArchetype(JsonStr(entry, "archetype"));
         const cJSON *worth = cJSON_GetObjectItemCaseSensitive((cJSON *)entry, "worth");
         for (int tier = 0; tier < TIER_COUNT; tier++)
             profile->worth[tier] = (float)cJSON_GetArrayItem(worth, tier)->valuedouble;
+    }
+}
+
+static void ConsumeExtendLevelTablesForStars(void) {
+    for (int i = 0; i < consume_catalog.xp_table_count; i++) {
+        ConsumeXpTable *table = &consume_catalog.xp_tables[i];
+        if (table->hero_levels) ConsumeExtendXpTable(table, table->count + CONSUME_STAR_RANK_LEVELS);
     }
 }
 
@@ -182,6 +206,7 @@ static void ConsumeCatalogEnsure(void) {
     ConsumeCatalogLoadProgressions(cJSON_GetObjectItemCaseSensitive(root, "progressions"));
     ConsumeCatalogLoadArchetypes(cJSON_GetObjectItemCaseSensitive(root, "archetypes"));
     ConsumeCatalogLoadProfiles(cJSON_GetObjectItemCaseSensitive(root, "characters"));
+    ConsumeExtendLevelTablesForStars();
     cJSON_Delete(root);
 }
 

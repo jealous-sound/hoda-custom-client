@@ -287,9 +287,9 @@ static void GearViewDrawTomeSlot(const Player *p, int hero, Rectangle r, bool in
     if (input && GearViewClicked(r)) GearViewClickTomeSlot(p, hero);
 }
 
-void GearViewDrawSlots(Player *p, int hero, Rectangle details) {
+void GearViewDrawSlots(Player *p, int hero, Rectangle details, bool screen_input) {
     const Character *ch = &p->roster[hero];
-    bool input = GearViewAcceptsInput();
+    bool input = screen_input && GearViewAcceptsInput();
     bool tome = GearHasTomeSlot(ch);
     for (int slot = 0; slot < GearSlotCount(ch); slot++) {
         bool prestige = GearSlotIsPrestige(ch, slot);

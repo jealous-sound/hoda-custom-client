@@ -35,6 +35,8 @@ typedef struct {
 #define DEBUG_PVP_PLAYER_TROPHY_SWING 31
 #define DEBUG_BFX_DEFAULT_AGE 30
 #define DEBUG_PACK_FUNDS 999999
+#define DEBUG_STAR_HERO "UNIT_DESIREDEMON"
+#define DEBUG_STAR_RANK 7
 #define DEBUG_REVEAL_STEPS_PER_SECOND 60.0f
 #define DEBUG_RUNE_FX_START_FRAME 30
 #define DEBUG_WINS_TO_MASTER 3
@@ -979,6 +981,48 @@ static const Character *DebugConsumeDefinition(Game *game, const char *id, int *
     cJSON_Delete(catalog_root);
     if (!added) TraceLog(LOG_FATAL, "Debug: cannot add %s", id);
     return &game->player.roster[*index];
+}
+
+static const int DEBUG_STAR_SHOWCASE_RANKS[] = {3, 8, 12, 15};
+static const char *const DEBUG_STAR_SHOWCASE[] = {
+    "UNIT_ABOMINATION", "UNIT_GREYWARDENMAGE", "UNIT_TEVINTERBATTLEMAGE", "UNIT_INFERNOGOLEM"
+};
+
+static int DebugAddStarHero(Game *game, const char *id, int rank) {
+    int index = -1;
+    DebugConsumeDefinition(game, id, &index);
+    Character *ch = &game->player.roster[index];
+    ch->tier = ch->max_tier;
+    HeroStarsSetRank(ch, rank);
+    ch->level = ch->stats[ch->tier].max_level;
+    ch->xp = ConsumeHeroLevelXp(ch, ch->level);
+    ConsumeNormalizeCharacter(ch);
+    return index;
+}
+
+static void DebugPrepareHeroStars(Game *game, DebugShot *shot) {
+    bool merge = DebugShotIs(shot, "heroes_stars_merge"), help = DebugShotIs(shot, "heroes_stars_help");
+    if ((!merge && !help && !DebugShotIs(shot, "heroes_stars")) || shot->flow_started) return;
+    shot->flow_started = true;
+    const char *id = getenv("HOD_STAR_HERO") ? getenv("HOD_STAR_HERO") : DEBUG_STAR_HERO;
+    int target = DebugAddStarHero(game, id, EnvInt("HOD_STAR_RANK", DEBUG_STAR_RANK));
+    Character *hero = &game->player.roster[target];
+    hero->tier = (Tier)EnvInt("HOD_STAR_TIER", (int)hero->tier);
+    int needed = HeroStarCopiesFor(hero->star_rank);
+    int copies = EnvInt("HOD_STAR_COPIES", help ? 0 : needed);
+    for (int i = 0; i < copies; i++) {
+        int copy = -1;
+        DebugConsumeDefinition(game, id, &copy);
+    }
+    int count = (int)(sizeof(DEBUG_STAR_SHOWCASE_RANKS) / sizeof(DEBUG_STAR_SHOWCASE_RANKS[0]));
+    for (int i = 0; i < count; i++) DebugAddStarHero(game, DEBUG_STAR_SHOWCASE[i], DEBUG_STAR_SHOWCASE_RANKS[i]);
+    HeroesSyncRoster(&game->heroes, &game->player);
+    for (int i = 0; i < game->player.roster_count; i++) HeroesRebuildCard(&game->heroes, &game->player, i);
+    game->heroes.roster.sort = ROSTER_SORT_LEVEL;
+    RosterRefreshOrder(&game->heroes.roster, &game->player);
+    game->heroes.selected = target;
+    if (merge) HeroStarsViewOpenDialog(&game->player, target);
+    if (help) HeroStarsViewOpenHelp(&game->player, target, copies, needed);
 }
 
 static int DebugGearHero(const Game *game) {
@@ -1995,6 +2039,7 @@ static void DebugShotPrepare(Game *game, DebugShot *shot) {
     DebugPrepareFortify(game, shot);
     DebugPrepareGear(game, shot);
     DebugPrepareGallery(game, shot);
+    DebugPrepareHeroStars(game, shot);
     DebugPrepareRosterMenu(game, shot);
     DebugSeedGoals(game, shot);
     DebugSeedMissions(game, shot);

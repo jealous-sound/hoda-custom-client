@@ -2314,23 +2314,8 @@ static StoreAction StoreDrawLanding(Store *store) {
     return STORE_ACTION_NONE;
 }
 
-static Vector2 StoreInkSpan(Font font, const char *text, float size) {
-    float scale = size / (float)font.baseSize;
-    float top = INFINITY, bottom = -INFINITY;
-    for (const char *c = text; *c;) {
-        int bytes = 0;
-        int codepoint = GetCodepointNext(c, &bytes);
-        c += bytes > 0 ? bytes : 1;
-        if (codepoint == ' ') continue;
-        int glyph = GetGlyphIndex(font, codepoint);
-        top = fminf(top, font.glyphs[glyph].offsetY * scale);
-        bottom = fmaxf(bottom, (font.glyphs[glyph].offsetY + font.recs[glyph].height) * scale);
-    }
-    return top <= bottom ? (Vector2){top, bottom} : (Vector2){0.0f, size};
-}
-
 static void StoreDrawInkCentered(Font font, const char *text, Vector2 left_middle, float size, Color color) {
-    Vector2 ink = StoreInkSpan(font, text, size);
+    Vector2 ink = UiTextInkSpan(font, text, size);
     DrawTextEx(font, text, (Vector2){left_middle.x, left_middle.y - (ink.x + ink.y) * 0.5f}, size, 1.0f, color);
 }
 

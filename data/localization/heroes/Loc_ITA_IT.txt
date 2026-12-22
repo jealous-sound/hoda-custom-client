@@ -1534,3 +1534,16 @@ HODA_AURA_LADDER_CINDERHOOF|<color=green>+50% Salute e Potere per le mucche (cum
 HODA_AURA_LADDER_FADEBORNHEIFER|<color=green>+50% Salute e Potere per le mucche (cumulabile). Immunità alle maledizioni per Giovenca Cornosole, Zoccolo di Cenere e Madre del Flagello. +75% resistenza allo stordimento e alle maledizioni per gli alleati. Quando subisce un attacco, assorbe il 5% di Potere a tutti i nemici. Immune ad assorbimento Potere.</color>
 HODA_AURA_LADDER_BLIGHTMOTHER|<color=green>+50% Salute e Potere per le mucche (cumulabile). Immunità all'assorbimento di Potere per Giovenca Cornosole, Zoccolo di Cenere e Giovenca dell'Oblio. +50% Difensore. +25% resistenza ai danni per le mucche. +35% resistenza allo stordimento per creature e distruttori.</color>
 HODA_AURA_LADDER_PASTURECOW|<color=green>+15% Salute e Potere per le mucche (cumulabile).</color>
+HODA_HERO_STARS_TIER_BRONZE|Bronzo
+HODA_HERO_STARS_TIER_SILVER|Argento
+HODA_HERO_STARS_TIER_GOLD|Oro
+HODA_HERO_STARS_MERGE_BUTTON|Fondi
+HODA_HERO_STARS_MERGE_ALL_BUTTON|Fondi tutto
+HODA_HERO_STARS_MERGE_TITLE|Fondere con {0}?
+HODA_HERO_STARS_LEVEL_CAP|Il livello max sale da {0} a {1}
+HODA_HERO_STARS_NEEDS_TOP_TIER|Stelle dal rango {0}
+HODA_HERO_STARS_MAXED|Tutte le stelle ottenute
+HODA_HERO_STARS_MERGE_COUNT|Fondi {0}/{1}
+HODA_HERO_STARS_HELP_TITLE|Stelle dell'eroe
+HODA_HERO_STARS_HELP|Copie in più per la prossima stella: {0}/{1}\n\nOgni copia fusa dà i suoi PE e +1 al livello max. Le copie non contano se sono in una squadra, in spedizione, equipaggiate o fortificate.
+HODA_HERO_STARS_KEPT|Non puoi sacrificare un eroe con stelle.

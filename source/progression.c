@@ -4,6 +4,7 @@
 #define NEXUS_WISP_ID_TAG STORE_DEFAULT_POOL_EXCLUDED_TAG
 #define PROGRESSION_FIRST_PVP_VERSION 8
 #define PROGRESSION_FIRST_FULL_ROSTER_VERSION 7
+#define PROGRESSION_STAR_RANK_KEY "star_rank"
 #define PROGRESSION_LOCAL_MAX_LEVEL PLAYER_MAX_LEVEL
 #define PROGRESSION_START_ENERGY_MAX 12
 #define PROGRESSION_START_STAMINA_MAX 8
@@ -788,6 +789,15 @@ static bool ProgressionJsonInt(const cJSON *obj, const char *key, int min, int m
     return true;
 }
 
+static bool ProgressionLoadStarRank(const cJSON *entry, Character *ch) {
+    int rank = 0;
+    if (cJSON_GetObjectItemCaseSensitive(entry, PROGRESSION_STAR_RANK_KEY) &&
+        !ProgressionJsonInt(entry, PROGRESSION_STAR_RANK_KEY, 0, HERO_STAR_RANK_MAX, &rank))
+        return false;
+    HeroStarsSetRank(ch, rank);
+    return true;
+}
+
 static bool ProgressionLoadPackPity(const cJSON *store, PlayerPackPity *out, int *count) {
     const cJSON *counters = cJSON_GetObjectItemCaseSensitive(store, PROGRESSION_PACK_PITY_KEY);
     *count = 0;
@@ -1257,7 +1267,8 @@ char *ProgressionSerialize(const Player *player) {
             !cJSON_AddStringToObject(entry, "tier", TIER_NAMES[ch->tier]) ||
             !cJSON_AddNumberToObject(entry, "level", ch->level) || !cJSON_AddNumberToObject(entry, "xp", ch->xp) ||
             !cJSON_AddBoolToObject(entry, "ascended", ch->ascended) ||
-            !cJSON_AddNumberToObject(entry, "consume_xp", ch->consume_xp)) {
+            !cJSON_AddNumberToObject(entry, "consume_xp", ch->consume_xp) ||
+            (ch->star_rank > 0 && !cJSON_AddNumberToObject(entry, PROGRESSION_STAR_RANK_KEY, ch->star_rank))) {
             cJSON_Delete(entry);
             goto save_json_failed;
         }
@@ -1918,6 +1929,7 @@ bool ProgressionLoadFromText(Player *player, const char *text, const char *origi
             int level_value = 0, xp_value = 0, consume_xp_value = 0;
             uint64_t instance_id = 0;
             if (valid && cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(entry, "ascended"))) GearApplyAscension(ch);
+            valid = valid && ProgressionLoadStarRank(entry, ch);
             valid = valid && tier_name[0] && strcmp(tier_name, TIER_NAMES[tier]) == 0 && ch->has_tier[tier] &&
                     ProgressionJsonInt(entry, "level", 1, ch->stats[tier].max_level, &level_value) &&
                     ProgressionJsonU64(entry, "instance_id", 1, PROGRESSION_JSON_MAX_SAFE_INTEGER, &instance_id);

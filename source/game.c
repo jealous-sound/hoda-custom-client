@@ -1675,6 +1675,10 @@ bool GameHandlePopupBack(Game *g) {
         GuiSoundPlay(SND_UI_POPUP_CLOSE);
         return true;
     }
+    if (g->screen == SCREEN_HEROES && HeroStarsViewCloseDialog()) {
+        GuiSoundPlay(SND_UI_POPUP_CLOSE);
+        return true;
+    }
     if (g->screen == SCREEN_HEROES && GearViewIsOpen()) {
         GearViewClose();
         GuiSoundPlay(SND_UI_POPUP_CLOSE);
@@ -2904,6 +2908,7 @@ void GameDestroy(Game *g) {
     GalleryDestroy(&g->gallery);
     RuneIconsUnload();
     GearIconsUnload();
+    HeroStarsUnload();
     HeroesDestroy(&g->heroes);
     LocUnload();
     if (!g->account_changed) ProgressionSave(&g->player);
