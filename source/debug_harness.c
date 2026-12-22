@@ -1002,7 +1002,10 @@ static int DebugAddStarHero(Game *game, const char *id, int rank) {
 
 static void DebugPrepareHeroStars(Game *game, DebugShot *shot) {
     bool merge = DebugShotIs(shot, "heroes_stars_merge"), help = DebugShotIs(shot, "heroes_stars_help");
-    if ((!merge && !help && !DebugShotIs(shot, "heroes_stars")) || shot->flow_started) return;
+    bool merge_all = DebugShotIs(shot, "heroes_stars_merge_all");
+    bool gold_short = DebugShotIs(shot, "heroes_stars_gold_short");
+    bool row = DebugShotIs(shot, "heroes_stars");
+    if ((!merge && !merge_all && !gold_short && !help && !row) || shot->flow_started) return;
     shot->flow_started = true;
     const char *id = getenv("HOD_STAR_HERO") ? getenv("HOD_STAR_HERO") : DEBUG_STAR_HERO;
     int target = DebugAddStarHero(game, id, EnvInt("HOD_STAR_RANK", DEBUG_STAR_RANK));
@@ -1021,7 +1024,10 @@ static void DebugPrepareHeroStars(Game *game, DebugShot *shot) {
     game->heroes.roster.sort = ROSTER_SORT_LEVEL;
     RosterRefreshOrder(&game->heroes.roster, &game->player);
     game->heroes.selected = target;
+    game->player.gold = EnvInt("HOD_STAR_GOLD", DEBUG_PACK_FUNDS);
     if (merge) HeroStarsViewOpenDialog(&game->player, target);
+    if (merge_all) HeroStarsViewPreview(&game->player, target, HeroStarsViewReachableRank(&game->player, target));
+    if (gold_short) HeroStarsViewOpenGoldShort();
     if (help) HeroStarsViewOpenHelp(&game->player, target, copies, needed);
 }
 

@@ -39,6 +39,12 @@ static const char *const HERO_STAR_TIER_KEYS[HERO_STAR_TIERS + 1] = {
     [HERO_STAR_TIER_GOLD] = "HODA_HERO_STARS_TIER_GOLD",
 };
 
+static const int HERO_STAR_GOLD_COST[HERO_STAR_TIERS + 1] = {
+    [HERO_STAR_TIER_BRONZE] = 500,
+    [HERO_STAR_TIER_SILVER] = 1000,
+    [HERO_STAR_TIER_GOLD] = 1500,
+};
+
 static const float HERO_STARS_ROW_STAR_OVERLAP = 0.95f;
 static const float HERO_STAR_PORTRAIT_CENTRE_Y = 83.0f / 128.0f;
 static const float HERO_STAR_PORTRAIT_SIZE = 20.0f / 128.0f;
@@ -83,6 +89,18 @@ int HeroStarRankWithCopies(int rank, int copies) {
 
 int HeroStarCopiesBetween(int rank, int reached) {
     return HeroStarBonusLevels(reached) - HeroStarBonusLevels(rank);
+}
+
+int HeroStarGoldBetween(int rank, int reached) {
+    int gold = 0;
+    for (int next = HeroStarClampRank(rank) + 1; next <= HeroStarClampRank(reached); next++)
+        gold += HERO_STAR_GOLD_COST[HeroStarTierOf(next)];
+    return gold;
+}
+
+int HeroStarRankWithGold(int rank, int reached, int gold) {
+    while (reached > rank && HeroStarGoldBetween(rank, reached) > gold) reached--;
+    return reached;
 }
 
 int HeroStarsLitBefore(int rank, int reached) {

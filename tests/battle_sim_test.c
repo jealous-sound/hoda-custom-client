@@ -8365,6 +8365,33 @@ static void TestHeroStarRanksClimbBronzeSilverGold(void) {
     assert(fabsf(HeroStarsEarningPulse(0.0) - 0.5f) < 0.001f);
 }
 
+static void TestStarsCostMoreGoldInEachTier(void) {
+    const struct {
+        int rank, reached, gold;
+    } costs[] = {
+        {0, 1, 500},
+        {4, 5, 500},
+        {5, 6, 1000},
+        {9, 10, 1000},
+        {10, 11, 1500},
+        {14, 15, 1500},
+        {0, 5, 2500},
+        {5, 10, 5000},
+        {10, 15, 7500},
+        {4, 6, 1500},
+        {0, 15, 15000},
+        {3, 3, 0},
+        {6, 5, 0},
+        {15, 16, 0},
+        {-1, 1, 500},
+    };
+    for (size_t i = 0; i < sizeof(costs) / sizeof(costs[0]); i++)
+        assert(HeroStarGoldBetween(costs[i].rank, costs[i].reached) == costs[i].gold);
+    assert(HeroStarRankWithGold(0, 15, 15000) == 15 && HeroStarRankWithGold(0, 15, 14999) == 14);
+    assert(HeroStarRankWithGold(4, 7, 1500) == 6 && HeroStarRankWithGold(4, 7, 1499) == 5);
+    assert(HeroStarRankWithGold(4, 7, 499) == 4 && HeroStarRankWithGold(4, 4, 99999) == 4);
+}
+
 static void TestSpareCopiesReachSeveralStarsAtOnce(void) {
     const struct {
         int rank, copies, reached;
@@ -8396,7 +8423,7 @@ static const char *StarTestUnownedRare(const cJSON *catalog, const Player *playe
 static void TestMergingEveryCopyMatchesMergingStarByStar(void) {
     cJSON *root = ProgressionLoadCharacterCatalog();
     const cJSON *catalog = cJSON_GetObjectItemCaseSensitive(root, "characters");
-    enum { SPARE_COPIES = 48 };
+    enum { SPARE_COPIES = 48, EVERY_STAR_GOLD = 15000 };
     int xp[2], level[2], left[2];
     for (int at_once = 0; at_once < 2; at_once++) {
         GearTestReset();
@@ -8409,6 +8436,7 @@ static void TestMergingEveryCopyMatchesMergingStarByStar(void) {
         hero->tier = hero->max_tier;
         for (int i = 0; i < SPARE_COPIES; i++) ConsumeTestAdd(&player, catalog, rare, &copy);
         int count = player.roster_count;
+        player.gold = EVERY_STAR_GOLD;
         while (PlayerStarTargetAllowed(&player, target)) {
             int rank = player.roster[target].star_rank, copies[HERO_STAR_COPIES_TO_MAX];
             int owned = PlayerStarCopies(&player, target, NULL, 0);
@@ -8418,7 +8446,7 @@ static void TestMergingEveryCopyMatchesMergingStarByStar(void) {
             target = PlayerStarMerge(&player, target, copies, spent);
             assert(target >= 0 && player.roster[target].star_rank == reached);
         }
-        assert(player.roster[target].star_rank == HERO_STAR_RANK_MAX);
+        assert(player.roster[target].star_rank == HERO_STAR_RANK_MAX && player.gold == 0);
         xp[at_once] = player.roster[target].xp;
         level[at_once] = player.roster[target].level;
         left[at_once] = PlayerStarCopies(&player, target, NULL, 0);
@@ -8469,8 +8497,12 @@ static void TestStarMergeTakesOnlySpareCopies(void) {
     player.roster[low_copy].xp = 400;
     int consumed = player.missions.counters[MISSION_STAT_CONSUMED];
     int combined = player.missions.counters[MISSION_STAT_COMBINED];
+    player.gold = 499;
+    assert(PlayerStarMerge(&player, target, cheapest, 1) == -1);
+    assert(player.gold == 499 && player.roster_count == count + 6 && player.roster[target].star_rank == 0);
+    player.gold = 700;
     int moved = PlayerStarMerge(&player, target, cheapest, 1);
-    assert(moved >= 0 && player.roster_count == count + 5);
+    assert(moved >= 0 && player.roster_count == count + 5 && player.gold == 200);
     hero = &player.roster[moved];
     assert(hero->xp >= 400);
     assert(player.missions.counters[MISSION_STAT_CONSUMED] == consumed + 1);
@@ -13492,6 +13524,7 @@ int main(void) {
     TestHeroStarRanksClimbBronzeSilverGold();
     TestStarMergeTakesOnlySpareCopies();
     TestSpareCopiesReachSeveralStarsAtOnce();
+    TestStarsCostMoreGoldInEachTier();
     TestMergingEveryCopyMatchesMergingStarByStar();
     TestBattleHeroBuildCarriesStarRank();
     TestMissionSeriesPicksTheClaimableTier();
