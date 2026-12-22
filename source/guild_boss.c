@@ -143,7 +143,7 @@ static const GuildBossLook *GuildBossLookAt(int index) {
     look->found = GuildBossRoster(&roster, boss);
     if (!look->found) return look;
     look->character = roster.chars[SQUAD_SLOT_LARGE];
-    look->portrait = GuiPortraitLoad(look->character.icon_prefab[GUILD_BOSS_TIER]);
+    look->portrait = GuiPortraitLoad(look->character.icon_prefab[GUILD_BOSS_TIER], PortraitRarityOf(&look->character));
     return look;
 }
 

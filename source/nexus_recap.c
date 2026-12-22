@@ -151,7 +151,11 @@ static float NexusRecapTileTime(const NexusRecapFanfare *fanfare) {
 }
 
 static Rarity NexusRecapTileRarity(const NexusRecap *recap, const Player *player, int index) {
-    return player->roster[recap->award.unit_roster[index]].original_rarity;
+    return CharacterShownRarity(&player->roster[recap->award.unit_roster[index]]);
+}
+
+static Rarity NexusRecapTileFrameRarity(const NexusRecap *recap, const Player *player, int index) {
+    return PortraitRarityOf(&player->roster[recap->award.unit_roster[index]]).framed;
 }
 
 static void NexusRecapStartTile(NexusRecap *recap, const Player *player) {
@@ -233,21 +237,6 @@ static void NexusRecapDrawCurrency(
     Vector2 measured = MeasureTextEx(font, text, size, 1.0f);
     Vector2 at = {row.x, row.y + (row.height - measured.y) * 0.5f};
     DrawTextEx(font, text, at, size, 1.0f, NexusRecapFade((Color){230, 230, 230, 255}, progress));
-}
-
-static GuiId NexusRecapHiddenPortrait(Rarity rarity) {
-    switch (rarity) {
-        case RARITY_COMMON:
-            return GUI_GALLERY_SHADOW_COMMON;
-        case RARITY_UNCOMMON:
-            return GUI_GALLERY_SHADOW_UNCOMMON;
-        case RARITY_RARE:
-            return GUI_GALLERY_SHADOW_RARE;
-        case RARITY_EPIC:
-            return GUI_GALLERY_SHADOW_EPIC;
-        default:
-            return GUI_GALLERY_SHADOW_LEGENDARY;
-    }
 }
 
 static Rectangle NexusRecapTileRect(int index, int count) {
@@ -344,7 +333,7 @@ static void NexusRecapDrawTile(const NexusRecap *recap, const Heroes *heroes, co
                          : 1.0f - age / fanfare->image_down;
     }
     Texture2D texture = revealed ? heroes->cards[card].portrait
-                                 : GuiTex(NexusRecapHiddenPortrait(NexusRecapTileRarity(recap, player, index)));
+                                 : GuiTex(PortraitHiddenTile(NexusRecapTileFrameRarity(recap, player, index)));
     UiDrawTexture(texture, NexusRecapScaled(tile, NEXUS_RECAP_TILE_IMAGE_SCALE * scale), WHITE);
 }
 

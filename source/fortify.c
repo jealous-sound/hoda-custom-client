@@ -20,6 +20,7 @@ typedef struct {
 typedef struct {
     char id[64];
     Rarity rarity;
+    PortraitRarity portrait_rarity;
     Faction faction;
     bool giant;
     bool has_tier[TIER_COUNT];
@@ -95,6 +96,7 @@ static void FortifyCatalogLoadHeroes(void) {
         FortifyHero *hero = &fortify_catalog.heroes[fortify_catalog.hero_count++];
         StrCopy(hero->id, sizeof(hero->id), parsed.id);
         hero->rarity = parsed.rarity;
+        hero->portrait_rarity = PortraitRarityOf(&parsed);
         hero->faction = parsed.faction;
         hero->giant = parsed.giant;
         hero->max_tier = parsed.max_tier;

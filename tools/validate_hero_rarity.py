@@ -116,10 +116,6 @@ def prizes_in(node):
             yield from prizes_in(value)
 
 
-def shown_rarity(hero):
-    return hero.get("original_rarity") or hero["rarity"]
-
-
 def hero_factions(hero):
     faction = hero.get("faction", "")
     return set(FACTIONS) if faction == EVERY_FACTION else set(faction.split(DUAL_FACTION_SEPARATOR))
@@ -136,7 +132,7 @@ def hero_reward_pools(catalog):
 def nexus_reward_rarities(catalog, faction=None):
     capped_rank = RARITIES.index(CAPPED_RARITY)
     return {
-        RARITIES.index(shown_rarity(hero)) + 1
+        RARITIES.index(hero["rarity"]) + 1
         for hero in catalog.values()
         if hero["rarity"] in RARITIES
         and RARITIES.index(hero["rarity"]) < capped_rank
@@ -147,7 +143,7 @@ def nexus_reward_rarities(catalog, faction=None):
 
 def pool_reward_rarities(catalog, pool):
     return {
-        RARITIES.index(shown_rarity(hero)) + 1
+        RARITIES.index(hero["rarity"]) + 1
         for hero in catalog.values()
         if hero_reward_pool(hero) == pool and hero.get("obtainable") and hero["rarity"] != BORN_ONLY_RARITY
     }
@@ -155,7 +151,7 @@ def pool_reward_rarities(catalog, pool):
 
 def wisp_reward_rarities(catalog):
     return {
-        RARITIES.index(shown_rarity(hero)) + 1
+        RARITIES.index(hero["rarity"]) + 1
         for hero in catalog.values()
         if UPGRADE_MATERIAL_GROUP in hero.get("groups", []) and hero["rarity"] != BORN_ONLY_RARITY
     }
@@ -195,7 +191,7 @@ def listed_hero_problems(event, catalog):
 
 def listed_reward_rarities(event, catalog):
     return {
-        RARITIES.index(shown_rarity(catalog[uid])) + 1
+        RARITIES.index(catalog[uid]["rarity"]) + 1
         for uid in event["reward_heroes"]
         if handed_out(catalog.get(uid))
     }
@@ -225,7 +221,7 @@ def play_reward_problems(nexus_maps, pvp_rules, catalog):
                 for number in sorted(set(node.get("reward_rarity", [])) - givable):
                     found.append(
                         f"{difficulty['id']} step {node['step']}: the Nexus rolls rarity {number}, "
-                        f"and no {heroes} is shown at it"
+                        f"and no {heroes} has it"
                     )
     for prize in prizes_in(pvp_rules.get("events", {})):
         hero = catalog.get(prize["id"]) if prize["kind"] == "unit" else None

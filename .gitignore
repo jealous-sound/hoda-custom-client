@@ -64,6 +64,7 @@ tests/drag_scroll_test
 tests/settings_test
 tests/season_test
 tests/store_listing_test
+tests/portrait_test
 tests/resource_read_test
 tests/platform_http_test
 tests/battle_arena_test

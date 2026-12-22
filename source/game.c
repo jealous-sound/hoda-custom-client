@@ -2899,6 +2899,7 @@ void GameDestroy(Game *g) {
     ConsumeCatalogUnload();
     FortifyDestroy(&g->fortify);
     FortifyCatalogUnload();
+    PortraitOverlaysUnload();
     StoreDestroy(&g->store);
     GalleryDestroy(&g->gallery);
     RuneIconsUnload();
