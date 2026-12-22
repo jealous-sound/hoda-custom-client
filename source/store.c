@@ -563,13 +563,16 @@ static HeroCard *StoreCurrentCard(const Store *store, Heroes *heroes) {
 }
 
 static PackReveal StoreCurrentReveal(const Store *store, Heroes *heroes) {
-    PackReveal reveal = {.rarity = RARITY_COMMON, .faction = FACTION_ALL, .base_scale = PackSceneBaseScale()};
+    PackReveal reveal = {
+        .rarity = RARITY_COMMON,
+        .faction = FACTION_ALL,
+        .base_scale = PackSceneBaseScale(),
+    };
     const HeroCard *card = StoreCurrentCard(store, heroes);
     if (!card) return reveal;
     const Character *ch = card->ch;
-    reveal.rarity = ch->original_rarity;
+    reveal.rarity = CharacterShownRarity(ch);
     reveal.faction = ch->faction;
-    reveal.stars = SquadPadStarRating(ch);
     reveal.base_scale = PackSceneBaseScale();
     reveal.tall = PackHeroIsTall(&store->opening_hero);
     return reveal;
@@ -577,7 +580,7 @@ static PackReveal StoreCurrentReveal(const Store *store, Heroes *heroes) {
 
 static void StorePlayCurrentRaritySound(const Store *store, Heroes *heroes) {
     const HeroCard *card = StoreCurrentCard(store, heroes);
-    if (card) GuiSoundPlay(StoreRevealSound(card->ch->original_rarity));
+    if (card) GuiSoundPlay(StoreRevealSound(CharacterShownRarity(card->ch)));
 }
 
 static void StoreSetStatus(Store *store, const char *message) {

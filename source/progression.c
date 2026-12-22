@@ -672,23 +672,31 @@ BattleRewardResult NexusResolveBattle(Player *player, const Nexus *nexus, int st
     return result;
 }
 
-static Rarity ProgressionDefinitionShownRarity(const cJSON *entry) {
-    const char *original = JsonStr(entry, "original_rarity");
-    return RarityFromString(original[0] ? original : JsonStr(entry, "rarity"));
-}
-
 static bool NexusRewardWispDefinition(const cJSON *entry) {
     return StoreHeroDefinitionSellable(entry) && strstr(JsonStr(entry, "id"), NEXUS_WISP_ID_TAG);
 }
 
-static bool NexusRewardHeroShownAt(const cJSON *entry, Rarity shown, const NexusEvent *event) {
-    if (ProgressionDefinitionShownRarity(entry) != shown) return false;
+static bool NexusRewardsHeroAt(const cJSON *entry, Rarity rarity, const NexusEvent *event) {
+    if (RarityFromString(JsonStr(entry, "rarity")) != rarity) return false;
     if (event && event->reward_hero_count > 0)
         return StoreHeroDefinitionSellable(entry) && NexusEventListsRewardHero(event, JsonStr(entry, "id"));
     if (event && event->rewards_wisps) return NexusRewardWispDefinition(entry);
     if (event && event->reward_pool[0]) return StoreHeroDefinitionInRewardPool(entry, event->reward_pool);
-    return StoreHeroDefinitionEligible(entry) && RarityFromString(JsonStr(entry, "rarity")) < RARITY_LEGENDARY &&
+    return StoreHeroDefinitionEligible(entry) && rarity < RARITY_LEGENDARY &&
            NexusEventRewardsFaction(event, FactionFromString(JsonStr(entry, "faction")));
+}
+
+static int NexusRewardPoolCount(const cJSON *catalog, Rarity rarity, const NexusEvent *event) {
+    int pool = 0;
+    const cJSON *entry = NULL;
+    cJSON_ArrayForEach(entry, catalog) pool += NexusRewardsHeroAt(entry, rarity, event);
+    return pool;
+}
+
+static Rarity NexusHighestRewardedRarity(const cJSON *catalog, Rarity rolled, const NexusEvent *event) {
+    Rarity rarity = rolled;
+    while (rarity > RARITY_COMMON && NexusRewardPoolCount(catalog, rarity, event) == 0) rarity--;
+    return rarity;
 }
 
 static void NexusGrantEscrowUnits(Player *player, const int *escrow_units, const NexusEvent *event, NexusAward *award) {
@@ -700,14 +708,15 @@ static void NexusGrantEscrowUnits(Player *player, const int *escrow_units, const
     cJSON *catalog = cJSON_GetObjectItemCaseSensitive(catalog_root, "characters");
     const cJSON *definitions[NEXUS_MAX_NODES];
     int count = 0;
-    for (int rarity = RARITY_COMMON; rarity <= RARITY_MYTHIC && count < NEXUS_MAX_NODES; rarity++) {
-        int pool = 0;
+    for (int rolled = RARITY_COMMON; rolled <= RARITY_MYTHIC && count < NEXUS_MAX_NODES; rolled++) {
+        if (escrow_units[rolled] <= 0) continue;
+        Rarity rarity = NexusHighestRewardedRarity(catalog, (Rarity)rolled, event);
+        int pool = NexusRewardPoolCount(catalog, rarity, event);
         cJSON *entry = NULL;
-        cJSON_ArrayForEach(entry, catalog) pool += NexusRewardHeroShownAt(entry, (Rarity)rarity, event);
-        for (int n = 0; n < escrow_units[rarity] && pool > 0 && count < NEXUS_MAX_NODES; n++) {
+        for (int n = 0; n < escrow_units[rolled] && pool > 0 && count < NEXUS_MAX_NODES; n++) {
             int pick = StoreRngRange(&player->store_rng_state, pool);
             cJSON_ArrayForEach(entry, catalog) {
-                if (!NexusRewardHeroShownAt(entry, (Rarity)rarity, event)) continue;
+                if (!NexusRewardsHeroAt(entry, rarity, event)) continue;
                 if (pick-- == 0) break;
             }
             if (entry) definitions[count++] = entry;

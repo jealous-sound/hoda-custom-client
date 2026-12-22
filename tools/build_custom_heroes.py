@@ -6,6 +6,7 @@ import json
 import sys
 from pathlib import Path
 
+import aura_ladder
 import hero_retier
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -170,7 +171,7 @@ def catalog_row(spec, shipped, rarities=None, bands=None):
 
 def build(specs, shipped, rarities=None, bands=None):
     rows = [catalog_row(spec, shipped, rarities, bands) for spec in specs]
-    return {"version": CATALOG_VERSION, "characters": rows}
+    return {"version": CATALOG_VERSION, "characters": aura_ladder.apply_to_rows(rows)}
 
 
 def render(specs, shipped, rarities=None, bands=None):

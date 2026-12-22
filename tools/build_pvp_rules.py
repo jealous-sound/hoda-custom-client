@@ -399,7 +399,7 @@ def rarity_rank(name):
 
 
 def shown_rarity(character, ascended):
-    return ASCENDED_SHOWN_RARITY if ascended else character.get("original_rarity") or character["rarity"]
+    return ASCENDED_SHOWN_RARITY if ascended else character["rarity"]
 
 
 def rarity_allowed(rules, rarity):

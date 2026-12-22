@@ -896,7 +896,7 @@ static void ConsumeResultsStep(ConsumeScreen *c, const Character *final) {
         c->results_tier = (Tier)promoted;
         c->model_request = true;
         c->attack_request = CONSUME_ATTACK_TIER;
-        c->fx_request = promote_fx[final->original_rarity];
+        c->fx_request = promote_fx[CharacterShownRarity(final)];
         GuiSoundPlay((SoundId)(SND_CONSUME_LEVEL_1 + Clamp(promoted, 0, CONSUME_LEVEL_SOUND_COUNT - 1)));
         return;
     }

@@ -96,13 +96,13 @@ class SquadRulesTest(unittest.TestCase):
         characters = {"UNIT_A": hero()}
         self.assertFalse(build_pvp_rules.squad_fits(rares, characters, [{"id": "UNIT_A"}, {"id": "UNIT_A"}]))
 
-    def test_rarity_rules_judge_the_rarity_on_the_card(self):
+    def test_rarity_rules_judge_the_rarity_on_the_panel(self):
         rares = build_pvp_rules.squad_rules(rarities=["Rare"])
-        shown_legendary = {**hero(), "original_rarity": "Legendary"}
-        shown_rare = {**hero("Epic"), "original_rarity": "Rare"}
-        self.assertFalse(judged(rares, shown_legendary))
-        self.assertTrue(judged(rares, shown_rare))
-        characters = {"UNIT_A": shown_rare}
+        drawn_legendary = {**hero(), "original_rarity": "Legendary"}
+        drawn_rare = {**hero("Epic"), "original_rarity": "Rare"}
+        self.assertTrue(judged(rares, drawn_legendary))
+        self.assertFalse(judged(rares, drawn_rare))
+        characters = {"UNIT_A": drawn_legendary}
         self.assertFalse(build_pvp_rules.squad_fits(rares, characters, [{"id": "UNIT_A", "ascended": True}]))
         uncapped = build_pvp_rules.squad_rules(members=build_pvp_rules.heroes(factions=["Red"]))
         self.assertTrue(build_pvp_rules.squad_fits(uncapped, characters, [{"id": "UNIT_A", "ascended": True}]))

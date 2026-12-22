@@ -1921,33 +1921,23 @@ static void TestTimelineCapacity(void) {
 }
 
 static void TestSquadPadStyles(void) {
-    for (int r = RARITY_COMMON; r <= RARITY_MYTHIC; r++)
-        for (int stars = 0; stars <= SQUAD_PAD_STAR_TIERS; stars++) {
-            const SquadPadStyle *plain = SquadPadStyleFor((Rarity)r, stars, false);
-            assert(plain->mesh == SQUAD_PAD_MESH_PLAIN);
-            assert(plain->star_layout == SQUAD_PAD_STARS_AT_SIDES);
-            assert(plain->glow_brightness == 0.0f);
-            assert(plain->beams == (r == RARITY_MYTHIC ? SQUAD_PAD_BEAMS_AT_SIDES : SQUAD_PAD_BEAMS_NONE));
-        }
-    assert(SquadPadStyleFor(RARITY_COMMON, 0, true)->mesh == SQUAD_PAD_MESH_PLAIN);
-    assert(SquadPadStyleFor(RARITY_UNCOMMON, 0, true)->mesh == SQUAD_PAD_MESH_PLAIN);
-    assert(SquadPadStyleFor(RARITY_RARE, 0, true)->mesh == SQUAD_PAD_MESH_CRACKED);
-    assert(SquadPadStyleFor(RARITY_RARE, 0, true)->glow_brightness == 0.0f);
-    assert(SquadPadStyleFor(RARITY_EPIC, 0, true)->mesh == SQUAD_PAD_MESH_CRACKED);
-    assert(SquadPadStyleFor(RARITY_EPIC, 0, true)->glow_brightness == SQUAD_PAD_EPIC_GLOW_BRIGHTNESS);
-    assert(SquadPadStyleFor(RARITY_LEGENDARY, 0, true) == &SQUAD_PAD_PLAIN_STYLES[RARITY_LEGENDARY]);
-    for (int stars = 1; stars <= SQUAD_PAD_STAR_TIERS; stars++) {
-        const SquadPadStyle *legendary = SquadPadStyleFor(RARITY_LEGENDARY, stars, true);
-        assert(legendary->mesh == SQUAD_PAD_MESH_CRACKED_DEEP);
-        assert(legendary->star_layout == SQUAD_PAD_STARS_FRONT_AND_BACK);
-        assert(legendary->beams == SQUAD_PAD_BEAMS_NONE);
-        const SquadPadStyle *mythic = SquadPadStyleFor(RARITY_MYTHIC, stars, true);
-        assert(mythic->mesh == SQUAD_PAD_MESH_CRACKED_DEEP);
-        assert(mythic->beams == (stars == 1 ? SQUAD_PAD_BEAMS_AT_CORNERS : SQUAD_PAD_BEAMS_AT_SIDES));
+    for (int r = RARITY_COMMON; r <= RARITY_MYTHIC; r++) {
+        const SquadPadStyle *plain = SquadPadStyleFor((Rarity)r, false);
+        assert(plain->mesh == SQUAD_PAD_MESH_PLAIN);
+        assert(plain->glow_brightness == 0.0f);
+        assert(plain->beams == (r == RARITY_MYTHIC));
+        assert(SquadPadStyleFor((Rarity)r, true)->beams == (r == RARITY_MYTHIC));
     }
-    assert(SquadPadStyleFor(RARITY_MYTHIC, 0, true)->beams == SQUAD_PAD_BEAMS_AT_SIDES);
-    assert(SquadPadStyleFor(RARITY_MYTHIC, 0, true)->mesh == SQUAD_PAD_MESH_CRACKED_DEEP);
-    assert(SquadPadStyleFor((Rarity)0, 0, true) == &SQUAD_PAD_PLAIN_STYLES[RARITY_COMMON]);
+    assert(SquadPadStyleFor(RARITY_COMMON, true)->mesh == SQUAD_PAD_MESH_PLAIN);
+    assert(SquadPadStyleFor(RARITY_UNCOMMON, true)->mesh == SQUAD_PAD_MESH_PLAIN);
+    assert(SquadPadStyleFor(RARITY_RARE, true)->mesh == SQUAD_PAD_MESH_CRACKED);
+    assert(SquadPadStyleFor(RARITY_RARE, true)->glow_brightness == 0.0f);
+    assert(SquadPadStyleFor(RARITY_EPIC, true)->mesh == SQUAD_PAD_MESH_CRACKED);
+    assert(SquadPadStyleFor(RARITY_EPIC, true)->glow_brightness == SQUAD_PAD_EPIC_GLOW_BRIGHTNESS);
+    assert(SquadPadStyleFor(RARITY_LEGENDARY, true)->mesh == SQUAD_PAD_MESH_CRACKED_DEEP);
+    assert(SquadPadStyleFor(RARITY_LEGENDARY, true)->glow_brightness == SQUAD_PAD_DEEP_GLOW_BRIGHTNESS);
+    assert(SquadPadStyleFor(RARITY_MYTHIC, true)->mesh == SQUAD_PAD_MESH_CRACKED_DEEP);
+    assert(SquadPadStyleFor((Rarity)0, true) == &SQUAD_PAD_PLAIN_STYLES[RARITY_COMMON]);
 
     int alphas = (int)(sizeof(SQUAD_PAD_BEAM_LIFE_ALPHAS) / sizeof(SQUAD_PAD_BEAM_LIFE_ALPHAS[0]));
     assert(SquadPadGradientAlpha(SQUAD_PAD_BEAM_LIFE_ALPHAS, alphas, 0.0f) == 0.0f);
@@ -1962,8 +1952,29 @@ static void TestSquadPadStyles(void) {
     for (size_t i = 0; i < sizeof(SQUAD_PAD_CRACKED_ART) / sizeof(SQUAD_PAD_CRACKED_ART[0]); i++)
         assert(ResourceExists(SQUAD_PAD_CRACKED_ART[i]));
     for (int r = RARITY_COMMON; r <= RARITY_MYTHIC; r++)
-        for (int stars = 0; stars <= SQUAD_PAD_STAR_TIERS; stars++)
-            assert(ResourceExists(SquadPadStyleFor((Rarity)r, stars, true)->texture));
+        assert(ResourceExists(SquadPadStyleFor((Rarity)r, true)->texture));
+}
+
+static void TestBasesFollowThePortraitFrame(void) {
+    static const struct {
+        Rarity drawn, played;
+        bool ascended;
+        const SquadPadStyle *base;
+    } cases[] = {
+        {RARITY_LEGENDARY, RARITY_RARE, false, &SQUAD_PAD_RARE_STYLE},
+        {RARITY_LEGENDARY, RARITY_EPIC, false, &SQUAD_PAD_EPIC_STYLE},
+        {RARITY_LEGENDARY, RARITY_LEGENDARY, false, &SQUAD_PAD_LEGENDARY_STYLE},
+        {RARITY_LEGENDARY, RARITY_RARE, true, &SQUAD_PAD_MYTHIC_STYLE},
+        {RARITY_EPIC, RARITY_UNCOMMON, false, &SQUAD_PAD_PLAIN_STYLES[RARITY_UNCOMMON]},
+        {RARITY_MYTHIC, RARITY_MYTHIC, false, &SQUAD_PAD_MYTHIC_STYLE},
+    };
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        Character ch = {
+            .original_rarity = cases[i].drawn, .rarity = cases[i].played, .ascended = cases[i].ascended, .stars = 1
+        };
+        assert(PortraitRarityOf(&ch).framed == CharacterShownRarity(&ch));
+        assert(SquadPadStyleFor(CharacterShownRarity(&ch), true) == cases[i].base);
+    }
 }
 
 static void TestLegendaryStars(void) {
@@ -1984,15 +1995,8 @@ static void TestLegendaryStars(void) {
         CharacterParse(CatalogFindCharacter(catalog, cases[i].id), &ch, &ability);
         assert(ch.rarity == RARITY_LEGENDARY);
         assert(ch.stars == cases[i].stars);
-        assert(SquadPadStarRating(&ch) == cases[i].stars);
     }
 
-    Character mythic = {.rarity = RARITY_MYTHIC, .original_rarity = RARITY_MYTHIC, .stars = 3};
-    Character epic = {.rarity = RARITY_EPIC, .original_rarity = RARITY_EPIC, .stars = 3};
-    Character drawn_legendary = {.rarity = RARITY_RARE, .original_rarity = RARITY_LEGENDARY, .stars = 2};
-    assert(SquadPadStarRating(&mythic) == 0);
-    assert(SquadPadStarRating(&epic) == 0);
-    assert(SquadPadStarRating(&drawn_legendary) == 2);
     assert(RarityBaseTier(RARITY_LEGENDARY) == 5);
     assert(RarityBaseTier(RARITY_MYTHIC) == 6);
     assert(RarityBaseTier(RARITY_EPIC) == 4);
@@ -2003,20 +2007,11 @@ static void TestLegendaryStars(void) {
         Character ch;
         Ability ability;
         CharacterParse(entry, &ch, &ability);
-        if (ch.original_rarity == RARITY_LEGENDARY) {
-            assert(ch.stars >= 1 && ch.stars <= 3);
-            assert(SquadPadStarRating(&ch) == ch.stars);
-            ratings[ch.stars]++;
-        } else {
-            assert(SquadPadStarRating(&ch) == 0);
-        }
+        if (ch.original_rarity != RARITY_LEGENDARY) continue;
+        assert(ch.stars >= 1 && ch.stars <= 3);
+        ratings[ch.stars]++;
     }
     assert(ratings[1] > 0 && ratings[2] > 0 && ratings[3] > 0);
-
-    assert(ResourceExists(CACHE_RESOURCE("base_gold_star")));
-    assert(FileExists(HOD_CACHE "meshes/legendary_base/stars_1.obj"));
-    assert(FileExists(HOD_CACHE "meshes/legendary_base/stars_2.obj"));
-    assert(FileExists(HOD_CACHE "meshes/legendary_base/stars_3.obj"));
     cJSON_Delete(root);
 }
 
@@ -2835,6 +2830,19 @@ static void TestGeneratedFxCurvesAndDragonJet(void) {
     free(battle);
 }
 
+static bool TestPortraitHasPaintedStars(const char *ref, int stars) {
+    Image painted = ResourceLoadImage(ref);
+    ImageFormat(&painted, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
+    Image filled = ImageCopy(painted);
+    PortraitPaintOverPaintedStars(&filled, stars);
+    size_t bytes = (size_t)painted.width * (size_t)painted.height * sizeof(Color);
+    bool changed = memcmp(painted.data, filled.data, bytes) != 0;
+    if (changed) fprintf(stderr, "portrait with painted stars has no baked star fill: %s\n", ref);
+    UnloadImage(filled);
+    UnloadImage(painted);
+    return changed;
+}
+
 static void TestPortraitCoverage(void) {
     cJSON *root = JsonLoadFile(HOD_CACHE "characters.json");
     assert(root);
@@ -2847,11 +2855,23 @@ static void TestPortraitCoverage(void) {
         Character ch;
         Ability ability;
         CharacterParse(entry, &ch, &ability);
+        const char *overlay = PortraitOverlayRef(PortraitRarityOf(&ch));
+        if (overlay && !ResourceExists(overlay)) fprintf(stderr, "missing portrait frame: %s\n", overlay);
+        assert(!overlay || ResourceExists(overlay));
+        if (overlay) {
+            const PortraitOverlay *frame = PortraitOverlayFor(PortraitRarityOf(&ch));
+            Rectangle art = PortraitArtRect(RARITY_COMMON);
+            assert(frame && frame->window.x == art.x && frame->window.y == art.y);
+            assert(frame->window.width == art.width && frame->window.height == art.height);
+        }
         for (int tier = 0; tier < TIER_COUNT; tier++) {
             assert(ch.icon_prefab[tier][0]);
             const char *ref = GuiPortraitRef(ch.icon_prefab[tier]);
             if (!ResourceExists(ref)) fprintf(stderr, "missing portrait: %s\n", ref);
             assert(ResourceExists(ref));
+            if (PortraitRarityOf(&ch).painted == RARITY_LEGENDARY &&
+                !ResourceExists(PortraitStarFillRef(ch.icon_prefab[tier])))
+                assert(!TestPortraitHasPaintedStars(ref, PortraitRarityOf(&ch).painted_stars));
             checked++;
         }
     }
@@ -5527,7 +5547,7 @@ static void TestNexusAwardGrantsHeroesAtTheRarityTheyShow(void) {
     static Player player;
     memset(&player, 0, sizeof(player));
     ProgressionInitializePlayerDefaults(&player);
-    const Rarity escrowed[] = {RARITY_COMMON, RARITY_EPIC, RARITY_LEGENDARY, RARITY_LEGENDARY, RARITY_LEGENDARY};
+    const Rarity escrowed[] = {RARITY_COMMON, RARITY_UNCOMMON, RARITY_RARE, RARITY_EPIC, RARITY_EPIC};
     const int escrowed_count = (int)(sizeof(escrowed) / sizeof(escrowed[0]));
     for (uint32_t seed = 1; seed <= 20; seed++) {
         PlayerLoadRoster(&player, HOD_CACHE "characters.json", HOD_CACHE "player_starter.json");
@@ -5539,9 +5559,51 @@ static void TestNexusAwardGrantsHeroesAtTheRarityTheyShow(void) {
         assert(award.unit_count == escrowed_count && player.roster_count == roster_before + escrowed_count);
         for (int n = 0; n < award.unit_count; n++) {
             const Character *hero = &player.roster[award.unit_roster[n]];
-            assert(CharacterShownRarity(hero) == escrowed[n] && hero->rarity < RARITY_LEGENDARY);
+            assert(hero->rarity == escrowed[n]);
         }
     }
+}
+
+static void TestAnUnclaimedLegendaryRollStillGrantsTheBestHeroTheEventHas(void) {
+    static Player player;
+    memset(&player, 0, sizeof(player));
+    ProgressionInitializePlayerDefaults(&player);
+    PlayerLoadRoster(&player, HOD_CACHE "characters.json", HOD_CACHE "player_starter.json");
+    player.nexus_run = (PlayerNexusRun){.committed = true};
+    player.nexus_run.escrow_units[RARITY_LEGENDARY] = 2;
+    NexusAward award = NexusAwardEscrow(&player, NULL);
+    assert(award.unit_count == 2);
+    for (int n = 0; n < award.unit_count; n++) assert(player.roster[award.unit_roster[n]].rarity == RARITY_EPIC);
+}
+
+static void TestMissionsCountHeroesAtTheRarityTheyPlayAt(void) {
+    Character heroes[] = {
+        {.id = "UNIT_A", .tier = TIER_IV, .level = 40},
+        {.id = "UNIT_A", .tier = TIER_IV, .level = 40, .ascended = true},
+        {.id = "UNIT_B", .tier = TIER_IV, .level = 60, .ascended = true},
+    };
+    static Player player;
+    player.roster = heroes;
+    player.roster_count = (int)(sizeof(heroes) / sizeof(heroes[0]));
+    for (int i = 0; i < player.roster_count; i++) {
+        heroes[i].rarity = RARITY_RARE;
+        heroes[i].original_rarity = RARITY_LEGENDARY;
+    }
+    assert(MissionCollected(&player, RARITY_RARE, TIER_IV) == 2);
+    assert(MissionCollected(&player, RARITY_LEGENDARY, TIER_IV) == 0);
+    assert(MissionCollected(&player, RARITY_MYTHIC, TIER_IV) == 0);
+    assert(MissionHighestHeroLevel(&player, &(MissionDef){.rarity = RARITY_RARE}) == 60);
+    assert(MissionHighestHeroLevel(&player, &(MissionDef){.rarity = RARITY_LEGENDARY}) == 0);
+}
+
+static void TestExpeditionRarityNeedsReadThePanel(void) {
+    ExpeditionTrait epic_or_better = {.kind = EXPEDITION_TRAIT_RARITY, .rarity = RARITY_EPIC, .count = 1};
+    Character hero = {.rarity = RARITY_RARE, .original_rarity = RARITY_LEGENDARY};
+    assert(!ExpeditionTraitMatches(&epic_or_better, &hero));
+    hero.ascended = true;
+    assert(ExpeditionTraitMatches(&epic_or_better, &hero));
+    Character epic = {.rarity = RARITY_EPIC, .original_rarity = RARITY_EPIC};
+    assert(ExpeditionTraitMatches(&epic_or_better, &epic));
 }
 
 static void TestFactionDailiesOnlyAwardHeroesOfTheirFaction(void) {
@@ -5621,11 +5683,45 @@ static void TestTheWispDailyAwardsOnlyWispsLegendaryIncluded(void) {
         for (int n = 0; n < award.unit_count; n++) {
             const Character *hero = &player.roster[award.unit_roster[n]];
             assert(strstr(hero->id, NEXUS_WISP_ID_TAG));
-            assert(CharacterShownRarity(hero) == RARITY_COMMON + n);
+            assert(hero->rarity == RARITY_COMMON + n);
             legendary_seen = legendary_seen || hero->rarity == RARITY_LEGENDARY;
         }
     }
     assert(legendary_seen);
+}
+
+static int NexusRollsOf(const cJSON *node, Rarity rarity) {
+    int rolls = 0;
+    const cJSON *rolled = NULL;
+    cJSON_ArrayForEach(rolled, cJSON_GetObjectItemCaseSensitive(node, "reward_rarity")) rolls +=
+        rolled->valueint == (int)rarity;
+    return rolls;
+}
+
+static void TestLegendaryCowsDropOnlyFromTheHardestBossesAndRarely(void) {
+    const struct {
+        const char *difficulty;
+        int legendary_one_in;
+    } bosses[] = {{"medium", 0}, {"hard", 0}, {"insane", 6}, {"nightmare", 4}};
+    cJSON *maps = JsonLoadFile("data/nexus_maps.json");
+    const cJSON *cow_level = NULL, *map = NULL;
+    cJSON_ArrayForEach(map, maps) if (!strcmp(JsonStr(map, "id"), "SecretCowLevel")) cow_level = map;
+    const cJSON *difficulties = cJSON_GetObjectItemCaseSensitive(cow_level, "difficulties");
+    assert(cJSON_GetArraySize(difficulties) == (int)(sizeof(bosses) / sizeof(bosses[0])));
+    for (int d = 0; d < cJSON_GetArraySize(difficulties); d++) {
+        const cJSON *difficulty = cJSON_GetArrayItem(difficulties, d), *node = NULL;
+        assert(!strcmp(JsonStr(difficulty, "difficulty"), bosses[d].difficulty));
+        cJSON_ArrayForEach(node, cJSON_GetObjectItemCaseSensitive(difficulty, "nodes")) {
+            bool legendary_here = JsonBool(node, "boss") && bosses[d].legendary_one_in;
+            assert(NexusRollsOf(node, RARITY_LEGENDARY) == (legendary_here ? 1 : 0));
+            if (legendary_here)
+                assert(
+                    cJSON_GetArraySize(cJSON_GetObjectItemCaseSensitive(node, "reward_rarity")) ==
+                    bosses[d].legendary_one_in
+                );
+        }
+    }
+    cJSON_Delete(maps);
 }
 
 static void TestTheCowLevelAwardsOnlyCowsLegendaryIncluded(void) {
@@ -5661,7 +5757,7 @@ static void TestTheCowLevelAwardsOnlyCowsLegendaryIncluded(void) {
         for (int n = 0; n < award.unit_count; n++) {
             const Character *hero = &player.roster[award.unit_roster[n]];
             assert(CharacterInGroup(hero, "Cow") && !hero->giant);
-            assert(CharacterShownRarity(hero) == cow_rarities[n]);
+            assert(hero->rarity == cow_rarities[n]);
             legendary_seen = legendary_seen || hero->rarity == RARITY_LEGENDARY;
         }
     }
@@ -5679,13 +5775,9 @@ static void TestTheCowLevelAwardsOnlyCowsLegendaryIncluded(void) {
     }
 }
 
-static int TestNexusRewardHeroesShownAt(const NexusEvent *event, Rarity shown) {
+static int TestNexusRewardHeroesAt(const NexusEvent *event, Rarity rarity) {
     cJSON *catalog_root = ProgressionLoadCharacterCatalog();
-    int count = 0;
-    const cJSON *entry = NULL;
-    cJSON_ArrayForEach(entry, cJSON_GetObjectItemCaseSensitive(catalog_root, "characters")) {
-        count += NexusRewardHeroShownAt(entry, shown, event);
-    }
+    int count = NexusRewardPoolCount(cJSON_GetObjectItemCaseSensitive(catalog_root, "characters"), rarity, event);
     cJSON_Delete(catalog_root);
     return count;
 }
@@ -5711,7 +5803,7 @@ static void TestKeyedEventsAwardOnlyTheHeroesTheyList(void) {
         int wanted = 0, droppable = 0;
         bool rolls[RARITY_MYTHIC + 1] = {0};
         for (int rarity = RARITY_COMMON; rarity <= RARITY_MYTHIC; rarity++) {
-            int heroes = TestNexusRewardHeroesShownAt(&event, (Rarity)rarity);
+            int heroes = TestNexusRewardHeroesAt(&event, (Rarity)rarity);
             droppable += heroes;
             rolls[rarity] = heroes > 0;
             wanted += rolls[rarity];
@@ -5836,6 +5928,7 @@ static void TestRuneMitigationAndRetaliation(void) {
     assert(SimDamageAfterResist(100, 600, 0) == SIM_RUNE_SHIELDED_HIT_MIN_DAMAGE);
     assert(SimDamageAfterResist(1000, 0, 75) == 250);
     assert(SimDamageAfterResist(1000, 0, 0) == 1000);
+    assert(SimDamageAfterResist(1000, 0, 125) == SIM_RUNE_SHIELDED_HIT_MIN_DAMAGE);
 
     BattleSim s = {0};
     Character attacker, target;
@@ -6011,8 +6104,8 @@ static void TestGalleryCatalogMatchesReferenceRules(void) {
         assert(unit->ability->key[0] == '\0' || unit->ability == &catalog.abilities[i]);
         if (i == 0) continue;
         const Character *previous = &catalog.units[i - 1];
-        assert(previous->original_rarity >= unit->original_rarity);
-        if (previous->original_rarity == unit->original_rarity)
+        assert(CharacterShownRarity(previous) >= CharacterShownRarity(unit));
+        if (CharacterShownRarity(previous) == CharacterShownRarity(unit))
             assert(
                 previous->stats[GalleryLowestTier(previous)].base_power >=
                 unit->stats[GalleryLowestTier(unit)].base_power
@@ -6666,6 +6759,48 @@ static void TestGearDamageMitigationAndVersus(void) {
     GearTestReset();
 }
 
+static int MitigatedDamageAgainst(int universal_pct, int versus_mage_pct, int rune_pct, bool mage) {
+    GearTestReset();
+    int universal =
+        GearTestDef(GEAR_STAT_DAMAGE_RESIST, universal_pct, GEAR_ON_BATTLE, PASSIVE_SCOPE_SELF, GEAR_BASIS_BASE);
+    int versus =
+        GearTestDef(GEAR_STAT_DAMAGE_RESIST, versus_mage_pct, GEAR_ON_BATTLE, PASSIVE_SCOPE_SELF, GEAR_BASIS_BASE);
+    gear_test_effects[gear_test_effect_count - 1].versus = GearTestGroupFilter("Mage");
+
+    BattleSim s = {0};
+    Character attacker = {0}, target = {0};
+    Ability abilities[2];
+    target.gear.defs[0] = (short)(universal + 1);
+    target.gear.defs[1] = (short)(versus + 1);
+    GearTestUnit(&s, &attacker, &abilities[0], 0, 2, 10000);
+    GearTestUnit(&s, &target, &abilities[1], 1, 2, 10000);
+    if (mage) {
+        attacker.group_count = 1;
+        StrCopy(attacker.groups[0], sizeof(attacker.groups[0]), "Mage");
+    }
+    SimUnitsBattleStartPassives(s.units, NULL);
+    s.rune_bonus[1].damage_resist_pct = rune_pct;
+    int damage = SimMitigatedDamage(&s, &s.units[2], &s.units[SQUAD_SLOT_COUNT + 2], 1000);
+    GearTestReset();
+    return damage;
+}
+
+static void TestUniversalDamageResistStopsAt75Pct(void) {
+    bool mage = true;
+    assert(MitigatedDamageAgainst(50, 0, 0, !mage) == 500);
+    assert(MitigatedDamageAgainst(75, 0, 0, !mage) == 250);
+    assert(MitigatedDamageAgainst(100, 0, 0, !mage) == 250);
+    assert(MitigatedDamageAgainst(50, 0, 75, !mage) == 250);
+}
+
+static void TestDamageResistVersusAGroupHasNoCap(void) {
+    bool mage = true;
+    assert(MitigatedDamageAgainst(0, 90, 0, mage) == 100);
+    assert(MitigatedDamageAgainst(100, 15, 0, mage) == 100);
+    assert(MitigatedDamageAgainst(100, 15, 0, !mage) == 250);
+    assert(MitigatedDamageAgainst(75, 50, 0, mage) == SIM_RUNE_SHIELDED_HIT_MIN_DAMAGE);
+}
+
 static void TestGearResistsScaleAilments(void) {
     GearTestReset();
     int immune = GearTestDef(GEAR_STAT_STUN_RESIST, 100, GEAR_ON_BATTLE, PASSIVE_SCOPE_SELF, GEAR_BASIS_BASE);
@@ -6719,6 +6854,124 @@ static void TestGearOnHitReactionsAndStealth(void) {
     s.units[2].gear.stealth = true;
     GearTestSwing(&s, 2);
     assert(s.units[idx].power == 1200);
+    GearTestReset();
+}
+
+typedef struct {
+    int stun, slow, drain;
+} EffectResists;
+
+static EffectResists EffectResistsUnderCuts(int own_pct, int rune_pct, int enemy_cut_pct) {
+    GearTestReset();
+    const GearStat stats[] = {GEAR_STAT_STUN_RESIST, GEAR_STAT_SLOW_RESIST, GEAR_STAT_DRAIN_RESIST};
+    BattleSim s = {0};
+    Character enemy = {0}, hero = {0};
+    Ability abilities[2];
+    for (int i = 0; i < 3; i++) {
+        int own = GearTestDef(stats[i], own_pct, GEAR_ON_BATTLE, PASSIVE_SCOPE_SELF, GEAR_BASIS_BASE);
+        int cut = GearTestDef(stats[i], -enemy_cut_pct, GEAR_ON_BATTLE, PASSIVE_SCOPE_ENEMIES, GEAR_BASIS_BASE);
+        hero.gear.defs[i] = (short)(own + 1);
+        enemy.gear.defs[i] = (short)(cut + 1);
+    }
+    GearTestUnit(&s, &enemy, &abilities[0], 0, 2, 10000);
+    GearTestUnit(&s, &hero, &abilities[1], 1, 2, 10000);
+    SimUnitsBattleStartPassives(s.units, NULL);
+    s.rune_bonus[1] =
+        (RuneBonus){.stun_resist_pct = rune_pct, .slow_resist_pct = rune_pct, .drain_resist_pct = rune_pct};
+    const SimUnit *target = &s.units[SQUAD_SLOT_COUNT + 2];
+    EffectResists resists = {SimStunResistPct(&s, target), SimSlowResistPct(&s, target), SimDrainResistPct(&s, target)};
+    GearTestReset();
+    return resists;
+}
+
+static void AssertEffectResists(EffectResists resists, int stun, int slow, int drain) {
+    assert(resists.stun == stun && resists.slow == slow && resists.drain == drain);
+}
+
+static void TestEnemyAurasStopAtTheResistFloors(void) {
+    AssertEffectResists(EffectResistsUnderCuts(0, 0, 40), 0, -40, -40);
+    AssertEffectResists(EffectResistsUnderCuts(0, 0, 80), 0, -50, -80);
+    AssertEffectResists(EffectResistsUnderCuts(0, 0, 160), 0, -50, -100);
+    AssertEffectResists(EffectResistsUnderCuts(30, 0, 50), 0, -20, -20);
+    AssertEffectResists(EffectResistsUnderCuts(30, 40, 50), 20, 20, 20);
+}
+
+static void TestOwnResistDrawbackReachesBelowTheAuraFloors(void) {
+    AssertEffectResists(EffectResistsUnderCuts(-25, 0, 0), -25, -25, -25);
+    AssertEffectResists(EffectResistsUnderCuts(-25, 0, 50), -25, -50, -75);
+    AssertEffectResists(EffectResistsUnderCuts(-25, 40, 50), 0, -35, -35);
+    AssertEffectResists(EffectResistsUnderCuts(-120, 0, 50), -120, -120, -120);
+}
+
+typedef struct {
+    int stuns, slows, drained;
+} EffectsLanded;
+
+static EffectsLanded EffectsLandedUnderEnemyCut(int enemy_cut_pct) {
+    GearTestReset();
+    const GearStat stats[] = {GEAR_STAT_STUN_RESIST, GEAR_STAT_SLOW_RESIST, GEAR_STAT_DRAIN_RESIST};
+    BattleSim s = {.rng = 9};
+    Character attacker = {0}, hero = {0};
+    Ability abilities[2];
+    for (int i = 0; i < 3; i++) {
+        int cut = GearTestDef(stats[i], -enemy_cut_pct, GEAR_ON_BATTLE, PASSIVE_SCOPE_ENEMIES, GEAR_BASIS_BASE);
+        attacker.gear.defs[i] = (short)(cut + 1);
+    }
+    GearTestUnit(&s, &attacker, &abilities[0], 0, 2, 100000);
+    GearTestUnit(&s, &hero, &abilities[1], 1, 2, 100000);
+    SimUnitsBattleStartPassives(s.units, NULL);
+    SimUnit *target = &s.units[SQUAD_SLOT_COUNT + 2];
+    AttackRecipe hit = {
+        .target = RECIPE_TARGET_ABILITY,
+        .stun_pct = 30,
+        .slow_pct = 30,
+        .slow_amt = -50,
+        .drain_pct = 10,
+        .drain_chance = 30,
+        .status_only = true
+    };
+    EffectsLanded landed = {0};
+    for (int swing = 0; swing < 200; swing++) {
+        SimAttack(&s, 2, &SIM_RECIPE_DEFAULT, &hit, true, false);
+        landed.stuns += target->stunned;
+        landed.slows += target->cur_initiative != 0;
+        landed.drained += target->start_power - target->power;
+        target->stunned = false;
+        target->cur_initiative = 0;
+        target->power = target->start_power;
+        s.action_count = 0;
+    }
+    GearTestReset();
+    return landed;
+}
+
+static void TestResistFloorsCapHowOftenEffectsLand(void) {
+    EffectsLanded uncut = EffectsLandedUnderEnemyCut(0), at_slow_floor = EffectsLandedUnderEnemyCut(50),
+                  far_below = EffectsLandedUnderEnemyCut(300);
+    assert(uncut.stuns > 0 && uncut.slows > 0 && uncut.drained > 0);
+    assert(at_slow_floor.stuns == uncut.stuns && far_below.stuns == uncut.stuns);
+    assert(at_slow_floor.slows > uncut.slows && far_below.slows == at_slow_floor.slows);
+    assert(at_slow_floor.drained == uncut.drained && far_below.drained == uncut.drained);
+}
+
+static void TestResistCutsFromHitsStopAtTheFloor(void) {
+    GearTestReset();
+    int sludge = GearTestDef(GEAR_STAT_SLOW_RESIST, -30, GEAR_ON_SELF_HIT, PASSIVE_SCOPE_ENEMIES, GEAR_BASIS_BASE);
+    int jolt = GearTestDef(GEAR_STAT_STUN_RESIST, -30, GEAR_ON_SELF_HIT, PASSIVE_SCOPE_ENEMIES, GEAR_BASIS_BASE);
+    BattleSim s = {.rng = 5};
+    Character attacker = {0}, target = {0};
+    Ability abilities[2];
+    target.gear.defs[0] = (short)(sludge + 1);
+    target.gear.defs[1] = (short)(jolt + 1);
+    GearTestUnit(&s, &attacker, &abilities[0], 0, 2, 100000);
+    GearTestUnit(&s, &target, &abilities[1], 1, 2, 100000);
+    SimUnitsBattleStartPassives(s.units, NULL);
+    const int slow_resist_after_hit[] = {-30, SIM_SLOW_RESIST_AURA_FLOOR_PCT, SIM_SLOW_RESIST_AURA_FLOOR_PCT};
+    for (int hit = 0; hit < 3; hit++) {
+        GearTestSwing(&s, 2);
+        assert(SimSlowResistPct(&s, &s.units[2]) == slow_resist_after_hit[hit]);
+        assert(SimStunResistPct(&s, &s.units[2]) == SIM_STUN_RESIST_AURA_FLOOR_PCT);
+    }
     GearTestReset();
 }
 
@@ -8547,6 +8800,34 @@ static void TestPvpTopBotFieldsMaxedHeroesInMythicGear(void) {
     }
 }
 
+static void TestPanelNamesTheRarityOnTheFrame(void) {
+    static const char *const names[] = {
+        "", "RARITY_COMMON", "RARITY_UNCOMMON", "RARITY_RARE", "RARITY_EPIC", "RARITY_LEGENDARY"
+    };
+    static GalleryCatalog catalog;
+    static HeroCard card;
+    GalleryCatalogLoad(&catalog, HOD_CACHE "characters.json");
+    bool checked[RARITY_MYTHIC + 1][RARITY_MYTHIC + 1] = {0};
+    int demoted = 0;
+    for (int i = 0; i < catalog.count; i++) {
+        const Character *unit = &catalog.units[i];
+        Rarity framed = PortraitRarityOf(unit).framed;
+        if (framed > RARITY_LEGENDARY || checked[unit->original_rarity][framed]) continue;
+        checked[unit->original_rarity][framed] = true;
+        demoted += framed < unit->original_rarity;
+
+        memset(&card, 0, sizeof(card));
+        HeroCardBuild(&card, unit);
+        assert(!strcmp(card.rarity, LocGet(names[framed])));
+
+        Store store = {.reveal_index = 0, .result_count = 1, .result_roster_indices = {0}};
+        Heroes heroes = {.cards = &card, .card_count = 1};
+        assert(StoreCurrentReveal(&store, &heroes).rarity == framed);
+    }
+    assert(demoted > 0);
+    GalleryCatalogUnload(&catalog);
+}
+
 static void TestAscendedHeroesShowAsMythic(void) {
     Character plain = {.rarity = RARITY_LEGENDARY, .original_rarity = RARITY_LEGENDARY};
     assert(CharacterShownRarity(&plain) == RARITY_LEGENDARY);
@@ -9895,7 +10176,7 @@ static void TestPvpSquadRulesCapAndListRarities(void) {
     assert(PvpTestJudge(&capped, NULL, NULL, NULL, NULL, PVP_RULE_ANY_SIDE).kind == PVP_SQUAD_EMPTY);
 }
 
-static void TestPvpSquadRulesJudgeTheRarityOnTheCard(void) {
+static void TestPvpSquadRulesJudgeTheRarityOnThePanel(void) {
     PvpSquadRules rares = PvpTestRules(
         "{\"max_rarity\":\"\",\"rarities\":[\"Rare\"],\"unique_heroes\":false,"
         "\"members\":{\"factions\":[],\"groups\":[]},\"sides\":[]}"
@@ -9904,10 +10185,10 @@ static void TestPvpSquadRulesJudgeTheRarityOnTheCard(void) {
     drawn_legendary.original_rarity = RARITY_LEGENDARY;
     Character drawn_rare = PvpTestHero("UNIT_B", RARITY_EPIC, FACTION_RED, false, NULL);
     drawn_rare.original_rarity = RARITY_RARE;
-    assert(PvpTestJudge(&rares, &drawn_legendary, NULL, NULL, NULL, PVP_RULE_ANY_SIDE).kind == PVP_SQUAD_RARITY);
-    assert(PvpTestJudge(&rares, &drawn_rare, NULL, NULL, NULL, PVP_RULE_ANY_SIDE).kind == PVP_SQUAD_ALLOWED);
-    drawn_rare.ascended = true;
+    assert(PvpTestJudge(&rares, &drawn_legendary, NULL, NULL, NULL, PVP_RULE_ANY_SIDE).kind == PVP_SQUAD_ALLOWED);
     assert(PvpTestJudge(&rares, &drawn_rare, NULL, NULL, NULL, PVP_RULE_ANY_SIDE).kind == PVP_SQUAD_RARITY);
+    drawn_legendary.ascended = true;
+    assert(PvpTestJudge(&rares, &drawn_legendary, NULL, NULL, NULL, PVP_RULE_ANY_SIDE).kind == PVP_SQUAD_RARITY);
 }
 
 static void TestPvpSquadRulesFactionsLetLargeCreaturesJoinButGroupsDoNot(void) {
@@ -13019,7 +13300,7 @@ int main(void) {
     TestPvpEventResultsKeepNineteenUnclaimedFirst();
     TestPvpEventMatchmakingFollowsBanners();
     TestPvpSquadRulesCapAndListRarities();
-    TestPvpSquadRulesJudgeTheRarityOnTheCard();
+    TestPvpSquadRulesJudgeTheRarityOnThePanel();
     TestPvpSquadRulesFactionsLetLargeCreaturesJoinButGroupsDoNot();
     TestPvpSquadRulesSidesPickTheFirstSideTheWholeSquadFits();
     TestPvpRuleEventBotsDefendWithSquadsTheRuleAllows();
@@ -13082,6 +13363,7 @@ int main(void) {
     TestPvpBotRunesComeWithTheSquadNotTheViewersLevel();
     TestPvpTopBotFieldsMaxedHeroesInMythicGear();
     TestPvpBotGearTravelsInTheReplay();
+    TestPanelNamesTheRarityOnTheFrame();
     TestAscendedHeroesShowAsMythic();
     TestNewsFeedLeadsWithAnnouncementsWhileTheyRun();
     TestAnnouncementsAndTheEventBuffCapReadInEveryLanguage();
@@ -13146,7 +13428,13 @@ int main(void) {
     TestGearStatAurasAddThenMultiply();
     TestGearAuraRespectsGroupAndWearerFilters();
     TestGearDamageMitigationAndVersus();
+    TestUniversalDamageResistStopsAt75Pct();
+    TestDamageResistVersusAGroupHasNoCap();
     TestGearResistsScaleAilments();
+    TestEnemyAurasStopAtTheResistFloors();
+    TestOwnResistDrawbackReachesBelowTheAuraFloors();
+    TestResistFloorsCapHowOftenEffectsLand();
+    TestResistCutsFromHitsStopAtTheFloor();
     TestGearOnHitReactionsAndStealth();
     TestHeroAuraTriggersFireWhenHit();
     TestHeroAuraDefenderAbsorbsItsStatedShare();
@@ -13229,11 +13517,15 @@ int main(void) {
     TestServerActionsStayLocalWithoutABackend();
     TestNexusAwardReadsTheServerReply();
     TestNexusAwardGrantsHeroesAtTheRarityTheyShow();
+    TestAnUnclaimedLegendaryRollStillGrantsTheBestHeroTheEventHas();
+    TestMissionsCountHeroesAtTheRarityTheyPlayAt();
+    TestExpeditionRarityNeedsReadThePanel();
     TestNexusRecapTapOpensOnlyARevealedHeroCard();
     TestMessagePopupBackArrowStraddlesTheTopLeftCorner();
     TestQuestsEnterMapNeedsRosterRoom();
     TestFactionDailiesOnlyAwardHeroesOfTheirFaction();
     TestTheWispDailyAwardsOnlyWispsLegendaryIncluded();
+    TestLegendaryCowsDropOnlyFromTheHardestBossesAndRarely();
     TestTheCowLevelAwardsOnlyCowsLegendaryIncluded();
     TestKeyedEventsAwardOnlyTheHeroesTheyList();
     TestNexusLootRowsStayInsideTheLorePanelBody();
@@ -13303,6 +13595,7 @@ int main(void) {
     TestTimelineCapacity();
     TestLegendaryStars();
     TestSquadPadStyles();
+    TestBasesFollowThePortraitFrame();
     TestCatalogStatGrowth();
     TestLegendaryLevelCapsFollowTheirStars();
     TestTierStatsGrowEvenlyToTheCapAndOnThroughAscension();

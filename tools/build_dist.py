@@ -77,7 +77,8 @@ HOME_SCENE_PIECES = (
     "env_flag_cloth2",
     "env_flag_poles",
 )
-LEGENDARY_STAR_COUNT = 3
+BASE_STARS_RELEASES_BEFORE_STARLESS_BASES_DRAW = tuple(f"legendary_base/stars_{stars}.obj" for stars in (1, 2, 3))
+BASE_STAR_TEXTURE_RELEASES_BEFORE_STARLESS_BASES_DRAW = "base_gold_star"
 PLAINS_SCENE_RELEASES_BEFORE_ARENAS_EXIT_WITHOUT = (
     "bg_plains_01_pre/reconstructed/scene.json",
     "bg_plains_01_pre/reconstructed/scene.bin",
@@ -91,7 +92,7 @@ RUNTIME_MESHES = (
     "MainMenuContainer/ply_vertexcolor/trainscrn_flag.ply",
     "charbase_t1_pre/char_base.obj",
     "charbase_t1_pre/plane_primitive.obj",
-    *(f"legendary_base/stars_{star}.obj" for star in range(1, LEGENDARY_STAR_COUNT + 1)),
+    *BASE_STARS_RELEASES_BEFORE_STARLESS_BASES_DRAW,
     "PackOpening_pre/PackOpening_pre_vertexcolor.glb",
     *PLAINS_SCENE_RELEASES_BEFORE_ARENAS_EXIT_WITHOUT,
 )
@@ -199,6 +200,7 @@ def loose_content_files(root: Path) -> list[str]:
 
 def runtime_bundle_files(root: Path, loose: list[str]) -> list[str]:
     reach = cache_reach.game_reach(root / SOURCE_DIR, [root / relative for relative in loose if names_data(relative)])
+    cache_reach.add_ref(reach, BASE_STAR_TEXTURE_RELEASES_BEFORE_STARLESS_BASES_DRAW)
     bundles = cache_reach.load_bundles(root, cache_reach.bundle_files(root, ORIGINAL_BUNDLES))
     return sorted(cache_reach.reachable_bundles(bundles, reach))
 
