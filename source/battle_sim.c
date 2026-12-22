@@ -34,6 +34,11 @@ typedef struct {
 #define SIM_GEAR_TARGET_RULE_CAPACITY 16
 #define SIM_TARGET_ROLL_RESOLUTION 10000u
 #define SIM_IMMUNE_RESIST_PCT 100
+#define SIM_STUN_RESIST_AURA_FLOOR_PCT 0
+#define SIM_SLOW_RESIST_AURA_FLOOR_PCT (-50)
+#define SIM_DRAIN_RESIST_AURA_FLOOR_PCT (-100)
+#define SIM_UNIVERSAL_DAMAGE_RESIST_MAX_PCT 75
+#define SIM_DAMAGE_RESIST_MAX_PCT 100
 #define SIM_GEAR_DEATH_PASSES 4
 #define SIM_GEAR_ACTION_RESERVE 64
 #define SIM_DEFENDER_ABSORB_PCT 25
@@ -56,6 +61,7 @@ typedef struct {
 typedef struct {
     int damage_resist_pct, raw_damage_resist;
     int stun_resist_pct, slow_resist_pct, drain_resist_pct;
+    int stun_resist_aura_cut_pct, slow_resist_aura_cut_pct, drain_resist_aura_cut_pct;
     int curse_power_resist_pct, curse_health_resist_pct;
     int defender_pct;
     bool stun_immune, slow_immune, drain_immune, curse_power_immune, curse_health_immune;
@@ -1055,6 +1061,27 @@ static void SimGearApplyStat(SimGearState *gear, GearStat stat, int value) {
     }
 }
 
+static void SimGearAddAuraCut(SimGearState *gear, GearStat stat, int cut) {
+    switch (stat) {
+        case GEAR_STAT_STUN_RESIST:
+            gear->stun_resist_aura_cut_pct += cut;
+            break;
+        case GEAR_STAT_SLOW_RESIST:
+            gear->slow_resist_aura_cut_pct += cut;
+            break;
+        case GEAR_STAT_DRAIN_RESIST:
+            gear->drain_resist_aura_cut_pct += cut;
+            break;
+        default:
+            break;
+    }
+}
+
+static void SimGearApplyStatFrom(const SimUnit *wearer, SimUnit *recipient, GearStat stat, int value) {
+    SimGearApplyStat(&recipient->gear, stat, value);
+    if (wearer != recipient && value < 0) SimGearAddAuraCut(&recipient->gear, stat, -value);
+}
+
 static bool SimGearStatIsTargetRule(GearStat stat) {
     return stat == GEAR_STAT_TARGET_MATCH || stat == GEAR_STAT_TARGET_AVOID || stat == GEAR_STAT_ASSASSINATE_MATCH;
 }
@@ -1154,9 +1181,9 @@ static void SimUnitsGearAuras(
                     else if (effect->stat == GEAR_STAT_BONUS_DAMAGE)
                         recipient->damage_bonus_pct += SimGearSharedPct(share, value);
                     else if (SimGearStatIsPooled(effect->stat))
-                        SimGearApplyStat(&recipient->gear, effect->stat, SimGearShared(share, value));
+                        SimGearApplyStatFrom(wearer, recipient, effect->stat, SimGearShared(share, value));
                     else
-                        SimGearApplyStat(&recipient->gear, effect->stat, value);
+                        SimGearApplyStatFrom(wearer, recipient, effect->stat, value);
                 }
             }
         }
@@ -1597,6 +1624,36 @@ static int SimResistOrImmune(bool immune, int resist_pct) {
     return immune && resist_pct < SIM_IMMUNE_RESIST_PCT ? SIM_IMMUNE_RESIST_PCT : resist_pct;
 }
 
+static int SimResistAfterAuraCuts(int resist_pct, int aura_cut_pct, int floor_pct) {
+    int uncut_pct = resist_pct + aura_cut_pct;
+    int lowest_pct = uncut_pct < floor_pct ? uncut_pct : floor_pct;
+    return resist_pct < lowest_pct ? lowest_pct : resist_pct;
+}
+
+static int SimStunResistPct(const BattleSim *s, const SimUnit *t) {
+    int resist_pct = s->rune_bonus[t->side].stun_resist_pct + t->gear.stun_resist_pct;
+    return SimResistOrImmune(
+        t->gear.stun_immune,
+        SimResistAfterAuraCuts(resist_pct, t->gear.stun_resist_aura_cut_pct, SIM_STUN_RESIST_AURA_FLOOR_PCT)
+    );
+}
+
+static int SimSlowResistPct(const BattleSim *s, const SimUnit *t) {
+    int resist_pct = s->rune_bonus[t->side].slow_resist_pct + t->gear.slow_resist_pct;
+    return SimResistOrImmune(
+        t->gear.slow_immune,
+        SimResistAfterAuraCuts(resist_pct, t->gear.slow_resist_aura_cut_pct, SIM_SLOW_RESIST_AURA_FLOOR_PCT)
+    );
+}
+
+static int SimDrainResistPct(const BattleSim *s, const SimUnit *t) {
+    int resist_pct = s->rune_bonus[t->side].drain_resist_pct + t->gear.drain_resist_pct;
+    return SimResistOrImmune(
+        t->gear.drain_immune,
+        SimResistAfterAuraCuts(resist_pct, t->gear.drain_resist_aura_cut_pct, SIM_DRAIN_RESIST_AURA_FLOOR_PCT)
+    );
+}
+
 static bool SimEffectLands(BattleSim *s, int chance_pct, int resist_pct) {
     if (chance_pct <= 0) return false;
     if (resist_pct < 0) chance_pct -= resist_pct;
@@ -1606,22 +1663,28 @@ static bool SimEffectLands(BattleSim *s, int chance_pct, int resist_pct) {
 static int SimDamageAfterResist(int damage, int shield, int resist) {
     if (damage <= 0 || (!shield && !resist)) return damage;
     int mitigated = damage - shield;
-    if (resist > RUNE_RESIST_MAX_PCT) resist = RUNE_RESIST_MAX_PCT;
+    if (resist > SIM_DAMAGE_RESIST_MAX_PCT) resist = SIM_DAMAGE_RESIST_MAX_PCT;
     if (resist != 0) mitigated = (int)lroundf(mitigated * ((100 - resist) / 100.0f));
     return mitigated > SIM_RUNE_SHIELDED_HIT_MIN_DAMAGE ? mitigated : SIM_RUNE_SHIELDED_HIT_MIN_DAMAGE;
 }
 
+static int SimDamageResistPct(int universal, int versus) {
+    if (universal > SIM_UNIVERSAL_DAMAGE_RESIST_MAX_PCT) universal = SIM_UNIVERSAL_DAMAGE_RESIST_MAX_PCT;
+    return universal + versus;
+}
+
 static int SimMitigatedDamage(const BattleSim *s, const SimUnit *actor, const SimUnit *t, int damage) {
     const RuneBonus *bonus = &s->rune_bonus[t->side];
-    int shield =
-        bonus->damage_shield + t->gear.raw_damage_resist + SimGearVersusStat(s, t, actor, GEAR_STAT_RAW_DAMAGE_RESIST);
-    int resist =
-        bonus->damage_resist_pct + t->gear.damage_resist_pct + SimGearVersusStat(s, t, actor, GEAR_STAT_DAMAGE_RESIST);
+    int shield = bonus->damage_shield + t->gear.raw_damage_resist;
+    int versus_shield = SimGearVersusStat(s, t, actor, GEAR_STAT_RAW_DAMAGE_RESIST);
+    int universal = bonus->damage_resist_pct + t->gear.damage_resist_pct;
+    int versus = SimGearVersusStat(s, t, actor, GEAR_STAT_DAMAGE_RESIST);
     if (s->stat_budget) {
-        resist += StatBudgetFlatResistPct(s->stat_budget, shield);
-        shield = 0;
+        universal += StatBudgetFlatResistPct(s->stat_budget, shield);
+        versus += StatBudgetFlatResistPct(s->stat_budget, versus_shield);
+        shield = versus_shield = 0;
     }
-    return SimDamageAfterResist(damage, shield, resist);
+    return SimDamageAfterResist(damage, shield + versus_shield, SimDamageResistPct(universal, versus));
 }
 
 static bool SimSideSeesStealth(const BattleSim *s, int side) {
@@ -1675,22 +1738,21 @@ SimGearTriggerAmount(BattleSim *s, const GearEffect *effect, int value, const Si
             base = effect->basis == GEAR_BASIS_DAMAGE ? amount : recipient->max_health;
             return (int)lroundf(base * pct);
         case GEAR_STAT_DRAIN:
-            if (SimRuneResists(
-                    s,
-                    SimResistOrImmune(
-                        recipient->gear.drain_immune,
-                        s->rune_bonus[recipient->side].drain_resist_pct + recipient->gear.drain_resist_pct
-                    )
-                ))
-                return 0;
+            if (SimRuneResists(s, SimDrainResistPct(s, recipient))) return 0;
             return (int)lroundf(recipient->start_power * pct);
         default:
             return value;
     }
 }
 
-static void
-SimGearReactionAdd(BattleSim *s, SimGearReaction *reaction, const GearEffect *effect, SimUnit *recipient, int amount) {
+static void SimGearReactionAdd(
+    BattleSim *s,
+    SimGearReaction *reaction,
+    const SimUnit *wearer,
+    const GearEffect *effect,
+    SimUnit *recipient,
+    int amount
+) {
     int idx = (int)(recipient - s->units);
     BattleSimTarget *t = &reaction->targets[idx];
     t->unit = idx;
@@ -1714,7 +1776,7 @@ SimGearReactionAdd(BattleSim *s, SimGearReaction *reaction, const GearEffect *ef
             t->damage_bonus_delta += (float)amount;
             break;
         default:
-            SimGearApplyStat(&recipient->gear, effect->stat, amount);
+            SimGearApplyStatFrom(wearer, recipient, effect->stat, amount);
             return;
     }
     reaction->touched[idx] = true;
@@ -1788,14 +1850,14 @@ static void SimGearFireEffect(
             if (metered)
                 amounts[idx] += fired;
             else
-                SimGearReactionAdd(s, reaction, effect, recipient, fired);
+                SimGearReactionAdd(s, reaction, wearer, effect, recipient, fired);
         }
         reached[idx] = metered && multiplier > 0;
     }
     if (!metered) return;
     if (s->stat_budget) SimGearMeterTrigger(s, reaction, &wearer->gear_trigger_worth[source], effect, amounts);
     for (int idx = 0; idx < SIM_UNIT_COUNT; idx++)
-        if (reached[idx]) SimGearReactionAdd(s, reaction, effect, &s->units[idx], amounts[idx]);
+        if (reached[idx]) SimGearReactionAdd(s, reaction, wearer, effect, &s->units[idx], amounts[idx]);
 }
 
 static void SimGearFireTrigger(
@@ -1994,18 +2056,10 @@ static void SimAttack(
         BattleAilment ailments = AIL_NONE;
         const RuneBonus *defense = &s->rune_bonus[t->side];
         const SimGearState *gear = &t->gear;
-        if (SimEffectLands(
-                s, hit->stun_pct, SimResistOrImmune(gear->stun_immune, defense->stun_resist_pct + gear->stun_resist_pct)
-            ))
-            ailments |= AIL_STUNNED;
-        if (SimEffectLands(
-                s, hit->slow_pct, SimResistOrImmune(gear->slow_immune, defense->slow_resist_pct + gear->slow_resist_pct)
-            ))
-            bt.initiative_delta += hit->slow_amt;
+        if (SimEffectLands(s, hit->stun_pct, SimStunResistPct(s, t))) ailments |= AIL_STUNNED;
+        if (SimEffectLands(s, hit->slow_pct, SimSlowResistPct(s, t))) bt.initiative_delta += hit->slow_amt;
         if (hit->drain_pct > 0 && (hit->drain_chance == 0 || SimChance(s, hit->drain_chance)) &&
-            !SimRuneResists(
-                s, SimResistOrImmune(gear->drain_immune, defense->drain_resist_pct + gear->drain_resist_pct)
-            ))
+            !SimRuneResists(s, SimDrainResistPct(s, t)))
             bt.power_delta -= (int)lroundf(actor->power * (hit->drain_pct / 100.0f));
         if (SimEffectLands(
                 s, hit->curse_power_pct, SimResistOrImmune(gear->curse_power_immune, gear->curse_power_resist_pct)

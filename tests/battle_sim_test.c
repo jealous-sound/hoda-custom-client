@@ -5690,6 +5690,40 @@ static void TestTheWispDailyAwardsOnlyWispsLegendaryIncluded(void) {
     assert(legendary_seen);
 }
 
+static int NexusRollsOf(const cJSON *node, Rarity rarity) {
+    int rolls = 0;
+    const cJSON *rolled = NULL;
+    cJSON_ArrayForEach(rolled, cJSON_GetObjectItemCaseSensitive(node, "reward_rarity")) rolls +=
+        rolled->valueint == (int)rarity;
+    return rolls;
+}
+
+static void TestLegendaryCowsDropOnlyFromTheHardestBossesAndRarely(void) {
+    const struct {
+        const char *difficulty;
+        int legendary_one_in;
+    } bosses[] = {{"medium", 0}, {"hard", 0}, {"insane", 6}, {"nightmare", 4}};
+    cJSON *maps = JsonLoadFile("data/nexus_maps.json");
+    const cJSON *cow_level = NULL, *map = NULL;
+    cJSON_ArrayForEach(map, maps) if (!strcmp(JsonStr(map, "id"), "SecretCowLevel")) cow_level = map;
+    const cJSON *difficulties = cJSON_GetObjectItemCaseSensitive(cow_level, "difficulties");
+    assert(cJSON_GetArraySize(difficulties) == (int)(sizeof(bosses) / sizeof(bosses[0])));
+    for (int d = 0; d < cJSON_GetArraySize(difficulties); d++) {
+        const cJSON *difficulty = cJSON_GetArrayItem(difficulties, d), *node = NULL;
+        assert(!strcmp(JsonStr(difficulty, "difficulty"), bosses[d].difficulty));
+        cJSON_ArrayForEach(node, cJSON_GetObjectItemCaseSensitive(difficulty, "nodes")) {
+            bool legendary_here = JsonBool(node, "boss") && bosses[d].legendary_one_in;
+            assert(NexusRollsOf(node, RARITY_LEGENDARY) == (legendary_here ? 1 : 0));
+            if (legendary_here)
+                assert(
+                    cJSON_GetArraySize(cJSON_GetObjectItemCaseSensitive(node, "reward_rarity")) ==
+                    bosses[d].legendary_one_in
+                );
+        }
+    }
+    cJSON_Delete(maps);
+}
+
 static void TestTheCowLevelAwardsOnlyCowsLegendaryIncluded(void) {
     static const Rarity cow_rarities[] = {RARITY_COMMON, RARITY_RARE, RARITY_EPIC, RARITY_LEGENDARY};
     const int cow_rarity_count = (int)(sizeof(cow_rarities) / sizeof(cow_rarities[0]));
@@ -5894,6 +5928,7 @@ static void TestRuneMitigationAndRetaliation(void) {
     assert(SimDamageAfterResist(100, 600, 0) == SIM_RUNE_SHIELDED_HIT_MIN_DAMAGE);
     assert(SimDamageAfterResist(1000, 0, 75) == 250);
     assert(SimDamageAfterResist(1000, 0, 0) == 1000);
+    assert(SimDamageAfterResist(1000, 0, 125) == SIM_RUNE_SHIELDED_HIT_MIN_DAMAGE);
 
     BattleSim s = {0};
     Character attacker, target;
@@ -6724,6 +6759,48 @@ static void TestGearDamageMitigationAndVersus(void) {
     GearTestReset();
 }
 
+static int MitigatedDamageAgainst(int universal_pct, int versus_mage_pct, int rune_pct, bool mage) {
+    GearTestReset();
+    int universal =
+        GearTestDef(GEAR_STAT_DAMAGE_RESIST, universal_pct, GEAR_ON_BATTLE, PASSIVE_SCOPE_SELF, GEAR_BASIS_BASE);
+    int versus =
+        GearTestDef(GEAR_STAT_DAMAGE_RESIST, versus_mage_pct, GEAR_ON_BATTLE, PASSIVE_SCOPE_SELF, GEAR_BASIS_BASE);
+    gear_test_effects[gear_test_effect_count - 1].versus = GearTestGroupFilter("Mage");
+
+    BattleSim s = {0};
+    Character attacker = {0}, target = {0};
+    Ability abilities[2];
+    target.gear.defs[0] = (short)(universal + 1);
+    target.gear.defs[1] = (short)(versus + 1);
+    GearTestUnit(&s, &attacker, &abilities[0], 0, 2, 10000);
+    GearTestUnit(&s, &target, &abilities[1], 1, 2, 10000);
+    if (mage) {
+        attacker.group_count = 1;
+        StrCopy(attacker.groups[0], sizeof(attacker.groups[0]), "Mage");
+    }
+    SimUnitsBattleStartPassives(s.units, NULL);
+    s.rune_bonus[1].damage_resist_pct = rune_pct;
+    int damage = SimMitigatedDamage(&s, &s.units[2], &s.units[SQUAD_SLOT_COUNT + 2], 1000);
+    GearTestReset();
+    return damage;
+}
+
+static void TestUniversalDamageResistStopsAt75Pct(void) {
+    bool mage = true;
+    assert(MitigatedDamageAgainst(50, 0, 0, !mage) == 500);
+    assert(MitigatedDamageAgainst(75, 0, 0, !mage) == 250);
+    assert(MitigatedDamageAgainst(100, 0, 0, !mage) == 250);
+    assert(MitigatedDamageAgainst(50, 0, 75, !mage) == 250);
+}
+
+static void TestDamageResistVersusAGroupHasNoCap(void) {
+    bool mage = true;
+    assert(MitigatedDamageAgainst(0, 90, 0, mage) == 100);
+    assert(MitigatedDamageAgainst(100, 15, 0, mage) == 100);
+    assert(MitigatedDamageAgainst(100, 15, 0, !mage) == 250);
+    assert(MitigatedDamageAgainst(75, 50, 0, mage) == SIM_RUNE_SHIELDED_HIT_MIN_DAMAGE);
+}
+
 static void TestGearResistsScaleAilments(void) {
     GearTestReset();
     int immune = GearTestDef(GEAR_STAT_STUN_RESIST, 100, GEAR_ON_BATTLE, PASSIVE_SCOPE_SELF, GEAR_BASIS_BASE);
@@ -6777,6 +6854,124 @@ static void TestGearOnHitReactionsAndStealth(void) {
     s.units[2].gear.stealth = true;
     GearTestSwing(&s, 2);
     assert(s.units[idx].power == 1200);
+    GearTestReset();
+}
+
+typedef struct {
+    int stun, slow, drain;
+} EffectResists;
+
+static EffectResists EffectResistsUnderCuts(int own_pct, int rune_pct, int enemy_cut_pct) {
+    GearTestReset();
+    const GearStat stats[] = {GEAR_STAT_STUN_RESIST, GEAR_STAT_SLOW_RESIST, GEAR_STAT_DRAIN_RESIST};
+    BattleSim s = {0};
+    Character enemy = {0}, hero = {0};
+    Ability abilities[2];
+    for (int i = 0; i < 3; i++) {
+        int own = GearTestDef(stats[i], own_pct, GEAR_ON_BATTLE, PASSIVE_SCOPE_SELF, GEAR_BASIS_BASE);
+        int cut = GearTestDef(stats[i], -enemy_cut_pct, GEAR_ON_BATTLE, PASSIVE_SCOPE_ENEMIES, GEAR_BASIS_BASE);
+        hero.gear.defs[i] = (short)(own + 1);
+        enemy.gear.defs[i] = (short)(cut + 1);
+    }
+    GearTestUnit(&s, &enemy, &abilities[0], 0, 2, 10000);
+    GearTestUnit(&s, &hero, &abilities[1], 1, 2, 10000);
+    SimUnitsBattleStartPassives(s.units, NULL);
+    s.rune_bonus[1] =
+        (RuneBonus){.stun_resist_pct = rune_pct, .slow_resist_pct = rune_pct, .drain_resist_pct = rune_pct};
+    const SimUnit *target = &s.units[SQUAD_SLOT_COUNT + 2];
+    EffectResists resists = {SimStunResistPct(&s, target), SimSlowResistPct(&s, target), SimDrainResistPct(&s, target)};
+    GearTestReset();
+    return resists;
+}
+
+static void AssertEffectResists(EffectResists resists, int stun, int slow, int drain) {
+    assert(resists.stun == stun && resists.slow == slow && resists.drain == drain);
+}
+
+static void TestEnemyAurasStopAtTheResistFloors(void) {
+    AssertEffectResists(EffectResistsUnderCuts(0, 0, 40), 0, -40, -40);
+    AssertEffectResists(EffectResistsUnderCuts(0, 0, 80), 0, -50, -80);
+    AssertEffectResists(EffectResistsUnderCuts(0, 0, 160), 0, -50, -100);
+    AssertEffectResists(EffectResistsUnderCuts(30, 0, 50), 0, -20, -20);
+    AssertEffectResists(EffectResistsUnderCuts(30, 40, 50), 20, 20, 20);
+}
+
+static void TestOwnResistDrawbackReachesBelowTheAuraFloors(void) {
+    AssertEffectResists(EffectResistsUnderCuts(-25, 0, 0), -25, -25, -25);
+    AssertEffectResists(EffectResistsUnderCuts(-25, 0, 50), -25, -50, -75);
+    AssertEffectResists(EffectResistsUnderCuts(-25, 40, 50), 0, -35, -35);
+    AssertEffectResists(EffectResistsUnderCuts(-120, 0, 50), -120, -120, -120);
+}
+
+typedef struct {
+    int stuns, slows, drained;
+} EffectsLanded;
+
+static EffectsLanded EffectsLandedUnderEnemyCut(int enemy_cut_pct) {
+    GearTestReset();
+    const GearStat stats[] = {GEAR_STAT_STUN_RESIST, GEAR_STAT_SLOW_RESIST, GEAR_STAT_DRAIN_RESIST};
+    BattleSim s = {.rng = 9};
+    Character attacker = {0}, hero = {0};
+    Ability abilities[2];
+    for (int i = 0; i < 3; i++) {
+        int cut = GearTestDef(stats[i], -enemy_cut_pct, GEAR_ON_BATTLE, PASSIVE_SCOPE_ENEMIES, GEAR_BASIS_BASE);
+        attacker.gear.defs[i] = (short)(cut + 1);
+    }
+    GearTestUnit(&s, &attacker, &abilities[0], 0, 2, 100000);
+    GearTestUnit(&s, &hero, &abilities[1], 1, 2, 100000);
+    SimUnitsBattleStartPassives(s.units, NULL);
+    SimUnit *target = &s.units[SQUAD_SLOT_COUNT + 2];
+    AttackRecipe hit = {
+        .target = RECIPE_TARGET_ABILITY,
+        .stun_pct = 30,
+        .slow_pct = 30,
+        .slow_amt = -50,
+        .drain_pct = 10,
+        .drain_chance = 30,
+        .status_only = true
+    };
+    EffectsLanded landed = {0};
+    for (int swing = 0; swing < 200; swing++) {
+        SimAttack(&s, 2, &SIM_RECIPE_DEFAULT, &hit, true, false);
+        landed.stuns += target->stunned;
+        landed.slows += target->cur_initiative != 0;
+        landed.drained += target->start_power - target->power;
+        target->stunned = false;
+        target->cur_initiative = 0;
+        target->power = target->start_power;
+        s.action_count = 0;
+    }
+    GearTestReset();
+    return landed;
+}
+
+static void TestResistFloorsCapHowOftenEffectsLand(void) {
+    EffectsLanded uncut = EffectsLandedUnderEnemyCut(0), at_slow_floor = EffectsLandedUnderEnemyCut(50),
+                  far_below = EffectsLandedUnderEnemyCut(300);
+    assert(uncut.stuns > 0 && uncut.slows > 0 && uncut.drained > 0);
+    assert(at_slow_floor.stuns == uncut.stuns && far_below.stuns == uncut.stuns);
+    assert(at_slow_floor.slows > uncut.slows && far_below.slows == at_slow_floor.slows);
+    assert(at_slow_floor.drained == uncut.drained && far_below.drained == uncut.drained);
+}
+
+static void TestResistCutsFromHitsStopAtTheFloor(void) {
+    GearTestReset();
+    int sludge = GearTestDef(GEAR_STAT_SLOW_RESIST, -30, GEAR_ON_SELF_HIT, PASSIVE_SCOPE_ENEMIES, GEAR_BASIS_BASE);
+    int jolt = GearTestDef(GEAR_STAT_STUN_RESIST, -30, GEAR_ON_SELF_HIT, PASSIVE_SCOPE_ENEMIES, GEAR_BASIS_BASE);
+    BattleSim s = {.rng = 5};
+    Character attacker = {0}, target = {0};
+    Ability abilities[2];
+    target.gear.defs[0] = (short)(sludge + 1);
+    target.gear.defs[1] = (short)(jolt + 1);
+    GearTestUnit(&s, &attacker, &abilities[0], 0, 2, 100000);
+    GearTestUnit(&s, &target, &abilities[1], 1, 2, 100000);
+    SimUnitsBattleStartPassives(s.units, NULL);
+    const int slow_resist_after_hit[] = {-30, SIM_SLOW_RESIST_AURA_FLOOR_PCT, SIM_SLOW_RESIST_AURA_FLOOR_PCT};
+    for (int hit = 0; hit < 3; hit++) {
+        GearTestSwing(&s, 2);
+        assert(SimSlowResistPct(&s, &s.units[2]) == slow_resist_after_hit[hit]);
+        assert(SimStunResistPct(&s, &s.units[2]) == SIM_STUN_RESIST_AURA_FLOOR_PCT);
+    }
     GearTestReset();
 }
 
@@ -12923,7 +13118,13 @@ int main(void) {
     TestGearStatAurasAddThenMultiply();
     TestGearAuraRespectsGroupAndWearerFilters();
     TestGearDamageMitigationAndVersus();
+    TestUniversalDamageResistStopsAt75Pct();
+    TestDamageResistVersusAGroupHasNoCap();
     TestGearResistsScaleAilments();
+    TestEnemyAurasStopAtTheResistFloors();
+    TestOwnResistDrawbackReachesBelowTheAuraFloors();
+    TestResistFloorsCapHowOftenEffectsLand();
+    TestResistCutsFromHitsStopAtTheFloor();
     TestGearOnHitReactionsAndStealth();
     TestHeroAuraTriggersFireWhenHit();
     TestHeroAuraDefenderAbsorbsItsStatedShare();
@@ -13006,6 +13207,7 @@ int main(void) {
     TestQuestsEnterMapNeedsRosterRoom();
     TestFactionDailiesOnlyAwardHeroesOfTheirFaction();
     TestTheWispDailyAwardsOnlyWispsLegendaryIncluded();
+    TestLegendaryCowsDropOnlyFromTheHardestBossesAndRarely();
     TestTheCowLevelAwardsOnlyCowsLegendaryIncluded();
     TestKeyedEventsAwardOnlyTheHeroesTheyList();
     TestNexusLootRowsStayInsideTheLorePanelBody();
