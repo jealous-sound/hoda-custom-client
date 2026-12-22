@@ -5836,6 +5836,7 @@ static void TestRuneMitigationAndRetaliation(void) {
     assert(SimDamageAfterResist(100, 600, 0) == SIM_RUNE_SHIELDED_HIT_MIN_DAMAGE);
     assert(SimDamageAfterResist(1000, 0, 75) == 250);
     assert(SimDamageAfterResist(1000, 0, 0) == 1000);
+    assert(SimDamageAfterResist(1000, 0, 125) == SIM_RUNE_SHIELDED_HIT_MIN_DAMAGE);
 
     BattleSim s = {0};
     Character attacker, target;
@@ -6664,6 +6665,48 @@ static void TestGearDamageMitigationAndVersus(void) {
     GearTestSwing(&s, 2);
     assert(before - s.units[idx].health == 650);
     GearTestReset();
+}
+
+static int MitigatedDamageAgainst(int universal_pct, int versus_mage_pct, int rune_pct, bool mage) {
+    GearTestReset();
+    int universal =
+        GearTestDef(GEAR_STAT_DAMAGE_RESIST, universal_pct, GEAR_ON_BATTLE, PASSIVE_SCOPE_SELF, GEAR_BASIS_BASE);
+    int versus =
+        GearTestDef(GEAR_STAT_DAMAGE_RESIST, versus_mage_pct, GEAR_ON_BATTLE, PASSIVE_SCOPE_SELF, GEAR_BASIS_BASE);
+    gear_test_effects[gear_test_effect_count - 1].versus = GearTestGroupFilter("Mage");
+
+    BattleSim s = {0};
+    Character attacker = {0}, target = {0};
+    Ability abilities[2];
+    target.gear.defs[0] = (short)(universal + 1);
+    target.gear.defs[1] = (short)(versus + 1);
+    GearTestUnit(&s, &attacker, &abilities[0], 0, 2, 10000);
+    GearTestUnit(&s, &target, &abilities[1], 1, 2, 10000);
+    if (mage) {
+        attacker.group_count = 1;
+        StrCopy(attacker.groups[0], sizeof(attacker.groups[0]), "Mage");
+    }
+    SimUnitsBattleStartPassives(s.units, NULL);
+    s.rune_bonus[1].damage_resist_pct = rune_pct;
+    int damage = SimMitigatedDamage(&s, &s.units[2], &s.units[SQUAD_SLOT_COUNT + 2], 1000);
+    GearTestReset();
+    return damage;
+}
+
+static void TestUniversalDamageResistStopsAt75Pct(void) {
+    bool mage = true;
+    assert(MitigatedDamageAgainst(50, 0, 0, !mage) == 500);
+    assert(MitigatedDamageAgainst(75, 0, 0, !mage) == 250);
+    assert(MitigatedDamageAgainst(100, 0, 0, !mage) == 250);
+    assert(MitigatedDamageAgainst(50, 0, 75, !mage) == 250);
+}
+
+static void TestDamageResistVersusAGroupHasNoCap(void) {
+    bool mage = true;
+    assert(MitigatedDamageAgainst(0, 90, 0, mage) == 100);
+    assert(MitigatedDamageAgainst(100, 15, 0, mage) == 100);
+    assert(MitigatedDamageAgainst(100, 15, 0, !mage) == 250);
+    assert(MitigatedDamageAgainst(75, 50, 0, mage) == SIM_RUNE_SHIELDED_HIT_MIN_DAMAGE);
 }
 
 static void TestGearResistsScaleAilments(void) {
@@ -12836,6 +12879,8 @@ int main(void) {
     TestGearStatAurasAddThenMultiply();
     TestGearAuraRespectsGroupAndWearerFilters();
     TestGearDamageMitigationAndVersus();
+    TestUniversalDamageResistStopsAt75Pct();
+    TestDamageResistVersusAGroupHasNoCap();
     TestGearResistsScaleAilments();
     TestGearOnHitReactionsAndStealth();
     TestHeroAuraTriggersFireWhenHit();
