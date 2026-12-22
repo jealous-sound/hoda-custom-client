@@ -382,9 +382,9 @@ static bool PvpHeroFilterPasses(const PvpHeroFilter *filter, const Character *ch
 }
 
 static bool PvpRarityAllowed(const PvpSquadRules *rules, const Character *ch) {
-    Rarity shown = CharacterShownRarity(ch);
-    if (shown > rules->max_rarity) return false;
-    return !rules->rarity_mask || (rules->rarity_mask & PvpRarityBit(shown));
+    Rarity drawn = CharacterDrawnRarity(ch);
+    if (drawn > rules->max_rarity) return false;
+    return !rules->rarity_mask || (rules->rarity_mask & PvpRarityBit(drawn));
 }
 
 static int PvpSquadSideMisfit(const PvpSquadRules *rules, const Character *const heroes[SQUAD_SLOT_COUNT], int side) {

@@ -451,11 +451,11 @@ static void CharacterGroupTitleKey(char *out, int capacity, const char *group) {
 }
 
 Rarity CharacterShownRarity(const Character *ch) {
-    return ch->ascended ? RARITY_MYTHIC : ch->original_rarity;
+    return ch->ascended ? RARITY_MYTHIC : ch->rarity;
 }
 
-Rarity CharacterPlayedRarity(const Character *ch) {
-    return ch->ascended ? RARITY_MYTHIC : ch->rarity;
+Rarity CharacterDrawnRarity(const Character *ch) {
+    return ch->ascended ? RARITY_MYTHIC : ch->original_rarity;
 }
 
 bool CharacterInGroup(const Character *ch, const char *group) {

@@ -1972,8 +1972,8 @@ static void TestBasesFollowThePortraitFrame(void) {
         Character ch = {
             .original_rarity = cases[i].drawn, .rarity = cases[i].played, .ascended = cases[i].ascended, .stars = 1
         };
-        assert(PortraitRarityOf(&ch).framed == CharacterPlayedRarity(&ch));
-        assert(SquadPadStyleFor(CharacterPlayedRarity(&ch), true) == cases[i].base);
+        assert(PortraitRarityOf(&ch).framed == CharacterShownRarity(&ch));
+        assert(SquadPadStyleFor(CharacterShownRarity(&ch), true) == cases[i].base);
     }
 }
 
@@ -5559,7 +5559,7 @@ static void TestNexusAwardGrantsHeroesAtTheRarityTheyShow(void) {
         assert(award.unit_count == escrowed_count && player.roster_count == roster_before + escrowed_count);
         for (int n = 0; n < award.unit_count; n++) {
             const Character *hero = &player.roster[award.unit_roster[n]];
-            assert(CharacterShownRarity(hero) == escrowed[n] && hero->rarity < RARITY_LEGENDARY);
+            assert(CharacterDrawnRarity(hero) == escrowed[n] && hero->rarity < RARITY_LEGENDARY);
         }
     }
 }
@@ -5641,7 +5641,7 @@ static void TestTheWispDailyAwardsOnlyWispsLegendaryIncluded(void) {
         for (int n = 0; n < award.unit_count; n++) {
             const Character *hero = &player.roster[award.unit_roster[n]];
             assert(strstr(hero->id, NEXUS_WISP_ID_TAG));
-            assert(CharacterShownRarity(hero) == RARITY_COMMON + n);
+            assert(CharacterDrawnRarity(hero) == RARITY_COMMON + n);
             legendary_seen = legendary_seen || hero->rarity == RARITY_LEGENDARY;
         }
     }
@@ -5681,7 +5681,7 @@ static void TestTheCowLevelAwardsOnlyCowsLegendaryIncluded(void) {
         for (int n = 0; n < award.unit_count; n++) {
             const Character *hero = &player.roster[award.unit_roster[n]];
             assert(CharacterInGroup(hero, "Cow") && !hero->giant);
-            assert(CharacterShownRarity(hero) == cow_rarities[n]);
+            assert(CharacterDrawnRarity(hero) == cow_rarities[n]);
             legendary_seen = legendary_seen || hero->rarity == RARITY_LEGENDARY;
         }
     }
@@ -6031,8 +6031,8 @@ static void TestGalleryCatalogMatchesReferenceRules(void) {
         assert(unit->ability->key[0] == '\0' || unit->ability == &catalog.abilities[i]);
         if (i == 0) continue;
         const Character *previous = &catalog.units[i - 1];
-        assert(previous->original_rarity >= unit->original_rarity);
-        if (previous->original_rarity == unit->original_rarity)
+        assert(CharacterShownRarity(previous) >= CharacterShownRarity(unit));
+        if (CharacterShownRarity(previous) == CharacterShownRarity(unit))
             assert(
                 previous->stats[GalleryLowestTier(previous)].base_power >=
                 unit->stats[GalleryLowestTier(unit)].base_power
@@ -8257,6 +8257,34 @@ static void TestPvpTopBotFieldsMaxedHeroesInMythicGear(void) {
     }
 }
 
+static void TestPanelNamesTheRarityOnTheFrame(void) {
+    static const char *const names[] = {
+        "", "RARITY_COMMON", "RARITY_UNCOMMON", "RARITY_RARE", "RARITY_EPIC", "RARITY_LEGENDARY"
+    };
+    static GalleryCatalog catalog;
+    static HeroCard card;
+    GalleryCatalogLoad(&catalog, HOD_CACHE "characters.json");
+    bool checked[RARITY_MYTHIC + 1][RARITY_MYTHIC + 1] = {0};
+    int demoted = 0;
+    for (int i = 0; i < catalog.count; i++) {
+        const Character *unit = &catalog.units[i];
+        Rarity framed = PortraitRarityOf(unit).framed;
+        if (framed > RARITY_LEGENDARY || checked[unit->original_rarity][framed]) continue;
+        checked[unit->original_rarity][framed] = true;
+        demoted += framed < unit->original_rarity;
+
+        memset(&card, 0, sizeof(card));
+        HeroCardBuild(&card, unit);
+        assert(!strcmp(card.rarity, LocGet(names[framed])));
+
+        Store store = {.reveal_index = 0, .result_count = 1, .result_roster_indices = {0}};
+        Heroes heroes = {.cards = &card, .card_count = 1};
+        assert(StoreCurrentReveal(&store, &heroes).rarity == framed);
+    }
+    assert(demoted > 0);
+    GalleryCatalogUnload(&catalog);
+}
+
 static void TestAscendedHeroesShowAsMythic(void) {
     Character plain = {.rarity = RARITY_LEGENDARY, .original_rarity = RARITY_LEGENDARY};
     assert(CharacterShownRarity(&plain) == RARITY_LEGENDARY);
@@ -9605,7 +9633,7 @@ static void TestPvpSquadRulesCapAndListRarities(void) {
     assert(PvpTestJudge(&capped, NULL, NULL, NULL, NULL, PVP_RULE_ANY_SIDE).kind == PVP_SQUAD_EMPTY);
 }
 
-static void TestPvpSquadRulesJudgeTheRarityOnTheCard(void) {
+static void TestPvpSquadRulesJudgeTheDrawnRarity(void) {
     PvpSquadRules rares = PvpTestRules(
         "{\"max_rarity\":\"\",\"rarities\":[\"Rare\"],\"unique_heroes\":false,"
         "\"members\":{\"factions\":[],\"groups\":[]},\"sides\":[]}"
@@ -12729,7 +12757,7 @@ int main(void) {
     TestPvpEventResultsKeepNineteenUnclaimedFirst();
     TestPvpEventMatchmakingFollowsBanners();
     TestPvpSquadRulesCapAndListRarities();
-    TestPvpSquadRulesJudgeTheRarityOnTheCard();
+    TestPvpSquadRulesJudgeTheDrawnRarity();
     TestPvpSquadRulesFactionsLetLargeCreaturesJoinButGroupsDoNot();
     TestPvpSquadRulesSidesPickTheFirstSideTheWholeSquadFits();
     TestPvpRuleEventBotsDefendWithSquadsTheRuleAllows();
@@ -12792,6 +12820,7 @@ int main(void) {
     TestPvpBotRunesComeWithTheSquadNotTheViewersLevel();
     TestPvpTopBotFieldsMaxedHeroesInMythicGear();
     TestPvpBotGearTravelsInTheReplay();
+    TestPanelNamesTheRarityOnTheFrame();
     TestAscendedHeroesShowAsMythic();
     TestNewsFeedLeadsWithAnnouncementsWhileTheyRun();
     TestAnnouncementsAndTheEventBuffCapReadInEveryLanguage();

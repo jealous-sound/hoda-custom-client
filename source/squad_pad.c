@@ -221,7 +221,7 @@ static SquadPad SquadPadPlain(Texture2D tex) {
 }
 
 static void SquadPadRarityLoad(const Character *ch, SquadPad *pad) {
-    *pad = SquadPadLoad(CharacterPlayedRarity(ch));
+    *pad = SquadPadLoad(CharacterShownRarity(ch));
 }
 
 static void SquadPadUnload(SquadPad *pad) {

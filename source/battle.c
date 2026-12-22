@@ -3351,7 +3351,7 @@ static void BattleFxPreloadSquads(Battle *b, const Player *player, const BattleR
             if (!ch) continue;
             BattleFxPreloadWantUnit(b, &preload, ch);
             if (side == 0)
-                BattleFxPreloadWantPreset(b, &preload, BattleFxResolve(b, BattleLevelUpFx(CharacterPlayedRarity(ch))));
+                BattleFxPreloadWantPreset(b, &preload, BattleFxResolve(b, BattleLevelUpFx(CharacterShownRarity(ch))));
         }
     }
     BattleFxPreloadLoad(b, &preload);

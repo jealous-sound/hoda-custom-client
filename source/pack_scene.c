@@ -98,7 +98,6 @@ typedef struct {
 
 typedef struct {
     Rarity rarity;
-    Rarity base_rarity;
     Faction faction;
     float base_scale;
     bool tall;
@@ -652,7 +651,7 @@ static Texture2D PackSceneFactionTexture(PackScene *scene, Faction faction) {
 
 static void PackSceneDrawResultPad(PackScene *scene, float time, PackReveal reveal) {
     if (!scene->pads_loaded || time < PACK_BASE_REVEAL) return;
-    SquadPad base = PackScenePad(scene, reveal.base_rarity);
+    SquadPad base = PackScenePad(scene, reveal.rarity);
 
     float scale = reveal.base_scale > 0.0f ? reveal.base_scale : 1.0f;
     Matrix pad, emblem;
@@ -670,7 +669,7 @@ static void PackSceneDrawMockBase(PackScene *scene, float time, PackReveal revea
     if (time < PACK_BASE_APPEAR || time >= PACK_BASE_REVEAL) return;
 
     bool landing_begun = time >= PACK_BASE_LAND_START;
-    SquadPad plate = landing_begun ? PackScenePad(scene, reveal.base_rarity) : SquadPadPlain(scene->base_default);
+    SquadPad plate = landing_begun ? PackScenePad(scene, reveal.rarity) : SquadPadPlain(scene->base_default);
     if (!IsTextureValid(plate.tex)) return;
 
     float landing = PackSceneEaseOutQuad((time - PACK_BASE_LAND_START) / (PACK_BASE_LAND_END - PACK_BASE_LAND_START));
