@@ -55,7 +55,7 @@ static int PortraitPaintedStars(Rarity painted, int stars) {
 PortraitRarity PortraitRarityOf(const Character *ch) {
     return (PortraitRarity){
         ch->original_rarity,
-        ch->ascended ? RARITY_MYTHIC : ch->rarity,
+        CharacterPlayedRarity(ch),
         PortraitPaintedStars(ch->original_rarity, ch->stars),
     };
 }

@@ -1921,33 +1921,23 @@ static void TestTimelineCapacity(void) {
 }
 
 static void TestSquadPadStyles(void) {
-    for (int r = RARITY_COMMON; r <= RARITY_MYTHIC; r++)
-        for (int stars = 0; stars <= SQUAD_PAD_STAR_TIERS; stars++) {
-            const SquadPadStyle *plain = SquadPadStyleFor((Rarity)r, stars, false);
-            assert(plain->mesh == SQUAD_PAD_MESH_PLAIN);
-            assert(plain->star_layout == SQUAD_PAD_STARS_AT_SIDES);
-            assert(plain->glow_brightness == 0.0f);
-            assert(plain->beams == (r == RARITY_MYTHIC ? SQUAD_PAD_BEAMS_AT_SIDES : SQUAD_PAD_BEAMS_NONE));
-        }
-    assert(SquadPadStyleFor(RARITY_COMMON, 0, true)->mesh == SQUAD_PAD_MESH_PLAIN);
-    assert(SquadPadStyleFor(RARITY_UNCOMMON, 0, true)->mesh == SQUAD_PAD_MESH_PLAIN);
-    assert(SquadPadStyleFor(RARITY_RARE, 0, true)->mesh == SQUAD_PAD_MESH_CRACKED);
-    assert(SquadPadStyleFor(RARITY_RARE, 0, true)->glow_brightness == 0.0f);
-    assert(SquadPadStyleFor(RARITY_EPIC, 0, true)->mesh == SQUAD_PAD_MESH_CRACKED);
-    assert(SquadPadStyleFor(RARITY_EPIC, 0, true)->glow_brightness == SQUAD_PAD_EPIC_GLOW_BRIGHTNESS);
-    assert(SquadPadStyleFor(RARITY_LEGENDARY, 0, true) == &SQUAD_PAD_PLAIN_STYLES[RARITY_LEGENDARY]);
-    for (int stars = 1; stars <= SQUAD_PAD_STAR_TIERS; stars++) {
-        const SquadPadStyle *legendary = SquadPadStyleFor(RARITY_LEGENDARY, stars, true);
-        assert(legendary->mesh == SQUAD_PAD_MESH_CRACKED_DEEP);
-        assert(legendary->star_layout == SQUAD_PAD_STARS_FRONT_AND_BACK);
-        assert(legendary->beams == SQUAD_PAD_BEAMS_NONE);
-        const SquadPadStyle *mythic = SquadPadStyleFor(RARITY_MYTHIC, stars, true);
-        assert(mythic->mesh == SQUAD_PAD_MESH_CRACKED_DEEP);
-        assert(mythic->beams == (stars == 1 ? SQUAD_PAD_BEAMS_AT_CORNERS : SQUAD_PAD_BEAMS_AT_SIDES));
+    for (int r = RARITY_COMMON; r <= RARITY_MYTHIC; r++) {
+        const SquadPadStyle *plain = SquadPadStyleFor((Rarity)r, false);
+        assert(plain->mesh == SQUAD_PAD_MESH_PLAIN);
+        assert(plain->glow_brightness == 0.0f);
+        assert(plain->beams == (r == RARITY_MYTHIC));
+        assert(SquadPadStyleFor((Rarity)r, true)->beams == (r == RARITY_MYTHIC));
     }
-    assert(SquadPadStyleFor(RARITY_MYTHIC, 0, true)->beams == SQUAD_PAD_BEAMS_AT_SIDES);
-    assert(SquadPadStyleFor(RARITY_MYTHIC, 0, true)->mesh == SQUAD_PAD_MESH_CRACKED_DEEP);
-    assert(SquadPadStyleFor((Rarity)0, 0, true) == &SQUAD_PAD_PLAIN_STYLES[RARITY_COMMON]);
+    assert(SquadPadStyleFor(RARITY_COMMON, true)->mesh == SQUAD_PAD_MESH_PLAIN);
+    assert(SquadPadStyleFor(RARITY_UNCOMMON, true)->mesh == SQUAD_PAD_MESH_PLAIN);
+    assert(SquadPadStyleFor(RARITY_RARE, true)->mesh == SQUAD_PAD_MESH_CRACKED);
+    assert(SquadPadStyleFor(RARITY_RARE, true)->glow_brightness == 0.0f);
+    assert(SquadPadStyleFor(RARITY_EPIC, true)->mesh == SQUAD_PAD_MESH_CRACKED);
+    assert(SquadPadStyleFor(RARITY_EPIC, true)->glow_brightness == SQUAD_PAD_EPIC_GLOW_BRIGHTNESS);
+    assert(SquadPadStyleFor(RARITY_LEGENDARY, true)->mesh == SQUAD_PAD_MESH_CRACKED_DEEP);
+    assert(SquadPadStyleFor(RARITY_LEGENDARY, true)->glow_brightness == SQUAD_PAD_DEEP_GLOW_BRIGHTNESS);
+    assert(SquadPadStyleFor(RARITY_MYTHIC, true)->mesh == SQUAD_PAD_MESH_CRACKED_DEEP);
+    assert(SquadPadStyleFor((Rarity)0, true) == &SQUAD_PAD_PLAIN_STYLES[RARITY_COMMON]);
 
     int alphas = (int)(sizeof(SQUAD_PAD_BEAM_LIFE_ALPHAS) / sizeof(SQUAD_PAD_BEAM_LIFE_ALPHAS[0]));
     assert(SquadPadGradientAlpha(SQUAD_PAD_BEAM_LIFE_ALPHAS, alphas, 0.0f) == 0.0f);
@@ -1962,8 +1952,29 @@ static void TestSquadPadStyles(void) {
     for (size_t i = 0; i < sizeof(SQUAD_PAD_CRACKED_ART) / sizeof(SQUAD_PAD_CRACKED_ART[0]); i++)
         assert(ResourceExists(SQUAD_PAD_CRACKED_ART[i]));
     for (int r = RARITY_COMMON; r <= RARITY_MYTHIC; r++)
-        for (int stars = 0; stars <= SQUAD_PAD_STAR_TIERS; stars++)
-            assert(ResourceExists(SquadPadStyleFor((Rarity)r, stars, true)->texture));
+        assert(ResourceExists(SquadPadStyleFor((Rarity)r, true)->texture));
+}
+
+static void TestBasesFollowThePortraitFrame(void) {
+    static const struct {
+        Rarity drawn, played;
+        bool ascended;
+        const SquadPadStyle *base;
+    } cases[] = {
+        {RARITY_LEGENDARY, RARITY_RARE, false, &SQUAD_PAD_RARE_STYLE},
+        {RARITY_LEGENDARY, RARITY_EPIC, false, &SQUAD_PAD_EPIC_STYLE},
+        {RARITY_LEGENDARY, RARITY_LEGENDARY, false, &SQUAD_PAD_LEGENDARY_STYLE},
+        {RARITY_LEGENDARY, RARITY_RARE, true, &SQUAD_PAD_MYTHIC_STYLE},
+        {RARITY_EPIC, RARITY_UNCOMMON, false, &SQUAD_PAD_PLAIN_STYLES[RARITY_UNCOMMON]},
+        {RARITY_MYTHIC, RARITY_MYTHIC, false, &SQUAD_PAD_MYTHIC_STYLE},
+    };
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        Character ch = {
+            .original_rarity = cases[i].drawn, .rarity = cases[i].played, .ascended = cases[i].ascended, .stars = 1
+        };
+        assert(PortraitRarityOf(&ch).framed == CharacterPlayedRarity(&ch));
+        assert(SquadPadStyleFor(CharacterPlayedRarity(&ch), true) == cases[i].base);
+    }
 }
 
 static void TestLegendaryStars(void) {
@@ -1984,15 +1995,8 @@ static void TestLegendaryStars(void) {
         CharacterParse(CatalogFindCharacter(catalog, cases[i].id), &ch, &ability);
         assert(ch.rarity == RARITY_LEGENDARY);
         assert(ch.stars == cases[i].stars);
-        assert(SquadPadStarRating(&ch) == cases[i].stars);
     }
 
-    Character mythic = {.rarity = RARITY_MYTHIC, .original_rarity = RARITY_MYTHIC, .stars = 3};
-    Character epic = {.rarity = RARITY_EPIC, .original_rarity = RARITY_EPIC, .stars = 3};
-    Character drawn_legendary = {.rarity = RARITY_RARE, .original_rarity = RARITY_LEGENDARY, .stars = 2};
-    assert(SquadPadStarRating(&mythic) == 0);
-    assert(SquadPadStarRating(&epic) == 0);
-    assert(SquadPadStarRating(&drawn_legendary) == 2);
     assert(RarityBaseTier(RARITY_LEGENDARY) == 5);
     assert(RarityBaseTier(RARITY_MYTHIC) == 6);
     assert(RarityBaseTier(RARITY_EPIC) == 4);
@@ -2003,20 +2007,11 @@ static void TestLegendaryStars(void) {
         Character ch;
         Ability ability;
         CharacterParse(entry, &ch, &ability);
-        if (ch.original_rarity == RARITY_LEGENDARY) {
-            assert(ch.stars >= 1 && ch.stars <= 3);
-            assert(SquadPadStarRating(&ch) == ch.stars);
-            ratings[ch.stars]++;
-        } else {
-            assert(SquadPadStarRating(&ch) == 0);
-        }
+        if (ch.original_rarity != RARITY_LEGENDARY) continue;
+        assert(ch.stars >= 1 && ch.stars <= 3);
+        ratings[ch.stars]++;
     }
     assert(ratings[1] > 0 && ratings[2] > 0 && ratings[3] > 0);
-
-    assert(ResourceExists(CACHE_RESOURCE("base_gold_star")));
-    assert(FileExists(HOD_CACHE "meshes/legendary_base/stars_1.obj"));
-    assert(FileExists(HOD_CACHE "meshes/legendary_base/stars_2.obj"));
-    assert(FileExists(HOD_CACHE "meshes/legendary_base/stars_3.obj"));
     cJSON_Delete(root);
 }
 
@@ -13010,6 +13005,7 @@ int main(void) {
     TestTimelineCapacity();
     TestLegendaryStars();
     TestSquadPadStyles();
+    TestBasesFollowThePortraitFrame();
     TestCatalogStatGrowth();
     TestLegendaryLevelCapsFollowTheirStars();
     TestTierStatsGrowEvenlyToTheCapAndOnThroughAscension();

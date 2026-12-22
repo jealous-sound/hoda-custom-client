@@ -10,16 +10,13 @@
 #define SQUAD_SHADOW_DROP 0.0684f
 #define SQUAD_SHADOW_LIFT 0.006f
 
-#define SQUAD_PAD_STAR_TIERS 3
-#define SQUAD_PAD_PATH_MAX 512
 #define SQUAD_PAD_ART_DIR EXTRA_ASSET_DIR "bases/"
 #define SQUAD_PAD_EPIC_GLOW_BRIGHTNESS 1.98f
-#define SQUAD_PAD_STARRED_GLOW_BRIGHTNESS 2.0f
+#define SQUAD_PAD_DEEP_GLOW_BRIGHTNESS 2.0f
 #define SQUAD_PAD_GOLD_GLOW {0.5411765f, 0.5215687f, 0.2705882f}
 #define SQUAD_PAD_TEAL_GLOW {0.2705882f, 0.4851927f, 0.5411765f}
 
-#define SQUAD_PAD_BEAM_SIDE_PARTICLES 15
-#define SQUAD_PAD_BEAM_CORNER_PARTICLES 20
+#define SQUAD_PAD_BEAM_PARTICLES 15
 #define SQUAD_PAD_BEAM_LIFE_MIN 1.0f
 #define SQUAD_PAD_BEAM_LIFE_MAX 2.0f
 #define SQUAD_PAD_BEAM_SPEED_MIN 0.001f
@@ -45,21 +42,12 @@ typedef enum {
     SQUAD_PAD_MESH_COUNT
 } SquadPadMesh;
 
-typedef enum {
-    SQUAD_PAD_STARS_AT_SIDES,
-    SQUAD_PAD_STARS_FRONT_AND_BACK,
-    SQUAD_PAD_STAR_LAYOUT_COUNT
-} SquadPadStarLayout;
-
-typedef enum { SQUAD_PAD_BEAMS_NONE, SQUAD_PAD_BEAMS_AT_SIDES, SQUAD_PAD_BEAMS_AT_CORNERS } SquadPadBeams;
-
 typedef struct {
     SquadPadMesh mesh;
     const char *texture;
     Vector3 glow;
     float glow_brightness;
-    SquadPadStarLayout star_layout;
-    SquadPadBeams beams;
+    bool beams;
 } SquadPadStyle;
 
 static const SquadPadStyle SQUAD_PAD_PLAIN_STYLES[RARITY_MYTHIC + 1] = {
@@ -68,7 +56,7 @@ static const SquadPadStyle SQUAD_PAD_PLAIN_STYLES[RARITY_MYTHIC + 1] = {
     [RARITY_RARE] = {.texture = CACHE_RESOURCE("base_T3")},
     [RARITY_EPIC] = {.texture = CACHE_RESOURCE("base_T4")},
     [RARITY_LEGENDARY] = {.texture = CACHE_RESOURCE("base_T5")},
-    [RARITY_MYTHIC] = {.texture = CACHE_RESOURCE("base_T6"), .beams = SQUAD_PAD_BEAMS_AT_SIDES},
+    [RARITY_MYTHIC] = {.texture = CACHE_RESOURCE("base_T6"), .beams = true},
 };
 static const SquadPadStyle SQUAD_PAD_RARE_STYLE = {
     .mesh = SQUAD_PAD_MESH_CRACKED,
@@ -80,44 +68,28 @@ static const SquadPadStyle SQUAD_PAD_EPIC_STYLE = {
     .glow = SQUAD_PAD_GOLD_GLOW,
     .glow_brightness = SQUAD_PAD_EPIC_GLOW_BRIGHTNESS,
 };
-static const SquadPadStyle SQUAD_PAD_STARRED_LEGENDARY_STYLE = {
+static const SquadPadStyle SQUAD_PAD_LEGENDARY_STYLE = {
     .mesh = SQUAD_PAD_MESH_CRACKED_DEEP,
     .texture = SQUAD_PAD_ART_DIR "Charbase_T5_Cracked.png",
     .glow = SQUAD_PAD_GOLD_GLOW,
-    .glow_brightness = SQUAD_PAD_STARRED_GLOW_BRIGHTNESS,
-    .star_layout = SQUAD_PAD_STARS_FRONT_AND_BACK,
+    .glow_brightness = SQUAD_PAD_DEEP_GLOW_BRIGHTNESS,
 };
 static const SquadPadStyle SQUAD_PAD_MYTHIC_STYLE = {
     .mesh = SQUAD_PAD_MESH_CRACKED_DEEP,
     .texture = SQUAD_PAD_ART_DIR "Charbase_T6_Cracked.png",
     .glow = SQUAD_PAD_TEAL_GLOW,
-    .glow_brightness = SQUAD_PAD_STARRED_GLOW_BRIGHTNESS,
-    .star_layout = SQUAD_PAD_STARS_FRONT_AND_BACK,
-    .beams = SQUAD_PAD_BEAMS_AT_SIDES,
-};
-static const SquadPadStyle SQUAD_PAD_ONE_STAR_MYTHIC_STYLE = {
-    .mesh = SQUAD_PAD_MESH_CRACKED_DEEP,
-    .texture = SQUAD_PAD_ART_DIR "Charbase_T6_Cracked.png",
-    .glow = SQUAD_PAD_TEAL_GLOW,
-    .glow_brightness = SQUAD_PAD_STARRED_GLOW_BRIGHTNESS,
-    .star_layout = SQUAD_PAD_STARS_FRONT_AND_BACK,
-    .beams = SQUAD_PAD_BEAMS_AT_CORNERS,
+    .glow_brightness = SQUAD_PAD_DEEP_GLOW_BRIGHTNESS,
+    .beams = true,
 };
 
 static const char *const SQUAD_PAD_MESH_ART[SQUAD_PAD_MESH_COUNT] = {
     [SQUAD_PAD_MESH_CRACKED] = SQUAD_PAD_ART_DIR "charbase_cracked.obj",
     [SQUAD_PAD_MESH_CRACKED_DEEP] = SQUAD_PAD_ART_DIR "charbase_cracked_deep.obj",
 };
-static const char *const SQUAD_PAD_FRONT_STAR_ART = SQUAD_PAD_ART_DIR "charbase_stars_%d.obj";
 static const char *const SQUAD_PAD_GLOW_ART = SQUAD_PAD_ART_DIR "Charbase_Cracked_GlowParticle.png";
-static const char *const SQUAD_PAD_BEAM_RING_ART = SQUAD_PAD_ART_DIR "charbase_beam_ring.obj";
 static const char *const SQUAD_PAD_CRACKED_ART[] = {
     SQUAD_PAD_ART_DIR "charbase_cracked.obj",
     SQUAD_PAD_ART_DIR "charbase_cracked_deep.obj",
-    SQUAD_PAD_ART_DIR "charbase_stars_1.obj",
-    SQUAD_PAD_ART_DIR "charbase_stars_2.obj",
-    SQUAD_PAD_ART_DIR "charbase_stars_3.obj",
-    SQUAD_PAD_ART_DIR "charbase_beam_ring.obj",
     SQUAD_PAD_ART_DIR "Charbase_T3_Cracked.png",
     SQUAD_PAD_ART_DIR "Charbase_T4_Cracked.png",
     SQUAD_PAD_ART_DIR "Charbase_T5_Cracked.png",
@@ -195,10 +167,6 @@ typedef struct {
     int glow_loc;
     Texture2D glow_tex;
     Material glow_mat;
-    Model stars[SQUAD_PAD_STAR_LAYOUT_COUNT][SQUAD_PAD_STAR_TIERS];
-    Texture2D star_tex;
-    Material star_mat;
-    Model beam_ring;
     Texture2D beam_tex;
     Shader beam_sh;
     Model fac_model;
@@ -208,7 +176,6 @@ typedef struct {
 typedef struct {
     Texture2D tex;
     const SquadPadStyle *style;
-    unsigned char stars;
 } SquadPad;
 
 static bool SquadPadCrackedArtPresent(void) {
@@ -227,13 +194,8 @@ static int RarityBaseTier(Rarity r) {
     return (r >= RARITY_COMMON && r <= RARITY_MYTHIC) ? (int)r : RARITY_COMMON;
 }
 
-static int SquadPadStarRating(const Character *ch) {
-    if (!ch || ch->original_rarity != RARITY_LEGENDARY) return 0;
-    return ch->stars >= 1 && ch->stars <= SQUAD_PAD_STAR_TIERS ? ch->stars : 0;
-}
-
-static const SquadPadStyle *SquadPadStyleFor(Rarity shown, int stars, bool cracked_art) {
-    int tier = RarityBaseTier(shown);
+static const SquadPadStyle *SquadPadStyleFor(Rarity rarity, bool cracked_art) {
+    int tier = RarityBaseTier(rarity);
     if (!cracked_art) return &SQUAD_PAD_PLAIN_STYLES[tier];
     switch (tier) {
         case RARITY_RARE:
@@ -241,25 +203,25 @@ static const SquadPadStyle *SquadPadStyleFor(Rarity shown, int stars, bool crack
         case RARITY_EPIC:
             return &SQUAD_PAD_EPIC_STYLE;
         case RARITY_LEGENDARY:
-            return stars > 0 ? &SQUAD_PAD_STARRED_LEGENDARY_STYLE : &SQUAD_PAD_PLAIN_STYLES[tier];
+            return &SQUAD_PAD_LEGENDARY_STYLE;
         case RARITY_MYTHIC:
-            return stars == 1 ? &SQUAD_PAD_ONE_STAR_MYTHIC_STYLE : &SQUAD_PAD_MYTHIC_STYLE;
+            return &SQUAD_PAD_MYTHIC_STYLE;
         default:
             return &SQUAD_PAD_PLAIN_STYLES[tier];
     }
 }
 
-static SquadPad SquadPadLoad(Rarity shown, int stars) {
-    const SquadPadStyle *style = SquadPadStyleFor(shown, stars, SquadPadCrackedArtPresent());
-    return (SquadPad){LoadSprite(style->texture), style, (unsigned char)stars};
+static SquadPad SquadPadLoad(Rarity rarity) {
+    const SquadPadStyle *style = SquadPadStyleFor(rarity, SquadPadCrackedArtPresent());
+    return (SquadPad){LoadSprite(style->texture), style};
 }
 
 static SquadPad SquadPadPlain(Texture2D tex) {
-    return (SquadPad){tex, &SQUAD_PAD_PLAIN_STYLES[RARITY_COMMON], 0};
+    return (SquadPad){tex, &SQUAD_PAD_PLAIN_STYLES[RARITY_COMMON]};
 }
 
 static void SquadPadRarityLoad(const Character *ch, SquadPad *pad) {
-    *pad = SquadPadLoad(CharacterShownRarity(ch), SquadPadStarRating(ch));
+    *pad = SquadPadLoad(CharacterPlayedRarity(ch));
 }
 
 static void SquadPadUnload(SquadPad *pad) {
@@ -268,9 +230,7 @@ static void SquadPadUnload(SquadPad *pad) {
 }
 
 static Model SquadPadArtModel(const char *path) {
-    char owned[SQUAD_PAD_PATH_MAX];
-    StrCopy(owned, sizeof(owned), path);
-    return ResourceExists(owned) ? LoadModel(owned) : (Model){0};
+    return ResourceExists(path) ? LoadModel(path) : (Model){0};
 }
 
 static Material SquadPadMaterialWith(Shader shader, Texture2D tex) {
@@ -287,10 +247,6 @@ static SquadPadAssets SquadPadAssetsLoad(const char *mesh_dir, Shader pad_shader
     a.meshes[SQUAD_PAD_MESH_PLAIN] = LoadModel(TextFormat("%s/charbase_t1_pre/char_base.obj", mesh_dir));
     a.plain_tex = LoadSprite(SQUAD_PAD_PLAIN_STYLES[RARITY_COMMON].texture);
     a.pad_mat = SquadPadMaterialWith(pad_shader, a.plain_tex);
-    for (int i = 0; i < SQUAD_PAD_STAR_TIERS; i++)
-        a.stars[SQUAD_PAD_STARS_AT_SIDES][i] = LoadModel(TextFormat("%s/legendary_base/stars_%d.obj", mesh_dir, i + 1));
-    a.star_tex = LoadSprite(CACHE_RESOURCE("base_gold_star"));
-    a.star_mat = SquadPadMaterialWith(pad_shader, a.star_tex);
     a.beam_tex = LoadSprite(CACHE_RESOURCE("Beam_004"));
     a.beam_sh = LoadShaderFromMemory(SQUAD_PAD_VS, SQUAD_PAD_BEAM_FS);
     a.fac_model = LoadModel(TextFormat("%s/charbase_t1_pre/plane_primitive.obj", mesh_dir));
@@ -299,9 +255,6 @@ static SquadPadAssets SquadPadAssetsLoad(const char *mesh_dir, Shader pad_shader
 
     for (int m = SQUAD_PAD_MESH_CRACKED; m < SQUAD_PAD_MESH_COUNT; m++)
         a.meshes[m] = SquadPadArtModel(SQUAD_PAD_MESH_ART[m]);
-    for (int i = 0; i < SQUAD_PAD_STAR_TIERS; i++)
-        a.stars[SQUAD_PAD_STARS_FRONT_AND_BACK][i] = SquadPadArtModel(TextFormat(SQUAD_PAD_FRONT_STAR_ART, i + 1));
-    a.beam_ring = SquadPadArtModel(SQUAD_PAD_BEAM_RING_ART);
     a.glow_tex = LoadSprite(SQUAD_PAD_GLOW_ART);
     a.glow_sh = LoadShaderFromMemory(SQUAD_PAD_VS, SQUAD_PAD_GLOW_FS);
     a.glow_loc = GetShaderLocation(a.glow_sh, "glow");
@@ -382,12 +335,6 @@ static bool SquadPadDrawBase(SquadPadAssets *a, SquadPad pad, Matrix xform) {
     return true;
 }
 
-static void SquadStarsDraw(SquadPadAssets *a, SquadPad pad, Matrix xform) {
-    if (!pad.style || pad.stars < 1 || pad.stars > SQUAD_PAD_STAR_TIERS) return;
-    Model *model = &a->stars[pad.style->star_layout][pad.stars - 1];
-    if (model->meshCount > 0) DrawMesh(model->meshes[0], a->star_mat, xform);
-}
-
 static unsigned int SquadPadHash(unsigned int x) {
     x ^= x >> 16;
     x *= SQUAD_PAD_HASH_MIX_A;
@@ -429,20 +376,7 @@ static float SquadPadGradientAlpha(const SquadPadAlphaKey *keys, int count, floa
     return keys[count - 1].alpha;
 }
 
-static Vector3 SquadPadBeamSpawn(
-    const SquadPadAssets *a,
-    SquadPadBeams beams,
-    int system,
-    unsigned int seed,
-    unsigned int particle,
-    unsigned int cycle
-) {
-    if (beams == SQUAD_PAD_BEAMS_AT_CORNERS) {
-        const Mesh *ring = &a->beam_ring.meshes[0];
-        int v = (int)(SquadPadRandom(seed, particle, cycle, SQUAD_PAD_ROLL_X) * (float)ring->vertexCount);
-        if (v >= ring->vertexCount) v = ring->vertexCount - 1;
-        return (Vector3){ring->vertices[3 * v], ring->vertices[3 * v + 1], ring->vertices[3 * v + 2]};
-    }
+static Vector3 SquadPadBeamSpawn(int system, unsigned int seed, unsigned int particle, unsigned int cycle) {
     const SquadPadBeamBox *box = &SQUAD_PAD_BEAM_BOXES[system];
     return (Vector3){
         box->center.x + (SquadPadRandom(seed, particle, cycle, SQUAD_PAD_ROLL_X) - 0.5f) * box->size.x,
@@ -471,11 +405,8 @@ static void SquadPadBeamQuad(Vector3 head, Vector3 tail, Vector3 eye, float widt
 }
 
 static void SquadPadBeamsDraw(SquadPadAssets *a, const SquadPadStyle *style, Matrix xform) {
-    if (!style || style->beams == SQUAD_PAD_BEAMS_NONE || a->beam_tex.id == 0 || !IsShaderValid(a->beam_sh)) return;
-    bool corners = style->beams == SQUAD_PAD_BEAMS_AT_CORNERS;
-    if (corners && (a->beam_ring.meshCount <= 0 || a->beam_ring.meshes[0].vertexCount <= 0)) return;
-    int systems = corners ? 1 : (int)(sizeof(SQUAD_PAD_BEAM_BOXES) / sizeof(SQUAD_PAD_BEAM_BOXES[0]));
-    int particles = corners ? SQUAD_PAD_BEAM_CORNER_PARTICLES : SQUAD_PAD_BEAM_SIDE_PARTICLES;
+    if (!style || !style->beams || a->beam_tex.id == 0 || !IsShaderValid(a->beam_sh)) return;
+    int systems = (int)(sizeof(SQUAD_PAD_BEAM_BOXES) / sizeof(SQUAD_PAD_BEAM_BOXES[0]));
     Matrix camera = MatrixInvert(rlGetMatrixModelview());
     Vector3 eye = {camera.m12, camera.m13, camera.m14};
     unsigned int seed = SquadPadSeed(xform);
@@ -491,8 +422,8 @@ static void SquadPadBeamsDraw(SquadPadAssets *a, const SquadPadStyle *style, Mat
     rlSetTexture(a->beam_tex.id);
     rlBegin(RL_QUADS);
     for (int system = 0; system < systems; system++) {
-        for (int p = 0; p < particles; p++) {
-            unsigned int particle = (unsigned int)(system * particles + p);
+        for (int p = 0; p < SQUAD_PAD_BEAM_PARTICLES; p++) {
+            unsigned int particle = (unsigned int)(system * SQUAD_PAD_BEAM_PARTICLES + p);
             float life = Lerp(
                 SQUAD_PAD_BEAM_LIFE_MIN, SQUAD_PAD_BEAM_LIFE_MAX, SquadPadRandom(seed, particle, 0, SQUAD_PAD_ROLL_LIFE)
             );
@@ -509,7 +440,7 @@ static void SquadPadBeamsDraw(SquadPadAssets *a, const SquadPadStyle *style, Mat
                 SQUAD_PAD_BEAM_SIZE_MAX,
                 SquadPadRandom(seed, particle, cycle, SQUAD_PAD_ROLL_SIZE)
             );
-            Vector3 spawn = SquadPadBeamSpawn(a, style->beams, system, seed, particle, cycle);
+            Vector3 spawn = SquadPadBeamSpawn(system, seed, particle, cycle);
             Vector3 local_head = Vector3Add(spawn, Vector3Scale(SQUAD_PAD_BEAM_DRIFT, speed * age));
             Vector3 head = Vector3Transform(local_head, xform);
             Vector3 rise =
@@ -536,7 +467,6 @@ static void SquadPadBeamsDraw(SquadPadAssets *a, const SquadPadStyle *style, Mat
 
 static void SquadPadDraw(SquadPadAssets *a, SquadPad pad, Matrix pad_xform, Texture2D fac_tex, Matrix fac_xform) {
     if (!SquadPadDrawBase(a, pad, pad_xform)) return;
-    SquadStarsDraw(a, pad, pad_xform);
     if (fac_tex.id > 0 && a->fac_model.meshCount > 0) {
         a->fac_mat.maps[MATERIAL_MAP_DIFFUSE].texture = fac_tex;
         DrawMesh(a->fac_model.meshes[0], a->fac_mat, fac_xform);
@@ -549,11 +479,6 @@ static void SquadPadAssetsDestroy(SquadPadAssets *a) {
     UnloadModel(a->fac_model);
     if (IsShaderValid(a->beam_sh)) UnloadShader(a->beam_sh);
     SceneTexUnload(a->beam_tex);
-    UnloadModel(a->beam_ring);
-    SceneMaterialUnload(a->star_mat);
-    SceneTexUnload(a->star_tex);
-    for (int l = 0; l < SQUAD_PAD_STAR_LAYOUT_COUNT; l++)
-        for (int i = 0; i < SQUAD_PAD_STAR_TIERS; i++) UnloadModel(a->stars[l][i]);
     if (a->glow_mat.maps) SceneMaterialUnload(a->glow_mat);
     SceneTexUnload(a->glow_tex);
     if (IsShaderValid(a->glow_sh)) UnloadShader(a->glow_sh);

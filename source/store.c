@@ -563,13 +563,18 @@ static HeroCard *StoreCurrentCard(const Store *store, Heroes *heroes) {
 }
 
 static PackReveal StoreCurrentReveal(const Store *store, Heroes *heroes) {
-    PackReveal reveal = {.rarity = RARITY_COMMON, .faction = FACTION_ALL, .base_scale = PackSceneBaseScale()};
+    PackReveal reveal = {
+        .rarity = RARITY_COMMON,
+        .base_rarity = RARITY_COMMON,
+        .faction = FACTION_ALL,
+        .base_scale = PackSceneBaseScale(),
+    };
     const HeroCard *card = StoreCurrentCard(store, heroes);
     if (!card) return reveal;
     const Character *ch = card->ch;
     reveal.rarity = ch->original_rarity;
     reveal.faction = ch->faction;
-    reveal.stars = SquadPadStarRating(ch);
+    reveal.base_rarity = CharacterPlayedRarity(ch);
     reveal.base_scale = PackSceneBaseScale();
     reveal.tall = PackHeroIsTall(&store->opening_hero);
     return reveal;

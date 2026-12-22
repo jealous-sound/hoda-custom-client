@@ -313,7 +313,7 @@ static void BattleSquadsLoad(
                 side == 0 ? "player" : "enemy",
                 s,
                 ch->id,
-                RarityBaseTier(CharacterShownRarity(ch))
+                RarityBaseTier(CharacterPlayedRarity(ch))
             );
         }
     }
