@@ -14,6 +14,7 @@
 #define HERO_STARS_VIEW_DIALOG_ARROW_SIZE 34.0f
 #define HERO_STARS_VIEW_DIALOG_ARROW_GAP 20.0f
 #define HERO_STARS_VIEW_DIALOG_STAR_SIZE 44.0f
+#define HERO_STARS_VIEW_DIALOG_STAR_ROW_DROP 4.4f
 #define HERO_STARS_VIEW_DIALOG_TEXT_SIZE 22.0f
 #define HERO_STARS_VIEW_CELEBRATION_PULSES 2.0
 
@@ -214,16 +215,30 @@ static void HeroStarsViewDrawTitle(const char *title, Rectangle content) {
     UiDrawTextCentered(font, title, UiRect(content, 0.5f, 0.0f, 1.0f, 0.12f), size, MESSAGE_POPUP_TEXT_COLOR);
 }
 
+static Rectangle HeroStarsViewCopyCell(float left, float centre_y) {
+    float size = HERO_STARS_VIEW_DIALOG_CARD_SIZE;
+    return (Rectangle){left, centre_y - size * 0.5f, size, size};
+}
+
 static float HeroStarsViewDrawCopies(const Heroes *h, float left, float centre_y) {
     const HeroStarsMerge *pending = &hero_stars_view.pending;
-    float size = HERO_STARS_VIEW_DIALOG_CARD_SIZE;
     for (int i = 0; i < pending->copy_count; i++) {
         const HeroCard *card = &h->cards[pending->copies[i]];
         RosterCardState state = {.progress = card->xp_frac, .maxed = card->xp_frac >= 1.0f};
-        RosterDrawCard(card, (Rectangle){left, centre_y - size * 0.5f, size, size}, &state);
-        left += size + HERO_STARS_VIEW_DIALOG_CARD_GAP;
+        RosterDrawCard(card, HeroStarsViewCopyCell(left, centre_y), &state);
+        left += HERO_STARS_VIEW_DIALOG_CARD_SIZE + HERO_STARS_VIEW_DIALOG_CARD_GAP;
     }
     return left - HERO_STARS_VIEW_DIALOG_CARD_GAP;
+}
+
+static void HeroStarsViewDrawTierName(HeroStarTier tier, float centre_x, float ink_top) {
+    Font font = GuiFont(FNT_COOL);
+    const char *name = HeroStarTierName(tier);
+    float size = HERO_STARS_VIEW_DIALOG_TEXT_SIZE;
+    Vector2 at = {
+        centre_x - MeasureTextEx(font, name, size, 1.0f).x * 0.5f, ink_top - UiTextInkSpan(font, name, size).x
+    };
+    DrawTextEx(font, name, at, size, 1.0f, HERO_STARS_VIEW_TIER_COLORS[tier]);
 }
 
 static void HeroStarsViewDrawExchange(const Heroes *h, const Character *ch, Rectangle content) {
@@ -235,24 +250,17 @@ static void HeroStarsViewDrawExchange(const Heroes *h, const Character *ch, Rect
                          HERO_STARS_VIEW_DIALOG_CARD_GAP;
     float left = content.x + (content.width - copies_width - arrow - arrow_gap * 2.0f - stars_width) * 0.5f;
     float centre_y = content.y + content.height * HERO_STARS_VIEW_DIALOG_BAND_CENTRE;
+    float portrait_top = RosterCardPortrait(HeroStarsViewCopyCell(left, centre_y)).y;
+    float stars_y = centre_y + HERO_STARS_VIEW_DIALOG_STAR_ROW_DROP;
 
     left = HeroStarsViewDrawCopies(h, left, centre_y) + arrow_gap;
-    UiDrawTexture(GuiTex(GUI_GALLERY_PAGE_ARROW), (Rectangle){left, centre_y - arrow * 0.5f, arrow, arrow}, WHITE);
+    UiDrawTexture(GuiTex(GUI_GALLERY_PAGE_ARROW), (Rectangle){left, stars_y - arrow * 0.5f, arrow, arrow}, WHITE);
     left += arrow + arrow_gap;
 
     int next = ch->star_rank + 1;
-    HeroStarTier tier = HeroStarTierOf(next);
-    Rectangle tier_line = {left, centre_y - star * 1.35f, stars_width, star * 0.7f};
-    UiDrawTextCentered(
-        GuiFont(FNT_COOL),
-        HeroStarTierName(tier),
-        tier_line,
-        HERO_STARS_VIEW_DIALOG_TEXT_SIZE,
-        HERO_STARS_VIEW_TIER_COLORS[tier]
-    );
-    HeroStarsDrawEarning(
-        next, (Vector2){left + stars_width * 0.5f, centre_y + star * 0.1f}, star, spacing, HeroStarsViewEarningPulse()
-    );
+    float stars_x = left + stars_width * 0.5f;
+    HeroStarsViewDrawTierName(HeroStarTierOf(next), stars_x, portrait_top);
+    HeroStarsDrawEarning(next, (Vector2){stars_x, stars_y}, star, spacing, HeroStarsViewEarningPulse());
 }
 
 static void HeroStarsViewDrawMergeDialog(const Heroes *h, Player *p) {

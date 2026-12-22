@@ -1101,13 +1101,17 @@ static void HeroesDrawDetails(HeroCard *card, float span_x, float span_w) {
     HeroesDrawDetailsAt(card, HeroesDetailsBounds(span_x, span_w));
 }
 
+static Rectangle RosterCardPortrait(Rectangle cell) {
+    return UiRect(cell, 0.5f, 0.5f, 0.85f, 0.85f);
+}
+
 static void RosterDrawCard(const HeroCard *card, Rectangle cell, const RosterCardState *state) {
     Font font = GuiFont(FNT_MENU);
     Color tint = state->in_use || state->away ? (Color){110, 110, 110, 255} : WHITE;
     if (state->selected) UiDrawTexture(GuiTex(GUI_CARD_SELECT), UiRect(cell, 0.5f, 0.5f, 1.1f, 1.1f), WHITE);
     if (state->fortified)
         UiDrawTexture(GuiTex(GUI_ROSTER_FORTIFIED), HudFitRect(cell, 0.5f, 0.5f, 1.9f, 0.96f, 0.97f), tint);
-    Rectangle portrait = UiRect(cell, 0.5f, 0.5f, 0.85f, 0.85f);
+    Rectangle portrait = RosterCardPortrait(cell);
     UiDrawTexture(card->portrait, portrait, tint);
     HeroStarsDrawOnPortrait(card->ch->star_rank, portrait, tint);
 
