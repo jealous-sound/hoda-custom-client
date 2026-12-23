@@ -6223,6 +6223,74 @@ static void TestRuneSaveRoundTrip(void) {
     remove(path);
 }
 
+static Game *RunePopupTestBattle(void) {
+    static Game game;
+    memset(&game, 0, sizeof(game));
+    ProgressionInitializePlayerDefaults(&game.player);
+    memset(game.player.squads, -1, sizeof(game.player.squads));
+    game.screen = SCREEN_BATTLE;
+    return &game;
+}
+
+static void TestTheBattleRunePopupClosesBackToTheSameBattle(void) {
+    Game *g = RunePopupTestBattle();
+    GameOpenBattleRunes(g);
+    assert(RunesPopupIsOpen(&g->runes) && g->screen == SCREEN_BATTLE);
+    assert(GameHandleBattleBack(g) && g->runes.leave_done == RUNES_LEAVE_RETURN);
+    GameHandleBattleRunesLeave(g, g->runes.leave_done);
+    assert(!RunesPopupIsOpen(&g->runes) && g->screen == SCREEN_BATTLE);
+
+    GameOpenBattleRunes(g);
+    RunesOpen(&g->runes, &g->player);
+    assert(!RunesPopupIsOpen(&g->runes));
+}
+
+static void TestClosingTheBattleRunePopupShowsTheBoostedPower(void) {
+    Game *g = RunePopupTestBattle();
+    Character hero;
+    Ability ability;
+    TestCharacter(&hero, &ability, "rune-popup-hero", "test", TARGET_ONE, 100, 1000);
+    g->player.roster = &hero;
+    g->player.roster_abilities = &ability;
+    g->player.roster_count = 1;
+    g->player.squads[0][0] = 0;
+    BattleUiShowSquads(&g->battle_ui, &g->player, &g->battle.enemy_roster);
+    int plain_power = g->battle_ui.plates[0][0].power;
+    assert(plain_power > 0);
+
+    long long now = RuneNow();
+    GameOpenBattleRunes(g);
+    uint64_t power = RuneGrantById(&g->player.runes, "rune-power-5", now);
+    assert(RuneActivate(&g->player.runes, 0, 0, power, now) == RUNE_ASSIGN_OK);
+    GameHandleBattleRunesLeave(g, RUNES_LEAVE_RETURN);
+
+    int power_pct = RuneSquadBonus(&g->player.runes, 0, now).power_pct;
+    assert(power_pct > 0 && g->battle_ui.plates[0][0].power == RuneApplyPct(plain_power, power_pct));
+}
+
+static void TestTheBattleRunePopupAsksBeforeDroppingAnUnusedRune(void) {
+    Game *g = RunePopupTestBattle();
+    uint64_t power = RuneGrantById(&g->player.runes, "rune-power-5", RuneNow());
+    GameOpenBattleRunes(g);
+    g->runes.pending[0] = power;
+    assert(GameHandleBattleBack(g));
+    assert(g->runes.dialog == RUNES_DIALOG_APPLY_CHANGES && g->runes.leave_done == RUNES_LEAVE_NONE);
+    setenv("HOD_NO_SAVE", "1", 1);
+    RunesApplyConfirm(&g->runes, &g->player, g->runes.dialog, true);
+    unsetenv("HOD_NO_SAVE");
+    assert(RuneInSlot(&g->player.runes, 0, 0)->uuid == power);
+    assert(g->runes.leave_done == RUNES_LEAVE_RETURN && RunesTakeActivationFx(&g->runes));
+}
+
+static void TestTheBattleRunePopupKeepsTheSquadWhenTheOtherIsEmpty(void) {
+    Game *g = RunePopupTestBattle();
+    GameOpenBattleRunes(g);
+    g->runes.leave_squad = 1;
+    assert(PlayerSquadCount(&g->player, 1) == 0);
+    GameHandleBattleRunesLeave(g, RUNES_LEAVE_SELECT_SQUAD);
+    assert(g->player.current_squad == 0 && RunesPopupIsOpen(&g->runes));
+}
+
 static void TestRuneActivationFx(void) {
     RunesScreen runes = {0};
     assert(!RunesTakeActivationFx(&runes));
@@ -13893,6 +13961,10 @@ int main(void) {
     TestRuneStatsAndTargeting();
     TestRuneSaveRoundTrip();
     TestPrestigeSlotCostsGems();
+    TestTheBattleRunePopupClosesBackToTheSameBattle();
+    TestClosingTheBattleRunePopupShowsTheBoostedPower();
+    TestTheBattleRunePopupAsksBeforeDroppingAnUnusedRune();
+    TestTheBattleRunePopupKeepsTheSquadWhenTheOtherIsEmpty();
     TestRuneActivationFx();
     TestOriginalResourcesDecodeLikeUnityPy();
     TestEveryReferencedResourceResolves();

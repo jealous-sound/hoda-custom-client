@@ -237,6 +237,10 @@ static void BattleFilesFetch(const BattleUnitModel models[2][SQUAD_SLOT_COUNT]) 
     ResourceFileBatchFetch(&textures);
 }
 
+static Vector3 BattlePlayerMarker(int slot) {
+    return (Vector3){BATTLE_PLAYER_SPOTS[slot].x, BATTLE_MARKER_Y, BATTLE_PLAYER_SPOTS[slot].z};
+}
+
 static float BattleFigureHeight(const HomeSquadUnit *unit) {
     if (!unit->active || unit->model.meshCount <= 0) return 0.0f;
     BoundingBox bounds = GetModelBoundingBox(unit->model);

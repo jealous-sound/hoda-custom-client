@@ -18,7 +18,7 @@
 #define ROSTER_GRID_COLS 2
 #define ROSTER_TRAY_FIXED_TOP 0.15f
 #define ROSTER_TRAY_FIXED_BOTTOM 0.15f
-#define ROSTER_TRAY_SLICES 3
+#define TRAY_SLICES 3
 #define ROSTER_MENU_ROW 65.0f
 #define ROSTER_MENU_TOP 124.0f
 #define ROSTER_MAX_GROUPS 64
@@ -339,24 +339,27 @@ static Rectangle RosterPx(float x, float y, float w, float h) {
     return RosterPxAt(ROSTER_TOP_LEFT, x, y, w, h);
 }
 
-static void RosterDrawTray(void) {
-    Texture2D tray = GuiTex(GUI_CONSUME_TRAY);
-    Rectangle full = RosterPx(-7.0f, 0.0f, 455.0f, 938.0f);
-    float top = full.height * ROSTER_TRAY_FIXED_TOP, bottom = full.height * ROSTER_TRAY_FIXED_BOTTOM;
-    float source_top = tray.height * ROSTER_TRAY_FIXED_TOP, source_bottom = tray.height * ROSTER_TRAY_FIXED_BOTTOM;
+static void TrayDrawStretchedMiddle(Texture2D tray, Rectangle full, float top_share, float bottom_share, Color tint) {
+    float top = full.height * top_share, bottom = full.height * bottom_share;
+    float source_top = tray.height * top_share, source_bottom = tray.height * bottom_share;
     float stretched = full.height - top - bottom + UiSpareHeight();
-    Rectangle sources[ROSTER_TRAY_SLICES] = {
+    Rectangle sources[TRAY_SLICES] = {
         {0.0f, 0.0f, (float)tray.width, source_top},
         {0.0f, source_top, (float)tray.width, tray.height - source_top - source_bottom},
         {0.0f, tray.height - source_bottom, (float)tray.width, source_bottom},
     };
-    Rectangle targets[ROSTER_TRAY_SLICES] = {
+    Rectangle targets[TRAY_SLICES] = {
         {full.x, full.y, full.width, top},
         {full.x, full.y + top, full.width, stretched},
         {full.x, full.y + top + stretched, full.width, bottom},
     };
-    for (int i = 0; i < ROSTER_TRAY_SLICES; i++)
-        DrawTexturePro(tray, sources[i], targets[i], (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
+    for (int i = 0; i < TRAY_SLICES; i++)
+        DrawTexturePro(tray, sources[i], targets[i], (Vector2){0.0f, 0.0f}, 0.0f, tint);
+}
+
+static void RosterDrawTray(void) {
+    Rectangle full = RosterPx(-7.0f, 0.0f, 455.0f, 938.0f);
+    TrayDrawStretchedMiddle(GuiTex(GUI_CONSUME_TRAY), full, ROSTER_TRAY_FIXED_TOP, ROSTER_TRAY_FIXED_BOTTOM, WHITE);
 }
 
 static Rectangle RosterGridView(void) {

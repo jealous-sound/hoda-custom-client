@@ -77,7 +77,6 @@ typedef struct {
     Heroes heroes;
     RunesScreen runes;
     MissionsScreen missions;
-    Screen runes_return_screen;
     ConsumeScreen consume;
     FortifyScreen fortify;
     Character consume_shown_target;
@@ -872,6 +871,7 @@ static void GameExitBattleTo(Game *g, Screen destination) {
     BattleResultsFlowReset(&g->battle_results);
     BattleStopAmbience(&g->battle);
     BattleExitNode(&g->battle);
+    RunesClosePopup(&g->runes);
     MusicPlayerPlayRandom(&g->music);
     g->battle_energy_spent = false;
     GameClearBattleOutcome(g);
@@ -1603,6 +1603,7 @@ static void GameKeepBattleWhileStarting(Game *g, bool *leave, HudAction *hud) {
 
 static bool GameHandleBattleBack(Game *g) {
     if (g->battle_is_intro) return true;
+    if (RunesPopupIsOpen(&g->runes)) return RunesHandleBack(&g->runes);
     if (BattleResultsFlowActive(&g->battle_results)) {
         GuiSoundPlay(SND_UI_POPUP_CLOSE);
         GameExitBattleTo(
@@ -1741,27 +1742,20 @@ static void GamePlayRuneActivationFx(Game *g) {
             );
 }
 
-static void GameOpenRunes(Game *g, Screen return_screen) {
-    g->runes_return_screen = return_screen;
+static void GamePlayBattleRuneActivationFx(Game *g) {
+    for (int slot = 0; slot < SQUAD_SLOT_COUNT; slot++)
+        if (PlayerSquadUnitAt(&g->player, g->player.current_squad, slot) >= 0)
+            BattleFxBurst(&g->battle, RUNE_ACTIVATION_FX, BattlePlayerMarker(slot));
+}
+
+static void GameOpenRunes(Game *g) {
     RunesOpen(&g->runes, &g->player);
     g->screen = SCREEN_RUNES;
 }
 
-static void GameReturnFromRunes(Game *g) {
-    HomeBackgroundMarkSquadStale(&g->scene);
-    if (g->runes_return_screen != SCREEN_BATTLE) {
-        g->screen = g->runes_return_screen;
-        return;
-    }
-    g->screen = SCREEN_BATTLE;
-    if (g->battle_is_boss) {
-        if (!GameEnterGuildBoss(g)) GameExitBattleTo(g, SCREEN_GUILD);
-    } else if (g->battle_is_pvp)
-        GameEnterPvpOpponent(g);
-    else if (g->battle_is_nexus)
-        GameEnterSelectedNexusBattle(g);
-    else
-        GameEnterSelectedBattle(g);
+static void GameOpenBattleRunes(Game *g) {
+    RunesOpenPopup(&g->runes, &g->player);
+    g->heroes.tab_snap = true;
 }
 
 static void GameKeepSquadChange(Game *g) {
@@ -1840,7 +1834,7 @@ static void GameHandleFortifyLeave(Game *g, FortifyLeave leave) {
             GameOpenConsume(g);
             break;
         case FORTIFY_LEAVE_RUNES:
-            GameOpenRunes(g, SCREEN_HEROES);
+            GameOpenRunes(g);
             break;
         case FORTIFY_LEAVE_STORE:
             g->store_return_screen = SCREEN_HEROES;
@@ -1871,7 +1865,7 @@ static void GameHandleConsumeLeave(Game *g, ConsumeLeave leave) {
             GameOpenPvpHub(g);
             break;
         case CONSUME_LEAVE_RUNES:
-            GameOpenRunes(g, SCREEN_HEROES);
+            GameOpenRunes(g);
             break;
         case CONSUME_LEAVE_STORE:
             g->screen = SCREEN_HEROES;
@@ -1912,45 +1906,81 @@ static void GameUpdateConsumeBoard(Game *g) {
     g->consume_attack_pending = CONSUME_ATTACK_NONE;
 }
 
-static void GameLeaveRunesTo(Game *g, Screen destination) {
-    if (g->runes_return_screen == SCREEN_BATTLE) GameExitBattleTo(g, destination);
-    g->screen = destination;
+static void GameOpenItemStore(Game *g) {
+    g->store_return_screen = SCREEN_HEROES;
+    StoreOpen(&g->store);
+    StoreShowItems(&g->store);
+    g->screen = SCREEN_STORE;
 }
 
 static void GameHandleRunesLeave(Game *g, RunesLeave leave) {
     switch (leave) {
         case RUNES_LEAVE_SQUAD:
-            GameLeaveRunesTo(g, SCREEN_HEROES);
+            g->screen = SCREEN_HEROES;
             break;
         case RUNES_LEAVE_RETURN:
-            GameReturnFromRunes(g);
+            HomeBackgroundMarkSquadStale(&g->scene);
+            g->screen = SCREEN_HEROES;
             break;
         case RUNES_LEAVE_HOME:
-            GameLeaveRunesTo(g, SCREEN_HOME);
+            g->screen = SCREEN_HOME;
             break;
         case RUNES_LEAVE_STORE:
-            GameLeaveRunesTo(g, SCREEN_HEROES);
-            g->store_return_screen = SCREEN_HEROES;
-            StoreOpen(&g->store);
-            StoreShowItems(&g->store);
-            g->screen = SCREEN_STORE;
+            GameOpenItemStore(g);
             break;
         case RUNES_LEAVE_GALLERY:
-            GameLeaveRunesTo(g, SCREEN_HEROES);
+            g->screen = SCREEN_HEROES;
             GalleryOpenPopup(&g->gallery, &g->player);
             break;
         case RUNES_LEAVE_CONSUME:
-            GameLeaveRunesTo(g, SCREEN_HEROES);
+            g->screen = SCREEN_HEROES;
             GameOpenConsume(g);
             break;
         case RUNES_LEAVE_FORTIFY:
-            GameLeaveRunesTo(g, SCREEN_HEROES);
+            g->screen = SCREEN_HEROES;
             GameOpenFortify(g);
             break;
         case RUNES_LEAVE_SELECT_SQUAD:
             PlayerSquadSelect(&g->player, g->runes.leave_squad);
             HeroesBackgroundReloadSquad(&g->heroes_scene, &g->player);
             GameKeepSquadChange(g);
+            break;
+        default:
+            break;
+    }
+}
+
+static RunesLeave GameDrawBattleRunes(Game *g, HudAction *hud, float dt) {
+    if (*hud == HUD_HOME) {
+        RunesRequestLeave(&g->runes, RUNES_LEAVE_HOME, 0);
+        *hud = HUD_NONE;
+    }
+    RunesDrawPopupScrim(&g->runes);
+    BattleUiDrawOpponentRuneSlots(&g->battle.enemy_roster);
+    RunesLeave leave = RunesDraw(&g->runes, &g->heroes, &g->player, dt);
+    while (RunesTakeActivationFx(&g->runes)) GamePlayBattleRuneActivationFx(g);
+    return leave;
+}
+
+static void GameHandleBattleRunesLeave(Game *g, RunesLeave leave) {
+    switch (leave) {
+        case RUNES_LEAVE_RETURN:
+            RunesClosePopup(&g->runes);
+            BattleUiShowSquads(&g->battle_ui, &g->player, &g->battle.enemy_roster);
+            GuiSoundPlay(SND_UI_POPUP_CLOSE);
+            break;
+        case RUNES_LEAVE_HOME:
+            GameExitBattleTo(g, SCREEN_HOME);
+            break;
+        case RUNES_LEAVE_STORE:
+            GameExitBattleTo(g, SCREEN_HEROES);
+            GameOpenItemStore(g);
+            break;
+        case RUNES_LEAVE_SELECT_SQUAD:
+            if (PlayerSquadCount(&g->player, g->runes.leave_squad) > 0)
+                GameSelectBattleSquad(g, g->runes.leave_squad);
+            else
+                GuiSoundPlay(SND_STORE_ERROR);
             break;
         default:
             break;
@@ -2270,7 +2300,7 @@ void GameDraw(Game *g) {
             } else if (store_action == STORE_ACTION_GOTO_CONSUME) {
                 GameOpenConsume(g);
             } else if (store_action == STORE_ACTION_GOTO_RUNES) {
-                GameOpenRunes(g, SCREEN_HEROES);
+                GameOpenRunes(g);
             }
             break;
         }
@@ -2304,7 +2334,7 @@ void GameDraw(Game *g) {
                 StoreShowItems(&g->store);
                 g->screen = SCREEN_STORE;
             } else if (heroes_action == HEROES_RUNES) {
-                GameOpenRunes(g, SCREEN_HEROES);
+                GameOpenRunes(g);
             } else if (heroes_action == HEROES_GALLERY) {
                 GalleryOpenPopup(&g->gallery, &g->player);
             } else if (heroes_action == HEROES_CONSUME) {
@@ -2431,7 +2461,7 @@ void GameDraw(Game *g) {
                 if (gallery_action == GALLERY_SCREEN_ACTION_SQUAD) {
                     g->screen = SCREEN_HEROES;
                 } else if (gallery_action == GALLERY_SCREEN_ACTION_RUNES) {
-                    GameOpenRunes(g, SCREEN_HEROES);
+                    GameOpenRunes(g);
                 } else if (gallery_action == GALLERY_SCREEN_ACTION_CONSUME) {
                     GameOpenConsume(g);
                 } else if (gallery_action == GALLERY_SCREEN_ACTION_FORTIFY) {
@@ -2696,6 +2726,7 @@ void GameDraw(Game *g) {
             bool combat = BattlePlayActive(&g->battle_play);
             HudAction a = HUD_NONE;
             BattleUiAction ba = BATTLE_UI_NONE;
+            RunesLeave runes_leave = RUNES_LEAVE_NONE;
             if (showing_results) {
                 if (!resource_modal && BattleResultsFlowTopUiVisible(&g->battle_results)) {
                     Player hud_player = BattleResultsFlowHudPlayer(&g->battle_results, &g->player);
@@ -2704,7 +2735,9 @@ void GameDraw(Game *g) {
                 BattleResultsFlowDraw(&g->battle_results, &g->player, &g->heroes, g->battle_squad_index);
             } else {
                 if (!resource_modal && !combat && !g->battle_is_intro) a = HudDraw(&g->hud, &g->player, true, false);
-                if (!g->battle_is_intro || !g->battle_end_announced)
+                if (RunesPopupIsOpen(&g->runes))
+                    runes_leave = GameDrawBattleRunes(g, &a, dt);
+                else if (!g->battle_is_intro || !g->battle_end_announced)
                     ba = BattleUiDraw(&g->battle_ui, GameBattlePlayer(g), &g->battle, &g->battle_play);
                 GameDrawChallengeDropWait(g);
                 if (combat && BattlePlayFast(&g->battle_play) != g->player.fast_battles) {
@@ -2794,9 +2827,9 @@ void GameDraw(Game *g) {
             if (leave) {
                 GameExitBattleTo(g, GameBattleReturnScreen(g));
             } else if (ba == BATTLE_UI_RUNES && !combat && !starting) {
-                BattleStopAmbience(&g->battle);
-                GameOpenRunes(g, SCREEN_BATTLE);
+                GameOpenBattleRunes(g);
             }
+            GameHandleBattleRunesLeave(g, runes_leave);
             if (a == HUD_HOME) {
                 GameExitBattleTo(g, SCREEN_HOME);
                 a = HUD_NONE;

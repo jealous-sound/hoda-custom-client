@@ -6,6 +6,7 @@ typedef struct {
     bool flow_started;
     bool resource_opened;
     bool runes_seeded;
+    int battle_runes_opened_frame;
     bool consume_opened;
     bool fortify_opened;
     bool gear_store;
@@ -795,6 +796,22 @@ static void DebugActivateBattleRunes(Game *game, DebugShot *shot) {
     RuneActivate(&player->runes, player->current_squad, 1, health, RuneNow());
 }
 
+static void DebugOpenBattleRunes(Game *game, DebugShot *shot) {
+    const char *view = getenv("HOD_BATTLE_RUNES");
+    if (!view || game->screen != SCREEN_BATTLE || !game->battle.squads_loaded) return;
+    Player *player = &game->player;
+    if (!RunesPopupIsOpen(&game->runes) && shot->battle_runes_opened_frame == 0) {
+        shot->battle_runes_opened_frame = shot->frames_drawn;
+        if (!shot->runes_seeded) DebugSeedRunes(player);
+        GameOpenBattleRunes(game);
+        uint64_t sorted[RUNE_INVENTORY_CAPACITY];
+        int count = RuneAvailableSorted(&player->runes, RuneNow(), true, sorted, RUNE_INVENTORY_CAPACITY);
+        if (strcmp(view, "open") != 0 && count > 2) game->runes.pending[0] = sorted[2];
+    }
+    if (!strcmp(view, "fx") && shot->frames_drawn == shot->battle_runes_opened_frame + DEBUG_RUNE_FX_START_FRAME)
+        RunesBeginActivation(&game->runes, player);
+}
+
 static void DebugPrepareRunes(Game *game, DebugShot *shot) {
     if (!shot->screen || strncmp(shot->screen, "runes", 5) != 0) return;
     if (shot->flow_started) {
@@ -808,7 +825,6 @@ static void DebugPrepareRunes(Game *game, DebugShot *shot) {
     int squad = player->current_squad;
     DebugSeedRunes(player);
     RunesOpen(&game->runes, player);
-    game->runes_return_screen = SCREEN_HEROES;
     game->screen = SCREEN_RUNES;
     uint64_t sorted[RUNE_INVENTORY_CAPACITY];
     int count = RuneAvailableSorted(&player->runes, RuneNow(), true, sorted, RUNE_INVENTORY_CAPACITY);
@@ -2065,6 +2081,7 @@ static void DebugShotPrepare(Game *game, DebugShot *shot) {
     DebugPrepareNexusBattle(game, shot);
     DebugPrepareBattle(game, shot);
     DebugPreparePvp(game, shot);
+    DebugOpenBattleRunes(game, shot);
     DebugPrepareGuild(game, shot);
     DebugPrepareMapProgress(game, shot);
     DebugPrepareExpeditions(game, shot);
