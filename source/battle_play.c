@@ -440,6 +440,11 @@ static bool BpSwingAwardsCritGold(const BattlePlay *bp, const BattleSimAction *f
     return crit && hit_enemy;
 }
 
+static int BpRegainedHealth(const BpUnit *u, int heal) {
+    int missing = u->max_health - u->health;
+    return heal < missing ? heal : missing;
+}
+
 static void BpApplyAction(BattlePlay *bp, Battle *b, const BattleSimAction *a) {
     const Color red = {232, 43, 43, 255};
     const Color white = {245, 244, 238, 255};
@@ -455,6 +460,7 @@ static void BpApplyAction(BattlePlay *bp, Battle *b, const BattleSimAction *a) {
         bool giant = su->present && su->ch->giant;
 
         int hp = t->health_delta + t->health_faction_delta;
+        int regained = BpRegainedHealth(u, hp);
         u->health += hp;
         if (u->health < 0) u->health = 0;
         if (u->health > u->max_health) u->health = u->max_health;
@@ -478,9 +484,9 @@ static void BpApplyAction(BattlePlay *bp, Battle *b, const BattleSimAction *a) {
             if (a->crit) {
                 BattleFxBurst(b, BATTLE_FX[BATTLE_FX_CRIT], u->pos);
             }
-        } else if (hp > 0) {
+        } else if (regained > 0) {
             char text[32];
-            snprintf(text, sizeof(text), "+%d", hp);
+            snprintf(text, sizeof(text), "+%d", regained);
             BpQueueMessage(bp, BP_MSG_HEAL, msg_slot, GUI_MSG_HEAL, text, NULL, white, 1.0f);
             BattleFxBurst(b, BATTLE_FX[BATTLE_FX_HEAL], u->pos);
             BattleAudioPlayGlobal(b, "gui_fx_heal");
