@@ -2151,7 +2151,8 @@ static void SimAttack(
             st.health_delta += (int)lroundf(actor->max_health * (fx->self_heal_pct / 100.0f));
         if (fx->self_damage_bonus_pct) st.damage_bonus_delta += fx->self_damage_bonus_pct;
         if (fx->self_damage_pct) st.health_delta += (int)lroundf(actor->power * (fx->self_damage_pct / 100.0f));
-        if (st.power_delta || st.health_delta || st.damage_bonus_delta) SimApplyTarget(s, sec, &st);
+        bool gains = st.power_delta || st.health_delta || st.damage_bonus_delta;
+        if (actor->alive && gains) SimApplyTarget(s, sec, &st);
         if (has_ally) {
             for (int slot = 0; slot < SQUAD_SLOT_COUNT; slot++) {
                 int idx = actor->side * SQUAD_SLOT_COUNT + slot;
