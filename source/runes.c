@@ -5,13 +5,20 @@ static void CampaignDrawWrapped(
 );
 
 #define RUNES_PANEL_WIDTH 232.0f
-#define RUNES_ROSTER_TRAY_WIDTH 256.0f
-#define RUNES_ROSTER_TRAY_HEIGHT 640.0f
+#define RUNES_ROSTER_TRAY ((Rectangle){0.0f, 72.0f, 256.0f, 640.0f})
+#define RUNES_ROSTER_TRAY_HEADER_SHARE 0.15f
+#define RUNES_ROSTER_TRAY_SQUADS_SHARE 0.17f
 #define RUNES_SQUAD_TABS ((Rectangle){8.0f, 612.0f, 216.0f, 64.0f})
 #define RUNES_STAT_ROW_STRIDE 1.14f
 #define RUNES_CELL 112.0f
+#define RUNES_TILE_FILL 0.9f
+#define RUNES_GRID_LEFT 4.0f
 #define RUNES_GRID_COLS 2
 #define RUNES_GRID_TOP 156.0f
+#define RUNES_HEADER_FRAME_Y 104.0f
+#define RUNES_HEADER_GOLD_RULE_Y 149.0f
+#define RUNES_TITLE_SIZE 20.0f
+#define RUNES_SORT_BUTTON_H 38.0f
 #define RUNES_GRID_HEIGHT 400.0f
 #define RUNES_DRAG_THRESHOLD 12.0f
 #define RUNES_SCROLL_STEP 50.0f
@@ -373,7 +380,7 @@ static uint64_t RunesSlotRune(const RunesScreen *r, const Player *p, int slot) {
 
 static Rectangle RunesTileRect(const RunesScreen *r, int index) {
     return (Rectangle){
-        4.0f + (index % RUNES_GRID_COLS) * RUNES_CELL,
+        RUNES_GRID_LEFT + (index % RUNES_GRID_COLS) * RUNES_CELL,
         RUNES_GRID_TOP + (index / RUNES_GRID_COLS) * RUNES_CELL - r->scroll,
         RUNES_CELL,
         RUNES_CELL
@@ -386,7 +393,7 @@ static void RunesDrawIcon(const char *ref, Rectangle rect, Color tint) {
 }
 
 void RunesDrawTile(const RuneDef *def, Rectangle cell, bool selected) {
-    Rectangle body = UiRect(cell, 0.5f, 0.5f, 0.9f, 0.9f);
+    Rectangle body = UiRect(cell, 0.5f, 0.5f, RUNES_TILE_FILL, RUNES_TILE_FILL);
     UiDrawTexture(GuiTex(GUI_RUNE_TILE), body, WHITE);
     if (selected) UiDrawTexture(GuiTex(GUI_CARD_SELECT), cell, WHITE);
     float icon_height = body.height * 0.9f;
@@ -456,19 +463,29 @@ void RunesDrawCard(const RuneDef *def, const PlayerRune *rune, Rectangle card, l
     UiDrawTextRight(body, text, expiration, font_size, WHITE);
 }
 
+static Rectangle RunesHeaderAboveColumn(int column, float height) {
+    float width = RUNES_CELL * RUNES_TILE_FILL;
+    float centre_x = RUNES_GRID_LEFT + (column + 0.5f) * RUNES_CELL;
+    float centre_y = (RUNES_HEADER_FRAME_Y + RUNES_HEADER_GOLD_RULE_Y) * 0.5f;
+    return (Rectangle){centre_x - width * 0.5f, centre_y - height * 0.5f, width, height};
+}
+
 static void RunesDrawRoster(RunesScreen *r, const Player *p, bool input) {
-    UiDrawTexture(
+    TrayDrawStretchedMiddle(
         GuiTex(GUI_HEROES_PANEL),
-        (Rectangle){0, 72, RUNES_ROSTER_TRAY_WIDTH, RUNES_ROSTER_TRAY_HEIGHT + UiSpareHeight()},
+        RUNES_ROSTER_TRAY,
+        RUNES_ROSTER_TRAY_HEADER_SHARE,
+        RUNES_ROSTER_TRAY_SQUADS_SHARE,
         (Color){255, 255, 255, 236}
     );
 
     Font font = GuiFont(FNT_COOL);
     const char *title = LocGet("RUNES_TITLE_TEXT_NO_COUNT");
-    Vector2 size = MeasureTextEx(font, title, 20.0f, 1.0f);
-    DrawTextEx(font, title, (Vector2){(150.0f - size.x) * 0.5f, 112.0f}, 20.0f, 1.0f, (Color){235, 232, 220, 255});
+    Rectangle title_area = RunesHeaderAboveColumn(0, RUNES_TITLE_SIZE);
+    float title_size = UiFitTextSize(font, title, RUNES_TITLE_SIZE, 1.0f, title_area.width);
+    UiDrawTextCentered(font, title, title_area, title_size, (Color){235, 232, 220, 255});
 
-    if (ButtonDrawEx(&r->sort, (Rectangle){146.0f, 102.0f, 84.0f, 40.0f}, input)) {
+    if (ButtonDrawEx(&r->sort, RunesHeaderAboveColumn(1, RUNES_SORT_BUTTON_H), input)) {
         r->sort_descending = !r->sort_descending;
         r->scroll = 0.0f;
     }
