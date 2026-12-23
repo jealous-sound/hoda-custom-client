@@ -784,6 +784,8 @@ HODA_GUILD_PROFILE_CHANGED_MESSAGE|Your profile changed on the server. Please tr
 HODA_HEAL200SELF_HEAL25ALLIES|Heals 200% each round. Heals allies 25%.
 HODA_HEALS_AND_POWERGAINS_ALLIES_15_AND_CURSES_ENEMIES_2_ROUNDS_NO_ATTACK|Heals and power gains allies 15%. Curses all enemies for 2 rounds (does not attack).
 HODA_HEALTHPOWER_CURSED_DEBUFF|Cursed!
+HODA_BATTLE_MARKED|Marked!
+HODA_BATTLE_RESISTED|Resisted!
 HODA_HEROES_SORT_BUTTON|Sort
 HODA_NOATTACK_HEAL100ALL_GAIN100ALL|Grants allies health and power equal to the amount of her power (does not attack).
 HODA_NOATTACK_HEAL75ALL_GAIN50ALL_STUN50ROW_SLOW50COL|Heals allies 75% and grants allies 50% power (does not attack). 50% chance to stun a row and/or slow a column.

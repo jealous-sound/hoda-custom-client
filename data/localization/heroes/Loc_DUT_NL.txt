@@ -784,6 +784,8 @@ HODA_GUILD_PROFILE_CHANGED_MESSAGE|Je profiel is op de server gewijzigd. Probeer
 HODA_HEAL200SELF_HEAL25ALLIES|Herstelt elke ronde 200%. Herstelt reisgezellen 25%.
 HODA_HEALS_AND_POWERGAINS_ALLIES_15_AND_CURSES_ENEMIES_2_ROUNDS_NO_ATTACK|Herstelt reisgezellen en geeft ze 15% kracht. Vervloekt alle vijanden gedurende 2 beurten (valt niet aan).
 HODA_HEALTHPOWER_CURSED_DEBUFF|Vervloekt!
+HODA_BATTLE_MARKED|Gemarkeerd!
+HODA_BATTLE_RESISTED|Weerstaan!
 HODA_HEROES_SORT_BUTTON|Sorteer
 HODA_NOATTACK_HEAL100ALL_GAIN100ALL|Geeft reisgezellen energie en kracht gelijk aan haar eigen kracht (valt niet aan).
 HODA_NOATTACK_HEAL75ALL_GAIN50ALL_STUN50ROW_SLOW50COL|Herstelt reisgezellen 75% en geeft reisgezellen 50% kracht (valt niet aan). 50% kans om een rij te verlammen en/of een kolom te vertragen.

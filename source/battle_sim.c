@@ -17,6 +17,8 @@ typedef struct {
     int health_faction_delta;
     float crit_delta;
     float damage_bonus_delta;
+    bool newly_marked;
+    bool resisted_effect;
 } BattleSimTarget;
 
 #define SIM_UNIT_COUNT (2 * SQUAD_SLOT_COUNT)
@@ -1658,10 +1660,13 @@ static int SimDrainResistPct(const BattleSim *s, const SimUnit *t) {
     );
 }
 
-static bool SimEffectLands(BattleSim *s, int chance_pct, int resist_pct) {
+static bool SimEffectLands(BattleSim *s, int chance_pct, int resist_pct, bool *resisted) {
     if (chance_pct <= 0) return false;
     if (resist_pct < 0) chance_pct -= resist_pct;
-    return SimChance(s, chance_pct) && !SimRuneResists(s, resist_pct);
+    if (!SimChance(s, chance_pct)) return false;
+    if (!SimRuneResists(s, resist_pct)) return true;
+    *resisted = true;
+    return false;
 }
 
 static int SimDamageAfterResist(int damage, int shield, int resist) {
@@ -2060,20 +2065,25 @@ static void SimAttack(
         BattleAilment ailments = AIL_NONE;
         const RuneBonus *defense = &s->rune_bonus[t->side];
         const SimGearState *gear = &t->gear;
-        if (SimEffectLands(s, hit->stun_pct, SimStunResistPct(s, t))) ailments |= AIL_STUNNED;
-        if (SimEffectLands(s, hit->slow_pct, SimSlowResistPct(s, t))) bt.initiative_delta += hit->slow_amt;
-        if (hit->drain_pct > 0 && (hit->drain_chance == 0 || SimChance(s, hit->drain_chance)) &&
-            !SimRuneResists(s, SimDrainResistPct(s, t)))
-            bt.power_delta -= (int)lroundf(actor->power * (hit->drain_pct / 100.0f));
-        if (SimEffectLands(
-                s, hit->curse_power_pct, SimResistOrImmune(gear->curse_power_immune, gear->curse_power_resist_pct)
-            ) &&
-            !defense->curse_power_immune)
-            ailments |= AIL_CURSE_POWER;
-        if (SimEffectLands(
-                s, hit->curse_health_pct, SimResistOrImmune(gear->curse_health_immune, gear->curse_health_resist_pct)
-            ))
-            ailments |= AIL_CURSE_HEALTH;
+        bool *resisted = &bt.resisted_effect;
+        if (SimEffectLands(s, hit->stun_pct, SimStunResistPct(s, t), resisted)) ailments |= AIL_STUNNED;
+        if (SimEffectLands(s, hit->slow_pct, SimSlowResistPct(s, t), resisted)) bt.initiative_delta += hit->slow_amt;
+        if (hit->drain_pct > 0 && (hit->drain_chance == 0 || SimChance(s, hit->drain_chance))) {
+            if (SimRuneResists(s, SimDrainResistPct(s, t)))
+                *resisted = true;
+            else
+                bt.power_delta -= (int)lroundf(actor->power * (hit->drain_pct / 100.0f));
+        }
+        int curse_power_resist = SimResistOrImmune(gear->curse_power_immune, gear->curse_power_resist_pct);
+        if (SimEffectLands(s, hit->curse_power_pct, curse_power_resist, resisted)) {
+            if (defense->curse_power_immune)
+                *resisted = true;
+            else
+                ailments |= AIL_CURSE_POWER;
+        }
+        int curse_health_resist = SimResistOrImmune(gear->curse_health_immune, gear->curse_health_resist_pct);
+        if (SimEffectLands(s, hit->curse_health_pct, curse_health_resist, resisted)) ailments |= AIL_CURSE_HEALTH;
+        bt.newly_marked = hit->mark_pct > 0 && t->marked <= 0;
         if (picked[i] == assassinate_target) {
             bt.health_delta = extra < t->health ? extra - t->health : 0;
             bt.health_faction_delta = extra < t->health ? -extra : -t->health;

@@ -784,6 +784,8 @@ HODA_GUILD_PROFILE_CHANGED_MESSAGE|Votre profil a changé sur le serveur. Veuill
 HODA_HEAL200SELF_HEAL25ALLIES|Se soigne de 200 % à chaque tour. Soigne les alliés de 25 %.
 HODA_HEALS_AND_POWERGAINS_ALLIES_15_AND_CURSES_ENEMIES_2_ROUNDS_NO_ATTACK|Soigne les alliés et augmente leur Puissance de 15 %. Maudit tous les ennemis pendant 2 tours (n'attaque pas).
 HODA_HEALTHPOWER_CURSED_DEBUFF|Maudit !
+HODA_BATTLE_MARKED|Marqué !
+HODA_BATTLE_RESISTED|Résisté !
 HODA_HEROES_SORT_BUTTON|Trier
 HODA_NOATTACK_HEAL100ALL_GAIN100ALL|Confère aux alliés de la Santé et de la Puissance à hauteur de sa Puissance (n'attaque pas).
 HODA_NOATTACK_HEAL75ALL_GAIN50ALL_STUN50ROW_SLOW50COL|Soigne les alliés de 75 % et leur confère 50 % de Puissance (n'attaque pas). 50 % de chances d'assommer une ligne et/ou de ralentir une colonne.

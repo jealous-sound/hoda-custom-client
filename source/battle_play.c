@@ -74,7 +74,7 @@ typedef struct {
     int slot;
     int icon;
     char text[48];
-    char bonus[16];
+    char bonus[48];
     Color color;
     Color bonus_color;
     float big;
@@ -94,6 +94,10 @@ enum {
     BP_MSG_POWER_UP = 10,
     BP_MSG_CURSE_POWER = 11,
     BP_MSG_CURSE_HEALTH = 12,
+    BP_MSG_CRIT_UP = 13,
+    BP_MSG_DAMAGE_UP = 14,
+    BP_MSG_MARKED = 15,
+    BP_MSG_RESISTED = 16,
 };
 
 #define BP_MAX_MESSAGES 24
@@ -415,6 +419,7 @@ static void BpClearUnitStatusFx(Battle *b, int side, int slot) {
         FX_AURA_STUN,
         FX_AURA_CURSE_POWER,
         FX_AURA_CURSE_HEALTH,
+        FX_AURA_MARK,
     };
     for (int i = 0; i < (int)(sizeof(slots) / sizeof(slots[0])); i++) BattleFxStatusClear(b, slots[i], side, slot);
 }
@@ -445,7 +450,48 @@ static int BpRegainedHealth(const BpUnit *u, int heal) {
     return heal < missing ? heal : missing;
 }
 
+static void BpShowOffenseBoost(BattlePlay *bp, Battle *b, const BattleSimTarget *t, int msg_slot) {
+    const Color white = {245, 244, 238, 255};
+    bool crit_up = t->crit_delta > 0.0f, damage_up = t->damage_bonus_delta > 0.0f;
+    if (!crit_up && !damage_up) return;
+    const char *increased = LocGet("POWER_BUFF");
+    if (crit_up) BpQueueMessage(bp, BP_MSG_CRIT_UP, msg_slot, GUI_MSG_CRIT_UP, increased, NULL, white, 1.0f);
+    if (damage_up) BpQueueMessage(bp, BP_MSG_DAMAGE_UP, msg_slot, GUI_MSG_DAMAGE_UP, increased, NULL, white, 1.0f);
+    int side = t->unit / SQUAD_SLOT_COUNT, slot = t->unit % SQUAD_SLOT_COUNT;
+    BattleFxUnitBurst(b, BATTLE_FX[BATTLE_FX_STAT_UP], side, slot, (Vector3){0});
+    BattleAudioPlayGlobal(b, "gui_fx_power_up");
+}
+
+static void BpShowMark(BattlePlay *bp, Battle *b, const BattleSimTarget *t, int msg_slot) {
+    const Color white = {245, 244, 238, 255};
+    int side = t->unit / SQUAD_SLOT_COUNT, slot = t->unit % SQUAD_SLOT_COUNT;
+    BpQueueMessage(bp, BP_MSG_MARKED, msg_slot, GUI_MSG_MARKED, LocGet("HODA_BATTLE_MARKED"), NULL, white, 1.0f);
+    BattleFxStatusSet(b, FX_AURA_MARK, BATTLE_FX[BATTLE_FX_MARKED], side, slot, (Vector3){0, 0.03f, 0});
+    bp->units[side][slot].damage_shake_left = BP_DAMAGE_SHAKE_TIME;
+}
+
+static BpMessage *BpDamageMessageWithRoom(BattlePlay *bp, int msg_slot) {
+    for (int i = 0; i < bp->message_count; i++) {
+        BpMessage *m = &bp->messages[i];
+        if (m->order_key == BP_MSG_DAMAGE && m->slot == msg_slot && !m->bonus[0]) return m;
+    }
+    return NULL;
+}
+
+static void BpShowResisted(BattlePlay *bp, int msg_slot) {
+    const Color white = {245, 244, 238, 255};
+    const char *resisted = LocGet("HODA_BATTLE_RESISTED");
+    BpMessage *damage = BpDamageMessageWithRoom(bp, msg_slot);
+    if (!damage) {
+        BpQueueMessage(bp, BP_MSG_RESISTED, msg_slot, GUI_MSG_RESISTED, resisted, NULL, white, 1.0f);
+        return;
+    }
+    StrCopy(damage->bonus, sizeof(damage->bonus), resisted);
+    damage->bonus_color = white;
+}
+
 static void BpApplyAction(BattlePlay *bp, Battle *b, const BattleSimAction *a) {
+    int resisted_slot = -1;
     const Color red = {232, 43, 43, 255};
     const Color white = {245, 244, 238, 255};
     const char *cursed = LocGet("HODA_HEALTHPOWER_CURSED_DEBUFF");
@@ -553,6 +599,11 @@ static void BpApplyAction(BattlePlay *bp, Battle *b, const BattleSimAction *a) {
             BattleFxStatusSet(b, FX_AURA_CURSE_HEALTH, BATTLE_FX[BATTLE_FX_CURSE_HEALTH], side, slot, (Vector3){0});
             u->damage_shake_left = BP_DAMAGE_SHAKE_TIME;
         }
+        if (u->health > 0) {
+            BpShowOffenseBoost(bp, b, t, msg_slot);
+            if (t->newly_marked) BpShowMark(bp, b, t, msg_slot);
+            if (t->resisted_effect) resisted_slot = msg_slot;
+        }
 
         if (u->dead || u->dying) continue;
         if (u->health <= 0) {
@@ -569,6 +620,8 @@ static void BpApplyAction(BattlePlay *bp, Battle *b, const BattleSimAction *a) {
             if (u->phase == BPU_IDLE && !u->clip_hold) BpStartClip(u, hit, 1.1f, false);
         }
     }
+
+    if (resisted_slot >= 0) BpShowResisted(bp, resisted_slot);
 
     if (a->crit && a->replay_attack && BpSwingAwardsCritGold(bp, a)) {
         BattleAudioPlayGlobal(b, "vfx_critical_hit");
@@ -1141,8 +1194,7 @@ void BattlePlayUpdate(BattlePlay *bp, Battle *b, float raw_dt) {
             float previous_message_t = bp->message_t;
             bp->message_t += dt;
             BpRevealMessagesBetween(bp, b, previous_message_t, bp->message_t);
-            if (bp->message_t >= BP_MESSAGE_TIME * (bp->message_count > 0 ? bp->message_count : 0.3f))
-                BpAfterMessages(bp, b);
+            if (bp->message_t >= BP_MESSAGE_TIME * bp->message_count) BpAfterMessages(bp, b);
             break;
         }
         case BP_ACT_RETURN: {

@@ -281,6 +281,10 @@ typedef enum {
     GUI_MSG_STUN,
     GUI_MSG_CURSE_PWR,
     GUI_MSG_CURSE_HP,
+    GUI_MSG_CRIT_UP,
+    GUI_MSG_DAMAGE_UP,
+    GUI_MSG_MARKED,
+    GUI_MSG_RESISTED,
 
     GUI_COMBAT_ROUND,
     GUI_COMBAT_BANNER,
@@ -895,6 +899,10 @@ static const char *const gui_paths[GUI_COUNT] = {
     [GUI_MSG_STUN] = CACHE_RESOURCE("tex.debuff_stunned"),
     [GUI_MSG_CURSE_PWR] = EXTRA_ASSET_DIR "gui/tex.debuff_curse_power.png",
     [GUI_MSG_CURSE_HP] = EXTRA_ASSET_DIR "gui/tex.debuff_curse_health.png",
+    [GUI_MSG_CRIT_UP] = CACHE_RESOURCE("tex.rowbonus_back_critchance"),
+    [GUI_MSG_DAMAGE_UP] = CACHE_RESOURCE("tex.buff_power"),
+    [GUI_MSG_MARKED] = CACHE_RESOURCE("tex.debuff_power"),
+    [GUI_MSG_RESISTED] = CACHE_RESOURCE("tex.buff_power"),
 
     [GUI_COMBAT_ROUND] = CACHE_RESOURCE("Combat_RoundCounter"),
     [GUI_COMBAT_BANNER] = CACHE_RESOURCE("Bg_InitiativeMessaging"),
@@ -1426,6 +1434,54 @@ static void ImageSwapGreenBlue(Image *image) {
     }
 }
 
+#define MESSAGE_PLATE_SIZE 512
+#define MESSAGE_GLYPH_DARKEST_STONE 70
+static const Rectangle MESSAGE_PLATE_ICON = {308, 170, 76, 156};
+static const Rectangle MESSAGE_CROSSED_SWORDS = {9, 9, 110, 110};
+
+static void ImageKeepCarvedGlyph(Image *image) {
+    ImageFormat(image, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
+    Color *pixels = image->data;
+    for (int i = 0; i < image->width * image->height; i++) {
+        int brightness = (pixels[i].r + pixels[i].g + pixels[i].b) / 3;
+        int depth = MESSAGE_GLYPH_DARKEST_STONE - brightness;
+        int alpha = depth <= 0 ? 0 : depth * 2 * 255 / MESSAGE_GLYPH_DARKEST_STONE;
+        pixels[i] = (Color){255, 255, 255, (unsigned char)(alpha > 255 ? 255 : alpha)};
+    }
+}
+
+static void MessagePlateEraseIcon(Image *plate) {
+    ImageFormat(plate, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
+    Color *pixels = plate->data;
+    int x = (int)MESSAGE_PLATE_ICON.x, width = (int)MESSAGE_PLATE_ICON.width;
+    int top = (int)MESSAGE_PLATE_ICON.y, bottom = top + (int)MESSAGE_PLATE_ICON.height;
+    for (int y = top; y < bottom; y++) {
+        Color *row = &pixels[y * plate->width];
+        memcpy(&row[x], &row[x - width], (size_t)width * sizeof(Color));
+    }
+}
+
+static void MessagePlateSetIcon(Image *plate, Image icon, Rectangle icon_area) {
+    if (!icon.data || plate->width != MESSAGE_PLATE_SIZE || plate->height != MESSAGE_PLATE_SIZE) return;
+    MessagePlateEraseIcon(plate);
+    ImageDraw(plate, icon, icon_area, MESSAGE_PLATE_ICON, WHITE);
+}
+
+static void MessagePlatesCompose(Image *gui_images) {
+    static const char *const icon_refs[] = {
+        CACHE_RESOURCE("tex.Ico_Damage"), CACHE_RESOURCE("IconCrossedSwords"), CACHE_RESOURCE("tex.Ico_DamageShield")
+    };
+    enum { ICON_DAMAGE, ICON_SWORDS, ICON_SHIELD, ICON_COUNT };
+    Image icons[ICON_COUNT] = {0};
+    ResourceLoadImages(icon_refs, ICON_COUNT, icons);
+    if (icons[ICON_SWORDS].data) ImageKeepCarvedGlyph(&icons[ICON_SWORDS]);
+    Rectangle damage = {0, 0, (float)icons[ICON_DAMAGE].width, (float)icons[ICON_DAMAGE].height};
+    MessagePlateSetIcon(&gui_images[GUI_MSG_DAMAGE_UP], icons[ICON_DAMAGE], damage);
+    MessagePlateSetIcon(&gui_images[GUI_MSG_MARKED], icons[ICON_SWORDS], MESSAGE_CROSSED_SWORDS);
+    MessagePlateSetIcon(&gui_images[GUI_MSG_RESISTED], icons[ICON_SHIELD], GetImageAlphaBorder(icons[ICON_SHIELD], 0.1f));
+    for (int i = 0; i < ICON_COUNT; i++) UnloadImage(icons[i]);
+}
+
 static bool AssetsPlayableSoundMissing(Sound sound) {
     return IsAudioDeviceReady() && sound.frameCount == 0;
 }
@@ -1444,6 +1500,7 @@ void AssetsLoad(void) {
     }
     ResourceLoadImages(gui_refs, GUI_COUNT, gui_images);
     if (gui_images[GUI_PLAQUE_PRESTIGE].data) ImageSwapGreenBlue(&gui_images[GUI_PLAQUE_PRESTIGE]);
+    MessagePlatesCompose(gui_images);
     for (int i = 0; i < GUI_COUNT; i++) {
         if (gui_images[i].data) gui_tex[i] = LoadTextureFromImage(gui_images[i]);
         if (gui_from_5x[i]) AssetsSampleLikeUnityUi(gui_tex[i]);
