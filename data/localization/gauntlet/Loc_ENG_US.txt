@@ -1,0 +1,10 @@
+HODA_GAUNTLET_TITLE|The Gauntlet
+HODA_GAUNTLET_CIVIL_WAR_TITLE|Civil War
+HODA_GAUNTLET_ORIGINS_TITLE|Origins
+HODA_GAUNTLET_DESCRIPTION|Only the strongest of will can survive The Gauntlet. No revive potions allowed! If you die, you can retry for a cost but enemy health resets.\nAwards are given immediately after each battle. Time is a precious commodity... make every second count!
+HODA_GAUNTLET_EXPIRY_NOTE|* Event will expire based on whichever comes first.
+HODA_GAUNTLET_LOOT_HINT|Win battles to get loot!
+HODA_GAUNTLET_FIRST_CLEAR|First clear reward for battle {0}
+HODA_GAUNTLET_QUIT_BODY|Quit now and this run is over. You keep everything you have already won.
+HODA_GAUNTLET_COMPLETE_BODY|You survived all {0} battles of {1}!
+HODA_GAUNTLET_RUNS_LEFT|Runs left: {0} of {1}

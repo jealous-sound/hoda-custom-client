@@ -1,4 +1,4 @@
-#define BATTLE_RESULTS_MAX_PRIZES 2
+#define BATTLE_RESULTS_MAX_PRIZES 5
 #define BATTLE_RESULTS_FULL_SIZE_REWARDS 3
 #define BATTLE_RESULTS_MAX_REWARDS (5 + BATTLE_RESULTS_MAX_PRIZES)
 #define BATTLE_RESULTS_CLICK_GUARD_SECONDS 0.22f
@@ -39,6 +39,7 @@ typedef struct {
     int completion_mastery_gems;
     int gems;
     bool escrowed;
+    bool next_quest;
     bool pvp;
     int trophy_delta;
     int banner_delta;
@@ -859,8 +860,10 @@ BattleResultsBuildRewards(const BattleResultsPresentation *p, BattleResultsRewar
     if (p->banner_delta != 0) rewards[count++] = (BattleResultsReward){GUI_PVP_BANNER, p->banner_delta, false, true};
     if (p->trophy_delta != 0)
         rewards[count++] = (BattleResultsReward){GUI_TAB_TROPHY, p->trophy_delta, false, p->trophy_delta > 0};
-    for (int i = 0; i < p->event_payout.prize_count && i < BATTLE_RESULTS_MAX_PRIZES; i++)
-        rewards[count++] = (BattleResultsReward){.cool = true, .prize = PvpPrizeTexture(p->event_payout.prizes[i])};
+    for (int i = 0; i < p->event_payout.prize_count && i < BATTLE_RESULTS_MAX_PRIZES; i++) {
+        const PvpPrize *prize = p->event_payout.prizes[i];
+        rewards[count++] = (BattleResultsReward){.amount = prize->count, .cool = true, .prize = PvpPrizeTexture(prize)};
+    }
     if (p->gems > 0) rewards[count++] = (BattleResultsReward){GUI_STORE_CURRENCY_GEMS, p->gems, false, true};
     if (p->xp > 0) rewards[count++] = (BattleResultsReward){GUI_MM_XP, p->xp, true, false};
     if (p->gold > 0) rewards[count++] = (BattleResultsReward){GUI_HUD_GOLD, p->gold, true, false};
@@ -932,7 +935,8 @@ static void BattleResultsDrawRewardItem(
     Rectangle shown = UiRect(icon, 0.5f, 0.5f, shown_scale, shown_scale);
     UiDrawTexture(texture, shown, BattleResultsAlpha((Color){channel, channel, channel, 255}, alpha));
 
-    bool show_quantity = !reward.prize.id && (!reward.animate_quantity || local >= 1.0f);
+    bool counted = !reward.prize.id || reward.amount > 1;
+    bool show_quantity = counted && (!reward.animate_quantity || local >= 1.0f);
     if (show_quantity) {
         int shown = reward.amount;
         if (reward.animate_quantity)
@@ -977,7 +981,7 @@ static const char *BattleResultsContinueLabel(const BattleResultsPresentation *p
     if (p->boss) return LocGet("HODA_GUILD_BOSS_BACK_BUTTON");
     if (p->pvp) return LocGet("BUTTON_MATCHMAKING_NEXT");
     if (!p->victory) return LocGet("BUTTON_BATTLERESULTS_RETRYQUEST");
-    if (p->first_win || p->mastered) return LocGet("BUTTON_BATTLERESULTS_NEXTQUEST");
+    if (p->first_win || p->mastered || p->next_quest) return LocGet("BUTTON_BATTLERESULTS_NEXTQUEST");
     if (p->wins_to_master > 0 && p->completions_post > p->wins_to_master)
         return LocGet("BUTTON_BATTLERESULTS_REPEATQUEST");
     return LocGet("BUTTON_BATTLERESULTS_CONTINUEQUEST");

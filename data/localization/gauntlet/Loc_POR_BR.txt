@@ -1,0 +1,10 @@
+HODA_GAUNTLET_TITLE|A Manopla
+HODA_GAUNTLET_CIVIL_WAR_TITLE|Guerra civil
+HODA_GAUNTLET_ORIGINS_TITLE|Origens
+HODA_GAUNTLET_DESCRIPTION|Só os de vontade mais forte sobrevivem à Manopla. Poções de reviver não são permitidas! Se morrer, você pode tentar de novo gastando energia, mas a saúde dos inimigos é restaurada.\nOs prêmios são entregues logo após cada batalha. O tempo é precioso... aproveite cada segundo!
+HODA_GAUNTLET_EXPIRY_NOTE|* O evento termina quando o tempo ou as tentativas acabarem.
+HODA_GAUNTLET_LOOT_HINT|Vença batalhas para ganhar itens!
+HODA_GAUNTLET_FIRST_CLEAR|Prêmio da primeira vitória, batalha {0}
+HODA_GAUNTLET_QUIT_BODY|Se sair agora, esta tentativa termina. Você fica com tudo o que já ganhou.
+HODA_GAUNTLET_COMPLETE_BODY|Você sobreviveu a todas as {0} batalhas de "{1}"!
+HODA_GAUNTLET_RUNS_LEFT|Tentativas restantes: {0} de {1}

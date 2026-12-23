@@ -27,16 +27,15 @@
 #define NEXUS_OPAQUE_QUEUE 0
 #define NEXUS_MAX_DRAWS (NEXUS_BG_MAX_LAYERS + MAP_SCENE_MAX_EMITTERS)
 
-static const char *const NEXUS_FS_LAYER = SHADER_GLSL_HEADER
-                                          "in vec2 fragTexCoord;\n"
-                                          "uniform sampler2D texture0; uniform vec4 colDiffuse;\n"
-                                          "uniform float opaque; uniform float cutoff;\n"
-                                          "out vec4 finalColor;\n"
-                                          "void main(){\n"
-                                          "  vec4 c = texture(texture0, fragTexCoord)*colDiffuse;\n"
-                                          "  if (c.a < cutoff) discard;\n"
-                                          "  finalColor = vec4(c.rgb, mix(c.a, 1.0, opaque));\n"
-                                          "}\n";
+static const char *const NEXUS_FS_LAYER = SHADER_GLSL_HEADER "in vec2 fragTexCoord;\n"
+                                                             "uniform sampler2D texture0; uniform vec4 colDiffuse;\n"
+                                                             "uniform float opaque; uniform float cutoff;\n"
+                                                             "out vec4 finalColor;\n"
+                                                             "void main(){\n"
+                                                             "  vec4 c = texture(texture0, fragTexCoord)*colDiffuse;\n"
+                                                             "  if (c.a < cutoff) discard;\n"
+                                                             "  finalColor = vec4(c.rgb, mix(c.a, 1.0, opaque));\n"
+                                                             "}\n";
 
 typedef enum {
     NEXUS_BLEND_OPAQUE,
@@ -343,7 +342,7 @@ static const cJSON *NexusSceneJson(const cJSON *root, const char *prefab) {
     return NULL;
 }
 
-void NexusBackgroundLoad(NexusBackground *bg, const char *prefab) {
+void NexusBackgroundLoad(NexusBackground *bg, const char *scenes_path, const char *prefab) {
     memset(bg, 0, sizeof(*bg));
     StrCopy(bg->prefab, sizeof(bg->prefab), prefab);
     bg->layer_sh = LoadShaderFromMemory(VS_UNLIT, NEXUS_FS_LAYER);
@@ -353,9 +352,9 @@ void NexusBackgroundLoad(NexusBackground *bg, const char *prefab) {
     bg->material.shader = bg->layer_sh;
     bg->white = bg->material.maps[MATERIAL_MAP_DIFFUSE].texture;
 
-    cJSON *root = JsonLoadFile(NEXUS_SCENES_PATH);
+    cJSON *root = JsonLoadFile(scenes_path);
     const cJSON *scene = NexusSceneJson(root, prefab);
-    if (!scene) TraceLog(LOG_FATAL, "Nexus: %s is not in %s", prefab, NEXUS_SCENES_PATH);
+    if (!scene) TraceLog(LOG_FATAL, "Nexus: %s is not in %s", prefab, scenes_path);
 
     const cJSON *camera = cJSON_GetObjectItemCaseSensitive((cJSON *)scene, "camera");
     Vector3 position = NexusJsonVec3(camera, "position");

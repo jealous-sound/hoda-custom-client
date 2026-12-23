@@ -23,23 +23,36 @@ typedef enum {
 #define QUESTS_CELL_HEIGHT 226.0f
 #define QUESTS_SCROLL_STEP (QUESTS_CELL_STRIDE * 2.0f)
 #define QUESTS_HUB_IMAGE_SIZE 72.0f
-#define QUESTS_MAX_HUB_IMAGES NEXUS_MAX_EVENTS
+#define QUESTS_MAX_HUB_IMAGES NEXUS_EVENT_CAPACITY
 #define QUESTS_DIALOG_TEXT_SIZE 512
 #define QUESTS_SECONDS_PER_MINUTE 60LL
 #define QUESTS_SECONDS_PER_HOUR 3600LL
-#define QUESTS_CURRENT_MAP_TEXTURE_PREFIX "tex.Btn_MapPVE_map_"
-#define QUESTS_CAMPAIGN_ID_PREFIX "PVE_MAP_"
 #define QUESTS_TIMER_ICON "IconTimer"
 #define QUESTS_TITLE_SIZE 17.0f
 #define QUESTS_TITLE_MIN_SIZE 12.0f
 #define QUESTS_TITLE_TOP 60.0f
 #define QUESTS_DIVIDER_FROM_FOOT 92.0f
 #define QUESTS_CHANGER_HEIGHT 42.0f
+#define QUESTS_GAUNTLET_LORE_TOP 154.0f
+#define QUESTS_GAUNTLET_LORE_HEIGHT 128.0f
+#define QUESTS_GAUNTLET_LORE_SIZE 18.0f
+#define QUESTS_GAUNTLET_LORE_MIN_SIZE 12.0f
+#define QUESTS_GAUNTLET_NOTE_FROM_FOOT 78.0f
+#define QUESTS_GAUNTLET_NOTE_HEIGHT 28.0f
 #define QUESTS_FRAME_BORDER 4.0f
 #define QUESTS_FRAME_MEASURED_SIDE 128.0f
 #define QUESTS_TITLEBAR_BAND_TOP 140.0f
 #define QUESTS_TITLEBAR_BAND_HEIGHT 232.0f
 #define QUESTS_TITLEBAR_MEASURED_SIDE 512.0f
+#define QUESTS_CAROUSEL_TOP 120.0f
+#define QUESTS_CONTINUE_SIZE 30.0f
+#define QUESTS_KEY_TEXT_SIZE 16.0f
+#define QUESTS_CURRENT_MAP_CENTER_X 0.761f
+#define QUESTS_CURRENT_MAP_ICON_CENTER_Y 0.801f
+#define QUESTS_CURRENT_MAP_LABEL_CENTER_Y 0.875f
+#define QUESTS_CURRENT_MAP_ICON_SIZE 102.0f
+#define QUESTS_CURRENT_MAP_LABEL_WIDTH 190.0f
+#define QUESTS_CURRENT_MAP_LABEL_HEIGHT 24.0f
 #define QUESTS_KEY_ICON_SIZE 52.0f
 #define QUESTS_KEY_ICON_INSET 8.0f
 #define QUESTS_KEY_COUNT_SIZE 22.0f
@@ -97,11 +110,9 @@ typedef struct {
     char hub_image_names[QUESTS_MAX_HUB_IMAGES][64];
     Texture2D hub_images[QUESTS_MAX_HUB_IMAGES];
     int hub_image_count;
-    int event_hub_image[NEXUS_MAX_EVENTS];
-    Texture2D current_maps[CAMPAIGN_MAX_MAPS];
-    bool current_maps_loaded;
+    int event_hub_image[NEXUS_EVENT_CAPACITY];
 
-    int live[NEXUS_MAX_EVENTS];
+    int live[NEXUS_EVENT_CAPACITY];
     int live_count;
     float scroll;
     bool dragging;
@@ -114,6 +125,7 @@ typedef struct {
     int selected_event;
     int selected_difficulty;
     int pending_event;
+    int forfeit_event;
 } Quests;
 
 void QuestsInitialize(Quests *q) {
@@ -149,6 +161,7 @@ void QuestsInitialize(Quests *q) {
     q->selected_event = -1;
     q->selected_difficulty = -1;
     q->pending_event = -1;
+    q->forfeit_event = -1;
 }
 
 int QuestsSelectedNexusEvent(const Quests *q) {
@@ -161,6 +174,10 @@ int QuestsSelectedNexusDifficulty(const Quests *q) {
 
 int QuestsPendingNexusEvent(const Quests *q) {
     return q->pending_event;
+}
+
+int QuestsForfeitedEvent(const Quests *q) {
+    return q->forfeit_event;
 }
 
 static void QuestsDialogClose(Quests *q) {
@@ -198,12 +215,12 @@ static bool QuestsEventLocked(const Nexus *nexus, const Player *player, int even
 
 static bool QuestsEventSelectable(const Nexus *nexus, const Player *player, int event) {
     if (QuestsEventLocked(nexus, player, event)) return false;
-    if (NexusRunBlocking(nexus, player)) return NexusEventCommitted(player, event);
+    if (NexusRunBlocking(nexus, player, event)) return NexusEventCommitted(player, event);
     return true;
 }
 
 static bool QuestsCommittedElsewhere(const Nexus *nexus, const Player *player, int event) {
-    return NexusRunBlocking(nexus, player) && !NexusEventCommitted(player, event);
+    return NexusRunBlocking(nexus, player, event) && !NexusEventCommitted(player, event);
 }
 
 static bool QuestsPlayerHasUnlockItem(const Player *player, const NexusEvent *e) {
@@ -224,18 +241,21 @@ static bool QuestsEventPrecedes(const Nexus *nexus, const Player *player, int a,
     return strcmp(NexusEventAt(nexus, a)->id, NexusEventAt(nexus, b)->id) < 0;
 }
 
+static void QuestsAddLiveEvent(Quests *q, const Nexus *nexus, const Player *player, int event, long long now) {
+    if (!NexusEventScheduled(nexus, player, event, now)) return;
+    int at = q->live_count++;
+    while (at > 0 && QuestsEventPrecedes(nexus, player, event, q->live[at - 1], now)) {
+        q->live[at] = q->live[at - 1];
+        at--;
+    }
+    q->live[at] = event;
+}
+
 static void QuestsCollectLiveEvents(Quests *q, const Nexus *nexus, const Player *player) {
     long long now = QuestsNow();
     q->live_count = 0;
-    for (int i = 0; i < NexusEventCount(nexus); i++) {
-        if (!NexusEventScheduled(nexus, player, i, now)) continue;
-        int at = q->live_count++;
-        while (at > 0 && QuestsEventPrecedes(nexus, player, i, q->live[at - 1], now)) {
-            q->live[at] = q->live[at - 1];
-            at--;
-        }
-        q->live[at] = i;
-    }
+    for (int event = 0; event < NexusEventCount(nexus); event++) QuestsAddLiveEvent(q, nexus, player, event, now);
+    QuestsAddLiveEvent(q, nexus, player, NEXUS_GAUNTLET_EVENT, now);
 }
 
 static Texture2D QuestsLoadCacheSprite(const char *name) {
@@ -256,54 +276,28 @@ static Texture2D QuestsLoadHubImage(const NexusEvent *e) {
     return e->hub_image[0] ? QuestsLoadCacheSprite(e->hub_image) : (Texture2D){0};
 }
 
+static void QuestsEnsureHubImage(Quests *q, const NexusEvent *e, int event) {
+    q->event_hub_image[event] = -1;
+    const char *name = e ? QuestsHubImageRef(e) : "";
+    if (!name[0]) return;
+    int found = -1;
+    for (int i = 0; i < q->hub_image_count; i++) {
+        if (!strcmp(q->hub_image_names[i], name)) found = i;
+    }
+    if (found < 0 && q->hub_image_count < QUESTS_MAX_HUB_IMAGES) {
+        found = q->hub_image_count++;
+        StrCopy(q->hub_image_names[found], sizeof(q->hub_image_names[found]), name);
+        q->hub_images[found] = QuestsLoadHubImage(e);
+    }
+    q->event_hub_image[event] = found;
+}
+
 static void QuestsEnsureHubImages(Quests *q, const Nexus *nexus) {
     if (q->hub_images_loaded) return;
     q->hub_images_loaded = true;
-    for (int event = 0; event < NexusEventCount(nexus); event++) {
-        const NexusEvent *e = NexusEventAt(nexus, event);
-        const char *name = QuestsHubImageRef(e);
-        q->event_hub_image[event] = -1;
-        if (!name[0]) continue;
-        int found = -1;
-        for (int i = 0; i < q->hub_image_count; i++) {
-            if (!strcmp(q->hub_image_names[i], name)) found = i;
-        }
-        if (found < 0 && q->hub_image_count < QUESTS_MAX_HUB_IMAGES) {
-            found = q->hub_image_count++;
-            StrCopy(q->hub_image_names[found], sizeof(q->hub_image_names[found]), name);
-            q->hub_images[found] = QuestsLoadHubImage(e);
-        }
-        q->event_hub_image[event] = found;
-    }
-}
-
-static Texture2D QuestsLoadAlphaMaskSprite(const char *name) {
-    Image image = ResourceLoadImage(TextFormat("%s%s", CACHE_RESOURCE_PREFIX, name));
-    if (!image.data) return (Texture2D){0};
-    ImageFormat(&image, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
-    unsigned char *pixels = image.data;
-    for (int i = 0; i < image.width * image.height; i++) {
-        pixels[i * 4 + 0] = 255;
-        pixels[i * 4 + 1] = 255;
-        pixels[i * 4 + 2] = 255;
-    }
-    Texture2D texture = LoadTextureFromImage(image);
-    UnloadImage(image);
-    SetTextureFilter(texture, TEXTURE_FILTER_BILINEAR);
-    SetTextureWrap(texture, TEXTURE_WRAP_CLAMP);
-    return texture;
-}
-
-static void QuestsEnsureCurrentMaps(Quests *q, const Campaign *campaign) {
-    if (q->current_maps_loaded) return;
-    q->current_maps_loaded = true;
-    size_t prefix = strlen(QUESTS_CAMPAIGN_ID_PREFIX);
-    for (int i = 0; i < campaign->map_count && i < CAMPAIGN_MAX_MAPS; i++) {
-        const char *id = campaign->maps[i].id;
-        if (strncmp(id, QUESTS_CAMPAIGN_ID_PREFIX, prefix) != 0) continue;
-        q->current_maps[i] =
-            QuestsLoadAlphaMaskSprite(TextFormat("%s%s", QUESTS_CURRENT_MAP_TEXTURE_PREFIX, id + prefix));
-    }
+    for (int event = 0; event < NexusEventCount(nexus); event++)
+        QuestsEnsureHubImage(q, NexusEventAt(nexus, event), event);
+    QuestsEnsureHubImage(q, NexusEventAt(nexus, NEXUS_GAUNTLET_EVENT), NEXUS_GAUNTLET_EVENT);
 }
 
 static int QuestsHighestUnlockedMap(const Campaign *campaign, const PlayerCampaignProgress *progress) {
@@ -382,7 +376,7 @@ static void QuestsHubTimeString(char *out, size_t size, const Nexus *nexus, cons
         NexusEventTimeGated(e) && unlocked ? NexusEventUnlockRemaining(nexus, player, event, now) : remaining
     );
     if (NexusEventRunGated(e) && unlocked) {
-        int runs = player->nexus_events.remaining_runs[event];
+        int runs = NexusEventRunsLeft(player, event);
         char runs_text[16];
         snprintf(runs_text, sizeof(runs_text), "%d", runs);
         LocFormat2(
@@ -399,6 +393,10 @@ static void QuestsHubTimeString(char *out, size_t size, const Nexus *nexus, cons
 }
 
 static void QuestsEventTitle(char *out, size_t size, const Nexus *nexus, const Player *player, int event) {
+    if (NexusEventIsGauntlet(event) && QuestsEventLocked(nexus, player, event)) {
+        StrCopy(out, size, NexusEventAt(nexus, event)->name);
+        return;
+    }
     char time_text[128];
     QuestsHubTimeString(time_text, sizeof(time_text), nexus, player, event);
     QuestsStripRichTags(time_text);
@@ -454,7 +452,7 @@ static void QuestsRequestUnlock(Quests *q, const Nexus *nexus, const Player *pla
 }
 
 static void QuestsExplainCommitment(Quests *q, const Nexus *nexus, const Player *player, int event) {
-    const NexusEvent *committed = NexusEventAt(nexus, player->nexus_run.event_index);
+    const NexusEvent *committed = NexusEventAt(nexus, NexusPlayerRun(player, event)->event_index);
     char text[QUESTS_DIALOG_TEXT_SIZE];
     LocFormat2(text, sizeof(text), "NEXUS_COMMIT_MAP_EXPLANATION", committed ? committed->name : "", "");
     QuestsDialogOpen(q, QUESTS_DIALOG_COMMITTED, event, text);
@@ -686,7 +684,10 @@ static void QuestsDrawCarousel(Quests *q, const Nexus *nexus, const Player *play
     );
 
     Rectangle viewport = {
-        panel.x + QUESTS_LANE_INSET, panel.y + 120.0f, panel.width - 2.0f * QUESTS_LANE_INSET, QUESTS_CELL_HEIGHT
+        panel.x + QUESTS_LANE_INSET,
+        panel.y + QUESTS_CAROUSEL_TOP,
+        panel.width - 2.0f * QUESTS_LANE_INSET,
+        QUESTS_CELL_HEIGHT
     };
     QuestsUpdateScrollInput(q, viewport);
 
@@ -738,6 +739,29 @@ static void QuestsDrawCarousel(Quests *q, const Nexus *nexus, const Player *play
     if (clicked >= 0) QuestsHandleCellClick(q, nexus, player, clicked);
 }
 
+static void QuestsDrawGauntletLore(const Quests *q, const Nexus *nexus, const Player *player, Rectangle panel) {
+    char left[128];
+    QuestsHubTimeString(left, sizeof(left), nexus, player, NEXUS_GAUNTLET_EVENT);
+    QuestsStripRichTags(left);
+    UiDrawTextCentered(
+        q->body,
+        TextFormat("%s *", left),
+        (Rectangle){panel.x, panel.y + 130.0f, panel.width, 0.0f},
+        20.0f,
+        QUESTS_CHANGER_COLOR
+    );
+    const char *lore = LocGet("HODA_GAUNTLET_DESCRIPTION");
+    Rectangle box = {
+        panel.x + 110.0f, panel.y + QUESTS_GAUNTLET_LORE_TOP, panel.width - 220.0f, QUESTS_GAUNTLET_LORE_HEIGHT
+    };
+    float size = CampaignFitWrappedSize(q->body, lore, box, QUESTS_GAUNTLET_LORE_SIZE, QUESTS_GAUNTLET_LORE_MIN_SIZE);
+    HeroesDrawRich(q->body, lore, box, size, QUESTS_TEXT);
+    Rectangle note = {
+        box.x, panel.y + panel.height - QUESTS_GAUNTLET_NOTE_FROM_FOOT, box.width, QUESTS_GAUNTLET_NOTE_HEIGHT
+    };
+    QuestsDrawFit(q->body, LocGet("HODA_GAUNTLET_EXPIRY_NOTE"), note, 16.0f, QUESTS_TEXT_DIM);
+}
+
 static bool QuestsDrawLadder(Quests *q, const Nexus *nexus, const Player *player, Rectangle panel) {
     const NexusEvent *e = NexusEventAt(nexus, q->ladder_event);
     if (!e) {
@@ -752,15 +776,19 @@ static bool QuestsDrawLadder(Quests *q, const Nexus *nexus, const Player *player
         30.0f,
         e->highlight
     );
-    UiDrawTextCentered(
-        q->body,
-        LocGet(e->subtitle),
-        (Rectangle){panel.x, panel.y + 130.0f, panel.width, 0.0f},
-        20.0f,
-        (Color){196, 192, 182, 255}
-    );
+    bool gauntlet = NexusEventIsGauntlet(q->ladder_event);
+    if (gauntlet)
+        QuestsDrawGauntletLore(q, nexus, player, panel);
+    else
+        UiDrawTextCentered(
+            q->body,
+            LocGet(e->subtitle),
+            (Rectangle){panel.x, panel.y + 130.0f, panel.width, 0.0f},
+            20.0f,
+            (Color){196, 192, 182, 255}
+        );
 
-    float changer_height = 0.0f;
+    float changer_height = gauntlet ? QUESTS_GAUNTLET_LORE_HEIGHT : 0.0f;
     const BattleGameChanger *changer = NexusEventGameChanger(nexus, q->ladder_event);
     if (changer) {
         changer_height = QUESTS_CHANGER_HEIGHT;
@@ -779,9 +807,11 @@ static bool QuestsDrawLadder(Quests *q, const Nexus *nexus, const Player *player
     for (int i = 0; i < e->difficulty_count; i++) {
         const NexusDifficulty *d = NexusDifficultyAt(nexus, q->ladder_event, i);
         Rectangle row = {list.x, top + i * stride, list.width, stride - 10.0f};
-        bool committed = NexusEventCommitted(player, q->ladder_event) && player->nexus_run.difficulty_index == i;
-        bool selectable =
-            NexusRunBlocking(nexus, player) ? committed : QuestsEventSelectable(nexus, player, q->ladder_event);
+        bool committed = NexusEventCommitted(player, q->ladder_event) &&
+                         NexusPlayerRun(player, q->ladder_event)->difficulty_index == i;
+        bool selectable = NexusRunBlocking(nexus, player, q->ladder_event)
+                              ? committed
+                              : QuestsEventSelectable(nexus, player, q->ladder_event);
         Color label_color = selectable ? (Color){240, 236, 224, 255} : (Color){164, 161, 154, 255};
         QuestsDrawFrame(q->frame, row, QUESTS_FRAME_BORDER, selectable ? WHITE : QUESTS_COMMITTED_ELSEWHERE);
         if (committed) DrawRectangleLinesEx(row, 3.0f, e->highlight);
@@ -793,7 +823,7 @@ static bool QuestsDrawLadder(Quests *q, const Nexus *nexus, const Player *player
 
         char title[96];
         StrCopy(title, sizeof(title), NexusDifficultyTitle(d));
-        if (player->nexus_events.completions[q->ladder_event][i] > 0) {
+        if (NexusMapCompletions(nexus, player, q->ladder_event, i) > 0) {
             char done[96];
             LocFormat2(done, sizeof(done), "PVE_HUB_NEXUS_MAP_COMPLETED", title, "");
             if (done[0]) StrCopy(title, sizeof(title), done);
@@ -880,7 +910,9 @@ static void QuestsDrawKeyStrip(Quests *q, const Player *player, Rectangle strip)
     if (IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) q->key_strip_armed = false;
 
     if (q->show_key_instructions) {
-        HeroesDrawRich(q->body, LocGet("NEXUS_UNLOCK_INSTRUCTIONS"), strip, 15.0f, QUESTS_TEXT_DIM);
+        UiDrawTextCenteredWrapped(
+            q->body, LocGet("NEXUS_UNLOCK_INSTRUCTIONS"), strip, QUESTS_KEY_TEXT_SIZE, QUESTS_TEXT
+        );
         return;
     }
     int owned = 0;
@@ -888,27 +920,40 @@ static void QuestsDrawKeyStrip(Quests *q, const Player *player, Rectangle strip)
         if (player->keys[key] > 0) owned++;
     }
     if (owned == 0) {
-        HeroesDrawRich(q->body, LocGet("NEXUS_UNLOCK_NO_KEYS"), strip, 15.0f, QUESTS_TEXT_DIM);
+        UiDrawTextCenteredWrapped(q->body, LocGet("NEXUS_UNLOCK_NO_KEYS"), strip, QUESTS_KEY_TEXT_SIZE, QUESTS_TEXT);
         return;
     }
     QuestsDrawKeyCounts(q, player, strip);
 }
 
+static Rectangle QuestsKeyStrip(Rectangle panel, Rectangle continue_button) {
+    float top = panel.y + QUESTS_CAROUSEL_TOP + QUESTS_CELL_HEIGHT;
+    float bottom = continue_button.y - QUESTS_CONTINUE_SIZE * 1.5f;
+    return (Rectangle){panel.x + QUESTS_LANE_INSET, top, panel.width - 2.0f * QUESTS_LANE_INSET, bottom - top};
+}
+
 static bool
-QuestsDrawCurrentMap(Quests *q, const Campaign *campaign, const PlayerCampaignProgress *progress, Rectangle area) {
+QuestsDrawCurrentMap(Quests *q, const Campaign *campaign, const PlayerCampaignProgress *progress, Rectangle panel) {
     int map = QuestsHighestUnlockedMap(campaign, progress);
-    if (map < 0 || QuestsMapCompleted(campaign, progress, map) || q->current_maps[map].id == 0) return false;
-    Rectangle image = {area.x + (area.width - 84.0f) * 0.5f, area.y, 84.0f, 84.0f};
-    bool hover = !QuestsInputBlocked(q) && CheckCollisionPointRec(UiMouse(), image);
-    QuestsDrawImageFit(q->current_maps[map], image, hover ? (Color){255, 236, 180, 255} : WHITE);
-    UiDrawTextCentered(
-        q->body,
-        CapitalizeFirst(LocGet("NEXUS_HUB_FEATURED_CURRENT")),
-        (Rectangle){area.x, image.y + image.height + 12.0f, area.width, 0.0f},
-        17.0f,
-        QUESTS_TEXT
-    );
-    return QuestsReleasedOn(q, image);
+    if (map < 0 || QuestsMapCompleted(campaign, progress, map)) return false;
+    float center_x = panel.x + panel.width * QUESTS_CURRENT_MAP_CENTER_X;
+    Rectangle icon = {
+        center_x - QUESTS_CURRENT_MAP_ICON_SIZE * 0.5f,
+        panel.y + panel.height * QUESTS_CURRENT_MAP_ICON_CENTER_Y - QUESTS_CURRENT_MAP_ICON_SIZE * 0.5f,
+        QUESTS_CURRENT_MAP_ICON_SIZE,
+        QUESTS_CURRENT_MAP_ICON_SIZE
+    };
+    Rectangle label = {
+        center_x - QUESTS_CURRENT_MAP_LABEL_WIDTH * 0.5f,
+        panel.y + panel.height * QUESTS_CURRENT_MAP_LABEL_CENTER_Y - QUESTS_CURRENT_MAP_LABEL_HEIGHT * 0.5f,
+        QUESTS_CURRENT_MAP_LABEL_WIDTH,
+        QUESTS_CURRENT_MAP_LABEL_HEIGHT
+    };
+    bool hover = !QuestsInputBlocked(q) && CheckCollisionPointRec(UiMouse(), icon);
+    UiDrawTexture(GuiTex(hover ? GUI_MAP_TRAY_NODE_SELECTED : GUI_MAP_TRAY_NODE), icon, WHITE);
+    UiDrawTexture(campaign->maps[map].tray_icon, icon, WHITE);
+    QuestsDrawFit(q->font, CapitalizeFirst(LocGet("NEXUS_HUB_FEATURED_CURRENT")), label, 18.0f, QUESTS_TEXT_DIM);
+    return QuestsReleasedOn(q, icon);
 }
 
 static QuestButton QuestsDrawUnlockChoice(Quests *q, Rectangle popup, bool interactive) {
@@ -936,7 +981,7 @@ static QuestButton QuestsDrawForfeitChoice(Quests *q, Rectangle popup, const Pla
     }
     if (ButtonDrawEx(&q->dialog_continue, UiRect(row, 1.0f, 0.0f, 0.5f, 1.0f), interactive)) {
         QuestsDialogClose(q);
-        const PlayerNexusRun *run = &player->nexus_run;
+        const PlayerNexusRun *run = NexusPlayerRun(player, event);
         return QuestsEnterMap(q, player, run->event_index, run->difficulty_index) ? QUESTS_NEXUS : QUESTS_NONE;
     }
     if (ButtonDrawEx(&q->dialog_back, MessagePopupBackButton(popup), interactive)) QuestsDialogClose(q);
@@ -956,12 +1001,14 @@ static QuestButton QuestsDrawMessageBox(Quests *q, const Player *player, bool in
 static QuestButton QuestsDrawQuitMap(Quests *q, const Player *player, bool interactive) {
     q->dialog_retreat.label = LocGet("NEXUS_QUIT_SCREEN_RETREAT_BUTTON");
     q->dialog_stay.label = LocGet("NEXUS_QUIT_SCREEN_STAY_BUTTON");
-    NexusQuitChoice choice =
-        NexusDrawQuitPrompt(q->font, &q->dialog_retreat, &q->dialog_stay, &player->nexus_run, GetTime(), interactive);
-    if (choice == NEXUS_QUIT_CHOICE_NONE) return QUESTS_NONE;
     int event = q->dialog.event;
+    const PlayerNexusRun *run = NexusPlayerRun(player, event);
+    NexusQuitChoice choice =
+        NexusDrawQuitPrompt(q->font, &q->dialog_retreat, &q->dialog_stay, run, GetTime(), interactive);
+    if (choice == NEXUS_QUIT_CHOICE_NONE) return QUESTS_NONE;
     QuestsDialogClose(q);
     if (choice == NEXUS_QUIT_CHOICE_STAY) return QUESTS_NONE;
+    q->forfeit_event = run->event_index;
     q->pending_event = event;
     return QUESTS_FORFEIT;
 }
@@ -981,6 +1028,7 @@ static QuestButton QuestsDrawExpiredNotice(Quests *q, bool interactive) {
     Rectangle ok = {panel.x + (panel.width - 260.0f) * 0.5f, panel.y + panel.height - 98.0f, 260.0f, 66.0f};
     q->dialog_ok.label = LocGet("NEXUS_MAP_EXPIRED_OK");
     if (!ButtonDrawEx(&q->dialog_ok, ok, interactive)) return QUESTS_NONE;
+    q->forfeit_event = q->dialog.event;
     QuestsDialogClose(q);
     q->pending_event = -1;
     return QUESTS_FORFEIT;
@@ -999,17 +1047,24 @@ void QuestsOpenLadder(Quests *q, int event) {
     q->ladder_event = event;
 }
 
+static void QuestsNoticeExpiredRun(Quests *q, const Nexus *nexus, const Player *player, const PlayerNexusRun *run) {
+    if (q->dialog.kind != QUESTS_DIALOG_NONE || !NexusRunExpired(nexus, player, run, QuestsNow())) return;
+    char text[QUESTS_DIALOG_TEXT_SIZE];
+    LocFormat2(text, sizeof(text), "NEXUS_MAP_EXPIRED_BODY", NexusEventAt(nexus, run->event_index)->name, "");
+    QuestsDialogOpen(q, QUESTS_DIALOG_EXPIRED, run->event_index, text);
+}
+
+static bool QuestsLadderClosed(const Quests *q, const Nexus *nexus, const Player *player) {
+    if (q->ladder_event < 0) return false;
+    if (NexusEventIsGauntlet(q->ladder_event)) return QuestsEventLocked(nexus, player, q->ladder_event);
+    return !NexusEventLive(NexusEventAt(nexus, q->ladder_event), NexusWeekdayToday());
+}
+
 QuestButton QuestsDraw(Quests *q, const Nexus *nexus, const Player *player, const Campaign *campaign) {
     QuestButton clicked = QUESTS_NONE;
     QuestsEnsureHubImages(q, nexus);
-    QuestsEnsureCurrentMaps(q, campaign);
-    if (q->dialog.kind == QUESTS_DIALOG_NONE && NexusRunExpired(nexus, player, QuestsNow())) {
-        char text[QUESTS_DIALOG_TEXT_SIZE];
-        LocFormat2(
-            text, sizeof(text), "NEXUS_MAP_EXPIRED_BODY", NexusEventAt(nexus, player->nexus_run.event_index)->name, ""
-        );
-        QuestsDialogOpen(q, QUESTS_DIALOG_EXPIRED, -1, text);
-    }
+    QuestsNoticeExpiredRun(q, nexus, player, &player->nexus_run);
+    QuestsNoticeExpiredRun(q, nexus, player, &player->gauntlet.run);
     bool dialog_open = q->dialog.kind != QUESTS_DIALOG_NONE;
 
     Rectangle root = UiRoot();
@@ -1027,8 +1082,7 @@ QuestButton QuestsDraw(Quests *q, const Nexus *nexus, const Player *player, cons
     );
 
     QuestsCollectLiveEvents(q, nexus, player);
-    if (q->ladder_event >= 0 && !NexusEventLive(NexusEventAt(nexus, q->ladder_event), NexusWeekdayToday()))
-        q->ladder_event = -1;
+    if (QuestsLadderClosed(q, nexus, player)) q->ladder_event = -1;
 
     bool ladder = q->ladder_event >= 0;
     if (ladder) {
@@ -1043,22 +1097,20 @@ QuestButton QuestsDraw(Quests *q, const Nexus *nexus, const Player *player, cons
     if (!ladder) {
         Rectangle dst = UiRect(panel, 0.5f, 0.88f, 211.0f, 95.0f);
 
-        float caption_fs = 30.0f;
         UiDrawTextCentered(
             q->font,
             LocGet("NEXUS_HUB_FEATURED_CONTINUE"),
-            (Rectangle){0.0f, dst.y - caption_fs, UiWidth(), 0.0f},
-            caption_fs,
+            (Rectangle){0.0f, dst.y - QUESTS_CONTINUE_SIZE, UiWidth(), 0.0f},
+            QUESTS_CONTINUE_SIZE,
             QUESTS_TEXT
         );
 
         if (ButtonDrawEx(&q->map, dst, interactive)) clicked = QUESTS_MAP;
-        Rectangle current = {dst.x + dst.width + 40.0f, dst.y - 22.0f, 150.0f, 110.0f};
-        if (QuestsDrawCurrentMap(q, campaign, &player->campaign_progress, current)) {
+        if (QuestsDrawCurrentMap(q, campaign, &player->campaign_progress, panel)) {
             GuiClickSoundPlay();
             clicked = QUESTS_MAP;
         }
-        QuestsDrawKeyStrip(q, player, (Rectangle){panel.x + 72.0f, dst.y - 4.0f, dst.x - panel.x - 112.0f, 92.0f});
+        QuestsDrawKeyStrip(q, player, QuestsKeyStrip(panel, dst));
         Rectangle news_rect = {panel.x + 36.0f, panel.y + panel.height * 0.07f, 54.0f, 54.0f};
         if (ButtonDrawEx(&q->news, news_rect, interactive)) clicked = QUESTS_NEWS;
     } else {

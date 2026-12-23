@@ -269,3 +269,42 @@ const char *UiBreakUnitEnd(const char *text) {
         end += bytes;
     return end;
 }
+
+#define UI_WRAPPED_LINE_CAP 512
+#define UI_WRAPPED_MAX_LINES 4
+#define UI_WRAPPED_LINE_HEIGHT 1.1f
+
+void UiDrawTextCenteredWrapped(Font font, const char *text, Rectangle r, float size, Color color) {
+    char lines[UI_WRAPPED_MAX_LINES][UI_WRAPPED_LINE_CAP];
+    int line_count = 0, line_length = 0;
+    lines[0][0] = '\0';
+    const char *cursor = text;
+    while (*cursor && line_count < UI_WRAPPED_MAX_LINES) {
+        const char *word_end = cursor;
+        while (*word_end == ' ') word_end++;
+        word_end = UiBreakUnitEnd(word_end);
+        int length = (int)(word_end - cursor);
+        if (line_length + length >= UI_WRAPPED_LINE_CAP) break;
+        char candidate[UI_WRAPPED_LINE_CAP];
+        memcpy(candidate, lines[line_count], (size_t)line_length);
+        memcpy(candidate + line_length, cursor, (size_t)length);
+        candidate[line_length + length] = '\0';
+        if (line_length > 0 && MeasureTextEx(font, candidate, size, 1.0f).x > r.width) {
+            line_count++;
+            line_length = 0;
+            while (*cursor == ' ') cursor++;
+            if (line_count < UI_WRAPPED_MAX_LINES) lines[line_count][0] = '\0';
+            continue;
+        }
+        memcpy(lines[line_count], candidate, (size_t)(line_length + length + 1));
+        line_length += length;
+        cursor = word_end;
+    }
+    if (line_length > 0 && line_count < UI_WRAPPED_MAX_LINES) line_count++;
+    float line_height = size * UI_WRAPPED_LINE_HEIGHT;
+    float y = r.y + (r.height - (float)line_count * line_height) * 0.5f;
+    for (int i = 0; i < line_count; i++) {
+        UiDrawTextCentered(font, lines[i], (Rectangle){r.x, y, r.width, line_height}, size, color);
+        y += line_height;
+    }
+}

@@ -9,10 +9,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
 import build_campaign_scenes
+import build_gauntlet_scenes
 import build_nexus_scenes
 import map_particles
 
-SCENE_FILES = (build_campaign_scenes.OUTPUT, build_nexus_scenes.OUTPUT)
+SCENE_FILES = (build_campaign_scenes.OUTPUT, build_nexus_scenes.OUTPUT, build_gauntlet_scenes.OUTPUT)
 PARTICLE_BLENDS = {"alpha", "additive", map_particles.SOFT_ADDITIVE}
 SHAPES = {"point", "box", "cone", "sphere", "points"}
 GRADIENT_KEYS = ("gradient", "gradient_low", "start_gradient")

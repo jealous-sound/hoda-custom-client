@@ -1,0 +1,10 @@
+HODA_GAUNTLET_TITLE|La sfida
+HODA_GAUNTLET_CIVIL_WAR_TITLE|Guerra civile
+HODA_GAUNTLET_ORIGINS_TITLE|Origini
+HODA_GAUNTLET_DESCRIPTION|Solo chi ha una volontà di ferro può superare la sfida. Le pozioni di resurrezione non sono ammesse! In caso di sconfitta puoi riprovare spendendo energia, ma la salute dei nemici viene ripristinata.\nI premi vengono consegnati subito dopo ogni battaglia. Il tempo è prezioso... sfrutta ogni secondo!
+HODA_GAUNTLET_EXPIRY_NOTE|* L'evento termina allo scadere del tempo o dei tentativi.
+HODA_GAUNTLET_LOOT_HINT|Vinci le battaglie per ottenere bottino!
+HODA_GAUNTLET_FIRST_CLEAR|Premio per la prima vittoria, battaglia {0}
+HODA_GAUNTLET_QUIT_BODY|Se abbandoni, questo tentativo finisce. Conservi tutto ciò che hai già vinto.
+HODA_GAUNTLET_COMPLETE_BODY|Sei sopravvissuto a tutte le {0} battaglie di "{1}"!
+HODA_GAUNTLET_RUNS_LEFT|Tentativi rimasti: {0} su {1}

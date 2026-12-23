@@ -1,0 +1,117 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import sys
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+
+import build_gauntlet_scenes
+import map_prefab
+
+GAUNTLETS = json.loads((ROOT / "data/gauntlets.json").read_text(encoding="utf-8"))
+ROSTERS = json.loads((ROOT / "data/gauntlet_rosters.json").read_text(encoding="utf-8"))["campaigns"]
+SCENES = {
+    scene["prefab"]: scene
+    for scene in json.loads(build_gauntlet_scenes.OUTPUT.read_text(encoding="utf-8"))["scenes"]
+}
+ORIGINAL_NODE_COUNTS = {"origins": 15, "civil_war": 40}
+ORIGINAL_FULL_RUN_ENERGY = {"origins": 75, "civil_war": 200}
+UNSEEN_LEVELS = {("origins", 14), ("origins", 15), ("civil_war", 29)}
+BLENDS = {map_prefab.OPAQUE, map_prefab.CUTOUT, map_prefab.ALPHA, map_prefab.ADDITIVE}
+PRIZE_KINDS = {"unit", "gear", "tome", "voucher"}
+RARITY_COUNT = 6
+RUNTIME_ID_CAPACITY = 32
+
+
+def nodes():
+    for gauntlet in GAUNTLETS["maps"]:
+        for node in gauntlet["nodes"]:
+            yield gauntlet["id"], node
+
+
+def world_x(scene, node):
+    return scene["nodes"]["matrix"][0] * node["x"] + scene["nodes"]["matrix"][12]
+
+
+class GauntletTest(unittest.TestCase):
+    def test_both_maps_keep_the_original_length_and_energy(self) -> None:
+        counts = {gauntlet["id"]: len(gauntlet["nodes"]) for gauntlet in GAUNTLETS["maps"]}
+        self.assertEqual(counts, ORIGINAL_NODE_COUNTS)
+        energy = GAUNTLETS["event"]["node_energy"]
+        self.assertEqual({name: count * energy for name, count in counts.items()}, ORIGINAL_FULL_RUN_ENERGY)
+
+    def test_steps_run_from_one_without_gaps(self) -> None:
+        for gauntlet in GAUNTLETS["maps"]:
+            self.assertLess(len(gauntlet["id"]), RUNTIME_ID_CAPACITY)
+            steps = [node["step"] for node in gauntlet["nodes"]]
+            self.assertEqual(steps, list(range(1, len(steps) + 1)))
+
+    def test_every_node_guarantees_a_hero_and_can_drop_gear(self) -> None:
+        for name, node in nodes():
+            with self.subTest(map=name, step=node["step"]):
+                self.assertTrue(node["heroes"])
+                self.assertEqual(len(node["heroes"]), len(set(node["heroes"])))
+                self.assertTrue(node["gear"])
+                self.assertGreater(node["gold"], 0)
+                self.assertGreater(node["xp"], 0)
+
+    def test_rarity_weights_cover_every_step(self) -> None:
+        self.assertEqual(len(GAUNTLETS["gear_rarity_weights"]), RARITY_COUNT)
+        for gauntlet in GAUNTLETS["maps"]:
+            bands = gauntlet["hero_rarity_weights"]
+            starts = [band["from_step"] for band in bands]
+            self.assertEqual(starts[0], 1)
+            self.assertEqual(starts, sorted(set(starts)))
+            for band in bands:
+                self.assertEqual(len(band["weights"]), RARITY_COUNT)
+                self.assertGreater(sum(band["weights"]), 0)
+
+    def test_first_clears_hold_known_prizes(self) -> None:
+        rewarded = {name: [] for name in ORIGINAL_NODE_COUNTS}
+        for name, node in nodes():
+            clear = node.get("first_clear")
+            if not clear:
+                continue
+            rewarded[name].append(node["step"])
+            self.assertTrue(clear["prizes"] or clear["gold"] or clear["gems"])
+            for prize in clear["prizes"]:
+                self.assertIn(prize["kind"], PRIZE_KINDS)
+                self.assertGreater(prize["count"], 0)
+        self.assertEqual(rewarded["origins"], [3, 6, 9, 12, 15])
+        self.assertEqual(rewarded["civil_war"], [10, 15, 20, 25, 30, 35, 40])
+
+    def test_every_node_has_a_squad_and_says_where_its_levels_come_from(self) -> None:
+        squads = {(campaign["campaign"], node["step"]): node for campaign in ROSTERS for node in campaign["nodes"]}
+        self.assertEqual(set(squads), {(name, node["step"]) for name, node in nodes()})
+        inferred = {key for key, node in squads.items() if node["authenticity"] != "sourced"}
+        self.assertEqual(inferred, UNSEEN_LEVELS)
+        for node in squads.values():
+            self.assertTrue(any(node["roster"]))
+
+    def test_every_map_has_a_scene_whose_doors_enclose_its_nodes(self) -> None:
+        self.assertEqual({gauntlet["scene"] for gauntlet in GAUNTLETS["maps"]}, set(SCENES))
+        for gauntlet in GAUNTLETS["maps"]:
+            scene = SCENES[gauntlet["scene"]]
+            doors = [layer for layer in scene["layers"] if layer["name"] == "door/plate"]
+            self.assertEqual(len(doors), 2)
+            edges = sorted(sum(layer["positions"][::3]) / 4 for layer in doors)
+            for node in gauntlet["nodes"]:
+                with self.subTest(map=gauntlet["id"], step=node["step"]):
+                    x = world_x(scene, node)
+                    self.assertTrue(edges[0] < x < edges[1])
+
+    def test_scene_layers_are_well_formed(self) -> None:
+        for scene in SCENES.values():
+            for layer in scene["layers"]:
+                with self.subTest(prefab=scene["prefab"], layer=layer["name"]):
+                    vertices = len(layer["positions"]) // 3
+                    self.assertEqual(len(layer["uvs"]), vertices * 2)
+                    self.assertTrue(all(0 <= index < vertices for index in layer["indices"]))
+                    self.assertIn(layer["blend"], BLENDS)
+
+
+if __name__ == "__main__":
+    unittest.main()

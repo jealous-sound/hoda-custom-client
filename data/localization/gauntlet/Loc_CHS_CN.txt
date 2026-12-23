@@ -1,0 +1,10 @@
+HODA_GAUNTLET_TITLE|战书
+HODA_GAUNTLET_CIVIL_WAR_TITLE|内战
+HODA_GAUNTLET_ORIGINS_TITLE|起源
+HODA_GAUNTLET_DESCRIPTION|只有意志最坚强的人才能通过战书的考验。不允许使用复活药水！如果战败，您可以消耗能量重试，但敌人的生命值会恢复。\n每场战斗后立即发放奖励。时间宝贵……请把握每一秒！
+HODA_GAUNTLET_EXPIRY_NOTE|* 时间或挑战次数用完时，活动即结束。
+HODA_GAUNTLET_LOOT_HINT|赢得战斗，获取战利品！
+HODA_GAUNTLET_FIRST_CLEAR|第 {0} 场战斗首胜奖励
+HODA_GAUNTLET_QUIT_BODY|如果现在退出，本次挑战将结束。您已赢得的所有奖励都会保留。
+HODA_GAUNTLET_COMPLETE_BODY|您挺过了“{1}”的全部 {0} 场战斗！
+HODA_GAUNTLET_RUNS_LEFT|剩余挑战次数：{0}/{1}

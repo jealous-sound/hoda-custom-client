@@ -278,7 +278,10 @@ void BattleUiEnterNexusNode(
     };
     BattleUiEnterNode(ui, player, enemy, &ui->nexus_node, difficulty->id, step);
     ui->node = &ui->nexus_node;
-    snprintf(ui->title, sizeof(ui->title), "%s — %s", event->name, NexusDifficultyTitle(difficulty));
+    if (event->node_energy > 0)
+        StrCopy(ui->title, sizeof(ui->title), NexusDifficultyTitle(difficulty));
+    else
+        snprintf(ui->title, sizeof(ui->title), "%s — %s", event->name, NexusDifficultyTitle(difficulty));
     LocFormat2(
         ui->mastery,
         sizeof(ui->mastery),
@@ -286,6 +289,16 @@ void BattleUiEnterNexusNode(
         TextFormat("%d", step - 1),
         TextFormat("%d", difficulty->node_count)
     );
+}
+
+void BattleUiShowCountdown(BattleUi *ui, const NexusDifficulty *difficulty, long long seconds) {
+    char left[48];
+    NexusCountdownText(left, sizeof(left), seconds);
+    snprintf(ui->title, sizeof(ui->title), "%s (%s)", NexusDifficultyTitle(difficulty), left);
+}
+
+void BattleUiHideCountdown(BattleUi *ui, const NexusDifficulty *difficulty) {
+    StrCopy(ui->title, sizeof(ui->title), NexusDifficultyTitle(difficulty));
 }
 
 void BattleUiEnterPvp(

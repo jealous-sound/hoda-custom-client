@@ -177,7 +177,7 @@ static void DebugRunModelLoadTest(const char *list_path) {
 
 static void DebugRenderNexusScene(const char *scene_name) {
     static NexusBackground bg;
-    NexusBackgroundLoad(&bg, scene_name);
+    NexusBackgroundLoad(&bg, EnvFlag("HOD_GAUNTLET_SCENE") ? GAUNTLET_SCENES_PATH : NEXUS_SCENES_PATH, scene_name);
     float art_lo = 0.0f, art_hi = 0.0f;
     NexusBackgroundFitView(&bg, NULL, 0, 0.0f, 1.0f);
     NexusBackgroundScrollLimits(&bg, &art_lo, &art_hi);
@@ -319,6 +319,30 @@ static int DebugNexusEvent(const Game *game) {
     return event < 0 ? 0 : event;
 }
 
+static void DebugStartGauntlet(Game *game, int difficulty, int step) {
+    const NexusDifficulty *d = NexusDifficultyAt(&game->nexus, NEXUS_GAUNTLET_EVENT, difficulty);
+    if (!d) TraceLog(LOG_FATAL, "HOD_NEXUS_DIFF=%d is out of range for the gauntlet", difficulty);
+    PlayerGauntlet *gauntlet = &game->player.gauntlet;
+    GauntletUnlock(&game->player, ServerNow() - EnvInt("HOD_GAUNTLET_ELAPSED", 0));
+    gauntlet->remaining_runs = EnvInt("HOD_GAUNTLET_RUNS", gauntlet->remaining_runs);
+    if (step <= 1) return;
+    GauntletCommitRun(gauntlet, GauntletMapFind(d->id));
+    gauntlet->run.current_node_step = Clamp(step, 1, d->node_count);
+    PlayerGauntletMapEnsure(gauntlet, d->id)->best_step = EnvInt("HOD_GAUNTLET_BEST", step - 1);
+}
+
+static void DebugPrepareGauntletMap(Game *game, int difficulty) {
+    int step = EnvInt("HOD_NEXUS_STEP", 1);
+    DebugStartGauntlet(game, difficulty, step);
+    NexusEnterMap(&game->nexus, &game->player, NEXUS_GAUNTLET_EVENT, difficulty);
+    if (EnvFlag("HOD_NEXUS_COMPLETE")) NexusBeginGauntletCompletion(&game->nexus, difficulty);
+    if (EnvFlag("HOD_GAUNTLET_WON")) {
+        game->nexus.gauntlet_won_step = step - 1;
+        GameStartGauntletAnimation(game);
+    }
+    if (EnvFlag("HOD_NEXUS_QUIT")) game->nexus.dialog = NEXUS_DIALOG_QUIT;
+}
+
 static void DebugPrepareNexus(Game *game, DebugShot *shot) {
     if (!DebugShotIs(shot, "nexus")) return;
     game->screen = SCREEN_NEXUS;
@@ -330,6 +354,11 @@ static void DebugPrepareNexus(Game *game, DebugShot *shot) {
     if (shot->flow_started) return;
     int event = DebugNexusEvent(game);
     int difficulty = EnvInt("HOD_NEXUS_DIFF", 0);
+    if (NexusEventIsGauntlet(event)) {
+        DebugPrepareGauntletMap(game, difficulty);
+        shot->flow_started = true;
+        return;
+    }
     NexusEnterMap(&game->nexus, &game->player, event, difficulty);
     const NexusDifficulty *d = NexusActiveDifficulty(&game->nexus);
     int step = Clamp(EnvInt("HOD_NEXUS_STEP", 1), 1, d ? d->node_count : 1);
@@ -386,6 +415,8 @@ static void DebugPrepareNews(Game *game, DebugShot *shot) {
 static void DebugPrepareQuestLadder(Game *game, const DebugShot *shot) {
     if (!DebugShotIs(shot, "quests_ladder")) return;
     game->screen = SCREEN_QUESTS;
+    if (NexusEventIsGauntlet(DebugNexusEvent(game)) && game->player.gauntlet.unlocked_at == 0)
+        DebugStartGauntlet(game, EnvInt("HOD_NEXUS_DIFF", 0), EnvInt("HOD_NEXUS_STEP", 1));
     QuestsOpenLadder(&game->quests, DebugNexusEvent(game));
 }
 
@@ -455,6 +486,7 @@ static void DebugPrepareNexusBattle(Game *game, const DebugShot *shot) {
         return;
     }
     int difficulty = EnvInt("HOD_NEXUS_DIFF", 0);
+    if (NexusEventIsGauntlet(DebugNexusEvent(game))) DebugStartGauntlet(game, difficulty, EnvInt("HOD_NEXUS_STEP", 1));
     NexusEnterMap(&game->nexus, &game->player, DebugNexusEvent(game), difficulty);
     const NexusDifficulty *d = NexusActiveDifficulty(&game->nexus);
     if (!d) TraceLog(LOG_FATAL, "HOD_NEXUS_DIFF=%d is out of range for this event", difficulty);

@@ -1,0 +1,10 @@
+HODA_GAUNTLET_TITLE|挑戰
+HODA_GAUNTLET_CIVIL_WAR_TITLE|內戰
+HODA_GAUNTLET_ORIGINS_TITLE|起源
+HODA_GAUNTLET_DESCRIPTION|只有意志最堅強的人才能通過挑戰。不允許使用復活藥水！如果戰敗，您可以消耗能量重試，但敵人的生命值會恢復。\n每場戰鬥後立即發放獎勵。時間寶貴……請把握每一秒！
+HODA_GAUNTLET_EXPIRY_NOTE|* 時間或挑戰次數用完時，活動即結束。
+HODA_GAUNTLET_LOOT_HINT|贏得戰鬥，獲取戰利品！
+HODA_GAUNTLET_FIRST_CLEAR|第 {0} 場戰鬥首勝獎勵
+HODA_GAUNTLET_QUIT_BODY|現在退出，本次挑戰將結束。您已贏得的所有獎勵都會保留。
+HODA_GAUNTLET_COMPLETE_BODY|您撐過了「{1}」的全部 {0} 場戰鬥！
+HODA_GAUNTLET_RUNS_LEFT|剩餘挑戰次數：{0}/{1}

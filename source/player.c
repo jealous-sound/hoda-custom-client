@@ -84,6 +84,20 @@ typedef struct {
 } PlayerNexusEvents;
 
 typedef struct {
+    char map_id[GAUNTLET_ID_CAPACITY];
+    int best_step;
+    int completions;
+} PlayerGauntletMap;
+
+typedef struct {
+    long long unlocked_at;
+    int remaining_runs;
+    PlayerNexusRun run;
+    PlayerGauntletMap maps[GAUNTLET_MAX_MAPS];
+    int map_count;
+} PlayerGauntlet;
+
+typedef struct {
     bool main_complete;
     bool consume_complete;
     int restore_step;
@@ -138,6 +152,7 @@ typedef struct {
     int keys[NEXUS_KEY_COUNT];
     PlayerNexusRun nexus_run;
     PlayerNexusEvents nexus_events;
+    PlayerGauntlet gauntlet;
     long long news_seen_at;
 
     PlayerRunes runes;

@@ -1,0 +1,10 @@
+HODA_GAUNTLET_TITLE|De vuurproef
+HODA_GAUNTLET_CIVIL_WAR_TITLE|Burgeroorlog
+HODA_GAUNTLET_ORIGINS_TITLE|Oorsprong
+HODA_GAUNTLET_DESCRIPTION|Alleen wie een ijzeren wil heeft, overleeft de vuurproef. Herrijzenisdranken zijn niet toegestaan! Als je sterft, kun je het tegen energie opnieuw proberen, maar de gezondheid van vijanden wordt hersteld.\nBeloningen krijg je direct na elk gevecht. Tijd is kostbaar... elke seconde telt!
+HODA_GAUNTLET_EXPIRY_NOTE|* Het evenement eindigt als de tijd of de pogingen op zijn.
+HODA_GAUNTLET_LOOT_HINT|Win gevechten voor buit!
+HODA_GAUNTLET_FIRST_CLEAR|Beloning voor eerste zege, gevecht {0}
+HODA_GAUNTLET_QUIT_BODY|Als je nu stopt, eindigt deze poging. Alles wat je al hebt gewonnen, houd je.
+HODA_GAUNTLET_COMPLETE_BODY|Je hebt alle {0} gevechten van "{1}" overleefd!
+HODA_GAUNTLET_RUNS_LEFT|Pogingen over: {0} van {1}

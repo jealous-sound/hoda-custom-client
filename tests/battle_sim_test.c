@@ -13684,6 +13684,268 @@ static void TestTwoBadgesLeaveTheNameTheRestOfTheRow(void) {
     assert(fabsf(badged.text.x - (row.x + 2.0f * (side + gap))) < 0.001f && badged.text_size == size);
 }
 
+static const char *TestGauntletPrizeId(const PvpPrize *prize) {
+    return prize ? prize->id : "";
+}
+
+static void TestGauntletCatalogMatchesTheOriginalMaps(void) {
+    if (loc.count == 0) LocLoad(ORIGINAL_LOCALIZATION_DIR "/Loc_RUS_RU.txt");
+    const GauntletCatalog *catalog = GauntletCatalogGet();
+    assert(catalog->loaded && catalog->max_runs == 3 && catalog->unlock_duration == 45 * 60);
+    assert(catalog->node_energy == 5 && catalog->map_count == 2);
+    const GauntletMap *origins = GauntletMapFind("origins"), *civil_war = GauntletMapFind("civil_war");
+    assert(origins && origins->node_count == 15 && civil_war && civil_war->node_count == 40);
+    assert(!GauntletMapFind("metas") && !GauntletMapFind(NULL));
+    assert(!GauntletNodeAt(origins, 0) && !GauntletNodeAt(origins, 16));
+    for (int m = 0; m < catalog->map_count; m++) {
+        const GauntletMap *map = &catalog->maps[m];
+        const char *title = LocGet(map->title_key);
+        assert(title[0] && strcmp(title, map->title_key) != 0);
+        for (int step = 1; step <= map->node_count; step++) {
+            const GauntletNode *node = GauntletNodeAt(map, step);
+            assert(node->gold > 0 && node->xp > 0);
+            assert(BattleArenaForEnvironment(node->battle_environment));
+            for (int i = 0; i < node->hero_count; i++)
+                assert(ResourceExists(GuiPortraitRef(node->heroes[i].prize.icon)));
+            static BattleRoster roster;
+            BattleRosterLoad(&roster, GAUNTLET_ROSTERS_PATH, HOD_CACHE "characters.json", map->id, step);
+            int present = 0;
+            for (int slot = 0; slot < SQUAD_SLOT_COUNT; slot++) present += roster.present[slot];
+            assert(present > 0);
+        }
+    }
+}
+
+static void TestGauntletRollsMatchTheServer(void) {
+    static const struct {
+        const char *map;
+        int step;
+        uint32_t seed;
+        const char *hero, *gear;
+        bool tome;
+        uint32_t after;
+    } pinned[] = {
+        {"origins", 3, 1, "UNIT_SANDAL", "", false, 307599695u},
+        {"origins", 15, 32, "UNIT_PRIDEDEMON", "earnest_reprisal_staff", true, 1058741401u},
+        {"civil_war", 1, 2, "UNIT_UNCOMMONWHITEWISP", "", false, 1670953222u},
+        {"civil_war", 40, 359, "UNIT_EPICREDWISP", "studded_leather_pauldron", true, 3526284400u},
+    };
+    for (size_t i = 0; i < sizeof(pinned) / sizeof(pinned[0]); i++) {
+        uint32_t rng = pinned[i].seed;
+        GauntletDrops drops = GauntletRoll(GauntletMapFind(pinned[i].map), pinned[i].step, &rng);
+        assert(!strcmp(TestGauntletPrizeId(drops.hero), pinned[i].hero));
+        assert(!strcmp(TestGauntletPrizeId(drops.gear), pinned[i].gear));
+        assert((drops.tome != NULL) == pinned[i].tome && rng == pinned[i].after);
+    }
+}
+
+static void TestGauntletWinsPayAtOnceAndOpenTheNextNode(void) {
+    const GauntletMap *origins = GauntletMapFind("origins");
+    Player player = TestStarterPlayer();
+    assert(GauntletUnlock(&player, 1000) && player.gauntlet.remaining_runs == 3);
+    BattleRewardResult early = GauntletResolveBattle(&player, origins, 2, true, 0, GAUNTLET_LOOT_ROLLED_HERE);
+    assert(!early.resolved && !player.gauntlet.run.committed);
+
+    BattleRewardResult loss = GauntletResolveBattle(&player, origins, 1, false, 0, GAUNTLET_LOOT_ROLLED_HERE);
+    assert(loss.resolved && !loss.advanced && loss.gold_reward == 0 && loss.event_payout.prize_count == 0);
+    assert(player.gauntlet.run.committed && player.gauntlet.run.current_node_step == 1);
+    assert(player.gauntlet.remaining_runs == 2);
+
+    int gold = player.gold, roster = player.roster_count;
+    BattleRewardResult win = GauntletResolveBattle(&player, origins, 1, true, 0, GAUNTLET_LOOT_ROLLED_HERE);
+    assert(win.resolved && win.advanced && win.default_gold_reward == GauntletNodeAt(origins, 1)->gold);
+    assert(player.gold == gold + win.gold_reward && player.roster_count == roster + 1);
+    assert(win.event_payout.prizes[0]->kind == PVP_PRIZE_UNIT);
+    assert(!strcmp(player.roster[roster].id, win.event_payout.prizes[0]->id));
+    assert(player.gauntlet.run.current_node_step == 2 && player.gauntlet.remaining_runs == 2);
+
+    const GauntletMap *civil_war = GauntletMapFind("civil_war");
+    assert(!GauntletResolveBattle(&player, civil_war, 2, true, 0, GAUNTLET_LOOT_ROLLED_HERE).resolved);
+
+    BattleRewardResult online = GauntletResolveBattle(&player, origins, 2, true, 0, GAUNTLET_LOOT_FROM_SERVER);
+    assert(online.gauntlet_loot_pending && online.event_payout.prize_count == 0);
+    assert(player.roster_count == roster + 1 && player.gauntlet.run.current_node_step == 3);
+    PlayerUnloadRoster(&player);
+}
+
+static void TestGauntletFirstClearsPayOnceAndTheLastWinEndsTheRun(void) {
+    const GauntletMap *origins = GauntletMapFind("origins");
+    Player player = TestStarterPlayer();
+    GauntletUnlock(&player, 1000);
+    int vouchers_before = 0, vouchers_after = 0;
+    for (int i = 0; i < (int)(sizeof(player.pack_vouchers) / sizeof(player.pack_vouchers[0])); i++)
+        vouchers_before += player.pack_vouchers[i];
+    assert(GauntletNextFirstClear(&player.gauntlet, origins, 1) == 3);
+    for (int run = 0; run < 2; run++) {
+        for (int step = 1; step <= origins->node_count; step++) {
+            const GauntletNode *node = GauntletNodeAt(origins, step);
+            BattleRewardResult win = GauntletResolveBattle(&player, origins, step, true, 0, GAUNTLET_LOOT_ROLLED_HERE);
+            assert(win.resolved && win.advanced == (step < origins->node_count));
+            bool paid = false;
+            for (int i = 0; i < win.event_payout.prize_count; i++)
+                paid = paid || win.event_payout.prizes[i] == &node->first_clear.prizes[0];
+            assert(paid == (run == 0 && node->first_clear.prize_count > 0));
+        }
+        assert(!player.gauntlet.run.committed && player.gauntlet.remaining_runs == 2 - run);
+    }
+    for (int i = 0; i < (int)(sizeof(player.pack_vouchers) / sizeof(player.pack_vouchers[0])); i++)
+        vouchers_after += player.pack_vouchers[i];
+    assert(vouchers_after >= vouchers_before + 3);
+    const PlayerGauntletMap *record = PlayerGauntletMapFind(&player.gauntlet, "origins");
+    assert(record->best_step == 15 && record->completions == 2);
+    assert(GauntletNextFirstClear(&player.gauntlet, origins, 1) == 0);
+    int rewarded = 0;
+    for (int i = 0; i < player.roster_count; i++) rewarded += !strcmp(player.roster[i].id, "UNIT_WILDSYLVAN");
+    assert(rewarded >= 1);
+    PlayerUnloadRoster(&player);
+}
+
+static void TestGauntletFullRosterGetsNoMoreHeroesThanItHolds(void) {
+    const GauntletMap *origins = GauntletMapFind("origins");
+    Player player = TestStarterPlayer();
+    GauntletUnlock(&player, 1000);
+    int capacity = player.roster_capacity;
+    for (int step = 1; step < 9; step++)
+        GauntletResolveBattle(&player, origins, step, true, 0, GAUNTLET_LOOT_ROLLED_HERE);
+    assert(GauntletHeroesAtStake(GauntletNodeAt(origins, 9), true) == 2);
+    player.roster_capacity = player.roster_count + 1;
+    BattleRewardResult win = GauntletResolveBattle(&player, origins, 9, true, 0, GAUNTLET_LOOT_ROLLED_HERE);
+    for (int i = 0; i < win.event_payout.prize_count; i++)
+        assert(strcmp(win.event_payout.prizes[i]->id, "UNIT_MYTHICGIANTWISP") != 0);
+    assert(player.roster_count == player.roster_capacity);
+    player.roster_capacity = capacity;
+    PlayerUnloadRoster(&player);
+}
+
+static bool TestGauntletPays(const PvpPayout *payout, PvpPrizeKind kind, const char *id) {
+    for (int i = 0; i < payout->prize_count; i++)
+        if (payout->prizes[i]->kind == kind && (!id || !strcmp(payout->prizes[i]->id, id))) return true;
+    return false;
+}
+
+static void TestGauntletPayoutReadsTheServerReply(void) {
+    const GauntletNode *third = GauntletNodeAt(GauntletMapFind("origins"), 3);
+    const GauntletNode *twelfth = GauntletNodeAt(GauntletMapFind("origins"), 12);
+    const GauntletNode *twentieth = GauntletNodeAt(GauntletMapFind("civil_war"), 20);
+    cJSON *plain = cJSON_Parse(
+        "{\"granted\":{\"won\":true,\"granted\":{\"heroes\":[{\"id\":\"UNIT_SANDAL\",\"instance_id\":9}],\"gear\":[],"
+        "\"vouchers\":[1]}}}"
+    );
+    PvpPayout loot = GauntletPayoutFromReply(third, plain);
+    assert(loot.prize_count == 1 && TestGauntletPays(&loot, PVP_PRIZE_UNIT, "UNIT_SANDAL"));
+
+    cJSON *first = cJSON_Parse(TextFormat(
+        "{\"granted\":{\"won\":true,\"first_win\":true,\"granted\":{\"heroes\":[{\"id\":\"%s\"}],\"tomes\":1}}}",
+        twelfth->heroes[0].prize.id
+    ));
+    PvpPayout tome_node = GauntletPayoutFromReply(twelfth, first);
+    assert(tome_node.prize_count == 2 && TestGauntletPays(&tome_node, PVP_PRIZE_TOME, NULL));
+    cJSON_ReplaceItemInObject(
+        cJSON_GetObjectItem(cJSON_GetObjectItem(first, "granted"), "granted"), "tomes", cJSON_CreateNumber(2)
+    );
+    assert(GauntletPayoutFromReply(twelfth, first).prize_count == 3);
+    PvpPayout gold_node = GauntletPayoutFromReply(twentieth, first);
+    assert(gold_node.gold == 650000);
+    assert(GauntletPayoutFromReply(third, NULL).prize_count == 0);
+    cJSON_Delete(plain);
+    cJSON_Delete(first);
+}
+
+static void TestGauntletProgressSurvivesSaveAndLoad(void) {
+    static Player saved, loaded;
+    memset(&saved, 0, sizeof(saved));
+    memset(&loaded, 0, sizeof(loaded));
+    ProgressionInitializePlayerDefaults(&saved);
+    ProgressionInitializePlayerDefaults(&loaded);
+    const GauntletMap *civil_war = GauntletMapFind("civil_war");
+    GauntletUnlock(&saved, 1234567);
+    for (int step = 1; step <= 11; step++)
+        GauntletResolveBattle(&saved, civil_war, step, true, 0, GAUNTLET_LOOT_FROM_SERVER);
+    char *text = ProgressionSerialize(&saved);
+    assert(text && ProgressionLoadFromText(&loaded, text, "gauntlet test"));
+    const PlayerGauntlet *gauntlet = &loaded.gauntlet;
+    assert(gauntlet->unlocked_at == 1234567 && gauntlet->remaining_runs == 2);
+    assert(gauntlet->run.committed && !strcmp(gauntlet->run.map_id, "civil_war"));
+    assert(gauntlet->run.event_index == NEXUS_GAUNTLET_EVENT && gauntlet->run.current_node_step == 12);
+    assert(PlayerGauntletMapFind(gauntlet, "civil_war")->best_step == 11);
+
+    cJSON *root = cJSON_Parse(text);
+    cJSON *section = cJSON_GetObjectItem(root, "gauntlet");
+    cJSON_ReplaceItemInObject(section, "step", cJSON_CreateNumber(41));
+    PlayerGauntlet finished;
+    GauntletLoad(section, &finished);
+    assert(!finished.run.committed && finished.remaining_runs == 2);
+    cJSON_ReplaceItemInObject(section, "map_id", cJSON_CreateString("metas"));
+    GauntletLoad(section, &finished);
+    assert(!finished.run.committed);
+    cJSON_DeleteItemFromObject(root, "gauntlet");
+    char *older = cJSON_Print(root);
+    assert(ProgressionLoadFromText(&loaded, older, "older save") && loaded.gauntlet.unlocked_at == 0);
+    cJSON_free(older);
+    cJSON_Delete(root);
+    cJSON_free(text);
+}
+
+static void TestGauntletEventFollowsItsTimerAndRuns(void) {
+    static Nexus nexus;
+    static Player player;
+    memset(&nexus, 0, sizeof(nexus));
+    memset(&player, 0, sizeof(player));
+    assert(!NexusEventAt(&nexus, NEXUS_GAUNTLET_EVENT));
+    NexusGauntletLoad(&nexus);
+    const NexusEvent *event = NexusEventAt(&nexus, NEXUS_GAUNTLET_EVENT);
+    assert(event && NexusEventCount(&nexus) == 0 && NexusFindEvent(&nexus, "Gauntlet") == NEXUS_GAUNTLET_EVENT);
+    assert(event->difficulties[0].energy_cost == 75 && event->difficulties[1].energy_cost == 200);
+    long long now = 5000000;
+    assert(NexusEventScheduled(&nexus, &player, NEXUS_GAUNTLET_EVENT, now));
+    assert(NexusEventLocked(&nexus, &player, NEXUS_GAUNTLET_EVENT, now));
+    GauntletUnlock(&player, now);
+    assert(!NexusEventLocked(&nexus, &player, NEXUS_GAUNTLET_EVENT, now + 2700));
+    assert(NexusEventUnlockRemaining(&nexus, &player, NEXUS_GAUNTLET_EVENT, now + 60) == 2640);
+    const GauntletMap *origins = GauntletMapFind("origins");
+    player.gauntlet.remaining_runs = 1;
+    GauntletResolveBattle(&player, origins, 1, true, 0, GAUNTLET_LOOT_FROM_SERVER);
+    const PlayerNexusRun *run = NexusPlayerRun(&player, NEXUS_GAUNTLET_EVENT);
+    assert(player.gauntlet.remaining_runs == 0 && !NexusEventLocked(&nexus, &player, NEXUS_GAUNTLET_EVENT, now));
+    assert(!NexusRunExpired(&nexus, &player, run, now + 2700));
+    assert(NexusRunExpired(&nexus, &player, run, now + 2701));
+    assert(NexusRunBlocking(&nexus, &player, NEXUS_GAUNTLET_EVENT) && !NexusRunBlocking(&nexus, &player, 0));
+    nexus.active_event = NEXUS_GAUNTLET_EVENT;
+    assert(NexusSelectedEnergyCost(&nexus, &player) == 5);
+    GauntletResetRun(&player);
+    assert(NexusEventLocked(&nexus, &player, NEXUS_GAUNTLET_EVENT, now));
+
+    NexusBeginGauntletCompletion(&nexus, 1);
+    assert(NexusRunComplete(&nexus, &nexus.completed_run) && NexusCompletionActive(&nexus));
+}
+
+static void TestLeavingTheGauntletCompletionLeavesNoDialogOnTheNextMap(void) {
+    static Nexus nexus;
+    static Player player;
+    memset(&nexus, 0, sizeof(nexus));
+    memset(&player, 0, sizeof(player));
+    NexusGauntletLoad(&nexus);
+    nexus.bg_loaded = true;
+    StrCopy(nexus.bg_prefab, sizeof(nexus.bg_prefab), "gauntlet_origins");
+    NexusBeginGauntletCompletion(&nexus, 0);
+    nexus.dialog = NEXUS_DIALOG_GAUNTLET_COMPLETE;
+    assert(!NexusHandleBack(&nexus));
+    assert(NexusEnterMap(&nexus, &player, NEXUS_GAUNTLET_EVENT, 0));
+    assert(nexus.dialog == NEXUS_DIALOG_NONE && !NexusCompletionActive(&nexus));
+}
+
+static void TestGauntletStaysOffWithoutItsTable(void) {
+    assert(!GauntletCatalogLoad("data/missing_gauntlets.json", GAUNTLET_CHARACTERS_PATH));
+    static Nexus nexus;
+    static Player player;
+    memset(&nexus, 0, sizeof(nexus));
+    memset(&player, 0, sizeof(player));
+    NexusGauntletLoad(&nexus);
+    assert(!NexusEventAt(&nexus, NEXUS_GAUNTLET_EVENT) && NexusFindEvent(&nexus, "Gauntlet") < 0);
+    assert(!NexusEventScheduled(&nexus, &player, NEXUS_GAUNTLET_EVENT, 1000) && !GauntletUnlock(&player, 1000));
+    assert(GauntletCatalogLoad(GAUNTLET_PATH, GAUNTLET_CHARACTERS_PATH));
+}
+
 int main(void) {
     TestSystemLocalesPickTheirOriginalLocalization();
     TestFontCoversEveryGlyphOfTheLoadedLanguage();
@@ -13953,6 +14215,16 @@ int main(void) {
     TestTheCowLevelAwardsOnlyCowsLegendaryIncluded();
     TestKeyedEventsAwardOnlyTheHeroesTheyList();
     TestNexusLootRowsStayInsideTheLorePanelBody();
+    TestGauntletCatalogMatchesTheOriginalMaps();
+    TestGauntletRollsMatchTheServer();
+    TestGauntletWinsPayAtOnceAndOpenTheNextNode();
+    TestGauntletFirstClearsPayOnceAndTheLastWinEndsTheRun();
+    TestGauntletFullRosterGetsNoMoreHeroesThanItHolds();
+    TestGauntletPayoutReadsTheServerReply();
+    TestGauntletProgressSurvivesSaveAndLoad();
+    TestGauntletEventFollowsItsTimerAndRuns();
+    TestLeavingTheGauntletCompletionLeavesNoDialogOnTheNextMap();
+    TestGauntletStaysOffWithoutItsTable();
     TestNexusLootFliesOnlyWhatTheBattleWon();
     TestNexusQuitScreenListsWonLootInOrder();
     TestRuneBonusStacksAndScalesRewards();

@@ -1,0 +1,10 @@
+HODA_GAUNTLET_TITLE|ガントレット
+HODA_GAUNTLET_CIVIL_WAR_TITLE|内乱
+HODA_GAUNTLET_ORIGINS_TITLE|オリジンズ
+HODA_GAUNTLET_DESCRIPTION|ガントレットを 生き残れるのは 強い意志を 持つ者だけです。 復活の薬は 使えません！ 敗北しても エネルギーを 使って 再挑戦 できますが、 敵の体力は 元に戻ります。\n報酬は 各バトルの 直後に 受け取れます。 時間は貴重です… 一秒も 無駄にしないで ください！
+HODA_GAUNTLET_EXPIRY_NOTE|* 制限時間または 挑戦回数が なくなると イベントは 終了します。
+HODA_GAUNTLET_LOOT_HINT|バトルに勝って 戦利品を 手に入れよう！
+HODA_GAUNTLET_FIRST_CLEAR|バトル{0}の 初回クリア 報酬
+HODA_GAUNTLET_QUIT_BODY|今やめると この挑戦は 終了します。 すでに獲得した ものは すべて 手元に 残ります。
+HODA_GAUNTLET_COMPLETE_BODY|「{1}」の 全{0}バトルを 生き抜きました！
+HODA_GAUNTLET_RUNS_LEFT|残り挑戦回数： {0} / {1}

@@ -109,12 +109,15 @@ static Vector2 TestCentreOf(Rectangle r) {
 }
 
 static void TestNexusMapButtonsTakeClicksOverMapNodes(void) {
-    Nexus nexus = {0};
+    static Nexus nexus;
     float w = UI_DESIGN_W, h = UI_DESIGN_H;
     assert(NexusPointerOverControls(&nexus, TestCentreOf(NexusEnterButtonRect(w, h)), w, h));
     assert(NexusPointerOverControls(&nexus, TestCentreOf(NexusRetreatButtonRect(h)), w, h));
     assert(NexusPointerOverControls(&nexus, TestCentreOf(NexusPotionCounterRect(w, h)), w, h));
     assert(!NexusPointerOverControls(&nexus, (Vector2){w / 2.0f, h / 2.0f}, w, h));
+    nexus.active_event = NEXUS_GAUNTLET_EVENT;
+    assert(!NexusPointerOverControls(&nexus, TestCentreOf(NexusPotionCounterRect(w, h)), w, h));
+    assert(NexusPointerOverControls(&nexus, TestCentreOf(NexusEnterButtonRect(w, h)), w, h));
 }
 
 int main(void) {
