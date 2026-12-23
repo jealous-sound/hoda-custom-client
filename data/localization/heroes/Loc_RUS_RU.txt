@@ -785,7 +785,7 @@ HODA_HEAL200SELF_HEAL25ALLIES|Лечится на 200 % в каждом раун
 HODA_HEALS_AND_POWERGAINS_ALLIES_15_AND_CURSES_ENEMIES_2_ROUNDS_NO_ATTACK|Лечит и повышает силу союзников на 15 %. Накладывает проклятие на всех врагов на 2 раунда (не атакует).
 HODA_HEALTHPOWER_CURSED_DEBUFF|Проклятие!
 HODA_BATTLE_MARKED|Помечен!
-HODA_BATTLE_RESISTED|Сопротивление!
+HODA_BATTLE_RESISTED|Устоял!
 HODA_HEROES_SORT_BUTTON|Сорт.
 HODA_NOATTACK_HEAL100ALL_GAIN100ALL|Дает союзникам здоровье и силу, равные количеству ее собственной силы (не атакует).
 HODA_NOATTACK_HEAL75ALL_GAIN50ALL_STUN50ROW_SLOW50COL|Лечит союзников на 75 % и дает им 50 % силы (не атакует). 50 % шанс оглушить шеренгу и/или замедлить колонну.
