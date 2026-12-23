@@ -784,6 +784,8 @@ HODA_GUILD_PROFILE_CHANGED_MESSAGE|Seu perfil mudou no servidor. Tente novamente
 HODA_HEAL200SELF_HEAL25ALLIES|Se cura em 200% a cada rodada. Cura 25% dos aliados.
 HODA_HEALS_AND_POWERGAINS_ALLIES_15_AND_CURSES_ENEMIES_2_ROUNDS_NO_ATTACK|Cura os aliados e concede 15% de Força. Amaldiçoa todos os inimigos por 2 rodadas (não ataca).
 HODA_HEALTHPOWER_CURSED_DEBUFF|Amaldiçoado!
+HODA_BATTLE_MARKED|Marcado!
+HODA_BATTLE_RESISTED|Resistiu!
 HODA_HEROES_SORT_BUTTON|Ordenar
 HODA_NOATTACK_HEAL100ALL_GAIN100ALL|Concede aos aliados Saúde e Força equivalentes à quantidade de sua Força (não ataca).
 HODA_NOATTACK_HEAL75ALL_GAIN50ALL_STUN50ROW_SLOW50COL|Cura 75% dos aliados e concede 50% de Força a eles (não ataca). 50% de chance de atordoar uma fileira e/ou retardar uma coluna.

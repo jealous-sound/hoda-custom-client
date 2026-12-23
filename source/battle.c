@@ -42,6 +42,7 @@ typedef enum {
     BATTLE_FX_HEAL,
     BATTLE_FX_UNIT_PLACED,
     BATTLE_FX_TARGET_MARKER,
+    BATTLE_FX_MARKED,
     BATTLE_FX_STAT_UP,
     BATTLE_FX_POWER_DOWN,
     BATTLE_FX_INITIATIVE_DOWN,
@@ -63,6 +64,7 @@ static const char *const BATTLE_FX[BATTLE_FX_COUNT] = {
     [BATTLE_FX_HEAL] = "fx_heal_pre",
     [BATTLE_FX_UNIT_PLACED] = "fx_placeunit_noLoop_pre",
     [BATTLE_FX_TARGET_MARKER] = "fx_eff_target_marker_pre",
+    [BATTLE_FX_MARKED] = "fx_eff_marked_pre",
     [BATTLE_FX_STAT_UP] = "vfx_powerup_pre",
     [BATTLE_FX_POWER_DOWN] = "vfx_powerdown_pre",
     [BATTLE_FX_INITIATIVE_DOWN] = "eff_initiativedown_pre",
@@ -84,6 +86,7 @@ typedef enum {
     FX_AURA_CURSE_POWER,
     FX_AURA_CURSE_HEALTH,
     FX_AURA_TARGET,
+    FX_AURA_MARK,
     FX_AURA_SLOT_COUNT
 } FxAuraSlot;
 
@@ -1914,6 +1917,23 @@ static const FxPreset
                   .tint = {196, 0, 0, 255},
                   .offset = {0, 0.05f, 0}},
              }},
+            {.name = "fx_eff_marked_pre",
+             .length = 0.8f,
+             .em_count = 1,
+             .em = {
+                 {.tex = CACHE_BUNDLE_RESOURCE("eff_initiativedown_pre", "GlowDot"),
+                  .additive = 1,
+                  .orient = 1,
+                  .rate = 3.2f,
+                  .life0 = 1.25f,
+                  .life1 = 1.25f,
+                  .size0 = 1.5f,
+                  .size1 = 1.5f,
+                  .size_end = 1.25f,
+                  .alpha_in = 0.15f,
+                  .tint = {255, 120, 0, 255},
+                  .offset = {0, 0.05f, 0}},
+             }},
 };
 
 static const FxPreset *BattleFxFindPreset(const Battle *b, const char *name) {
@@ -2135,7 +2155,7 @@ static float FxAnchorScale(const Battle *b, int anchor) {
 }
 
 static float FxParticleSizeScale(const FxInstance *ins, float anchor_scale) {
-    if (ins->aura_slot != FX_AURA_TARGET) return 1.0f;
+    if (ins->aura_slot != FX_AURA_TARGET && ins->aura_slot != FX_AURA_MARK) return 1.0f;
     return (anchor_scale + BATTLE_TARGET_MARKER_SIZE_MARGIN) / (1.0f + BATTLE_TARGET_MARKER_SIZE_MARGIN);
 }
 

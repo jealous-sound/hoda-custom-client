@@ -784,6 +784,8 @@ HODA_GUILD_PROFILE_CHANGED_MESSAGE|Dein Profil wurde auf dem Server geändert. B
 HODA_HEAL200SELF_HEAL25ALLIES|Heilt jede Runde 200 %. Heilt Verbündete um 25 %.
 HODA_HEALS_AND_POWERGAINS_ALLIES_15_AND_CURSES_ENEMIES_2_ROUNDS_NO_ATTACK|Heilt Verbündete und verleiht ihnen Stärke, jeweils 15 %. Verflucht alle Gegner 2 Runden lang (greift nicht an).
 HODA_HEALTHPOWER_CURSED_DEBUFF|Verflucht!
+HODA_BATTLE_MARKED|Markiert!
+HODA_BATTLE_RESISTED|Widersteht!
 HODA_HEROES_SORT_BUTTON|Ordnen
 HODA_NOATTACK_HEAL100ALL_GAIN100ALL|Verleiht Verbündeten Gesundheit und Stärke in Höhe ihrer eigenen Stärke (greift nicht an).
 HODA_NOATTACK_HEAL75ALL_GAIN50ALL_STUN50ROW_SLOW50COL|Heilt Verbündete um 75 % und verleiht ihnen 50 % Stärke (greift nicht an). 50-%-Chance, eine Reihe zu betäuben und/oder eine Kolonne zu verlangsamen.

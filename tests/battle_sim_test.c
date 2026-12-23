@@ -1400,6 +1400,146 @@ static void TestHealsShowOnlyTheHealthRegained(void) {
     assert(bp.messages[1].order_key == BP_MSG_POWER_UP);
 }
 
+static const BpMessage *ShownMessage(const BattlePlay *bp, int order_key) {
+    for (int i = 0; i < bp->message_count; i++)
+        if (bp->messages[i].order_key == order_key) return &bp->messages[i];
+    return NULL;
+}
+
+static void TestBoostsMarksAndResistsAreShown(void) {
+    static Battle b;
+    memset(&b, 0, sizeof(b));
+    BattleSfx silent[1] = {0};
+    StrCopy(silent[0].name, sizeof(silent[0].name), "gui_fx_power_up");
+    b.sfx = silent;
+    b.sfx_count = b.sfx_capacity = 1;
+
+    BattlePlay bp = {0};
+    bp.units[0][0] = (BpUnit){.health = 100, .max_health = 100};
+    bp.units[1][0] = (BpUnit){.health = 100, .max_health = 100};
+    bp.units[1][1] = (BpUnit){.health = 5, .max_health = 100};
+
+    BattleSimAction boost = {
+        .actor = 0, .target_count = 1, .targets = {{.unit = 0, .crit_delta = 5.0f, .damage_bonus_delta = 10.0f}}
+    };
+    BpApplyAction(&bp, &b, &boost);
+    assert(bp.message_count == 2);
+    assert(ShownMessage(&bp, BP_MSG_CRIT_UP)->icon == GUI_MSG_CRIT_UP);
+    assert(ShownMessage(&bp, BP_MSG_DAMAGE_UP)->icon == GUI_MSG_DAMAGE_UP);
+
+    bp.message_count = 0;
+    BattleSimAction mark = {
+        .actor = 0,
+        .target_count = 1,
+        .targets = {{.unit = SQUAD_SLOT_COUNT, .health_delta = -10, .newly_marked = true, .resisted_effect = true}},
+    };
+    BpApplyAction(&bp, &b, &mark);
+    assert(ShownMessage(&bp, BP_MSG_MARKED) && !ShownMessage(&bp, BP_MSG_RESISTED));
+    assert(!strcmp(ShownMessage(&bp, BP_MSG_DAMAGE)->bonus, LocGet("HODA_BATTLE_RESISTED")));
+    assert(TestStatusInstance(&b, SQUAD_SLOT_COUNT, FX_AURA_MARK));
+    BpUnstageAction(&b);
+    assert(TestStatusInstance(&b, SQUAD_SLOT_COUNT, FX_AURA_MARK));
+
+    bp.message_count = 0;
+    BattleSimAction faction_hit = {
+        .actor = 0,
+        .target_count = 1,
+        .targets = {{
+            .unit = SQUAD_SLOT_COUNT, .health_delta = -10, .health_faction_delta = -2, .resisted_effect = true
+        }},
+    };
+    BpApplyAction(&bp, &b, &faction_hit);
+    assert(!strcmp(ShownMessage(&bp, BP_MSG_DAMAGE)->bonus, "+2") && ShownMessage(&bp, BP_MSG_RESISTED));
+
+    bp.message_count = 0;
+    BattleSimAction only_resisted = {
+        .actor = 0, .target_count = 1, .targets = {{.unit = SQUAD_SLOT_COUNT, .resisted_effect = true}}
+    };
+    BpApplyAction(&bp, &b, &only_resisted);
+    assert(bp.message_count == 1 && ShownMessage(&bp, BP_MSG_RESISTED)->icon == GUI_MSG_RESISTED);
+
+    bp.message_count = 0;
+    BattleSimAction killing_blow = {
+        .actor = 0,
+        .target_count = 1,
+        .targets = {{.unit = SQUAD_SLOT_COUNT + 1, .health_delta = -10, .newly_marked = true, .resisted_effect = true}},
+    };
+    bp.units[1][1].dying = true;
+    BpApplyAction(&bp, &b, &killing_blow);
+    assert(bp.message_count == 1 && ShownMessage(&bp, BP_MSG_DAMAGE));
+    BpClearUnitStatusFx(&b, 1, 0);
+    assert(!TestStatusInstance(&b, SQUAD_SLOT_COUNT, FX_AURA_MARK));
+}
+
+static void TestActionsWithoutMessagesDoNotPause(void) {
+    static Battle b;
+    memset(&b, 0, sizeof(b));
+    static BattlePlay bp;
+    memset(&bp, 0, sizeof(bp));
+    bp.speed_mult = bp.slowmo = 1.0f;
+    bp.units[0][0] = (BpUnit){.health = 100, .max_health = 100};
+    bp.sim.action_count = 2;
+    bp.sim.actions[0] = bp.sim.actions[1] = (BattleSimAction){.actor = 0, .target_count = 1, .targets = {{.unit = 0}}};
+    bp.state = BP_ACT_MESSAGES;
+    BattlePlayUpdate(&bp, &b, 0.001f);
+    assert(bp.action == 1 && bp.state == BP_ACT_MESSAGES);
+
+    bp.action = 0;
+    bp.message_t = 0.0f;
+    bp.message_count = 1;
+    BattlePlayUpdate(&bp, &b, BP_MESSAGE_TIME * 0.9f);
+    assert(bp.action == 0);
+    BattlePlayUpdate(&bp, &b, BP_MESSAGE_TIME * 0.2f);
+    assert(bp.action == 1);
+}
+
+static void TestDisplayFlagsStayOutOfTheReplayDigest(void) {
+    static BattleSim sim;
+    memset(&sim, 0, sizeof(sim));
+    sim.action_count = 1;
+    sim.actions[0] = (BattleSimAction){.actor = 0, .target_count = 1, .targets = {{.unit = 5, .health_delta = -10}}};
+    char plain[BATTLE_REPLAY_DIGEST_HEX], flagged[BATTLE_REPLAY_DIGEST_HEX];
+    BattleReplayDigest(&sim, plain);
+    sim.actions[0].targets[0].newly_marked = sim.actions[0].targets[0].resisted_effect = true;
+    BattleReplayDigest(&sim, flagged);
+    assert(!strcmp(plain, flagged));
+}
+
+static void TestAttacksReportNewMarksAndResistedEffects(void) {
+    static BattleSim s;
+    memset(&s, 0, sizeof(s));
+    s.rng = 7;
+    Character hero = {0};
+    static const int fighters[] = {0, SQUAD_SLOT_LARGE + SQUAD_SLOT_COUNT};
+    for (int i = 0; i < 2; i++) {
+        int idx = fighters[i];
+        s.units[idx] = (SimUnit){
+            .ch = &hero,
+            .present = true,
+            .alive = true,
+            .side = idx / SQUAD_SLOT_COUNT,
+            .slot = idx % SQUAD_SLOT_COUNT,
+            .power = 10,
+            .start_power = 10,
+            .health = 1000,
+            .max_health = 1000,
+        };
+    }
+    s.units[fighters[1]].gear.stun_immune = true;
+    AbilityRecipe recipe = {0};
+    AttackRecipe hit = {.target = RECIPE_TARGET_ONE, .stun_pct = 100, .mark_pct = 20};
+
+    SimAttack(&s, 0, &recipe, &hit, true, false);
+    assert(s.action_count == 1 && s.actions[0].ailments == AIL_NONE);
+    assert(s.actions[0].targets[0].resisted_effect && s.actions[0].targets[0].newly_marked);
+    assert(s.units[fighters[1]].marked == 20 && !s.units[fighters[1]].stunned);
+
+    s.units[fighters[1]].gear.stun_immune = false;
+    SimAttack(&s, 0, &recipe, &hit, true, false);
+    assert(s.actions[1].ailments == AIL_STUNNED);
+    assert(!s.actions[1].targets[0].resisted_effect && !s.actions[1].targets[0].newly_marked);
+}
+
 static void TestInitiativeAndStatusCleanup(void) {
     static Battle b;
     memset(&b, 0, sizeof(b));
@@ -6928,9 +7068,13 @@ static void TestGearResistsScaleAilments(void) {
     int immune = GearTestDef(GEAR_STAT_STUN_RESIST, 100, GEAR_ON_BATTLE, PASSIVE_SCOPE_SELF, GEAR_BASIS_BASE);
     int fragile = GearTestDef(GEAR_STAT_STUN_RESIST, -50, GEAR_ON_BATTLE, PASSIVE_SCOPE_ENEMIES, GEAR_BASIS_BASE);
     BattleSim s = {.rng = 3};
-    for (int i = 0; i < 200; i++) assert(SimEffectLands(&s, 50, 100) == false);
-    for (int i = 0; i < 200; i++) assert(SimEffectLands(&s, 50, -50) == true);
-    assert(!SimEffectLands(&s, 0, -50));
+    bool resisted = false;
+    for (int i = 0; i < 200; i++) assert(SimEffectLands(&s, 50, 100, &resisted) == false);
+    assert(resisted);
+    resisted = false;
+    for (int i = 0; i < 200; i++) assert(SimEffectLands(&s, 50, -50, &resisted) == true);
+    assert(!SimEffectLands(&s, 0, -50, &resisted));
+    assert(!resisted);
 
     Character attacker = {0}, target = {0};
     Ability abilities[2];
@@ -13762,6 +13906,10 @@ int main(void) {
     TestStatusAuraSlots();
     TestStatusOffsetsAndShake();
     TestHealsShowOnlyTheHealthRegained();
+    TestBoostsMarksAndResistsAreShown();
+    TestActionsWithoutMessagesDoNotPause();
+    TestDisplayFlagsStayOutOfTheReplayDigest();
+    TestAttacksReportNewMarksAndResistedEffects();
     TestInitiativeAndStatusCleanup();
     TestInitiativeBannerFollowsModifier();
     TestFollowupTarget();
