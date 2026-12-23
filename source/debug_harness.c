@@ -340,6 +340,7 @@ static void DebugPrepareGauntletMap(Game *game, int difficulty) {
         game->nexus.gauntlet_won_step = step - 1;
         GameStartGauntletAnimation(game);
     }
+    if (EnvFlag("HOD_NEXUS_DIALOG")) game->nexus.dialog = (NexusDialog)EnvInt("HOD_NEXUS_DIALOG", 0);
     if (EnvFlag("HOD_NEXUS_QUIT")) game->nexus.dialog = NEXUS_DIALOG_QUIT;
 }
 

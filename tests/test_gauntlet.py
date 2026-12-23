@@ -13,6 +13,7 @@ import map_prefab
 
 GAUNTLETS = json.loads((ROOT / "data/gauntlets.json").read_text(encoding="utf-8"))
 ROSTERS = json.loads((ROOT / "data/gauntlet_rosters.json").read_text(encoding="utf-8"))["campaigns"]
+STORE = json.loads((ROOT / "data/store_packs.json").read_text(encoding="utf-8"))
 SCENES = {
     scene["prefab"]: scene
     for scene in json.loads(build_gauntlet_scenes.OUTPUT.read_text(encoding="utf-8"))["scenes"]
@@ -23,6 +24,7 @@ UNSEEN_LEVELS = {("origins", 14), ("origins", 15), ("civil_war", 29)}
 BLENDS = {map_prefab.OPAQUE, map_prefab.CUTOUT, map_prefab.ALPHA, map_prefab.ADDITIVE}
 PRIZE_KINDS = {"unit", "gear", "tome", "voucher"}
 RARITY_COUNT = 6
+FIRST_CLEAR_XP = 100
 RUNTIME_ID_CAPACITY = 32
 
 
@@ -73,6 +75,7 @@ class GauntletTest(unittest.TestCase):
         rewarded = {name: [] for name in ORIGINAL_NODE_COUNTS}
         for name, node in nodes():
             clear = node.get("first_clear")
+            self.assertEqual(node.get("first_clear_xp", 0), FIRST_CLEAR_XP if clear else 0)
             if not clear:
                 continue
             rewarded[name].append(node["step"])
@@ -82,6 +85,19 @@ class GauntletTest(unittest.TestCase):
                 self.assertGreater(prize["count"], 0)
         self.assertEqual(rewarded["origins"], [3, 6, 9, 12, 15])
         self.assertEqual(rewarded["civil_war"], [10, 15, 20, 25, 30, 35, 40])
+
+    def test_voucher_prizes_share_their_id_with_the_pack_they_open(self) -> None:
+        packs = {pack["id"]: pack["name_key"] for pack in STORE["packs"]}
+        for name, node in nodes():
+            for prize in node.get("first_clear", {}).get("prizes", []):
+                if prize["kind"] == "voucher":
+                    with self.subTest(map=name, step=node["step"]):
+                        self.assertEqual(packs[prize["id"]], f"{prize['id'].upper()}_PACK_NAME")
+
+    def test_every_map_ends_in_a_hero(self) -> None:
+        for gauntlet in GAUNTLETS["maps"]:
+            prizes = gauntlet["nodes"][-1]["first_clear"]["prizes"]
+            self.assertEqual([prize["kind"] for prize in prizes], ["unit"])
 
     def test_every_node_has_a_squad_and_says_where_its_levels_come_from(self) -> None:
         squads = {(campaign["campaign"], node["step"]): node for campaign in ROSTERS for node in campaign["nodes"]}

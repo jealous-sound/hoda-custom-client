@@ -118,6 +118,7 @@
 #include "challenge_drops.c"
 #include "gauntlet.c"
 #include "campaign.c"
+#include "gauntlet_info.c"
 #include "nexus_background.c"
 #include "nexus.c"
 #include "nexus_recap.c"

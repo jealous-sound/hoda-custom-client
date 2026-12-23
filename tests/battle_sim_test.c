@@ -13775,16 +13775,19 @@ static void TestGauntletFirstClearsPayOnceAndTheLastWinEndsTheRun(void) {
     int vouchers_before = 0, vouchers_after = 0;
     for (int i = 0; i < (int)(sizeof(player.pack_vouchers) / sizeof(player.pack_vouchers[0])); i++)
         vouchers_before += player.pack_vouchers[i];
-    assert(GauntletNextFirstClear(&player.gauntlet, origins, 1) == 3);
     for (int run = 0; run < 2; run++) {
         for (int step = 1; step <= origins->node_count; step++) {
             const GauntletNode *node = GauntletNodeAt(origins, step);
+            bool milestone = node->first_clear.prize_count > 0;
+            int xp = node->xp + (run == 0 && milestone ? 100 : 0);
+            assert(GauntletNodeXp(&player.gauntlet, origins, step) == xp);
             BattleRewardResult win = GauntletResolveBattle(&player, origins, step, true, 0, GAUNTLET_LOOT_ROLLED_HERE);
             assert(win.resolved && win.advanced == (step < origins->node_count));
+            assert(win.xp_reward == xp);
             bool paid = false;
             for (int i = 0; i < win.event_payout.prize_count; i++)
                 paid = paid || win.event_payout.prizes[i] == &node->first_clear.prizes[0];
-            assert(paid == (run == 0 && node->first_clear.prize_count > 0));
+            assert(paid == (run == 0 && milestone));
         }
         assert(!player.gauntlet.run.committed && player.gauntlet.remaining_runs == 2 - run);
     }
@@ -13793,7 +13796,6 @@ static void TestGauntletFirstClearsPayOnceAndTheLastWinEndsTheRun(void) {
     assert(vouchers_after >= vouchers_before + 3);
     const PlayerGauntletMap *record = PlayerGauntletMapFind(&player.gauntlet, "origins");
     assert(record->best_step == 15 && record->completions == 2);
-    assert(GauntletNextFirstClear(&player.gauntlet, origins, 1) == 0);
     int rewarded = 0;
     for (int i = 0; i < player.roster_count; i++) rewarded += !strcmp(player.roster[i].id, "UNIT_WILDSYLVAN");
     assert(rewarded >= 1);
@@ -13812,9 +13814,49 @@ static void TestGauntletFullRosterGetsNoMoreHeroesThanItHolds(void) {
     BattleRewardResult win = GauntletResolveBattle(&player, origins, 9, true, 0, GAUNTLET_LOOT_ROLLED_HERE);
     for (int i = 0; i < win.event_payout.prize_count; i++)
         assert(strcmp(win.event_payout.prizes[i]->id, "UNIT_MYTHICGIANTWISP") != 0);
+    assert(win.xp_reward == GauntletNodeAt(origins, 9)->xp);
     assert(player.roster_count == player.roster_capacity);
     player.roster_capacity = capacity;
     PlayerUnloadRoster(&player);
+}
+
+static void TestGauntletMapsEndInAHeroTheyCanShow(void) {
+    const struct {
+        const char *map, *hero;
+    } tops[] = {{"origins", "UNIT_WILDSYLVAN"}, {"civil_war", "UNIT_QUNARIDEFENDER"}};
+    for (int i = 0; i < (int)(sizeof(tops) / sizeof(tops[0])); i++) {
+        const GauntletMap *map = GauntletMapFind(tops[i].map);
+        const PvpPrize *top = GauntletTopReward(map);
+        assert(top && !strcmp(top->id, tops[i].hero));
+        const Character *hero = GauntletRewardHero(map, top->id);
+        assert(hero && hero->has_tier[hero->tier] && hero->stats[hero->tier].max_power > 0);
+    }
+    assert(!GauntletRewardHero(GauntletMapFind("civil_war"), "UNIT_WILDSYLVAN"));
+}
+
+static void TestGauntletInfoListsEveryMilestone(void) {
+    LocUnload();
+    LocLoad(ORIGINAL_LOCALIZATION_DIR "/Loc_ENG_US.txt");
+    char text[GAUNTLET_INFO_TEXT_CAPACITY];
+    GauntletInfoText(text, sizeof(text), GauntletMapFind("civil_war"));
+    const char *lines[] = {
+        "Beat all 40 rounds and survive.\n\nFirst time milestone rewards:\nRound 10 - ",
+        "Iron Pack x3</color>\nRound 15 - <color=#ff751a>Dreamweaver Staff</color>\nRound 20 - ",
+        "650000 gold\nRound 25 - ",
+        "Bloodstone Pack x2</color>\nRound 30 - <color=#ff00ff>Tome of Ascension x2</color>\nRound 35 - ",
+        "<color=#ff00ff>The Golden Prince's Pauldron</color>\nRound 40 - ",
+        ">Qunari Defender</color>",
+    };
+    const char *at = text;
+    for (int i = 0; i < (int)(sizeof(lines) / sizeof(lines[0])); i++) {
+        at = strstr(at, lines[i]);
+        assert(at);
+    }
+    GauntletInfoText(text, sizeof(text), GauntletMapFind("origins"));
+    assert(strstr(text, "Round 9 - <color=#ff00ff>Mythic Giant Wisp</color>"));
+    assert(strstr(text, "Round 15 - ") && strstr(text, ">Wild Sylvan</color>"));
+    LocUnload();
+    LocLoad(ORIGINAL_LOCALIZATION_DIR "/Loc_RUS_RU.txt");
 }
 
 static bool TestGauntletPays(const PvpPayout *payout, PvpPrizeKind kind, const char *id) {
@@ -13919,7 +13961,7 @@ static void TestGauntletEventFollowsItsTimerAndRuns(void) {
     assert(NexusRunComplete(&nexus, &nexus.completed_run) && NexusCompletionActive(&nexus));
 }
 
-static void TestLeavingTheGauntletCompletionLeavesNoDialogOnTheNextMap(void) {
+static void TestOnlyAFreshGauntletOpensItsQuestMap(void) {
     static Nexus nexus;
     static Player player;
     memset(&nexus, 0, sizeof(nexus));
@@ -13931,7 +13973,15 @@ static void TestLeavingTheGauntletCompletionLeavesNoDialogOnTheNextMap(void) {
     nexus.dialog = NEXUS_DIALOG_GAUNTLET_COMPLETE;
     assert(!NexusHandleBack(&nexus));
     assert(NexusEnterMap(&nexus, &player, NEXUS_GAUNTLET_EVENT, 0));
-    assert(nexus.dialog == NEXUS_DIALOG_NONE && !NexusCompletionActive(&nexus));
+    assert(nexus.dialog == NEXUS_DIALOG_MAP_INFO && !NexusCompletionActive(&nexus));
+    assert(!NexusDialogLocksHud(&nexus));
+    assert(NexusHandleBack(&nexus) && nexus.dialog == NEXUS_DIALOG_NONE);
+
+    player.gauntlet.run.committed = true;
+    player.gauntlet.run.current_node_step = 5;
+    nexus.dialog = NEXUS_DIALOG_GAUNTLET_COMPLETE;
+    assert(NexusEnterMap(&nexus, &player, NEXUS_GAUNTLET_EVENT, 0));
+    assert(player.gauntlet.run.current_node_step == 5 && nexus.dialog == NEXUS_DIALOG_NONE);
 }
 
 static void TestGauntletStaysOffWithoutItsTable(void) {
@@ -14220,10 +14270,12 @@ int main(void) {
     TestGauntletWinsPayAtOnceAndOpenTheNextNode();
     TestGauntletFirstClearsPayOnceAndTheLastWinEndsTheRun();
     TestGauntletFullRosterGetsNoMoreHeroesThanItHolds();
+    TestGauntletMapsEndInAHeroTheyCanShow();
+    TestGauntletInfoListsEveryMilestone();
     TestGauntletPayoutReadsTheServerReply();
     TestGauntletProgressSurvivesSaveAndLoad();
     TestGauntletEventFollowsItsTimerAndRuns();
-    TestLeavingTheGauntletCompletionLeavesNoDialogOnTheNextMap();
+    TestOnlyAFreshGauntletOpensItsQuestMap();
     TestGauntletStaysOffWithoutItsTable();
     TestNexusLootFliesOnlyWhatTheBattleWon();
     TestNexusQuitScreenListsWonLootInOrder();

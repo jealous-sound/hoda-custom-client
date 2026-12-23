@@ -4,7 +4,11 @@ HODA_GAUNTLET_ORIGINS_TITLE|오리진
 HODA_GAUNTLET_DESCRIPTION|의지가 가장 강한 자만이 혹독한 시련에서 살아남을 수 있습니다. 부활 물약은 사용할 수 없습니다! 패배하면 에너지를 써서 다시 도전할 수 있지만 적의 체력은 회복됩니다.\n보상은 매 전투가 끝난 직후 지급됩니다. 시간은 소중합니다... 1초도 낭비하지 마세요!
 HODA_GAUNTLET_EXPIRY_NOTE|* 시간이 다 되거나 도전 횟수를 모두 쓰면 이벤트가 끝납니다.
 HODA_GAUNTLET_LOOT_HINT|전투에서 이겨 전리품을 얻으세요!
-HODA_GAUNTLET_FIRST_CLEAR|전투 {0} 첫 승리 보상
+HODA_GAUNTLET_CIVIL_WAR_INFO|테다스 전역에서 내전이 일어났습니다. 인간 대 엘프. 드워프 대 쿠나리. 크리처 대 블라이트. {0}개 라운드를 모두 이기고 살아남으세요.
+HODA_GAUNTLET_ORIGINS_INFO|모든 전설에는 시작이 있습니다. 그레이 워든이 블라이트에 맞섰던 숲과 폐허, 드워프의 전당으로 돌아가세요. {0}개 라운드를 모두 이기고 살아남으세요.
+HODA_GAUNTLET_MILESTONES|첫 달성 보상:
+HODA_GAUNTLET_ROUND_REWARD|라운드 {0} - {1}
+HODA_GAUNTLET_GOLD|{0} 골드
 HODA_GAUNTLET_QUIT_BODY|지금 종료하면 이번 도전이 끝납니다. 이미 얻은 보상은 그대로 유지됩니다.
 HODA_GAUNTLET_COMPLETE_BODY|"{1}"의 전투 {0}회를 모두 이겨 냈습니다!
 HODA_GAUNTLET_RUNS_LEFT|남은 도전 횟수: {0}/{1}

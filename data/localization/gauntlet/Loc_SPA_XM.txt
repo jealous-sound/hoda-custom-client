@@ -4,7 +4,11 @@ HODA_GAUNTLET_ORIGINS_TITLE|Orígenes
 HODA_GAUNTLET_DESCRIPTION|Solo los de voluntad más fuerte sobreviven al desafío. ¡No se permiten pociones de resurrección! Si mueres, puedes reintentarlo gastando energía, pero la salud de los enemigos se restablece.\nLos premios se entregan justo después de cada batalla. El tiempo es oro... ¡aprovecha cada segundo!
 HODA_GAUNTLET_EXPIRY_NOTE|* El acontecimiento termina cuando se acaba el tiempo o los intentos.
 HODA_GAUNTLET_LOOT_HINT|¡Gana batallas para conseguir botín!
-HODA_GAUNTLET_FIRST_CLEAR|Premio por la primera victoria, batalla {0}
+HODA_GAUNTLET_CIVIL_WAR_INFO|La guerra civil ha estallado en Thedas. Humanos contra elfos. Enanos contra qunari. Criaturas contra la Ruina. Sobrevive a las {0} rondas.
+HODA_GAUNTLET_ORIGINS_INFO|Toda leyenda tiene un comienzo. Vuelve a los bosques, las ruinas y los salones enanos donde los guardas grises hicieron frente a la Ruina. Sobrevive a las {0} rondas.
+HODA_GAUNTLET_MILESTONES|Recompensas por llegar por primera vez:
+HODA_GAUNTLET_ROUND_REWARD|Ronda {0} - {1}
+HODA_GAUNTLET_GOLD|{0} de oro
 HODA_GAUNTLET_QUIT_BODY|Si sales ahora, este intento termina. Conservas todo lo que ya has ganado.
 HODA_GAUNTLET_COMPLETE_BODY|¡Has sobrevivido a las {0} batallas de "{1}"!
 HODA_GAUNTLET_RUNS_LEFT|Intentos restantes: {0} de {1}

@@ -11,12 +11,16 @@ void GauntletResultAddLoot(BattleRewardResult *result, const PvpPayout *loot) {
     result->gems_reward = ProgressionSaturatingAdd(result->gems_reward, loot->gems);
 }
 
-static void GauntletAwardNode(Player *player, const GauntletMap *map, int step, BattleRewardResult *result) {
+static bool GauntletFirstClearFits(const Player *player, const GauntletMap *map, int step) {
+    return GauntletFirstClearDue(&player->gauntlet, map, step) &&
+           PvpRosterRoom(player) >= GauntletHeroesAtStake(GauntletNodeAt(map, step), true);
+}
+
+static void
+GauntletAwardNode(Player *player, const GauntletMap *map, int step, bool first_clear, BattleRewardResult *result) {
     const GauntletNode *node = GauntletNodeAt(map, step);
-    int room = PvpRosterRoom(player);
-    bool first_clear = GauntletFirstClearDue(&player->gauntlet, map, step) && room >= GauntletHeroesAtStake(node, true);
     GauntletDrops drops = GauntletRoll(map, step, &player->store_rng_state);
-    if (room < GAUNTLET_NODE_HEROES) drops.hero = NULL;
+    if (PvpRosterRoom(player) < GAUNTLET_NODE_HEROES) drops.hero = NULL;
     PvpPayout loot = GauntletPayoutOf(node, drops, first_clear);
     GauntletGrant(player, &loot);
     GauntletResultAddLoot(result, &loot);
@@ -71,12 +75,13 @@ BattleRewardResult GauntletResolveBattle(
     result.default_gold_reward = node->gold;
     result.crit_gold_reward = crit_gold > 0 ? crit_gold : 0;
     result.gold_reward = ProgressionSaturatingAdd(result.default_gold_reward, result.crit_gold_reward);
-    result.xp_reward = node->xp;
+    bool first_clear = GauntletFirstClearFits(player, map, step);
+    result.xp_reward = node->xp + (first_clear ? node->first_clear_xp : 0);
     ProgressionApplyRewardBonuses(player, &result);
     StoreAwardWinDrops(player);
     player->gold = ProgressionSaturatingAdd(player->gold, result.gold_reward);
     if (source == GAUNTLET_LOOT_ROLLED_HERE)
-        GauntletAwardNode(player, map, step, &result);
+        GauntletAwardNode(player, map, step, first_clear, &result);
     else
         result.gauntlet_loot_pending = true;
     ProgressionAwardBattleXp(player, result.xp_reward);
