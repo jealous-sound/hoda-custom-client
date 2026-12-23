@@ -7123,6 +7123,32 @@ static void TestGearOnHitReactionsAndStealth(void) {
     GearTestReset();
 }
 
+static void TestAnAttackerKilledByReflectedDamageStaysDown(void) {
+    GearTestReset();
+    int reflect = GearTestDef(GEAR_STAT_DAMAGE, 100, GEAR_ON_SELF_HIT, PASSIVE_SCOPE_ENEMIES, GEAR_BASIS_DAMAGE);
+    BattleSim s = {.rng = 5};
+    Character attacker = {0}, ally = {0}, target = {0};
+    Ability abilities[3];
+    target.gear.defs[0] = (short)(reflect + 1);
+    GearTestUnit(&s, &attacker, &abilities[0], 0, 2, 100000);
+    GearTestUnit(&s, &ally, &abilities[1], 0, 3, 100000);
+    GearTestUnit(&s, &target, &abilities[2], 1, 2, 100000);
+    SimUnitsBattleStartPassives(s.units, NULL);
+    s.units[2].crit_pct = 0.0f;
+    s.units[2].health = 1;
+    s.units[3].health = 50000;
+
+    AbilityRecipe recipe = {.fx = {.self_power_pct = 20, .self_heal_pct = 30, .ally_heal_pct = 10}};
+    AttackRecipe hit = {.target = RECIPE_TARGET_ONE};
+    SimAttack(&s, 2, &recipe, &hit, true, true);
+
+    assert(!s.units[2].alive && s.units[2].health == 0 && s.units[2].power == 1000);
+    assert(s.units[3].alive && s.units[3].health > 40000);
+    const BattleSimAction *secondary = &s.actions[s.action_count - 1];
+    assert(secondary->target_count == 1 && secondary->targets[0].unit == 3 && secondary->targets[0].health_delta == 100);
+    GearTestReset();
+}
+
 typedef struct {
     int stun, slow, drain;
 } EffectResists;
@@ -13762,6 +13788,7 @@ int main(void) {
     TestResistFloorsCapHowOftenEffectsLand();
     TestResistCutsFromHitsStopAtTheFloor();
     TestGearOnHitReactionsAndStealth();
+    TestAnAttackerKilledByReflectedDamageStaysDown();
     TestHeroAuraTriggersFireWhenHit();
     TestHeroAuraDefenderAbsorbsItsStatedShare();
     TestAshaBellanarAnswersWitherfangsHit();
