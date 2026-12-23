@@ -1356,6 +1356,50 @@ static void TestStatusOffsetsAndShake(void) {
     assert(TestStatusInstance(&b, 0, FX_AURA_POWER)->serial == serial);
 }
 
+static int HealBurstsAlive(const Battle *b) {
+    int bursts = 0;
+    for (int i = 0; i < FX_MAX_INSTANCES; i++)
+        if (b->fxi[i].alive && !strcmp(b->fxi[i].pre->name, "fx_heal_pre")) bursts++;
+    return bursts;
+}
+
+static void TestHealsShowOnlyTheHealthRegained(void) {
+    static Battle b;
+    memset(&b, 0, sizeof(b));
+    BattleSfx silent[2] = {0};
+    StrCopy(silent[0].name, sizeof(silent[0].name), "gui_fx_heal");
+    StrCopy(silent[1].name, sizeof(silent[1].name), "gui_fx_power_up");
+    b.sfx = silent;
+    b.sfx_count = b.sfx_capacity = 2;
+
+    BattlePlay bp = {0};
+    bp.units[0][0] = (BpUnit){.health = 100, .max_health = 100};
+    bp.units[0][1] = (BpUnit){.health = 70, .max_health = 100};
+    bp.units[0][2] = (BpUnit){.health = 20, .max_health = 100};
+
+    BattleSimAction full = {.actor = 0, .target_count = 1, .targets = {{.unit = 0, .health_delta = 50}}};
+    BpApplyAction(&bp, &b, &full);
+    assert(bp.message_count == 0 && HealBurstsAlive(&b) == 0);
+    assert(bp.units[0][0].health == 100);
+
+    BattleSimAction overheal = {.actor = 0, .target_count = 1, .targets = {{.unit = 1, .health_delta = 50}}};
+    BpApplyAction(&bp, &b, &overheal);
+    assert(bp.message_count == 1 && bp.messages[0].order_key == BP_MSG_HEAL);
+    assert(!strcmp(bp.messages[0].text, "+30") && HealBurstsAlive(&b) == 1);
+    assert(bp.units[0][1].health == 100);
+
+    bp.message_count = 0;
+    BattleSimAction squad_heal = {
+        .actor = 1,
+        .target_count = 2,
+        .targets = {{.unit = 2, .health_delta = 50}, {.unit = 0, .health_delta = 50, .power_delta = 10}},
+    };
+    BpApplyAction(&bp, &b, &squad_heal);
+    assert(bp.message_count == 2 && bp.messages[0].order_key == BP_MSG_HEAL);
+    assert(!strcmp(bp.messages[0].text, "+50") && HealBurstsAlive(&b) == 2);
+    assert(bp.messages[1].order_key == BP_MSG_POWER_UP);
+}
+
 static void TestInitiativeAndStatusCleanup(void) {
     static Battle b;
     memset(&b, 0, sizeof(b));
@@ -13717,6 +13761,7 @@ int main(void) {
     TestStatusDeltaFxRules();
     TestStatusAuraSlots();
     TestStatusOffsetsAndShake();
+    TestHealsShowOnlyTheHealthRegained();
     TestInitiativeAndStatusCleanup();
     TestInitiativeBannerFollowsModifier();
     TestFollowupTarget();
