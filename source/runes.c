@@ -24,6 +24,7 @@ static void CampaignDrawWrapped(
 #define RUNES_SLOT_STRIDE 216.0f
 #define RUNES_SLOTS_WIDTH (RUNES_SLOT_STRIDE * RUNE_SLOT_COUNT)
 #define RUNES_MESSAGE_CAP 192
+#define RUNES_POPUP_SCRIM ((Color){0, 0, 0, 127})
 
 typedef enum { RUNES_MODE_ASSIGN, RUNES_MODE_CRAFT } RunesMode;
 
@@ -53,6 +54,7 @@ typedef enum {
 } RunesDialog;
 
 typedef struct {
+    bool popup;
     RunesMode mode;
     RunesDialog dialog;
     RunesLeave leave_pending;
@@ -87,7 +89,7 @@ typedef struct {
     int activation_index;
     float activation_time;
 
-    Button assign, craft_mode, activate, cancel, sort, store;
+    Button assign, craft_mode, activate, cancel, close, sort, store;
     Button craft_one, craft_many;
     Button message_ok, prestige_unlock;
     Button dialog_yes, dialog_no, dialog_ok, dialog_craft, dialog_cancel, dialog_type, dialog_rarity;
@@ -118,6 +120,8 @@ void RunesInitialize(RunesScreen *r) {
     r->craft_mode = ButtonLoadText(GUI_BTN_GREY, GUI_BTN_GOLD, LocGet("RUNE_CRAFT_MODE_BUTTON"), font, anchor, scale);
     r->activate = ButtonLoadText(GUI_BTN_GOLD, GUI_BTN_GOLD_ON, LocGet("RUNES_ACTIVATE"), font, anchor, scale);
     r->cancel = ButtonLoadText(GUI_BTN_GREY, GUI_BTN_GREY_ON, LocGet("RUNES_CANCEL"), font, anchor, scale);
+    r->close =
+        ButtonLoadText(GUI_BTN_GREY, GUI_BTN_GREY_ON, LocGet("CHALLENGEPOPUP_CLOSE_BUTTON"), font, anchor, scale);
     r->sort = ButtonLoadText(GUI_BTN_GREY, GUI_BTN_GREY_ON, LocGet("HODA_INVENTORY_SORT"), font, anchor, 0.4f);
     r->store = ButtonLoadText(GUI_BTN_GOLD, GUI_BTN_GOLD_ON, LocGet("BUTTON_MAINSCREEN_STORE"), font, anchor, scale);
     r->craft_one = ButtonLoadText(GUI_BTN_GOLD, GUI_BTN_GOLD_ON, LocGet("RUNE_CRAFT_BUTTON"), font, anchor, scale);
@@ -160,6 +164,7 @@ static void RunesResetPress(RunesScreen *r) {
 }
 
 void RunesOpen(RunesScreen *r, Player *p) {
+    r->popup = false;
     r->mode = RUNES_MODE_ASSIGN;
     r->dialog = RUNES_DIALOG_NONE;
     r->leave_pending = RUNES_LEAVE_NONE;
@@ -172,6 +177,19 @@ void RunesOpen(RunesScreen *r, Player *p) {
     RunesClearCraft(r);
     RunesResetPress(r);
     RuneMarkSeen(&p->runes, RuneNow());
+}
+
+void RunesOpenPopup(RunesScreen *r, Player *p) {
+    RunesOpen(r, p);
+    r->popup = true;
+}
+
+bool RunesPopupIsOpen(const RunesScreen *r) {
+    return r->popup;
+}
+
+void RunesClosePopup(RunesScreen *r) {
+    r->popup = false;
 }
 
 static bool RunesHasPending(const RunesScreen *r) {
@@ -980,6 +998,12 @@ static void RunesDrawActions(RunesScreen *r, Player *p, bool input) {
         return;
     }
 
+    if (r->popup) {
+        Rectangle middle = {cx - RUNES_BUTTON_W * 0.5f, y, RUNES_BUTTON_W, RUNES_BUTTON_H};
+        if (ButtonDrawEx(&r->close, middle, input)) RunesRequestLeave(r, RUNES_LEAVE_RETURN, 0);
+        return;
+    }
+
     if (r->mode == RUNES_MODE_ASSIGN) {
         ButtonDrawSelected(&r->assign, left);
         if (ButtonDrawEx(&r->craft_mode, right, input)) RunesSetMode(r, RUNES_MODE_CRAFT);
@@ -995,6 +1019,19 @@ static void RunesDrawActions(RunesScreen *r, Player *p, bool input) {
         if (ButtonDrawEx(&r->craft_one, one, ready)) r->dialog = RUNES_DIALOG_CRAFT_SINGLE;
         if (ButtonDrawEx(&r->craft_many, many, ready)) r->dialog = RUNES_DIALOG_CRAFT_MENU;
     }
+}
+
+static void RunesDrawNav(RunesScreen *r, Heroes *h, const Player *p, bool input) {
+    HeroesButton nav = HeroesDrawNav(h, HEROES_RUNES, input, 0, p->gallery.badge);
+    if (nav == HEROES_SQUAD) RunesRequestLeave(r, RUNES_LEAVE_SQUAD, 0);
+    if (nav == HEROES_GALLERY) RunesRequestLeave(r, RUNES_LEAVE_GALLERY, 0);
+    if (nav == HEROES_CONSUME) RunesRequestLeave(r, RUNES_LEAVE_CONSUME, 0);
+    if (nav == HEROES_FORTIFY) RunesRequestLeave(r, RUNES_LEAVE_FORTIFY, 0);
+}
+
+void RunesDrawPopupScrim(const RunesScreen *r) {
+    if (r->activation_count > 0) return;
+    DrawRectangleRec((Rectangle){0.0f, HUD_TOP_HEIGHT, UiWidth(), UiHeight() - HUD_TOP_HEIGHT}, RUNES_POPUP_SCRIM);
 }
 
 RunesLeave RunesDraw(RunesScreen *r, Heroes *h, Player *p, float dt) {
@@ -1020,11 +1057,7 @@ RunesLeave RunesDraw(RunesScreen *r, Heroes *h, Player *p, float dt) {
         RunesDrawActions(r, p, input);
     }
 
-    HeroesButton nav = HeroesDrawNav(h, HEROES_RUNES, !blocked, 0, p->gallery.badge);
-    if (nav == HEROES_SQUAD) RunesRequestLeave(r, RUNES_LEAVE_SQUAD, 0);
-    if (nav == HEROES_GALLERY) RunesRequestLeave(r, RUNES_LEAVE_GALLERY, 0);
-    if (nav == HEROES_CONSUME) RunesRequestLeave(r, RUNES_LEAVE_CONSUME, 0);
-    if (nav == HEROES_FORTIFY) RunesRequestLeave(r, RUNES_LEAVE_FORTIFY, 0);
+    if (!r->popup) RunesDrawNav(r, h, p, !blocked);
 
     if (input || r->press_uuid) RunesUpdateDrag(r, p, !blocked, now);
     RunesDrawDragged(r, p);
