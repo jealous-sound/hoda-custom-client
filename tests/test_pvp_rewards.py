@@ -61,6 +61,16 @@ class WeeklyLadderRewardsTest(unittest.TestCase):
         self.assertEqual((monday + rewards["epoch_offset_seconds"]) % rewards["period_seconds"], 0)
 
 
+class StakesShownByOlderClientsTest(unittest.TestCase):
+    def test_the_straight_line_stays_close_to_the_real_trophy_stake(self):
+        trophies = RULES["trophies"]
+        for gap in range(-1500, 1501, 10):
+            line = trophies["base_gain"] + int(gap / trophies["points_per_step"])
+            shown = min(max(line, trophies["min_gain"]), trophies["max_gain"])
+            paid = int(trophies["pot"] * (1 - 1 / (1 + 10 ** (gap / trophies["rating_scale"]))))
+            self.assertLessEqual(abs(shown - max(paid, trophies["min_gain"])), 4, gap)
+
+
 class EventLadderTest(unittest.TestCase):
     def test_every_rank_is_covered_once(self):
         last_rank = build_pvp_rules.BOT_COUNT + 1

@@ -282,6 +282,7 @@ static void GameEnterMatchedPvp(Game *g, PvpOpponent opponent, GamePvpMatch matc
     g->pvp_event = request->event;
     g->pvp_match = match;
     g->pvp_opponent = opponent;
+    g->pvp_opponent.from_leaderboard = request->bot != GAME_PVP_MATCHMAKING;
     g->pvp_can_next = request->bot == GAME_PVP_MATCHMAKING;
     g->pvp_revenge_index = -1;
     g->pvp_revenge_at = 0;
@@ -379,6 +380,7 @@ static void GamePollPvpMatch(Game *g) {
     PvpOpponent opponent;
     GamePvpMatch issued = {.id = GameJsonWhole(match, "id"), .at = GameJsonWhole(match, "at"), .side = request->side};
     bool matched = issued.id > 0 && PvpOpponentFromServerMatch(match, g->player.pvp.trophies, &opponent);
+    if (matched && request->event) opponent.banners = PvpEventBotStanding(opponent.bot, issued.at);
     if (!matched) {
         TraceLog(LOG_WARNING, "Server: no PvP opponent was matched");
         GameExplainHeldBattle(g);
@@ -444,6 +446,7 @@ static PvpOpponent GameDuelOpponent(const Game *g) {
         PvpOpponentAddDuelUnit(&opponent, unit->slot, unit->id, TierFromString(unit->tier), unit->level, build);
     }
     for (int i = 0; i < d->rune_count; i++) PvpOpponentAddDuelRune(&opponent, d->runes[i]);
+    opponent.banners = d->banners;
     opponent.renown = d->renown;
     opponent.duel_renown_rank = d->renown_rank;
     opponent.duel_vault_tier = d->vault_tier;

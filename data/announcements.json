@@ -1,5 +1,14 @@
 [
   {
+    "id": "pvp_stakes",
+    "starts_at": 1798070400,
+    "ends_at": 1800489600,
+    "title": "HODA_NEWS_PVP_STAKES_TITLE",
+    "subtitle": "HODA_NEWS_PVP_STAKES_SUBTITLE",
+    "summary": "HODA_NEWS_PVP_STAKES_SUMMARY",
+    "message": "HODA_NEWS_PVP_STAKES_MESSAGE"
+  },
+  {
     "id": "renown",
     "starts_at": 1794693600,
     "ends_at": 1797379200,
