@@ -135,6 +135,7 @@ typedef struct {
     short curse_turns;
     short levy_pct;
     short assassinate_pct;
+    bool assassinate_each;
     short mark_pct;
     short self_heal_pct;
     short self_crit_pct;
@@ -605,6 +606,7 @@ static void SimGeneratedAttackParse(const cJSON *json, AttackRecipe *attack) {
     attack->curse_turns = (short)JsonInt(json, "curse_turns");
     attack->levy_pct = (short)JsonInt(json, "levy_pct");
     attack->assassinate_pct = (short)JsonInt(json, "assassinate_pct");
+    attack->assassinate_each = JsonBool(json, "assassinate_each");
     attack->mark_pct = (short)JsonInt(json, "mark_pct");
     attack->self_heal_pct = (short)JsonInt(json, "self_heal_pct");
     attack->self_crit_pct = (short)JsonInt(json, "self_crit_pct");
@@ -1973,6 +1975,25 @@ static int SimPickAssassinationVictim(BattleSim *s, const SimUnit *actor, const 
     return choices[count - 1];
 }
 
+static unsigned SimUnitBit(int unit_idx) {
+    return 1u << unit_idx;
+}
+
+static unsigned
+SimRollAssassinations(BattleSim *s, const SimUnit *actor, const AttackRecipe *hit, const int *picked, int n) {
+    if (hit->assassinate_pct <= 0) return 0;
+    if (!hit->assassinate_each && !SimChance(s, hit->assassinate_pct)) return 0;
+    int choices[SIM_MAX_TARGETS], choice_count = 0;
+    for (int i = 0; i < n; i++)
+        if (!s->units[picked[i]].ch->giant) choices[choice_count++] = picked[i];
+    if (choice_count == 0) return 0;
+    if (!hit->assassinate_each) return SimUnitBit(SimPickAssassinationVictim(s, actor, choices, choice_count));
+    unsigned victims = 0;
+    for (int i = 0; i < choice_count; i++)
+        if (SimChance(s, hit->assassinate_pct)) victims |= SimUnitBit(choices[i]);
+    return victims;
+}
+
 static int SimDefenderAbsorbPct(const SimUnit *t) {
     int specialty_pct = SimHasSpec(t->ch, SPEC_DEFENDER) ? SIM_DEFENDER_ABSORB_PCT : 0;
     return t->gear.defender_pct > specialty_pct ? t->gear.defender_pct : specialty_pct;
@@ -2048,13 +2069,7 @@ static void SimAttack(
     } hits[SIM_MAX_TARGETS];
     int hit_count = 0;
     int reflected = 0;
-    int assassinate_target = -1;
-    if (hit->assassinate_pct > 0 && SimChance(s, hit->assassinate_pct)) {
-        int choices[SIM_MAX_TARGETS], choice_count = 0;
-        for (int i = 0; i < n; i++)
-            if (!s->units[picked[i]].ch->giant) choices[choice_count++] = picked[i];
-        if (choice_count > 0) assassinate_target = SimPickAssassinationVictim(s, actor, choices, choice_count);
-    }
+    unsigned assassinated = SimRollAssassinations(s, actor, hit, picked, n);
 
     for (int i = 0; i < n; i++) {
         SimUnit *t = &s->units[picked[i]];
@@ -2084,7 +2099,7 @@ static void SimAttack(
         int curse_health_resist = SimResistOrImmune(gear->curse_health_immune, gear->curse_health_resist_pct);
         if (SimEffectLands(s, hit->curse_health_pct, curse_health_resist, resisted)) ailments |= AIL_CURSE_HEALTH;
         bt.newly_marked = hit->mark_pct > 0 && t->marked <= 0;
-        if (picked[i] == assassinate_target) {
+        if (assassinated & SimUnitBit(picked[i])) {
             bt.health_delta = extra < t->health ? extra - t->health : 0;
             bt.health_faction_delta = extra < t->health ? -extra : -t->health;
         }
