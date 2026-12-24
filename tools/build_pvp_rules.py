@@ -115,6 +115,7 @@ RULES = {
         "daily_nexts": 10,
         "bot_daily_drift": 40,
         "level_spread": 2,
+        "player_attacks_per_day": 6,
     },
     "squads": {
         "candidates": 6,

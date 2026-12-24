@@ -278,7 +278,7 @@ static void GameEnterPvpOpponent(Game *g) {
     g->screen = SCREEN_BATTLE;
 }
 
-static void GameEnterMatchedPvp(Game *g, PvpOpponent opponent, GamePvpMatch match, const GamePvpMatchRequest *request) {
+static void GameTakePvpMatch(Game *g, PvpOpponent opponent, GamePvpMatch match, const GamePvpMatchRequest *request) {
     g->pvp_event = request->event;
     g->pvp_match = match;
     g->pvp_opponent = opponent;
@@ -287,6 +287,10 @@ static void GameEnterMatchedPvp(Game *g, PvpOpponent opponent, GamePvpMatch matc
     g->pvp_revenge_index = -1;
     g->pvp_revenge_at = 0;
     g->pvp_return_screen = request->return_screen;
+}
+
+static void GameEnterMatchedPvp(Game *g, PvpOpponent opponent, GamePvpMatch match, const GamePvpMatchRequest *request) {
+    GameTakePvpMatch(g, opponent, match, request);
     GameEnterPvpOpponent(g);
 }
 
@@ -307,12 +311,17 @@ static const PvpEvent *GameCurrentPvpEvent(void) {
     return PvpEventForCycle(PvpEventCycle(ServerNow()));
 }
 
+static bool GamePvpMatchTakesPlayers(const GamePvpMatchRequest *request) {
+    return !request->event && request->bot == GAME_PVP_MATCHMAKING;
+}
+
 static cJSON *GamePvpMatchFields(const GamePvpMatchRequest *request) {
     cJSON *fields = ServerActionCreate("pvp_match");
     if (!fields) return NULL;
     cJSON_AddBoolToObject(fields, "event", request->event);
     if (request->bot != GAME_PVP_MATCHMAKING) cJSON_AddNumberToObject(fields, "bot", request->bot);
     if (request->next) cJSON_AddBoolToObject(fields, "next", true);
+    if (GamePvpMatchTakesPlayers(request)) cJSON_AddBoolToObject(fields, "players", true);
     if (request->event && GameCurrentPvpEvent()->rules.side_count > 0)
         cJSON_AddNumberToObject(fields, "side", request->side);
     return fields;
@@ -371,15 +380,41 @@ static long long GameJsonWhole(const cJSON *object, const char *key) {
     return cJSON_IsNumber(item) ? (long long)item->valuedouble : 0;
 }
 
+static PvpOpponent GameOpponentFromDuel(const GuildDuel *d, int player_trophies, unsigned seed) {
+    PvpOpponent opponent = PvpOpponentFromDuel(d->id, d->name, d->level, d->trophies, player_trophies, seed);
+    for (int i = 0; i < d->unit_count; i++) {
+        const GuildDuelUnit *unit = &d->units[i];
+        const BattleHeroBuild *build = d->hero_builds ? &unit->build : NULL;
+        PvpOpponentAddDuelUnit(&opponent, unit->slot, unit->id, TierFromString(unit->tier), unit->level, build);
+    }
+    for (int i = 0; i < d->rune_count; i++) PvpOpponentAddDuelRune(&opponent, d->runes[i]);
+    opponent.banners = d->banners;
+    opponent.renown = d->renown;
+    opponent.duel_renown_rank = d->renown_rank;
+    opponent.duel_vault_tier = d->vault_tier;
+    return opponent;
+}
+
+static bool GameMatchedOpponent(const cJSON *granted, int player_trophies, PvpOpponent *out) {
+    const cJSON *match = cJSON_GetObjectItemCaseSensitive(granted, "match");
+    const cJSON *rival = cJSON_GetObjectItemCaseSensitive(granted, "rival");
+    if (!rival) return PvpOpponentFromServerMatch(match, player_trophies, out);
+    GuildDuel defence;
+    GuildDuelLoad(&defence, rival);
+    *out = GameOpponentFromDuel(&defence, player_trophies, (unsigned)GameJsonWhole(match, "seed"));
+    return defence.id[0] && defence.unit_count > 0;
+}
+
 static void GamePollPvpMatch(Game *g) {
     cJSON *reply = NULL;
     if (!g->pvp_match_waiting || !ServerActionsTakeSettledReply(SERVER_REPLY_PVP_MATCH, &reply)) return;
     g->pvp_match_waiting = false;
     const GamePvpMatchRequest *request = &g->pvp_match_request;
-    const cJSON *match = cJSON_GetObjectItemCaseSensitive(cJSON_GetObjectItemCaseSensitive(reply, "granted"), "match");
+    const cJSON *granted = cJSON_GetObjectItemCaseSensitive(reply, "granted");
+    const cJSON *match = cJSON_GetObjectItemCaseSensitive(granted, "match");
     PvpOpponent opponent;
     GamePvpMatch issued = {.id = GameJsonWhole(match, "id"), .at = GameJsonWhole(match, "at"), .side = request->side};
-    bool matched = issued.id > 0 && PvpOpponentFromServerMatch(match, g->player.pvp.trophies, &opponent);
+    bool matched = issued.id > 0 && GameMatchedOpponent(granted, g->player.pvp.trophies, &opponent);
     if (matched && request->event) opponent.banners = PvpEventBotStanding(opponent.bot, issued.at);
     if (!matched) {
         TraceLog(LOG_WARNING, "Server: no PvP opponent was matched");
@@ -437,20 +472,8 @@ GamePendingCampaignAnimation(const Campaign *campaign, const BattleRewardResult 
 }
 
 static PvpOpponent GameDuelOpponent(const Game *g) {
-    const GuildDuel *d = &g->guild.duel;
     unsigned seed = (unsigned)GetRandomValue(1, 0x7FFFFFFF);
-    PvpOpponent opponent = PvpOpponentFromDuel(d->id, d->name, d->level, d->trophies, g->player.pvp.trophies, seed);
-    for (int i = 0; i < d->unit_count; i++) {
-        const GuildDuelUnit *unit = &d->units[i];
-        const BattleHeroBuild *build = d->hero_builds ? &unit->build : NULL;
-        PvpOpponentAddDuelUnit(&opponent, unit->slot, unit->id, TierFromString(unit->tier), unit->level, build);
-    }
-    for (int i = 0; i < d->rune_count; i++) PvpOpponentAddDuelRune(&opponent, d->runes[i]);
-    opponent.banners = d->banners;
-    opponent.renown = d->renown;
-    opponent.duel_renown_rank = d->renown_rank;
-    opponent.duel_vault_tier = d->vault_tier;
-    return opponent;
+    return GameOpponentFromDuel(&g->guild.duel, g->player.pvp.trophies, seed);
 }
 
 static void GameDrawPvpNotice(Game *g, bool resource_modal) {
@@ -604,7 +627,7 @@ static void GameDrawBattleLootWait(const Game *g) {
 static void GameAddPvpOpponent(cJSON *fields, const Game *g) {
     const PvpOpponent *o = &g->pvp_opponent;
     cJSON_AddBoolToObject(fields, "event", g->pvp_event);
-    if (o->duel) {
+    if (o->duel && o->from_leaderboard) {
         cJSON_AddStringToObject(fields, "duel", o->duel_id);
         return;
     }
@@ -1080,6 +1103,10 @@ static Screen GameBattleReturnScreen(const Game *g) {
     return g->battle_is_pvp ? g->pvp_return_screen : g->battle_is_nexus ? SCREEN_NEXUS : SCREEN_MAP;
 }
 
+static bool GameFacesMatchedPlayer(const Game *g) {
+    return g->battle_is_pvp && g->pvp_opponent.duel && !g->pvp_opponent.from_leaderboard;
+}
+
 static bool GameBattleStartSettledAnUnplayedBattle(const cJSON *reply) {
     const cJSON *granted = cJSON_GetObjectItemCaseSensitive(reply, "granted");
     return cJSON_IsObject(cJSON_GetObjectItemCaseSensitive(granted, "settled"));
@@ -1097,7 +1124,10 @@ static void GamePollBattleStart(Game *g) {
         TraceLog(LOG_WARNING, "Server: the battle could not start");
         cJSON_Delete(reply);
         GameExplainHeldBattle(g);
-        GameExitBattleTo(g, GameBattleReturnScreen(g));
+        bool offer_lapsed = GameFacesMatchedPlayer(g) && !GameBattleHeld(g);
+        Screen return_screen = GameBattleReturnScreen(g);
+        GameExitBattleTo(g, return_screen);
+        if (offer_lapsed) GameMatchPvp(g, false, GAME_PVP_MATCHMAKING, false, return_screen);
         return;
     }
     g->battle_server_id = (long long)id->valuedouble;
