@@ -112,6 +112,7 @@ void ProgressionInitializePlayerDefaults(Player *p) {
     memset(p->keys, 0, sizeof(p->keys));
     p->nexus_run = (PlayerNexusRun){0};
     p->nexus_events = (PlayerNexusEvents){0};
+    p->gauntlet = (PlayerGauntlet){0};
     p->pvp = (PlayerPvp){0};
     p->renown = (PlayerRenown){0};
     p->vault = (PlayerVault){0};
@@ -175,6 +176,7 @@ typedef struct {
     int gems_reward;
     PvpPayout event_payout;
     ChallengeDropAward challenge_drop;
+    bool gauntlet_loot_pending;
     int wins_to_master;
 
     int player_level_pre;
@@ -1437,6 +1439,12 @@ char *ProgressionSerialize(const Player *player) {
         goto save_json_failed;
     }
 
+    cJSON *gauntlet = GauntletSave(&player->gauntlet);
+    if (!gauntlet || !cJSON_AddItemToObject(root, "gauntlet", gauntlet)) {
+        cJSON_Delete(gauntlet);
+        goto save_json_failed;
+    }
+
     cJSON *tutorial = cJSON_AddObjectToObject(root, "tutorial");
     if (!tutorial || !cJSON_AddBoolToObject(tutorial, "complete", player->tutorial.main_complete) ||
         !cJSON_AddBoolToObject(tutorial, "consume_complete", player->tutorial.consume_complete))
@@ -2075,6 +2083,9 @@ bool ProgressionLoadFromText(Player *player, const char *text, const char *origi
     PlayerVault loaded_vault;
     VaultLoad(cJSON_GetObjectItemCaseSensitive(root, "vault"), &loaded_vault);
 
+    PlayerGauntlet loaded_gauntlet;
+    GauntletLoad(cJSON_GetObjectItemCaseSensitive(root, "gauntlet"), &loaded_gauntlet);
+
     static PlayerTimedQuests loaded_timed_quests;
     TimedQuestsLoad(cJSON_GetObjectItemCaseSensitive(root, "timed_quests"), &loaded_timed_quests);
 
@@ -2176,6 +2187,7 @@ bool ProgressionLoadFromText(Player *player, const char *text, const char *origi
     player->missions = loaded_missions;
     player->expeditions = loaded_expeditions;
     player->vault = loaded_vault;
+    player->gauntlet = loaded_gauntlet;
     player->timed_quests = loaded_timed_quests;
     player->pvp = loaded_pvp;
     PvpHistorySanitize(&player->pvp);

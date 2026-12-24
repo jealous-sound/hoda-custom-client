@@ -1,0 +1,14 @@
+HODA_GAUNTLET_TITLE|A Manopla
+HODA_GAUNTLET_CIVIL_WAR_TITLE|Guerra civil
+HODA_GAUNTLET_ORIGINS_TITLE|Origens
+HODA_GAUNTLET_DESCRIPTION|Só os de vontade mais forte sobrevivem à Manopla. Poções de reviver não são permitidas! Se morrer, você pode tentar de novo gastando energia, mas a saúde dos inimigos é restaurada.\nOs prêmios são entregues logo após cada batalha. O tempo é precioso... aproveite cada segundo!
+HODA_GAUNTLET_EXPIRY_NOTE|* O evento termina quando o tempo ou as tentativas acabarem.
+HODA_GAUNTLET_LOOT_HINT|Vença batalhas para ganhar itens!
+HODA_GAUNTLET_CIVIL_WAR_INFO|A guerra civil tomou conta de Thedas. Humanos contra elfos. Anões contra Qunari. Criaturas contra a Praga. Sobreviva às {0} rodadas.
+HODA_GAUNTLET_ORIGINS_INFO|Toda lenda tem um começo. Volte às florestas, ruínas e salões anões onde a Guarda Cinza enfrentou a Praga. Sobreviva às {0} rodadas.
+HODA_GAUNTLET_MILESTONES|Recompensas da primeira conquista:
+HODA_GAUNTLET_ROUND_REWARD|Rodada {0} - {1}
+HODA_GAUNTLET_GOLD|{0} de Ouro
+HODA_GAUNTLET_QUIT_BODY|Se sair agora, esta tentativa termina. Você fica com tudo o que já ganhou.
+HODA_GAUNTLET_COMPLETE_BODY|Você sobreviveu a todas as {0} batalhas de "{1}"!
+HODA_GAUNTLET_RUNS_LEFT|Tentativas restantes: {0} de {1}

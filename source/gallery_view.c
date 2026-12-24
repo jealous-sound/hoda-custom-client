@@ -7,7 +7,6 @@
 #define GALLERY_SPIN_RADIANS_PER_UI_PIXEL 0.012f
 #define GALLERY_SPIN_DRAG_THRESHOLD 8.0f
 #define GALLERY_NAME_CAP 192
-#define GALLERY_LINE_CAP 128
 #define GALLERY_NO_BREAK_SPACE "\xc2\xa0"
 #define GALLERY_FIRST_MULTIBYTE 0x80
 #define GALLERY_LORE_FONT_SIZE 17.0f
@@ -262,41 +261,6 @@ GalleryArrow(Gallery *g, GalleryControl control, Rectangle r, GuiId idle, GuiId 
     return clicked;
 }
 
-static void GalleryDrawCenteredWrapped(Font font, const char *text, Rectangle r, float size, Color color) {
-    char lines[4][GALLERY_LINE_CAP];
-    int line_count = 0, line_length = 0;
-    lines[0][0] = '\0';
-    const char *cursor = text;
-    while (*cursor && line_count < 4) {
-        const char *word_end = cursor;
-        while (*word_end == ' ') word_end++;
-        word_end = UiBreakUnitEnd(word_end);
-        int length = (int)(word_end - cursor);
-        if (line_length + length >= GALLERY_LINE_CAP) break;
-        char candidate[GALLERY_LINE_CAP];
-        memcpy(candidate, lines[line_count], (size_t)line_length);
-        memcpy(candidate + line_length, cursor, (size_t)length);
-        candidate[line_length + length] = '\0';
-        if (line_length > 0 && MeasureTextEx(font, candidate, size, 1.0f).x > r.width) {
-            line_count++;
-            line_length = 0;
-            while (*cursor == ' ') cursor++;
-            if (line_count < 4) lines[line_count][0] = '\0';
-            continue;
-        }
-        memcpy(lines[line_count], candidate, (size_t)(line_length + length + 1));
-        line_length += length;
-        cursor = word_end;
-    }
-    if (line_length > 0 && line_count < 4) line_count++;
-    float line_height = size * 1.1f;
-    float y = r.y + (r.height - line_count * line_height) * 0.5f;
-    for (int i = 0; i < line_count; i++) {
-        UiDrawTextCentered(font, lines[i], (Rectangle){r.x, y, r.width, line_height}, size, color);
-        y += line_height;
-    }
-}
-
 static void GalleryDrawCountRow(Rectangle row, int owned, int total) {
     Font font = GuiFont(FNT_MENU);
     DrawRectangleRec(row, Fade(BLACK, 0.8f));
@@ -510,7 +474,7 @@ static void GalleryDrawCell(const GalleryCell *cell, Rectangle r) {
 
     Rectangle plate = UiRect(r, 0.5f, 1.15f, 1.0f, 0.45f);
     UiDrawTexture(GuiTex(GUI_MM_PLATE), plate, WHITE);
-    GalleryDrawCenteredWrapped(
+    UiDrawTextCenteredWrapped(
         GuiFont(FNT_MENU), cell->name, UiRect(r, 0.5f, 1.05f, 0.9f, 0.35f), GALLERY_NAME_FONT_SIZE, WHITE
     );
     if (cell->in_squad) {

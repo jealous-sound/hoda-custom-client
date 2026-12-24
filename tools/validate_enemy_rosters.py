@@ -6,7 +6,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 HERO_AURAS = ROOT / "data/hero_auras.json"
-ENEMY_ROSTERS = (ROOT / "data/campaign_rosters.json", ROOT / "data/nexus_rosters.json")
+ENEMY_ROSTERS = (
+    ROOT / "data/campaign_rosters.json",
+    ROOT / "data/nexus_rosters.json",
+    ROOT / "data/gauntlet_rosters.json",
+)
 FLAT_RESIST_STAT = "raw_damage_resist"
 EVIDENCED_AUTHENTICITY = "sourced"
 CLI_DESCRIPTION = (

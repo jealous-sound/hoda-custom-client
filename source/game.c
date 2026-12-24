@@ -30,9 +30,10 @@ typedef enum {
 #define GAME_TUTORIAL_CAMPAIGN_MAPS 2
 #define GAME_PVP_KIND_REVENGE "revenge"
 #define GAME_PVP_MATCHMAKING -1
-#define GAME_CHALLENGE_DROP_WAIT_SECONDS 6.0f
-#define GAME_CHALLENGE_DROP_SPINNER_SECONDS 0.4f
-#define GAME_CHALLENGE_DROP_SPINNER_HEIGHT 0.12f
+#define GAME_BATTLE_LOOT_WAIT_SECONDS 6.0f
+#define GAME_NEXUS_ROSTERS_PATH "data/nexus_rosters.json"
+#define GAME_BATTLE_LOOT_SPINNER_SECONDS 0.4f
+#define GAME_BATTLE_LOOT_SPINNER_HEIGHT 0.12f
 
 typedef struct {
     long long id;
@@ -146,7 +147,7 @@ typedef struct {
     BattleRewardResult battle_reward;
     BattleResultsFlow battle_results;
     bool battle_results_queued;
-    float challenge_drop_wait;
+    float battle_loot_wait;
     bool battle_end_announced;
     bool battle_back_continue;
     GameNotice notice;
@@ -168,7 +169,7 @@ static void GameClearBattleOutcome(Game *g) {
     g->battle_outcome_committed = false;
     g->battle_reward = (BattleRewardResult){0};
     g->battle_results_queued = false;
-    g->challenge_drop_wait = 0.0f;
+    g->battle_loot_wait = 0.0f;
 }
 
 static void GameEnterSelectedBattle(Game *g) {
@@ -197,6 +198,15 @@ static void GameEnterSelectedBattle(Game *g) {
     BattleUiSetEnergyCost(&g->battle_ui, g->battle_energy_cost);
 }
 
+static bool GameBattleIsGauntlet(const Game *g) {
+    return g->battle_is_nexus && NexusEventIsGauntlet(g->nexus.active_event);
+}
+
+static const char *GameNexusNodeEnvironment(const NexusDifficulty *difficulty, int step) {
+    const GauntletNode *node = GauntletNodeAt(GauntletMapFind(difficulty->id), step);
+    return node ? node->battle_environment : difficulty->battle_environment;
+}
+
 static void GameEnterSelectedNexusBattle(Game *g) {
     const NexusEvent *event = NexusEventAt(&g->nexus, g->nexus.active_event);
     const NexusDifficulty *difficulty = NexusActiveDifficulty(&g->nexus);
@@ -206,8 +216,9 @@ static void GameEnterSelectedNexusBattle(Game *g) {
     }
     g->battle_is_nexus = true;
     int step = g->battle_node_index + 1;
-    BattleArenaUse(&g->battle.arena, BattleArenaForEnvironment(difficulty->battle_environment));
-    BattleEnterNodeFrom(&g->battle, &g->player, "data/nexus_rosters.json", difficulty->id, step);
+    const char *rosters = GameBattleIsGauntlet(g) ? GAUNTLET_ROSTERS_PATH : GAME_NEXUS_ROSTERS_PATH;
+    BattleArenaUse(&g->battle.arena, BattleArenaForEnvironment(GameNexusNodeEnvironment(difficulty, step)));
+    BattleEnterNodeFrom(&g->battle, &g->player, rosters, difficulty->id, step);
     g->battle.enemy_roster.game_changer = NexusEventGameChanger(&g->nexus, g->nexus.active_event);
     BattleUiEnterNexusNode(
         &g->battle_ui,
@@ -519,14 +530,17 @@ static GoalsTab GameGoalsHomeTab(const Game *g) {
     return daily ? GOALS_TAB_DAILY : GOALS_TAB_MISSIONS;
 }
 
+static bool GameBattleLootPending(const Game *g) {
+    return g->battle_reward.challenge_drop.pending || g->battle_reward.gauntlet_loot_pending;
+}
+
 static void GameSubmitBattle(const Game *g, bool won) {
     cJSON *fields = ServerActionCreate("battle");
     if (!fields) return;
     cJSON_AddNumberToObject(fields, "battle_id", (double)g->battle_server_id);
     cJSON_AddBoolToObject(fields, "won", won);
     cJSON_AddNumberToObject(fields, "crit_gold", BattlePlayCriticalGold(&g->battle_play));
-    bool drop_awaited = g->battle_reward.challenge_drop.pending;
-    ServerActionSubmitTagged(fields, drop_awaited ? SERVER_REPLY_BATTLE_RESULT : SERVER_REPLY_NONE);
+    ServerActionSubmitTagged(fields, GameBattleLootPending(g) ? SERVER_REPLY_BATTLE_RESULT : SERVER_REPLY_NONE);
 }
 
 static const CampaignNode *GameBattleCampaignNode(const Game *g) {
@@ -534,42 +548,53 @@ static const CampaignNode *GameBattleCampaignNode(const Game *g) {
     return &g->map.maps[g->battle_map_index].nodes[g->battle_node_index];
 }
 
-static void GameDiscardChallengeDropReply(void) {
+static void GameDiscardBattleLootReply(void) {
     cJSON *stale = NULL;
     if (ServerActionsTakeSettledReply(SERVER_REPLY_BATTLE_RESULT, &stale)) cJSON_Delete(stale);
 }
 
 static void GameResolveChallengeDrop(Game *g) {
     const CampaignNode *node = GameBattleCampaignNode(g);
-    GameDiscardChallengeDropReply();
+    GameDiscardBattleLootReply();
     if (ServerActionsActive())
         g->battle_reward.challenge_drop.pending = CampaignChallengeDropDue(&g->battle_reward, node);
     else
         CampaignAwardChallengeDrop(&g->player, node, &g->battle_reward, RuneNow());
 }
 
-static void GamePollChallengeDrop(Game *g) {
-    ChallengeDropAward *award = &g->battle_reward.challenge_drop;
+static const GauntletNode *GameGauntletBattleNode(const Game *g) {
+    const NexusDifficulty *difficulty = NexusActiveDifficulty(&g->nexus);
+    return difficulty ? GauntletNodeAt(GauntletMapFind(difficulty->id), g->battle_node_index + 1) : NULL;
+}
+
+static void GamePollBattleLoot(Game *g) {
+    BattleRewardResult *reward = &g->battle_reward;
     cJSON *reply = NULL;
-    if (!award->pending || !ServerActionsTakeSettledReply(SERVER_REPLY_BATTLE_RESULT, &reply)) return;
-    const CampaignNode *node = GameBattleCampaignNode(g);
-    *award = ChallengeDropAwardFromReply(node ? node->drops : NULL, reply);
+    if (!GameBattleLootPending(g) || !ServerActionsTakeSettledReply(SERVER_REPLY_BATTLE_RESULT, &reply)) return;
+    if (reward->gauntlet_loot_pending) {
+        PvpPayout loot = GauntletPayoutFromReply(GameGauntletBattleNode(g), reply);
+        GauntletResultAddLoot(reward, &loot);
+        reward->gauntlet_loot_pending = false;
+    } else {
+        const CampaignNode *node = GameBattleCampaignNode(g);
+        reward->challenge_drop = ChallengeDropAwardFromReply(node ? node->drops : NULL, reply);
+    }
     cJSON_Delete(reply);
 }
 
-static bool GameChallengeDropSettled(Game *g, float dt) {
-    ChallengeDropAward *award = &g->battle_reward.challenge_drop;
-    if (!award->pending) return true;
-    g->challenge_drop_wait += dt;
-    if (g->challenge_drop_wait < GAME_CHALLENGE_DROP_WAIT_SECONDS) return false;
-    TraceLog(LOG_WARNING, "Campaign: no server reply for the challenge drop, showing results without it");
-    *award = (ChallengeDropAward){0};
+static bool GameBattleLootSettled(Game *g, float dt) {
+    if (!GameBattleLootPending(g)) return true;
+    g->battle_loot_wait += dt;
+    if (g->battle_loot_wait < GAME_BATTLE_LOOT_WAIT_SECONDS) return false;
+    TraceLog(LOG_WARNING, "Battle: no server reply for the loot, showing results without it");
+    g->battle_reward.challenge_drop = (ChallengeDropAward){0};
+    g->battle_reward.gauntlet_loot_pending = false;
     return true;
 }
 
-static void GameDrawChallengeDropWait(const Game *g) {
-    if (!g->battle_results_queued || g->challenge_drop_wait < GAME_CHALLENGE_DROP_SPINNER_SECONDS) return;
-    Rectangle box = LoadingIndicatorBox(UiRoot(), 0.5f, 0.5f, GAME_CHALLENGE_DROP_SPINNER_HEIGHT);
+static void GameDrawBattleLootWait(const Game *g) {
+    if (!g->battle_results_queued || g->battle_loot_wait < GAME_BATTLE_LOOT_SPINNER_SECONDS) return;
+    Rectangle box = LoadingIndicatorBox(UiRoot(), 0.5f, 0.5f, GAME_BATTLE_LOOT_SPINNER_HEIGHT);
     LoadingIndicatorDraw(GuiTex(GUI_LOADING_RING), box);
 }
 
@@ -608,6 +633,11 @@ static cJSON *GameBattleStartFields(const Game *g) {
     } else if (g->battle_is_pvp) {
         cJSON_AddStringToObject(fields, "mode", "pvp");
         GameAddPvpOpponent(fields, g);
+    } else if (GameBattleIsGauntlet(g)) {
+        const NexusDifficulty *map = NexusActiveDifficulty(&g->nexus);
+        cJSON_AddStringToObject(fields, "mode", "gauntlet");
+        cJSON_AddStringToObject(fields, "gauntlet", map ? map->id : "");
+        cJSON_AddNumberToObject(fields, "step", g->battle_node_index + 1);
     } else if (g->battle_is_nexus) {
         cJSON_AddStringToObject(fields, "mode", "nexus");
         cJSON_AddNumberToObject(fields, "step", g->battle_node_index + 1);
@@ -644,6 +674,24 @@ static void GameRefreshSquadCards(Game *g) {
         int roster_index = leveling->heroes[i].roster_index;
         if (roster_index < g->heroes.card_count) HeroesRebuildCard(&g->heroes, &g->player, roster_index);
     }
+}
+
+static void GameResolveGauntletBattle(Game *g, bool won) {
+    const NexusDifficulty *map = NexusActiveDifficulty(&g->nexus);
+    int step = g->battle_node_index + 1;
+    GameDiscardBattleLootReply();
+    g->battle_reward = GauntletResolveBattle(
+        &g->player,
+        GauntletMapFind(map ? map->id : NULL),
+        step,
+        won,
+        BattlePlayCriticalGold(&g->battle_play),
+        ServerActionsActive() ? GAUNTLET_LOOT_FROM_SERVER : GAUNTLET_LOOT_ROLLED_HERE
+    );
+    if (!won || !g->battle_reward.resolved) return;
+    g->nexus.gauntlet_won_step = step;
+    if (!g->battle_reward.advanced) NexusBeginGauntletCompletion(&g->nexus, g->nexus.active_difficulty);
+    if (!HeroesSyncRoster(&g->heroes, &g->player)) TraceLog(LOG_FATAL, "Gauntlet: won heroes cannot sync to Heroes");
 }
 
 static void GameCommitBattleOutcome(Game *g, bool won) {
@@ -683,6 +731,14 @@ static void GameCommitBattleOutcome(Game *g, bool won) {
         );
         g->pvp_revenge_index = -1;
         if (g->pvp_event) MissionsRecordEventBattle(&g->player, &g->battle_play.sim, g->battle_reward.banner_delta);
+        GameRefreshSquadCards(g);
+        MissionsSync(&g->player, &g->map);
+        ProgressionSave(&g->player);
+        GameSubmitBattle(g, won);
+        return;
+    }
+    if (GameBattleIsGauntlet(g)) {
+        GameResolveGauntletBattle(g, won);
         GameRefreshSquadCards(g);
         MissionsSync(&g->player, &g->map);
         ProgressionSave(&g->player);
@@ -747,7 +803,8 @@ static BattleResultsPresentation GameBattleResultsSnapshot(const Game *g) {
         .completion_gold = g->battle_reward.default_gold_reward,
         .completion_mastery_gems = g->battle_reward.mastery_gems_reward,
         .gems = g->battle_reward.gems_reward,
-        .escrowed = g->battle_is_nexus,
+        .escrowed = g->battle_is_nexus && !GameBattleIsGauntlet(g),
+        .next_quest = GameBattleIsGauntlet(g),
         .pvp = g->battle_is_pvp,
         .trophy_delta = g->battle_reward.trophy_delta,
         .banner_delta = g->battle_reward.banner_delta,
@@ -762,7 +819,19 @@ static BattleResultsPresentation GameBattleResultsSnapshot(const Game *g) {
     };
 }
 
+static void GameStartGauntletAnimation(Game *g) {
+    int won_step = g->nexus.gauntlet_won_step;
+    g->nexus.gauntlet_won_step = 0;
+    if (won_step <= 0) return;
+    NexusLaunchCoinFlight(&g->nexus, won_step - 1);
+    if (!NexusCompletionActive(&g->nexus)) NexusBeginProgressionAnimation(&g->nexus, won_step, won_step + 1);
+}
+
 static void GameStartPendingNexusAnimation(Game *g) {
+    if (NexusEventIsGauntlet(g->nexus.active_event)) {
+        GameStartGauntletAnimation(g);
+        return;
+    }
     PlayerNexusRun *run = &g->player.nexus_run;
     if (!run->pending_animation) return;
     run->pending_animation = false;
@@ -1588,6 +1657,42 @@ static void GameDrawNotice(Game *g) {
     if (tapped || IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER)) GameCloseNotice(g);
 }
 
+static void GameForfeitRun(Game *g, int event) {
+    bool gauntlet = NexusEventIsGauntlet(event);
+    if (gauntlet)
+        GauntletResetRun(&g->player);
+    else
+        NexusResetRun(&g->player);
+    ProgressionSave(&g->player);
+    GameSubmitSimpleAction(gauntlet ? "gauntlet_reset" : "nexus_reset");
+}
+
+static bool GameGauntletLootFits(Game *g) {
+    const NexusDifficulty *map = NexusActiveDifficulty(&g->nexus);
+    const GauntletMap *gauntlet = GauntletMapFind(map ? map->id : NULL);
+    int step = g->nexus.selected_node + 1;
+    const GauntletNode *node = GauntletNodeAt(gauntlet, step);
+    bool first_clear = node && GauntletFirstClearDue(&g->player.gauntlet, gauntlet, step);
+    if (PvpRosterRoom(&g->player) >= GauntletHeroesAtStake(node, first_clear)) return true;
+    GameOpenNotice(g, NULL, "MESSAGE_TOO_MANY_BODY_NEW_CONSUME");
+    return false;
+}
+
+static void GameRefreshGauntletCountdown(Game *g, bool combat) {
+    const NexusDifficulty *map = NexusActiveDifficulty(&g->nexus);
+    if (!map || !GameBattleIsGauntlet(g)) return;
+    if (combat)
+        BattleUiHideCountdown(&g->battle_ui, map);
+    else
+        BattleUiShowCountdown(
+            &g->battle_ui, map, NexusEventUnlockRemaining(&g->nexus, &g->player, NEXUS_GAUNTLET_EVENT, ServerNow())
+        );
+}
+
+static bool GameGauntletTimeIsUp(const Game *g) {
+    return GameBattleIsGauntlet(g) && NexusEventLocked(&g->nexus, &g->player, NEXUS_GAUNTLET_EVENT, ServerNow());
+}
+
 static bool GameEnergyExceedsMax(Game *g, int cost) {
     if (cost <= g->player.energy_max) return false;
     GameOpenNotice(g, "REFRESH_ENERGY_MAX_CTA_TITLE", "REFRESH_ENERGY_MAX_CTA_MESSAGE");
@@ -1650,7 +1755,7 @@ static bool GameHandleHeroesBack(Game *g) {
 
 static bool GameHandleNexusMapBack(Game *g) {
     if (TutorialRunning()) return true;
-    if (!g->player.nexus_run.committed) QuestsOpenLadder(&g->quests, g->nexus.active_event);
+    if (!NexusActiveRun(&g->nexus, &g->player)->committed) QuestsOpenLadder(&g->quests, g->nexus.active_event);
     return GameBackLeave(g, SCREEN_QUESTS, SND_UI_HOME);
 }
 
@@ -2496,16 +2601,20 @@ void GameDraw(Game *g) {
                 }
             } else if (pressed == QUESTS_UNLOCK) {
                 int event = QuestsPendingNexusEvent(&g->quests);
-                if (NexusUnlockEvent(&g->player, &g->nexus, event)) {
+                if (NexusEventIsGauntlet(event)) {
+                    if (GauntletUnlock(&g->player, ServerNow())) {
+                        ProgressionSave(&g->player);
+                        GameSubmitSimpleAction("gauntlet_unlock");
+                        QuestsOpenLadder(&g->quests, event);
+                    }
+                } else if (NexusUnlockEvent(&g->player, &g->nexus, event)) {
                     ProgressionSave(&g->player);
                     cJSON *fields = ServerActionCreate("nexus_unlock");
                     if (fields) cJSON_AddNumberToObject(fields, "event", event);
                     ServerActionSubmit(fields);
                 }
             } else if (pressed == QUESTS_FORFEIT) {
-                NexusResetRun(&g->player);
-                ProgressionSave(&g->player);
-                GameSubmitSimpleAction("nexus_reset");
+                GameForfeitRun(g, QuestsForfeitedEvent(&g->quests));
                 QuestsOpenLadder(&g->quests, QuestsPendingNexusEvent(&g->quests));
             } else if (pressed == QUESTS_NEWS) {
                 NewsOpen(&g->news, &g->player);
@@ -2662,19 +2771,21 @@ void GameDraw(Game *g) {
                 g->screen = SCREEN_QUESTS;
                 break;
             }
-            NexusAction act = NexusDraw(&g->nexus, &g->player, &g->player.nexus_run);
+            bool gauntlet = NexusEventIsGauntlet(g->nexus.active_event);
+            NexusAction act = NexusDraw(&g->nexus, &g->player, NexusActiveRun(&g->nexus, &g->player));
             if (act == NEXUS_SHOW_RECAP) GameOpenNexusRecap(g);
             UiFrameBegin();
             NexusRecapAction recap_action = NexusRecapDraw(&g->nexus_recap, &g->heroes, &g->hud, &g->player);
             bool hud_interactive = !NexusCompletionActive(&g->nexus) && !NexusDialogLocksHud(&g->nexus);
             if (!resource_modal) GameHandleHudAction(g, HudDraw(&g->hud, &g->player, hud_interactive, false));
             UiFrameEnd();
-            if (recap_action == NEXUS_RECAP_REPLAY) GameReplayNexusMap(g);
+            if (recap_action == NEXUS_RECAP_REPLAY || act == NEXUS_REPLAY) GameReplayNexusMap(g);
             if (recap_action == NEXUS_RECAP_RETURN) g->screen = SCREEN_QUESTS;
             int nexus_cost = NexusSelectedEnergyCost(&g->nexus, &g->player);
             if (act == NEXUS_ENTER && GameEnergyExceedsMax(g, nexus_cost)) {
                 act = NEXUS_NONE;
             }
+            if (act == NEXUS_ENTER && gauntlet && !GameGauntletLootFits(g)) act = NEXUS_NONE;
             if (act == NEXUS_ENTER || act == NEXUS_REVIVE) {
                 int cost = nexus_cost;
                 bool paid = act != NEXUS_REVIVE || NexusReviveRun(&g->player);
@@ -2693,12 +2804,11 @@ void GameDraw(Game *g) {
                 } else if (paid) {
                     GameOpenResourceDialogSilently(g, false);
                 }
+            } else if (act == NEXUS_EXPIRE) {
+                g->screen = SCREEN_QUESTS;
             } else if (act == NEXUS_QUIT || act == NEXUS_LEAVE) {
-                if (act == NEXUS_QUIT && !NexusRunComplete(&g->nexus, &g->player.nexus_run)) {
-                    NexusResetRun(&g->player);
-                    ProgressionSave(&g->player);
-                    GameSubmitSimpleAction("nexus_reset");
-                }
+                if (act == NEXUS_QUIT && (gauntlet || !NexusRunComplete(&g->nexus, &g->player.nexus_run)))
+                    GameForfeitRun(g, g->nexus.active_event);
                 if (act == NEXUS_LEAVE) QuestsOpenLadder(&g->quests, g->nexus.active_event);
                 g->screen = SCREEN_QUESTS;
             }
@@ -2706,7 +2816,7 @@ void GameDraw(Game *g) {
         }
         case SCREEN_BATTLE: {
             GamePollBattleStart(g);
-            GamePollChallengeDrop(g);
+            GamePollBattleLoot(g);
             bool showing_results = BattleResultsFlowActive(&g->battle_results);
             if (!showing_results) {
                 BattlePlayUpdate(&g->battle_play, &g->battle, TutorialHoldsBattle(&g->tutorial) ? 0.0f : dt);
@@ -2724,6 +2834,7 @@ void GameDraw(Game *g) {
 
             UiFrameBegin();
             bool combat = BattlePlayActive(&g->battle_play);
+            GameRefreshGauntletCountdown(g, combat);
             HudAction a = HUD_NONE;
             BattleUiAction ba = BATTLE_UI_NONE;
             RunesLeave runes_leave = RUNES_LEAVE_NONE;
@@ -2739,7 +2850,7 @@ void GameDraw(Game *g) {
                     runes_leave = GameDrawBattleRunes(g, &a, dt);
                 else if (!g->battle_is_intro || !g->battle_end_announced)
                     ba = BattleUiDraw(&g->battle_ui, GameBattlePlayer(g), &g->battle, &g->battle_play);
-                GameDrawChallengeDropWait(g);
+                GameDrawBattleLootWait(g);
                 if (combat && BattlePlayFast(&g->battle_play) != g->player.fast_battles) {
                     g->player.fast_battles = BattlePlayFast(&g->battle_play);
                     ProgressionSave(&g->player);
@@ -2783,6 +2894,8 @@ void GameDraw(Game *g) {
                     GameSelectBattleSquad(g, g->battle_ui.requested_squad);
                 if (ba == BATTLE_UI_FIGHT && !combat && !starting && GameBattleHeld(g)) {
                     MaintenanceNoticeExplain(&g->maintenance);
+                } else if (ba == BATTLE_UI_FIGHT && !combat && !starting && GameGauntletTimeIsUp(g)) {
+                    leave = true;
                 } else if (ba == BATTLE_UI_FIGHT && !combat && !starting && GameBattleSquadEnters(g)) {
                     bool paid = g->battle_energy_spent ||
                                 (g->battle_is_pvp ? PlayerSpendStamina(&g->player, g->battle_energy_cost)
@@ -2806,7 +2919,7 @@ void GameDraw(Game *g) {
                     ProgressionSave(&g->player);
                     GameMatchPvp(g, g->pvp_event, GAME_PVP_MATCHMAKING, true, g->pvp_return_screen);
                 }
-                leave = ba == BATTLE_UI_RETREAT;
+                leave |= ba == BATTLE_UI_RETREAT;
                 bool battle_continue =
                     g->battle_back_continue ||
                     (!resource_modal && !g->battle_is_intro && UiClicksReachScreen() &&
@@ -2818,7 +2931,7 @@ void GameDraw(Game *g) {
                 } else if (BattlePlayFinished(&g->battle_play) && battle_continue) {
                     g->battle_results_queued = true;
                 }
-                if (g->battle_results_queued && GameChallengeDropSettled(g, dt)) {
+                if (g->battle_results_queued && GameBattleLootSettled(g, dt)) {
                     g->battle_results_queued = false;
                     BattleResultsFlowStart(&g->battle_results, GameBattleResultsSnapshot(g));
                 }

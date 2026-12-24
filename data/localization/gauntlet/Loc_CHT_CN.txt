@@ -1,0 +1,14 @@
+HODA_GAUNTLET_TITLE|挑戰
+HODA_GAUNTLET_CIVIL_WAR_TITLE|內戰
+HODA_GAUNTLET_ORIGINS_TITLE|起源
+HODA_GAUNTLET_DESCRIPTION|只有意志最堅強的人才能通過挑戰。不允許使用復活藥水！如果戰敗，您可以消耗能量重試，但敵人的生命值會恢復。\n每場戰鬥後立即發放獎勵。時間寶貴……請把握每一秒！
+HODA_GAUNTLET_EXPIRY_NOTE|* 時間或挑戰次數用完時，活動即結束。
+HODA_GAUNTLET_LOOT_HINT|贏得戰鬥，獲取戰利品！
+HODA_GAUNTLET_CIVIL_WAR_INFO|內戰在Thedas全境爆發。人類對精靈。矮人對Qunari。生物對大災厄。打贏全部 {0} 個回合並活下來。
+HODA_GAUNTLET_ORIGINS_INFO|每個傳奇都有開端。重返灰袍守護者曾對抗大災厄的森林、廢墟與矮人殿堂。打贏全部 {0} 個回合並活下來。
+HODA_GAUNTLET_MILESTONES|首次達成獎勵：
+HODA_GAUNTLET_ROUND_REWARD|第 {0} 回合 - {1}
+HODA_GAUNTLET_GOLD|{0}枚金幣
+HODA_GAUNTLET_QUIT_BODY|現在退出，本次挑戰將結束。您已贏得的所有獎勵都會保留。
+HODA_GAUNTLET_COMPLETE_BODY|您撐過了「{1}」的全部 {0} 場戰鬥！
+HODA_GAUNTLET_RUNS_LEFT|剩餘挑戰次數：{0}/{1}

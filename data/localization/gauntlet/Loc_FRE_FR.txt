@@ -1,0 +1,14 @@
+HODA_GAUNTLET_TITLE|Le gantelet
+HODA_GAUNTLET_CIVIL_WAR_TITLE|Guerre civile
+HODA_GAUNTLET_ORIGINS_TITLE|Origines
+HODA_GAUNTLET_DESCRIPTION|Seuls les plus déterminés survivent au gantelet. Les potions de résurrection sont interdites ! En cas de défaite, vous pouvez réessayer contre de l'énergie, mais la santé des ennemis est rétablie.\nLes récompenses sont remises juste après chaque combat. Le temps est précieux... chaque seconde compte !
+HODA_GAUNTLET_EXPIRY_NOTE|* L'événement prend fin à l'expiration du temps ou des tentatives.
+HODA_GAUNTLET_LOOT_HINT|Gagnez des combats pour obtenir du butin !
+HODA_GAUNTLET_CIVIL_WAR_INFO|La guerre civile a éclaté en Thédas. Humains contre elfes. Nains contre Qunari. Créatures contre Enclin. Survivez aux {0} manches.
+HODA_GAUNTLET_ORIGINS_INFO|Toute légende a un commencement. Retrouvez les forêts, les ruines et les salles naines où la Garde des ombres a tenu tête à l'Enclin. Survivez aux {0} manches.
+HODA_GAUNTLET_MILESTONES|Récompenses de première réussite :
+HODA_GAUNTLET_ROUND_REWARD|Manche {0} - {1}
+HODA_GAUNTLET_GOLD|{0} pièces d'or
+HODA_GAUNTLET_QUIT_BODY|Si vous partez, cette tentative prend fin. Vous gardez tout ce que vous avez déjà gagné.
+HODA_GAUNTLET_COMPLETE_BODY|Vous avez survécu aux {0} combats de « {1} » !
+HODA_GAUNTLET_RUNS_LEFT|Tentatives restantes : {0} sur {1}

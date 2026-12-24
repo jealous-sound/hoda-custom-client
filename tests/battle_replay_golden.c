@@ -817,12 +817,14 @@ int main(int argc, char **argv) {
     GoldenRenownBattles(g, "renown-%03d", GOLDEN_RENOWN_BATTLES, false);
     GoldenRenownBattles(g, "budgeted-renown-%03d", GOLDEN_BUDGETED_RENOWN_BATTLES, true);
     GoldenGuildBossBattles(g);
+    cJSON *gauntlet = GoldenCampaignRosters(g, GAUNTLET_ROSTERS_PATH, "gauntlet");
     cJSON *recipes = GoldenBuiltinRecipes();
 
     const GoldenSection replay_sections[] = {
         {GOLDEN_BATTLES_SECTION, g->battles},
         {"campaign_rosters", campaign},
         {"nexus_rosters", nexus},
+        {"gauntlet_rosters", gauntlet},
         {"nexus_changers", nexus_changers},
         {"pvp_changers", pvp_changers},
         {"pvp_opponents", opponents},

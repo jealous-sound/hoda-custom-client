@@ -1,0 +1,14 @@
+HODA_GAUNTLET_TITLE|Der Spießrutenlauf
+HODA_GAUNTLET_CIVIL_WAR_TITLE|Bürgerkrieg
+HODA_GAUNTLET_ORIGINS_TITLE|Ursprünge
+HODA_GAUNTLET_DESCRIPTION|Nur die Willensstärksten überleben den Spießrutenlauf. Wiederbelebungstränke sind nicht erlaubt! Bei einer Niederlage kannst du es gegen Energie erneut versuchen, doch die Gesundheit der Feinde wird zurückgesetzt.\nBelohnungen gibt es sofort nach jedem Kampf. Zeit ist kostbar ... nutze jede Sekunde!
+HODA_GAUNTLET_EXPIRY_NOTE|* Das Ereignis endet, wenn die Zeit oder die Versuche aufgebraucht sind.
+HODA_GAUNTLET_LOOT_HINT|Gewinne Kämpfe und erhalte Beute!
+HODA_GAUNTLET_CIVIL_WAR_INFO|In Thedas ist ein Bürgerkrieg ausgebrochen. Mensch gegen Elf. Zwerg gegen Qunari. Kreatur gegen Verderbnis. Überstehe alle {0} Runden.
+HODA_GAUNTLET_ORIGINS_INFO|Jede Legende hat einen Anfang. Kehre in die Wälder, Ruinen und Zwergenhallen zurück, in denen sich die Grauen Wächter der Verderbnis entgegenstellten. Überstehe alle {0} Runden.
+HODA_GAUNTLET_MILESTONES|Belohnungen für das erste Erreichen:
+HODA_GAUNTLET_ROUND_REWARD|Runde {0} - {1}
+HODA_GAUNTLET_GOLD|{0} Gold
+HODA_GAUNTLET_QUIT_BODY|Wenn du jetzt gehst, ist dieser Versuch vorbei. Alles bereits Gewonnene behältst du.
+HODA_GAUNTLET_COMPLETE_BODY|Du hast alle {0} Kämpfe von "{1}" überstanden!
+HODA_GAUNTLET_RUNS_LEFT|Verbleibende Versuche: {0} von {1}

@@ -86,6 +86,23 @@
 #define NEXUS_LOOT_FLY_RANDOM_STEPS 1000
 #define NEXUS_COMPLETE_BANNER_TIME 2.0f
 #define NEXUS_COMPLETE_BANNER_FADE_TIME 0.3f
+#define NEXUS_TIMER_PLATE_TOP 76.0f
+#define NEXUS_TIMER_PLATE_WIDTH 206.0f
+#define NEXUS_TIMER_PLATE_HEIGHT 48.0f
+#define NEXUS_TIMER_TEXT_SIZE 30.0f
+#define NEXUS_TIMER_TEXT_INSET 18.0f
+#define NEXUS_TIMER_HURRY_SECONDS 1800
+#define NEXUS_COUNTDOWN_MINUTE 60LL
+#define NEXUS_TIMER_HURRY_COLOR ((Color){235, 88, 48, 255})
+#define NEXUS_TIMER_CALM_COLOR ((Color){245, 244, 238, 255})
+#define NEXUS_LOOT_HINT_SIZE 20.0f
+#define NEXUS_WIN_GLOW_ALPHA 0.686f
+#define NEXUS_WIN_GLOW ((Color){246, 216, 111, 255})
+#define NEXUS_GAUNTLET_WIN_GLOW ((Color){70, 112, 255, 255})
+#define NEXUS_GAUNTLET_NODE_TINT ((Color){78, 106, 146, 255})
+#define NEXUS_INFO_BUTTON_SIZE 48.0f
+#define NEXUS_INFO_BUTTON_TOP 34.0f
+#define NEXUS_INFO_BUTTON_RIGHT 38.0f
 
 typedef enum {
     NEXUS_NONE = 0,
@@ -94,6 +111,8 @@ typedef enum {
     NEXUS_QUIT,
     NEXUS_REVIVE,
     NEXUS_SHOW_RECAP,
+    NEXUS_EXPIRE,
+    NEXUS_REPLAY,
 } NexusAction;
 
 typedef enum {
@@ -102,6 +121,8 @@ typedef enum {
     NEXUS_DIALOG_REVIVE,
     NEXUS_DIALOG_CONFIRM_QUIT,
     NEXUS_DIALOG_BUY_REVIVE,
+    NEXUS_DIALOG_GAUNTLET_COMPLETE,
+    NEXUS_DIALOG_MAP_INFO,
 } NexusDialog;
 
 typedef struct {
@@ -119,8 +140,10 @@ typedef struct {
     char difficulty[16];
     int energy_cost, potion_cost;
     char battle_environment[48];
+    char title_key[GAUNTLET_KEY_CAPACITY];
+    char scene[GAUNTLET_KEY_CAPACITY];
     int node_count;
-    NexusNode nodes[NEXUS_MAX_NODES];
+    NexusNode nodes[NEXUS_MAP_NODE_CAPACITY];
 } NexusDifficulty;
 
 typedef struct {
@@ -142,6 +165,7 @@ typedef struct {
     int reward_hero_count;
     long long duration;
     long long unlock_duration;
+    int node_energy;
     int node_count;
     int difficulty_count;
     NexusDifficulty difficulties[NEXUS_MAX_DIFFICULTIES];
@@ -170,6 +194,7 @@ typedef struct {
     Font font;
     int event_count;
     NexusEvent events[NEXUS_MAX_EVENTS];
+    NexusEvent gauntlet;
 
     NexusBackground bg;
     bool bg_loaded;
@@ -180,6 +205,8 @@ typedef struct {
 
     Button enter, retreat, quit_stay, quit_confirm;
     Button dialog_no, dialog_yes, revive, buy_cancel;
+    Button gauntlet_leave, gauntlet_replay;
+    Button info, info_close;
     NexusDialog dialog;
     bool dialog_opening_release;
     int revive_ticket;
@@ -187,7 +214,7 @@ typedef struct {
     Texture2D lore, progress_bar, energy_plate, energy_flask;
     Texture2D gold_icon, xp_icon, potion_icon, coin_icon, reward_tag, divider, timer_plate;
     Texture2D glow, ring;
-    CampaignIcons icons;
+    CampaignIcons icons, gauntlet_icons;
 
     float scroll_x;
     float scroll_velocity, drift_time;
@@ -215,6 +242,7 @@ typedef struct {
     float fly_time;
     int fly_node;
     int last_coin_sound;
+    int gauntlet_won_step;
 
     bool final_complete;
     float complete_time;
@@ -238,7 +266,47 @@ int NexusFindEvent(const Nexus *n, const char *event_id) {
     for (int i = 0; i < n->event_count; i++) {
         if (strcmp(n->events[i].id, event_id) == 0) return i;
     }
+    if (n->gauntlet.difficulty_count > 0 && strcmp(n->gauntlet.id, event_id) == 0) return NEXUS_GAUNTLET_EVENT;
     return -1;
+}
+
+bool NexusEventIsGauntlet(int event) {
+    return event == NEXUS_GAUNTLET_EVENT;
+}
+
+static void NexusNodeListRarities(NexusNode *node, const GauntletNode *loot) {
+    for (int rarity = RARITY_COMMON; rarity <= RARITY_MYTHIC; rarity++)
+        if (GauntletLootOfRarity(loot->heroes, loot->hero_count, rarity) > 0)
+            node->reward_rarity[node->reward_rarity_count++] = rarity;
+}
+
+static void NexusGauntletMapLoad(NexusDifficulty *d, const GauntletMap *map, int node_energy) {
+    StrCopy(d->id, sizeof(d->id), map->id);
+    StrCopy(d->title_key, sizeof(d->title_key), map->title_key);
+    StrCopy(d->scene, sizeof(d->scene), map->scene);
+    d->energy_cost = node_energy * map->node_count;
+    d->node_count = map->node_count;
+    for (int i = 0; i < map->node_count; i++) {
+        const GauntletNode *node = &map->nodes[i];
+        d->nodes[i] = (NexusNode){.step = i + 1, .x = node->x, .z = node->z, .gold = node->gold, .xp = node->xp};
+        NexusNodeListRarities(&d->nodes[i], node);
+    }
+}
+
+static void NexusGauntletLoad(Nexus *n) {
+    const GauntletCatalog *c = GauntletCatalogGet();
+    if (!c->loaded) return;
+    NexusEvent *e = &n->gauntlet;
+    StrCopy(e->id, sizeof(e->id), c->event_id);
+    StrCopy(e->name, sizeof(e->name), LocGet(c->name_key));
+    StrCopy(e->subtitle, sizeof(e->subtitle), c->subtitle_key);
+    StrCopy(e->hub_art, sizeof(e->hub_art), c->hub_art);
+    e->highlight = c->highlight;
+    e->max_runs = c->max_runs;
+    e->unlock_duration = c->unlock_duration;
+    e->node_energy = c->node_energy;
+    e->difficulty_count = c->map_count;
+    for (int i = 0; i < c->map_count; i++) NexusGauntletMapLoad(&e->difficulties[i], &c->maps[i], c->node_energy);
 }
 
 static void NexusGameChangersLoad(Nexus *n, const char *path) {
@@ -322,6 +390,14 @@ void NexusInitialize(Nexus *n, const char *maps_path) {
     n->icons.boss_selected = GuiTex(GUI_NODE_BOSS_ON);
     n->icons.boss_locked = GuiTex(GUI_NODE_BOSS_LOCKED);
     n->icons.boss_locked_selected = GuiTex(GUI_NODE_BOSS_LOCKED_ON);
+    n->gauntlet_icons = (CampaignIcons){
+        .locked = GuiTex(GUI_GAUNTLET_LOCKED),
+        .locked_selected = GuiTex(GUI_GAUNTLET_LOCKED_ON),
+        .open = GuiTex(GUI_GAUNTLET_OPEN),
+        .open_selected = GuiTex(GUI_GAUNTLET_OPEN_ON),
+        .mastered = GuiTex(GUI_GAUNTLET_DONE),
+        .mastered_selected = GuiTex(GUI_GAUNTLET_DONE_ON),
+    };
 
     n->retreat = ButtonLoadText(
         GUI_BTN_GREY, GUI_BTN_GREY_ON, LocGet("NEXUS_RETREAT_FROM_MAP"), n->font, (Vector2){0.5f, 0.5f}, 0.3f
@@ -353,6 +429,16 @@ void NexusInitialize(Nexus *n, const char *maps_path) {
         (Vector2){0.5f, 0.5f},
         0.3f
     );
+    n->gauntlet_leave = ButtonLoadText(
+        GUI_BTN_GREY, GUI_BTN_GREY_ON, LocGet("NEXUS_BUTTON_LOC_STRING"), n->font, (Vector2){0.5f, 0.5f}, 0.3f
+    );
+    n->gauntlet_replay = ButtonLoadText(
+        GUI_BTN_GOLD, GUI_BTN_GOLD_ON, LocGet("NEXUS_REWARD_REPLAY_MAP"), n->font, (Vector2){0.5f, 0.5f}, 0.32f
+    );
+    n->info = ButtonLoad(GUI_MAP_HELP, GUI_STORE_INFO_ICON_ON);
+    n->info_close = ButtonLoad(GUI_BTN_CLOSE, GUI_BTN_CLOSE);
+    ButtonSetClickSound(&n->info, SND_UI_TAB);
+    ButtonSetClickSound(&n->info_close, SND_UI_POPUP_CLOSE);
     ButtonSetClickSound(&n->dialog_no, SND_UI_POPUP_CLOSE);
     ButtonSetClickSound(&n->buy_cancel, SND_UI_POPUP_CLOSE);
     n->dialog = NEXUS_DIALOG_NONE;
@@ -465,6 +551,7 @@ void NexusInitialize(Nexus *n, const char *maps_path) {
     }
     cJSON_Delete(root);
     NexusGameChangersLoad(n, NEXUS_GAME_CHANGERS_PATH);
+    NexusGauntletLoad(n);
     if (n->event_count == 0) TraceLog(LOG_FATAL, "Nexus: no events in %s", maps_path);
     TraceLog(LOG_INFO, "Nexus: loaded %d events from %s", n->event_count, maps_path);
 }
@@ -488,6 +575,7 @@ const char *NexusGameChangerText(const BattleGameChanger *changer) {
 }
 
 const NexusEvent *NexusEventAt(const Nexus *n, int index) {
+    if (NexusEventIsGauntlet(index)) return n->gauntlet.difficulty_count > 0 ? &n->gauntlet : NULL;
     return index >= 0 && index < n->event_count ? &n->events[index] : NULL;
 }
 
@@ -501,10 +589,38 @@ const NexusDifficulty *NexusActiveDifficulty(const Nexus *n) {
     return NexusDifficultyAt(n, n->active_event, n->active_difficulty);
 }
 
+static bool NexusRunFinished(const NexusDifficulty *d, const PlayerNexusRun *run) {
+    if (run->current_node_step > d->node_count) return true;
+    return run->current_node_step == d->node_count && d->node_count <= NEXUS_MAX_NODES &&
+           run->nodes[d->node_count - 1].wins > 0;
+}
+
 bool NexusRunComplete(const Nexus *n, const PlayerNexusRun *run) {
     const NexusDifficulty *d = NexusDifficultyAt(n, run->event_index, run->difficulty_index);
-    if (!d || !run->committed) return false;
-    return run->current_node_step == d->node_count && run->nodes[d->node_count - 1].wins > 0;
+    return d && run->committed && NexusRunFinished(d, run);
+}
+
+const PlayerNexusRun *NexusPlayerRun(const Player *player, int event) {
+    return NexusEventIsGauntlet(event) ? &player->gauntlet.run : &player->nexus_run;
+}
+
+PlayerNexusRun *NexusActiveRun(const Nexus *n, Player *player) {
+    return NexusEventIsGauntlet(n->active_event) ? &player->gauntlet.run : &player->nexus_run;
+}
+
+int NexusEventRunsLeft(const Player *player, int event) {
+    return NexusEventIsGauntlet(event) ? player->gauntlet.remaining_runs : player->nexus_events.remaining_runs[event];
+}
+
+static long long NexusEventUnlockedAt(const Player *player, int event) {
+    return NexusEventIsGauntlet(event) ? player->gauntlet.unlocked_at : player->nexus_events.unlocked_at[event];
+}
+
+int NexusMapCompletions(const Nexus *n, const Player *player, int event, int difficulty) {
+    if (!NexusEventIsGauntlet(event)) return player->nexus_events.completions[event][difficulty];
+    const NexusDifficulty *d = NexusDifficultyAt(n, event, difficulty);
+    const PlayerGauntletMap *map = d ? PlayerGauntletMapFind(&player->gauntlet, d->id) : NULL;
+    return map ? map->completions : 0;
 }
 
 const char *NexusDifficultyTitle(const NexusDifficulty *d) {
@@ -520,6 +636,7 @@ const char *NexusDifficultyTitle(const NexusDifficulty *d) {
         {"nightmare", "HODA_EVENT_NEXUS_NIGHTMARE_TITLE"},
     };
     if (!d) return "";
+    if (d->title_key[0]) return LocGet(d->title_key);
     for (int i = 0; i < (int)(sizeof(titles) / sizeof(titles[0])); i++) {
         if (strcmp(titles[i].slug, d->difficulty) == 0) return LocGet(titles[i].key);
     }
@@ -538,7 +655,8 @@ int NexusWeekdayToday(void) {
 }
 
 bool NexusEventCommitted(const Player *player, int event) {
-    return player->nexus_run.committed && player->nexus_run.event_index == event;
+    const PlayerNexusRun *run = NexusPlayerRun(player, event);
+    return run->committed && run->event_index == event;
 }
 
 bool NexusEventTimeGated(const NexusEvent *e) {
@@ -556,9 +674,9 @@ bool NexusEventGated(const NexusEvent *e) {
 bool NexusEventLocked(const Nexus *n, const Player *player, int event, long long now) {
     const NexusEvent *e = NexusEventAt(n, event);
     if (!e) return true;
-    long long unlocked_at = player->nexus_events.unlocked_at[event];
+    long long unlocked_at = NexusEventUnlockedAt(player, event);
     if (NexusEventTimeGated(e) && (unlocked_at == 0 || now - unlocked_at > e->unlock_duration)) return true;
-    if (NexusEventRunGated(e) && player->nexus_events.remaining_runs[event] <= 0 && !NexusEventCommitted(player, event))
+    if (NexusEventRunGated(e) && NexusEventRunsLeft(player, event) <= 0 && !NexusEventCommitted(player, event))
         return true;
     return false;
 }
@@ -585,7 +703,7 @@ long long NexusEventWindowStart(const NexusEvent *e, long long now) {
 long long NexusEventUnlockRemaining(const Nexus *n, const Player *player, int event, long long now) {
     const NexusEvent *e = NexusEventAt(n, event);
     if (!NexusEventTimeGated(e) || NexusEventLocked(n, player, event, now)) return 0;
-    return player->nexus_events.unlocked_at[event] + e->unlock_duration - now;
+    return NexusEventUnlockedAt(player, event) + e->unlock_duration - now;
 }
 
 long long NexusEventTimeRemaining(const Nexus *n, const Player *player, int event, long long now) {
@@ -617,15 +735,14 @@ bool NexusEventScheduled(const Nexus *n, const Player *player, int event, long l
     return (position - offset + pool) % pool < NEXUS_ROTATION_VISIBLE_EVENTS;
 }
 
-bool NexusRunExpired(const Nexus *n, const Player *player, long long now) {
-    const PlayerNexusRun *run = &player->nexus_run;
+bool NexusRunExpired(const Nexus *n, const Player *player, const PlayerNexusRun *run, long long now) {
     const NexusEvent *e = NexusEventAt(n, run->event_index);
     if (!run->committed || !e || NexusRunComplete(n, run)) return false;
     return !NexusEventLive(e, NexusWeekdayToday()) || NexusEventLocked(n, player, run->event_index, now);
 }
 
-bool NexusRunBlocking(const Nexus *n, const Player *player) {
-    const PlayerNexusRun *run = &player->nexus_run;
+bool NexusRunBlocking(const Nexus *n, const Player *player, int event) {
+    const PlayerNexusRun *run = NexusPlayerRun(player, event);
     if (!run->committed) return false;
     return NexusEventLive(NexusEventAt(n, run->event_index), NexusWeekdayToday());
 }
@@ -633,6 +750,15 @@ bool NexusRunBlocking(const Nexus *n, const Player *player) {
 static Rectangle NexusLorePanelRect(const Nexus *n) {
     return (Rectangle){
         0.0f, NEXUS_LORE_PANEL_Y, n->lore.width / NEXUS_LORE_PANEL_SHRINK, n->lore.height / NEXUS_LORE_PANEL_SHRINK
+    };
+}
+
+static Rectangle NexusInfoButtonRect(Rectangle lore) {
+    return (Rectangle){
+        lore.x + lore.width - NEXUS_INFO_BUTTON_RIGHT - NEXUS_INFO_BUTTON_SIZE,
+        lore.y + NEXUS_INFO_BUTTON_TOP,
+        NEXUS_INFO_BUTTON_SIZE,
+        NEXUS_INFO_BUTTON_SIZE,
     };
 }
 
@@ -676,7 +802,7 @@ static bool NexusPointerOverControls(const Nexus *n, Vector2 pointer, float scre
         NexusLorePanelRect(n),
         NexusRetreatButtonRect(screen_h),
         NexusEnterButtonRect(screen_w, screen_h),
-        NexusPotionCounterRect(screen_w, screen_h),
+        NexusEventIsGauntlet(n->active_event) ? (Rectangle){0} : NexusPotionCounterRect(screen_w, screen_h),
     };
     for (int i = 0; i < (int)(sizeof(controls) / sizeof(controls[0])); i++)
         if (CheckCollisionPointRec(pointer, controls[i])) return true;
@@ -690,7 +816,7 @@ static float NexusNodeScrollX(const Nexus *n, const NexusNode *node) {
 static void NexusFitView(Nexus *n, const NexusDifficulty *d) {
     float aspect = UiWidth() / UiHeight();
     if (n->view_fit == d && fabsf(n->view_fit_aspect - aspect) < NEXUS_VIEW_FIT_ASPECT_EPSILON) return;
-    NexusViewTarget targets[NEXUS_MAX_NODES];
+    NexusViewTarget targets[NEXUS_MAP_NODE_CAPACITY];
     Vector2 unit = NexusBackgroundNodeUnit(&n->bg);
     for (int i = 0; i < d->node_count; i++) {
         float scale = d->nodes[i].boss ? NEXUS_BOSS_SCALE : 1.0f;
@@ -705,6 +831,7 @@ static void NexusFitView(Nexus *n, const NexusDifficulty *d) {
 }
 
 static void NexusScrollLimits(Nexus *n, const NexusDifficulty *d, float *out_lo, float *out_hi) {
+    float edge = NexusEventIsGauntlet(n->active_event) ? 0.0f : NEXUS_EDGE_BUFFER;
     NexusFitView(n, d);
     float art_lo = 0.0f, art_hi = 0.0f;
     NexusBackgroundScrollLimits(&n->bg, &art_lo, &art_hi);
@@ -714,8 +841,8 @@ static void NexusScrollLimits(Nexus *n, const NexusDifficulty *d, float *out_lo,
         node_lo = fminf(node_lo, x);
         node_hi = fmaxf(node_hi, x);
     }
-    *out_lo = Clamp(node_lo - NEXUS_EDGE_BUFFER, art_lo, art_hi);
-    *out_hi = Clamp(node_hi + NEXUS_EDGE_BUFFER, art_lo, art_hi);
+    *out_lo = Clamp(node_lo - edge, art_lo, art_hi);
+    *out_hi = Clamp(node_hi + edge, art_lo, art_hi);
 }
 
 static void NexusFocusNode(Nexus *n, const NexusDifficulty *d, int index, bool immediate) {
@@ -735,26 +862,37 @@ static void NexusFocusNode(Nexus *n, const NexusDifficulty *d, int index, bool i
     }
 }
 
+static void NexusOpenDialog(Nexus *n, NexusDialog dialog) {
+    n->dialog = dialog;
+    n->dialog_opening_release = true;
+}
+
+static void NexusDialogForgetOpeningClick(Nexus *n) {
+    bool click_over = !IsMouseButtonDown(MOUSE_BUTTON_LEFT) && !IsMouseButtonReleased(MOUSE_BUTTON_LEFT);
+    if (click_over) n->dialog_opening_release = false;
+}
+
 bool NexusEnterMap(Nexus *n, Player *player, int event, int difficulty) {
     const NexusDifficulty *d = NexusDifficultyAt(n, event, difficulty);
     const NexusEvent *e = NexusEventAt(n, event);
     if (!d || !e) return false;
 
-    PlayerNexusRun *run = &player->nexus_run;
+    PlayerNexusRun *run = NexusEventIsGauntlet(event) ? &player->gauntlet.run : &player->nexus_run;
     bool resuming = run->committed && strcmp(run->map_id, d->id) == 0;
-    if (run->committed && !resuming && NexusRunBlocking(n, player)) {
+    if (run->committed && !resuming && NexusRunBlocking(n, player, event)) {
         TraceLog(LOG_WARNING, "Nexus: %s is committed; refusing to open %s", run->map_id, d->id);
         return false;
     }
 
-    if (n->bg_loaded && strcmp(n->bg_prefab, e->prefab) != 0) {
+    const char *scene = d->scene[0] ? d->scene : e->prefab;
+    if (n->bg_loaded && strcmp(n->bg_prefab, scene) != 0) {
         NexusBackgroundUnload(&n->bg);
         n->bg_loaded = false;
     }
     if (!n->bg_loaded) {
-        NexusBackgroundLoad(&n->bg, e->prefab);
+        NexusBackgroundLoad(&n->bg, NexusEventIsGauntlet(event) ? GAUNTLET_SCENES_PATH : NEXUS_SCENES_PATH, scene);
         n->view_fit = NULL;
-        StrCopy(n->bg_prefab, sizeof(n->bg_prefab), e->prefab);
+        StrCopy(n->bg_prefab, sizeof(n->bg_prefab), scene);
         n->bg_loaded = true;
     }
 
@@ -769,20 +907,24 @@ bool NexusEnterMap(Nexus *n, Player *player, int event, int difficulty) {
 
     n->active_event = event;
     n->active_difficulty = difficulty;
+    n->dialog = NEXUS_DIALOG_NONE;
     n->final_complete = NexusRunComplete(n, run);
     n->complete_time = 0.0f;
     n->complete_sound_played = false;
     n->recap_requested = false;
     n->anim_active = false;
+    n->gauntlet_won_step = 0;
     n->flyer_count = 0;
     n->dragged = false;
     NexusFocusNode(n, d, run->current_node_step - 1, true);
+    if (NexusEventIsGauntlet(event) && run->current_node_step == 1) NexusOpenDialog(n, NEXUS_DIALOG_MAP_INFO);
     return true;
 }
 
 int NexusSelectedEnergyCost(const Nexus *n, const Player *player) {
     const NexusDifficulty *d = NexusActiveDifficulty(n);
     if (!d) return 0;
+    if (NexusEventIsGauntlet(n->active_event)) return n->gauntlet.node_energy;
     const PlayerNexusRun *run = &player->nexus_run;
     if (n->selected_node != 0) return 0;
     return run->nodes[0].losses > 0 ? 0 : d->energy_cost;
@@ -803,6 +945,22 @@ void NexusBeginProgressionAnimation(Nexus *n, int from_step, int to_step) {
     n->anim_sound_played = false;
     NexusFocusNode(n, d, n->anim_from, true);
     n->selected_node = n->anim_to;
+}
+
+void NexusBeginGauntletCompletion(Nexus *n, int difficulty) {
+    const NexusDifficulty *d = NexusDifficultyAt(n, NEXUS_GAUNTLET_EVENT, difficulty);
+    if (!d) return;
+    n->completed_run = (PlayerNexusRun){
+        .event_index = NEXUS_GAUNTLET_EVENT,
+        .difficulty_index = difficulty,
+        .current_node_step = d->node_count + 1,
+        .committed = true,
+    };
+    StrCopy(n->completed_run.map_id, sizeof(n->completed_run.map_id), d->id);
+    n->final_complete = true;
+    n->complete_time = 0.0f;
+    n->complete_sound_played = false;
+    n->anim_active = false;
 }
 
 void NexusBeginCompletion(Nexus *n) {
@@ -866,6 +1024,14 @@ int NexusLaunchLootFlight(Nexus *n, const PlayerNexusRun *run, int from_node) {
     return n->flyer_count;
 }
 
+void NexusLaunchCoinFlight(Nexus *n, int from_node) {
+    n->flyer_count = 0;
+    n->fly_time = 0.0f;
+    n->fly_node = from_node;
+    for (int coin = 0; coin < NEXUS_LOOT_FLY_COINS; coin++) NexusAddLootFlyer(n, NEXUS_LOOT_GOLD, 0, coin);
+    NexusPlayCoinBurst(n);
+}
+
 static void NexusUpdateLootFlight(Nexus *n, float dt) {
     if (n->flyer_count == 0) return;
     n->fly_time += dt;
@@ -913,13 +1079,14 @@ static void NexusDrawCompleteBanner(const Nexus *n, float elapsed, float screen_
 }
 
 static Texture2D NexusNodeIcon(const Nexus *n, const NexusNode *node, int current_step, bool selected) {
-    if (node->step < current_step) return selected ? n->icons.mastered_selected : n->icons.mastered;
+    const CampaignIcons *icons = NexusEventIsGauntlet(n->active_event) ? &n->gauntlet_icons : &n->icons;
+    if (node->step < current_step) return selected ? icons->mastered_selected : icons->mastered;
     if (node->step > current_step) {
-        if (node->boss) return selected ? n->icons.boss_locked_selected : n->icons.boss_locked;
-        return selected ? n->icons.locked_selected : n->icons.locked;
+        if (node->boss) return selected ? icons->boss_locked_selected : icons->boss_locked;
+        return selected ? icons->locked_selected : icons->locked;
     }
-    if (node->boss) return selected ? n->icons.boss_selected : n->icons.boss;
-    return selected ? n->icons.open_selected : n->icons.open;
+    if (node->boss) return selected ? icons->boss_selected : icons->boss;
+    return selected ? icons->open_selected : icons->open;
 }
 
 static void NexusDrawNodeQuad(Texture2D tex, Vector3 centre, float half_x, float half_z, Color tint) {
@@ -1047,8 +1214,15 @@ static float NexusEaseInQuad(float t) {
     return t * t;
 }
 
+static Rectangle NexusHudGoldRect(void) {
+    Vector2 centre = HudCurrencyTarget(false);
+    float half = NEXUS_LOOT_ICON_SIZE / 2.0f;
+    return (Rectangle){centre.x - half, centre.y - half, NEXUS_LOOT_ICON_SIZE, NEXUS_LOOT_ICON_SIZE};
+}
+
 static void NexusDrawLootFlight(const Nexus *n, const PlayerNexusRun *run, Rectangle lore, Vector2 from) {
     NexusLootRows rows = NexusLootRowsOf(run);
+    bool gold_to_hud = NexusEventIsGauntlet(n->active_event);
     for (int i = 0; i < n->flyer_count; i++) {
         const NexusLootFlyer *flyer = &n->flyers[i];
         float t = n->fly_time - flyer->delay;
@@ -1059,7 +1233,7 @@ static void NexusDrawLootFlight(const Nexus *n, const PlayerNexusRun *run, Recta
         Texture2D icon = flyer->kind == NEXUS_LOOT_HEROES    ? NexusRarityPortrait(flyer->rarity)
                          : flyer->kind == NEXUS_LOOT_POTIONS ? n->potion_icon
                                                              : n->coin_icon;
-        Rectangle target = NexusLootIconRect(lore, row, rows.rows);
+        Rectangle target = gold_to_hud ? NexusHudGoldRect() : NexusLootIconRect(lore, row, rows.rows);
         Vector2 end = {target.x + target.width / 2.0f, target.y + target.height / 2.0f};
         float eased = NexusEaseInQuad(t / flyer->duration);
         Vector2 at = Vector2Lerp(Vector2Add(from, flyer->offset), end, eased);
@@ -1089,11 +1263,6 @@ static bool NexusRunHasLoot(const PlayerNexusRun *run) {
     bool loot = run->escrow_gold > 0 || run->escrow_xp > 0 || run->escrow_potions > 0;
     for (int rarity = RARITY_COMMON; rarity <= RARITY_MYTHIC; rarity++) loot = loot || run->escrow_units[rarity] > 0;
     return loot;
-}
-
-static void NexusOpenDialog(Nexus *n, NexusDialog dialog) {
-    n->dialog = dialog;
-    n->dialog_opening_release = true;
 }
 
 bool NexusDialogLocksHud(const Nexus *n) {
@@ -1232,6 +1401,11 @@ static void NexusDrawQuitLoot(Font font, Rectangle popup, const NexusQuitLoot *l
     }
 }
 
+static const char *NexusQuitBody(const PlayerNexusRun *run, const NexusQuitLoot *loot) {
+    if (NexusEventIsGauntlet(run->event_index)) return LocGet("HODA_GAUNTLET_QUIT_BODY");
+    return LocGet(loot->count > 0 ? "NEXUS_QUIT_SCREEN_BODY" : "NEXUS_QUIT_LOSE_ENERGY_BODY");
+}
+
 static NexusQuitChoice NexusDrawQuitPrompt(
     Font title_font, Button *retreat, Button *stay, const PlayerNexusRun *run, float loot_time, bool interactive
 ) {
@@ -1247,7 +1421,7 @@ static NexusQuitChoice NexusDrawQuitPrompt(
     );
     MessagePopupDrawText(
         GuiFont(FNT_MENU),
-        LocGet(loot.count > 0 ? "NEXUS_QUIT_SCREEN_BODY" : "NEXUS_QUIT_LOSE_ENERGY_BODY"),
+        NexusQuitBody(run, &loot),
         UiRect(content, 0.5f, NEXUS_QUIT_BODY_SLOT_Y, 1.0f, NEXUS_QUIT_TEXT_SLOT),
         MESSAGE_POPUP_MESSAGE_SIZE,
         MESSAGE_POPUP_TEXT_COLOR
@@ -1262,12 +1436,19 @@ static NexusQuitChoice NexusDrawQuitPrompt(
 }
 
 static NexusAction NexusDrawDialog(Nexus *n, Player *player, const PlayerNexusRun *run) {
-    if (!IsMouseButtonDown(MOUSE_BUTTON_LEFT)) n->dialog_opening_release = false;
+    NexusDialogForgetOpeningClick(n);
     if (NexusPollReviveBought(n, player)) {
         n->dialog = NEXUS_DIALOG_NONE;
         return NEXUS_REVIVE;
     }
     bool interactive = !n->dialog_opening_release && !UiInputBlocked() && n->revive_ticket == BACKEND_NO_TICKET;
+    if (n->dialog == NEXUS_DIALOG_MAP_INFO) {
+        const NexusDifficulty *d = NexusActiveDifficulty(n);
+        const GauntletMap *map = GauntletMapFind(d ? d->id : NULL);
+        if (!map || GauntletInfoDraw(&n->info_close, map, n->gauntlet.highlight, interactive))
+            n->dialog = NEXUS_DIALOG_NONE;
+        return NEXUS_NONE;
+    }
     if (n->dialog == NEXUS_DIALOG_QUIT || n->dialog == NEXUS_DIALOG_CONFIRM_QUIT) {
         bool after_revive = n->dialog == NEXUS_DIALOG_CONFIRM_QUIT;
         Button *retreat = after_revive ? &n->dialog_yes : &n->quit_confirm;
@@ -1322,18 +1503,61 @@ static NexusAction NexusDrawDialog(Nexus *n, Player *player, const PlayerNexusRu
         }
         case NEXUS_DIALOG_QUIT:
         case NEXUS_DIALOG_CONFIRM_QUIT:
+        case NEXUS_DIALOG_GAUNTLET_COMPLETE:
+        case NEXUS_DIALOG_MAP_INFO:
         case NEXUS_DIALOG_NONE:
             break;
     }
     return NEXUS_NONE;
 }
 
+static NexusAction NexusDrawGauntletComplete(Nexus *n, const Player *player, const NexusDifficulty *d) {
+    NexusDialogForgetOpeningClick(n);
+    bool interactive = !n->dialog_opening_release && !UiInputBlocked();
+    bool replayable = !NexusEventLocked(n, player, NEXUS_GAUNTLET_EVENT, ServerNow());
+    Rectangle popup = MessagePopupDrawFrameAt(GuiTex(GUI_STORE_OVERLAY), MessagePopupCompactRect());
+    Rectangle content = MessagePopupContent(popup);
+    UiDrawTextCentered(
+        n->font,
+        LocGet("NEXUS_MAP_COMPLETE"),
+        UiRect(content, 0.5f, 0.0f, 1.0f, NEXUS_QUIT_TEXT_SLOT),
+        MESSAGE_POPUP_TITLE_SIZE,
+        MESSAGE_POPUP_TEXT_COLOR
+    );
+    char body[256];
+    LocFormat2(
+        body, sizeof(body), "HODA_GAUNTLET_COMPLETE_BODY", TextFormat("%d", d->node_count), NexusDifficultyTitle(d)
+    );
+    MessagePopupDrawText(
+        GuiFont(FNT_MENU),
+        body,
+        UiRect(content, 0.5f, NEXUS_QUIT_BODY_SLOT_Y, 1.0f, NEXUS_QUIT_TEXT_SLOT),
+        MESSAGE_POPUP_MESSAGE_SIZE,
+        MESSAGE_POPUP_TEXT_COLOR
+    );
+    char runs[96];
+    int runs_left = replayable ? NexusEventRunsLeft(player, NEXUS_GAUNTLET_EVENT) : 0;
+    LocFormatInt2(runs, sizeof(runs), "HODA_GAUNTLET_RUNS_LEFT", runs_left, n->gauntlet.max_runs);
+    UiDrawTextCentered(
+        GuiFont(FNT_MENU),
+        runs,
+        UiRect(popup, 0.5f, NEXUS_QUIT_LOOT_TOP, 1.0f, NEXUS_QUIT_LOOT_HEIGHT),
+        MESSAGE_POPUP_MESSAGE_SIZE,
+        n->gauntlet.highlight
+    );
+    Rectangle left, right;
+    NexusDialogRows(popup, &left, &right);
+    if (ButtonDrawEx(&n->gauntlet_leave, left, interactive)) return NEXUS_LEAVE;
+    if (ButtonDrawEx(&n->gauntlet_replay, right, interactive && replayable)) return NEXUS_REPLAY;
+    return NEXUS_NONE;
+}
+
 bool NexusHandleBack(Nexus *n) {
     if (n->anim_active) return true;
-    if (n->dialog == NEXUS_DIALOG_NONE) return false;
+    if (n->dialog == NEXUS_DIALOG_NONE || n->dialog == NEXUS_DIALOG_GAUNTLET_COMPLETE) return false;
     if (n->revive_ticket != BACKEND_NO_TICKET) return true;
     GuiSoundPlay(SND_UI_POPUP_CLOSE);
-    if (n->dialog == NEXUS_DIALOG_QUIT)
+    if (n->dialog == NEXUS_DIALOG_QUIT || n->dialog == NEXUS_DIALOG_MAP_INFO)
         n->dialog = NEXUS_DIALOG_NONE;
     else if (n->dialog == NEXUS_DIALOG_REVIVE)
         NexusOpenDialog(n, NEXUS_DIALOG_CONFIRM_QUIT);
@@ -1381,6 +1605,70 @@ static void NexusUpdateInput(Nexus *n, const NexusDifficulty *d, float dt) {
     n->scroll_x = Clamp(n->scroll_x, lo, hi);
 }
 
+static void NexusDrawEnergyBanner(const Nexus *n, Vector3 node, Vector2 unit, int cost) {
+    Rectangle banner = NexusNodeScreenRect(
+        n,
+        node,
+        unit,
+        (Vector2){0.0f, NEXUS_BANNER_OFFSET_Z},
+        (Vector2){NEXUS_BANNER_HALF_WIDTH, NEXUS_BANNER_HALF_HEIGHT}
+    );
+    UiDrawTexture(n->energy_plate, banner, WHITE);
+    Rectangle flask = NexusNodeScreenRect(
+        n,
+        node,
+        unit,
+        (Vector2){NEXUS_FLASK_OFFSET_X, NEXUS_FLASK_OFFSET_Z},
+        (Vector2){NEXUS_FLASK_HALF_WIDTH, NEXUS_FLASK_HALF_HEIGHT}
+    );
+    UiDrawTexture(n->energy_flask, flask, WHITE);
+    const char *text = TextFormat("%d", cost);
+    float fs = banner.height * NEXUS_ENERGY_TEXT_OF_BANNER;
+    Vector2 measured = MeasureTextEx(n->font, text, fs, 1.0f);
+    Vector2 anchor = NexusBackgroundNodeScreen(
+        &n->bg, NexusNodeOffset(node, unit, NEXUS_ENERGY_TEXT_OFFSET_X, NEXUS_BANNER_OFFSET_Z)
+    );
+    DrawTextEx(n->font, text, (Vector2){anchor.x - measured.x / 2.0f, anchor.y - measured.y / 2.0f}, fs, 1.0f, WHITE);
+}
+
+void NexusCountdownText(char *out, size_t size, long long seconds) {
+    if (seconds < 0) seconds = 0;
+    snprintf(
+        out,
+        size,
+        "%lld%s %lld%s",
+        seconds / NEXUS_COUNTDOWN_MINUTE,
+        LocGet("MINUTE_SHORT"),
+        seconds % NEXUS_COUNTDOWN_MINUTE,
+        LocGet("SECONDS_SHORT")
+    );
+}
+
+static void NexusDrawTimerPlate(const Nexus *n, long long seconds, float screen_w) {
+    Rectangle plate = {
+        (screen_w - NEXUS_TIMER_PLATE_WIDTH) / 2.0f,
+        NEXUS_TIMER_PLATE_TOP,
+        NEXUS_TIMER_PLATE_WIDTH,
+        NEXUS_TIMER_PLATE_HEIGHT
+    };
+    UiDrawTexture(n->timer_plate, plate, WHITE);
+    char text[48];
+    NexusCountdownText(text, sizeof(text), seconds);
+    Color color = seconds < NEXUS_TIMER_HURRY_SECONDS ? NEXUS_TIMER_HURRY_COLOR : NEXUS_TIMER_CALM_COLOR;
+    float text_width = plate.width - 2.0f * NEXUS_TIMER_TEXT_INSET;
+    UiDrawTextCentered(
+        n->font, text, plate, UiFitTextSize(n->font, text, NEXUS_TIMER_TEXT_SIZE, 1.0f, text_width), color
+    );
+}
+
+static void NexusDrawLootHint(Rectangle lore) {
+    const char *text = LocGet("HODA_GAUNTLET_LOOT_HINT");
+    Font body = GuiFont(FNT_MENU);
+    Rectangle hint = {lore.x + 24.0f, lore.y + NEXUS_LOOT_AREA_TOP, lore.width - 60.0f, 52.0f};
+    float size = CampaignFitWrappedSize(body, text, hint, NEXUS_LOOT_HINT_SIZE, 13.0f);
+    HeroesDrawRich(body, text, hint, size, NEXUS_DIALOG_TEXT_COLOR);
+}
+
 NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
     NexusAction action = NEXUS_NONE;
     const NexusEvent *e = NexusEventAt(n, n->active_event);
@@ -1394,9 +1682,11 @@ NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
     NexusUpdateLootFlight(n, dt);
     n->preview_time = n->preview_node == n->selected_node ? n->preview_time + dt : 0.0f;
     n->preview_node = n->selected_node;
-    if (n->recap_requested) run = &n->completed_run;
+    bool gauntlet = NexusEventIsGauntlet(n->active_event);
+    if (n->recap_requested || (gauntlet && n->final_complete)) run = &n->completed_run;
     if (NexusRunComplete(n, run)) n->final_complete = true;
-    int current_step = Clamp(run->current_node_step, 1, d->node_count);
+    int last_step = gauntlet && n->final_complete ? d->node_count + 1 : d->node_count;
+    int current_step = Clamp(run->current_node_step, 1, last_step);
 
     if (n->anim_active) {
         n->anim_time += dt;
@@ -1430,8 +1720,10 @@ NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
     rlDisableDepthTest();
     NexusBackgroundDrawRange(&n->bg, -1.0e9f, plane_y);
 
-    Vector2 node_screen[NEXUS_MAX_NODES] = {0};
-    Vector3 node_world[NEXUS_MAX_NODES] = {0};
+    Color node_tint = gauntlet ? NEXUS_GAUNTLET_NODE_TINT : e->highlight;
+    Color win_glow = gauntlet ? NEXUS_GAUNTLET_WIN_GLOW : NEXUS_WIN_GLOW;
+    Vector2 node_screen[NEXUS_MAP_NODE_CAPACITY] = {0};
+    Vector3 node_world[NEXUS_MAP_NODE_CAPACITY] = {0};
     for (int i = 0; i < d->node_count; i++) {
         const NexusNode *node = &d->nodes[i];
         int step_for_state = current_step;
@@ -1459,7 +1751,7 @@ NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
             float glow = sinf(pulse * PI);
             float size = half_z * (1.0f + 0.8f * glow);
             BeginBlendMode(BLEND_ADDITIVE);
-            NexusDrawNodeQuad(n->glow, world, size, size, (Color){246, 216, 111, (unsigned char)(175.0f * glow)});
+            NexusDrawNodeQuad(n->glow, world, size, size, Fade(win_glow, NEXUS_WIN_GLOW_ALPHA * glow));
             rlDrawRenderBatchActive();
             EndBlendMode();
         }
@@ -1479,7 +1771,7 @@ NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
             EndBlendMode();
         }
         NexusDrawNodeQuad(
-            icon, NexusNodeOffset(world, unit, 0.0f, NEXUS_ICON_OFFSET_Z), half_x * flip, half_z, e->highlight
+            icon, NexusNodeOffset(world, unit, 0.0f, NEXUS_ICON_OFFSET_Z), half_x * flip, half_z, node_tint
         );
     }
     rlDrawRenderBatchActive();
@@ -1514,38 +1806,21 @@ NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
         }
     }
 
-    if (d->energy_cost > 0 && !run->committed) {
-        Rectangle banner = NexusNodeScreenRect(
-            n,
-            node_world[0],
-            unit,
-            (Vector2){0.0f, NEXUS_BANNER_OFFSET_Z},
-            (Vector2){NEXUS_BANNER_HALF_WIDTH, NEXUS_BANNER_HALF_HEIGHT}
-        );
-        UiDrawTexture(n->energy_plate, banner, WHITE);
-        Rectangle flask = NexusNodeScreenRect(
-            n,
-            node_world[0],
-            unit,
-            (Vector2){NEXUS_FLASK_OFFSET_X, NEXUS_FLASK_OFFSET_Z},
-            (Vector2){NEXUS_FLASK_HALF_WIDTH, NEXUS_FLASK_HALF_HEIGHT}
-        );
-        UiDrawTexture(n->energy_flask, flask, WHITE);
-        const char *text = TextFormat("%d", d->energy_cost);
-        float fs = banner.height * NEXUS_ENERGY_TEXT_OF_BANNER;
-        Vector2 measured = MeasureTextEx(n->font, text, fs, 1.0f);
-        Vector2 anchor = NexusBackgroundNodeScreen(
-            &n->bg, NexusNodeOffset(node_world[0], unit, NEXUS_ENERGY_TEXT_OFFSET_X, NEXUS_BANNER_OFFSET_Z)
-        );
-        DrawTextEx(
-            n->font, text, (Vector2){anchor.x - measured.x / 2.0f, anchor.y - measured.y / 2.0f}, fs, 1.0f, WHITE
-        );
-    }
+    if (e->node_energy > 0 && !n->final_complete)
+        NexusDrawEnergyBanner(n, node_world[current_step - 1], unit, e->node_energy);
+    else if (d->energy_cost > 0 && !run->committed)
+        NexusDrawEnergyBanner(n, node_world[0], unit, d->energy_cost);
 
     float banner_delay = NexusCompleteBannerDelay(run);
     if (n->final_complete && n->complete_time >= banner_delay) {
         NexusPlayCompleteSound(n);
-        if (!n->recap_requested) {
+        if (gauntlet && n->complete_time >= banner_delay + NEXUS_COMPLETE_BANNER_TIME) {
+            if (n->dialog != NEXUS_DIALOG_GAUNTLET_COMPLETE) NexusOpenDialog(n, NEXUS_DIALOG_GAUNTLET_COMPLETE);
+            action = NexusDrawGauntletComplete(n, player, d);
+            if (action != NEXUS_NONE) n->dialog = NEXUS_DIALOG_NONE;
+        } else if (gauntlet) {
+            NexusDrawCompleteBanner(n, n->complete_time - banner_delay, screen_w, screen_h);
+        } else if (!n->recap_requested) {
             NexusDrawCompleteBanner(n, n->complete_time - banner_delay, screen_w, screen_h);
             if (n->complete_time >= banner_delay + NEXUS_COMPLETE_BANNER_TIME) action = NexusRequestRecap(n, run);
         }
@@ -1560,17 +1835,17 @@ NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
     }
     {
         float size = 22.0f, spacing = 1.0f;
-        Vector2 measured = MeasureTextEx(n->font, e->name, size, spacing);
-        float x = lore.x + 18.0f;
-        if (measured.x > lore.width - 36.0f) size *= (lore.width - 36.0f) / measured.x;
-        DrawTextEx(n->font, e->name, (Vector2){x, lore.y + 44.0f}, size, spacing, (Color){235, 232, 220, 255});
+        const char *title = gauntlet ? NexusDifficultyTitle(d) : e->name;
+        Vector2 measured = MeasureTextEx(n->font, title, size, spacing);
+        float x = lore.x + 18.0f, title_w = lore.width - 36.0f;
+        if (gauntlet) title_w = NexusInfoButtonRect(lore).x - x;
+        if (measured.x > title_w) size *= title_w / measured.x;
+        DrawTextEx(n->font, title, (Vector2){x, lore.y + 44.0f}, size, spacing, (Color){235, 232, 220, 255});
     }
     {
         Rectangle bar = {lore.x + 2.0f, lore.y + 84.0f, 364, 64};
         UiDrawTexture(n->progress_bar, bar, WHITE);
-        int completed = run->current_node_step - 1;
-        if (run->current_node_step == d->node_count && run->nodes[d->node_count - 1].wins > 0)
-            completed = d->node_count;
+        int completed = NexusRunFinished(d, run) ? d->node_count : current_step - 1;
         char label[64];
         LocFormat2(
             label,
@@ -1591,7 +1866,10 @@ NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
     }
     UiDrawTexture(n->divider, (Rectangle){lore.x + 24.0f, lore.y + 152.0f, lore.width - 60.0f, 10.0f}, e->highlight);
 
-    if (NexusRunHasLoot(run)) {
+    if (gauntlet) {
+        if (current_step == 1) NexusDrawLootHint(lore);
+        if (ButtonDrawEx(&n->info, NexusInfoButtonRect(lore), interactive)) NexusOpenDialog(n, NEXUS_DIALOG_MAP_INFO);
+    } else if (NexusRunHasLoot(run)) {
         NexusLootRows rows = NexusLootRowsOf(run);
         if (rows.heroes >= 0) {
             NexusPreviews heroes = NexusEscrowUnitPreviews(run);
@@ -1639,7 +1917,7 @@ NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
         }
     }
 
-    {
+    if (!gauntlet) {
         Rectangle plate = NexusPotionPlateRect(screen_w, screen_h);
         Rectangle counter = NexusPotionCounterRect(screen_w, screen_h);
         UiDrawTexture(n->timer_plate, plate, WHITE);
@@ -1659,7 +1937,8 @@ NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
     if (!n->final_complete) {
         const NexusNode *node = &d->nodes[n->selected_node];
         Texture2D icons[2] = {n->gold_icon, n->xp_icon};
-        int values[2] = {node->gold, node->xp};
+        int xp = gauntlet ? GauntletNodeXp(&player->gauntlet, GauntletMapFind(d->id), node->step) : node->xp;
+        int values[2] = {node->gold, xp};
         NexusPreviews chances = NexusNodeChancePreviews(n, node);
         int rows = chances.count > 0 ? 3 : 2;
         float icon_box = 44.0f, row_h = 42.0f, tag_w = 96.0f, tag_h = 36.0f;
@@ -1703,9 +1982,17 @@ NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
         }
     }
 
+    long long time_left = gauntlet ? NexusEventUnlockRemaining(n, player, n->active_event, ServerNow()) : 0;
+    if (time_left > 0) NexusDrawTimerPlate(n, time_left, screen_w);
+
     if (n->dialog != NEXUS_DIALOG_NONE) {
         NexusAction chosen = NexusDrawDialog(n, player, run);
         if (chosen != NEXUS_NONE) action = chosen;
+    }
+    if (gauntlet && !n->final_complete && !n->anim_active &&
+        NexusEventLocked(n, player, n->active_event, ServerNow())) {
+        n->dialog = NEXUS_DIALOG_NONE;
+        action = NEXUS_EXPIRE;
     }
 
     UiFrameEnd();

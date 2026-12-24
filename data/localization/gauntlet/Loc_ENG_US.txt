@@ -1,0 +1,14 @@
+HODA_GAUNTLET_TITLE|The Gauntlet
+HODA_GAUNTLET_CIVIL_WAR_TITLE|Civil War
+HODA_GAUNTLET_ORIGINS_TITLE|Origins
+HODA_GAUNTLET_DESCRIPTION|Only the strongest of will can survive The Gauntlet. No revive potions allowed! If you die, you can retry for a cost but enemy health resets.\nAwards are given immediately after each battle. Time is a precious commodity... make every second count!
+HODA_GAUNTLET_EXPIRY_NOTE|* Event will expire based on whichever comes first.
+HODA_GAUNTLET_LOOT_HINT|Win battles to get loot!
+HODA_GAUNTLET_CIVIL_WAR_INFO|Civil war has broken out across Thedas. Human against elf. Dwarf against qunari. Creature against Blight. Beat all {0} rounds and survive.
+HODA_GAUNTLET_ORIGINS_INFO|Every legend has a beginning. Return to the forests, ruins and dwarven halls where the Grey Wardens stood against the Blight. Beat all {0} rounds and survive.
+HODA_GAUNTLET_MILESTONES|First time milestone rewards:
+HODA_GAUNTLET_ROUND_REWARD|Round {0} - {1}
+HODA_GAUNTLET_GOLD|{0} gold
+HODA_GAUNTLET_QUIT_BODY|Quit now and this run is over. You keep everything you have already won.
+HODA_GAUNTLET_COMPLETE_BODY|You survived all {0} battles of {1}!
+HODA_GAUNTLET_RUNS_LEFT|Runs left: {0} of {1}

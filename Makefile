@@ -199,7 +199,7 @@ ci-test: $(CONTENT_TEST_TARGET) $(UPDATE_TEST_TARGET) $(INSTALL_TEST_TARGET) $(S
 	python3 tools/validate_localization.py
 	python3 tools/validate_roster_levels.py
 	python3 tools/validate_enemy_rosters.py
-	python3 -m unittest tests/test_release_manifest.py tests/test_roster_levels.py tests/test_enemy_rosters.py tests/test_patch_notes.py tests/test_nexus_scenes.py tests/test_campaign_scenes.py tests/test_map_particles.py tests/test_build_hero_auras.py tests/test_aura_ladder.py tests/test_web_build.py tests/test_publish_web.py tests/test_fetch_content_cache.py tests/test_cache_reach.py tests/test_shared_textures.py tests/test_build_5x_gui.py tests/test_build_hero_bases.py tests/test_battle_scenes.py tests/test_build_winter_scenes.py
+	python3 -m unittest tests/test_release_manifest.py tests/test_roster_levels.py tests/test_enemy_rosters.py tests/test_patch_notes.py tests/test_nexus_scenes.py tests/test_gauntlet.py tests/test_campaign_scenes.py tests/test_map_particles.py tests/test_build_hero_auras.py tests/test_aura_ladder.py tests/test_web_build.py tests/test_publish_web.py tests/test_fetch_content_cache.py tests/test_cache_reach.py tests/test_shared_textures.py tests/test_build_5x_gui.py tests/test_build_hero_bases.py tests/test_battle_scenes.py tests/test_build_winter_scenes.py
 	./$(CONTENT_TEST_TARGET)
 	./$(UPDATE_TEST_TARGET)
 	./$(INSTALL_TEST_TARGET)
@@ -237,6 +237,7 @@ test: ci-test $(TEST_TARGET)
 	python3 tools/build_fortify_tables.py --check
 	python3 tools/build_consume_scene.py --check
 	uv run --offline --with UnityPy python tools/build_nexus_scenes.py --check
+	uv run --offline --with UnityPy python tools/build_gauntlet_scenes.py --check
 	uv run --offline --with UnityPy python tools/build_campaign_scenes.py --check
 	uv run --offline --with UnityPy python tools/build_battle_scenes.py --check
 	./$(TEST_TARGET)

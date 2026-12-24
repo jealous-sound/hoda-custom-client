@@ -1,0 +1,14 @@
+HODA_GAUNTLET_TITLE|ガントレット
+HODA_GAUNTLET_CIVIL_WAR_TITLE|内乱
+HODA_GAUNTLET_ORIGINS_TITLE|オリジンズ
+HODA_GAUNTLET_DESCRIPTION|ガントレットを 生き残れるのは 強い意志を 持つ者だけです。 復活の薬は 使えません！ 敗北しても エネルギーを 使って 再挑戦 できますが、 敵の体力は 元に戻ります。\n報酬は 各バトルの 直後に 受け取れます。 時間は貴重です… 一秒も 無駄にしないで ください！
+HODA_GAUNTLET_EXPIRY_NOTE|* 制限時間または 挑戦回数が なくなると イベントは 終了します。
+HODA_GAUNTLET_LOOT_HINT|バトルに勝って 戦利品を 手に入れよう！
+HODA_GAUNTLET_CIVIL_WAR_INFO|セダス全土で 内乱が 勃発した。 人間 対 エルフ。 ドワーフ 対 クナリ族。 クリーチャー 対 ブライト。 全{0}ラウンドを 勝ち抜き、 生き残れ。
+HODA_GAUNTLET_ORIGINS_INFO|すべての 伝説には 始まりが ある。 グレイ・ウォーデンが ブライトに 立ち向かった 森、 遺跡、 ドワーフの 広間へ 戻ろう。 全{0}ラウンドを 勝ち抜き、 生き残れ。
+HODA_GAUNTLET_MILESTONES|初回 達成 報酬：
+HODA_GAUNTLET_ROUND_REWARD|ラウンド{0} - {1}
+HODA_GAUNTLET_GOLD|{0}ゴールド
+HODA_GAUNTLET_QUIT_BODY|今やめると この挑戦は 終了します。 すでに獲得した ものは すべて 手元に 残ります。
+HODA_GAUNTLET_COMPLETE_BODY|「{1}」の 全{0}バトルを 生き抜きました！
+HODA_GAUNTLET_RUNS_LEFT|残り挑戦回数： {0} / {1}
