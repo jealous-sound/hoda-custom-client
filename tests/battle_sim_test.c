@@ -12061,17 +12061,68 @@ static void TestPvpMatchAsksTheServerForTheOpponent(void) {
     cJSON *fields = GamePvpMatchFields(&ladder);
     assert(!strcmp(JsonStr(fields, "action"), "pvp_match") && !JsonBool(fields, "event"));
     assert(!cJSON_GetObjectItemCaseSensitive(fields, "bot") && !cJSON_GetObjectItemCaseSensitive(fields, "next"));
+    assert(JsonBool(fields, "players"));
     cJSON_Delete(fields);
 
     GamePvpMatchRequest next = {.event = true, .bot = GAME_PVP_MATCHMAKING, .next = true};
     fields = GamePvpMatchFields(&next);
     assert(JsonBool(fields, "event") && JsonBool(fields, "next") && !cJSON_GetObjectItemCaseSensitive(fields, "bot"));
+    assert(!cJSON_GetObjectItemCaseSensitive(fields, "players"));
     cJSON_Delete(fields);
 
     GamePvpMatchRequest chosen = {.event = true, .bot = 0};
     fields = GamePvpMatchFields(&chosen);
     assert(cJSON_IsNumber(cJSON_GetObjectItemCaseSensitive(fields, "bot")) && JsonInt(fields, "bot") == 0);
     cJSON_Delete(fields);
+
+    chosen.event = false;
+    fields = GamePvpMatchFields(&chosen);
+    assert(!cJSON_GetObjectItemCaseSensitive(fields, "players"));
+    cJSON_Delete(fields);
+}
+
+#define TEST_MATCHED_PLAYER_REPLY                                                                                      \
+    "{\"match\":{\"id\":9,\"bot\":0,\"squad\":0,\"level\":40,\"trophies\":900,\"seed\":77,\"player\":\"champion\"},"        \
+    "\"rival\":" TEST_GROWN_RIVAL_REPLY "}"
+
+static void TestAMatchedPlayerIsFoughtThroughTheMatch(void) {
+    static Game game;
+    Game *g = &game;
+    memset(g, 0, sizeof(*g));
+    ProgressionInitializePlayerDefaults(&g->player);
+    PlayerLoadRoster(&g->player, HOD_CACHE "characters.json", HOD_CACHE "player_starter.json");
+    g->battle_is_pvp = true;
+    g->player.pvp.trophies = 800;
+
+    cJSON *granted = cJSON_Parse(TEST_MATCHED_PLAYER_REPLY);
+    PvpOpponent offered;
+    assert(GameMatchedOpponent(granted, g->player.pvp.trophies, &offered));
+    GamePvpMatchRequest ladder = {.bot = GAME_PVP_MATCHMAKING, .return_screen = SCREEN_PVP_HUB};
+    GameTakePvpMatch(g, offered, (GamePvpMatch){.id = 9, .at = ServerNow()}, &ladder);
+    const PvpOpponent *rival = &g->pvp_opponent;
+    assert(rival->duel && !rival->from_leaderboard && g->pvp_can_next && GameFacesMatchedPlayer(g));
+    assert(!strcmp(PvpOpponentName(rival), "Varric") && rival->seed == 77 && rival->level == 40);
+    assert(rival->gain == PvpTrophyGain(800, 900) && rival->loss == PvpTrophyLoss(800, 900));
+
+    PvpOpponentRoster(&g->battle.enemy_roster, rival);
+    assert(g->battle.enemy_roster.hero_builds && g->battle.enemy_roster.chars[0].ascended);
+    cJSON *fields = GameBattleStartFields(g);
+    assert(JsonInt(fields, "match") == 9 && !JsonBool(fields, "event"));
+    assert(!cJSON_GetObjectItemCaseSensitive(fields, "duel"));
+    assert(JsonBool(cJSON_GetObjectItemCaseSensitive(fields, "enemy"), "hero_builds"));
+    cJSON_Delete(fields);
+    for (unsigned seed = 1; seed <= 4; seed++) AssertBattleStartReplaysTheBattle(g, seed);
+
+    PlayerPvpBattle fought = PvpRecordAttack(&g->player.pvp, rival, true, ServerNow());
+    assert(!strcmp(fought.opponent_id, "champion") && !strcmp(fought.opponent, "Varric"));
+    assert(PvpAttackCooldownLeft(&g->player.pvp, "champion", ServerNow()) > 0);
+
+    cJSON_ReplaceItemInObject(cJSON_GetObjectItemCaseSensitive(granted, "rival"), "units", cJSON_CreateArray());
+    assert(!GameMatchedOpponent(granted, 800, &offered));
+    cJSON_DeleteItemFromObject(granted, "rival");
+    assert(GameMatchedOpponent(granted, 800, &offered) && !offered.duel && offered.bot == 0);
+    cJSON_Delete(granted);
+    PlayerUnloadRoster(&g->player);
 }
 
 static void GameTestSettlePvpMatch(cJSON *reply) {
@@ -14152,6 +14203,7 @@ int main(void) {
     TestPvpNextsResetDaily();
     TestPvpMatchAsksTheServerForTheOpponent();
     TestPvpMatchWaitsForTheServersReply();
+    TestAMatchedPlayerIsFoughtThroughTheMatch();
     TestPvpOpponentFromServerMatchRebuildsTheBot();
     TestPvpDefenseLogWaitsForFirstBattleAndCapsAttacks();
     TestPvpTheSecondSquadDefendsTheProvingGrounds();

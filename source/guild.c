@@ -1080,8 +1080,7 @@ void GuildRequestDuel(Guild *g, const char *member_id) {
     GuildEnqueue(g, GUILD_REQUEST_DUEL, "GET", TextFormat("guild/members/%s/duel", member_id), NULL);
 }
 
-static void GuildHandleDuel(Guild *g, const cJSON *json) {
-    GuildDuel *d = &g->duel;
+void GuildDuelLoad(GuildDuel *d, const cJSON *json) {
     memset(d, 0, sizeof(*d));
     StrCopy(d->id, sizeof(d->id), JsonStr(json, "id"));
     StrCopy(d->name, sizeof(d->name), JsonStr(json, "name"));
@@ -1108,6 +1107,10 @@ static void GuildHandleDuel(Guild *g, const cJSON *json) {
     }
     if (!RenownBattleBonusLoad(cJSON_GetObjectItemCaseSensitive(json, BATTLE_RENOWN_FIELD), &d->renown))
         d->renown = (RenownBattleBonus){0};
+}
+
+static void GuildHandleDuel(Guild *g, const cJSON *json) {
+    GuildDuelLoad(&g->duel, json);
 }
 
 static bool GuildRequestListsALadder(GuildRequestKind kind) {
