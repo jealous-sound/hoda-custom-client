@@ -81,7 +81,7 @@ def _chance_for(effect: str, text: str, key: str, default: int = 100) -> int:
     )
     if specific_chance:
         suffix = r"(?:power|health|p|h)?" if effect == "curse" else ""
-        key_match = re.search(rf"{escaped}{suffix}_?(\d+)(?=_|$)", key, re.I)
+        key_match = re.search(rf"{escaped}{suffix}_?(\d+)(?=pct|_|$)", key, re.I)
         if key_match:
             return int(key_match.group(1))
         return _qualitative(window, chance=True, default=25)
@@ -732,6 +732,10 @@ def _override_steps(recipe: dict[str, Any]) -> None:
             _step("one", hit={"levy_pct": 20}),
             _step("one", chance=35, hit={"drain_pct": 50}),
         ],
+        "attack_one_3x_assassinate_chance7_heal50_all": [
+            _step("one", effects={"ally_heal_pct": 50}),
+            _step("one", repeat=3, status_only=True, hit={"assassinate_pct": 7}),
+        ],
         "attack_one_levy25_cursehealth_followup50_cursepower": [
             _step("one", hit={"levy_pct": 25, "curse_health_pct": 100}),
             _step("one", chance=50, hit={"curse_power_pct": 100}),
@@ -1142,6 +1146,9 @@ def _override_steps(recipe: dict[str, Any]) -> None:
         ],
         "damage_row_drainpower_25_and_slow_50": [
             _step("row", hit={"drain_pct": 25, "slow_pct": 100, "slow_amt": -50}),
+        ],
+        "damage_row_twice_chance_assassinate_row_5_stealth": [
+            _step("row", repeat=2, effects_once=True, hit={"assassinate_pct": 5, "assassinate_each": True}),
         ],
         "damage_row_slow_25stun": [
             _step("row", hit={"slow_pct": 100, "slow_amt": -50, "stun_pct": 25}),

@@ -7653,6 +7653,66 @@ static void TestOpposingFactionBonusFollowsFactionAdvantage(void) {
     assert(SimGearVersusStat(&s, &s.units[2], &s.units[SQUAD_SLOT_COUNT + 3], GEAR_STAT_BONUS_DAMAGE) == 0);
 }
 
+static float AssassinationsPerTurn(const char *id, int foe_count) {
+    static BattleSim s;
+    static SimUnit fresh_units[SIM_UNIT_COUNT];
+    memset(&s, 0, sizeof(s));
+    s.rng = 41;
+    cJSON *root = JsonLoadFile(HOD_CACHE "characters.json");
+    cJSON *entry = CatalogFindCharacter(cJSON_GetObjectItemCaseSensitive(root, "characters"), id);
+    assert(entry);
+    Character assassin, foes[SQUAD_SLOT_LARGE];
+    Ability assassin_ability, foe_abilities[SQUAD_SLOT_LARGE];
+    CharacterParse(entry, &assassin, &assassin_ability);
+    cJSON_Delete(root);
+    SimUnitInit(&s, 0, 0, &assassin);
+    s.units[0].passives = NULL;
+    s.units[0].power = 1;
+    for (int slot = 0; slot < foe_count; slot++)
+        AuraTestPlainUnit(&s, &foes[slot], &foe_abilities[slot], "assassination_foe", 1, slot);
+    memcpy(fresh_units, s.units, sizeof(fresh_units));
+
+    const int turns = 40000;
+    int kills = 0;
+    for (int turn = 0; turn < turns; turn++) {
+        memcpy(s.units, fresh_units, sizeof(fresh_units));
+        s.action_count = 0;
+        SimTakeTurn(&s, 0);
+        for (int slot = 0; slot < foe_count; slot++) kills += !s.units[SQUAD_SLOT_COUNT + slot].alive;
+    }
+    return (float)kills / turns;
+}
+
+static void TestAssassinationChancesMatchTheirAbilityKeys(void) {
+    const float tolerance = 0.008f;
+    assert(fabsf(AssassinationsPerTurn("UNIT_ARGENT", SQUAD_SLOT_LARGE) - 0.10f) < tolerance);
+    assert(fabsf(AssassinationsPerTurn("UNIT_ARCHONRADONIS", SQUAD_SLOT_LARGE) - 3 * 0.07f) < tolerance);
+    float marius_kills_per_foe = 1.0f - 0.95f * 0.95f;
+    assert(fabsf(AssassinationsPerTurn("UNIT_MARIUS", 1) - marius_kills_per_foe) < tolerance);
+    assert(fabsf(AssassinationsPerTurn("UNIT_MARIUS", SQUAD_SLOT_LARGE) - 2 * marius_kills_per_foe) < tolerance);
+}
+
+static void TestAssassinateEachRollsForEveryTargetButTheGiant(void) {
+    BattleSim s = {.rng = 5};
+    Character assassin, foes[SQUAD_SLOT_COUNT];
+    Ability assassin_ability, foe_abilities[SQUAD_SLOT_COUNT];
+    AuraTestPlainUnit(&s, &assassin, &assassin_ability, "assassin", 0, 0);
+    int picked[SQUAD_SLOT_COUNT];
+    unsigned everyone_but_the_giant = 0;
+    for (int slot = 0; slot < SQUAD_SLOT_COUNT; slot++) {
+        AuraTestPlainUnit(&s, &foes[slot], &foe_abilities[slot], "assassination_foe", 1, slot);
+        foes[slot].giant = slot == SQUAD_SLOT_LARGE;
+        picked[slot] = SQUAD_SLOT_COUNT + slot;
+        if (!foes[slot].giant) everyone_but_the_giant |= SimUnitBit(picked[slot]);
+    }
+    AttackRecipe hit = {.assassinate_pct = 100, .assassinate_each = true};
+    assert(SimRollAssassinations(&s, &s.units[0], &hit, picked, SQUAD_SLOT_COUNT) == everyone_but_the_giant);
+    hit.assassinate_each = false;
+    unsigned lone_victim = SimRollAssassinations(&s, &s.units[0], &hit, picked, SQUAD_SLOT_COUNT);
+    assert(lone_victim && !(lone_victim & (lone_victim - 1)));
+    assert(!(lone_victim & ~everyone_but_the_giant));
+}
+
 static void TestAssassinsPreferTheirStatedPrey(void) {
     BattleSim s = {.rng = 5};
     Character dowager, plain_assassin, noble, commoner;
@@ -14301,6 +14361,8 @@ int main(void) {
     TestPerAllyAurasCountTheirSquadmates();
     TestTriggerFiltersCheckWhoSetItOff();
     TestOpposingFactionBonusFollowsFactionAdvantage();
+    TestAssassinationChancesMatchTheirAbilityKeys();
+    TestAssassinateEachRollsForEveryTargetButTheGiant();
     TestAssassinsPreferTheirStatedPrey();
     TestGearReactionsRespectCurses();
     TestGearDeathTriggersFireForDeadWearer();

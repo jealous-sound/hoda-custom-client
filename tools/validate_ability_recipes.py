@@ -344,6 +344,15 @@ if [step["attack"]["target"] for step in red_nug["steps"]] != ["one", "row", "co
 if red_nug["steps"][-1].get("effects", {}).get("self_crit_pct") != 50:
     fail("Red Lyrium Nug must gain 50% crit")
 
+expect_hit("attack_one_assassinate_10pct", 0, {"target": "one", "assassinate_pct": 10})
+radonis = by_key["attack_one_3x_assassinate_chance7_heal50_all"]
+if [(step["repeat"], step["attack"].get("assassinate_pct")) for step in radonis["steps"]] != [(1, None), (3, 7)]:
+    fail("Archon Radonis must attack once, then roll 7% to assassinate three times")
+marius = by_key["damage_row_twice_chance_assassinate_row_5_stealth"]
+if [step["repeat"] for step in marius["steps"]] != [2]:
+    fail("Marius must attack his row twice")
+expect_hit(marius["key"], 0, {"target": "row", "assassinate_pct": 5, "assassinate_each": True})
+
 for key in ("WISP_ATTACK_ABILITY_KEY", "SUPER_WISP_ATTACK_ABILITY_KEY"):
     if not by_key[key].get("noncombat") or by_key[key]["steps"]:
         fail(f"{key}: consumable was incorrectly made into a battle attack")

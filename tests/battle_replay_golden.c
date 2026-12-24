@@ -608,6 +608,7 @@ static cJSON *GoldenAttackJson(const AttackRecipe *a) {
     GoldenAddShort(json, "curse_turns", a->curse_turns);
     GoldenAddShort(json, "levy_pct", a->levy_pct);
     GoldenAddShort(json, "assassinate_pct", a->assassinate_pct);
+    if (a->assassinate_each) cJSON_AddBoolToObject(json, "assassinate_each", true);
     GoldenAddShort(json, "mark_pct", a->mark_pct);
     GoldenAddShort(json, "self_heal_pct", a->self_heal_pct);
     GoldenAddShort(json, "self_crit_pct", a->self_crit_pct);
