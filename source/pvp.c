@@ -128,7 +128,8 @@ typedef struct {
 typedef struct {
     int duration_seconds;
     int win_banners_start, win_banners_peak_bonus, win_banners_steps_to_peak;
-    int win_banners_decline_slowdown, win_banners_floor_pct;
+    int win_banners_decline_pct, win_banners_floor_pct, win_banners_floor_lead;
+    int leaderboard_win_banners;
     int matchmaking_banner_window;
     int loss_banners, top_bot_banners;
     int ladder_banners;
@@ -140,8 +141,7 @@ typedef struct {
 } PvpEventRules;
 
 typedef struct {
-    int base_gain, base_loss, points_per_step;
-    int min_gain, max_gain, min_loss, max_loss;
+    int pot, rating_scale, min_gain;
     int window_below, window_above, daily_nexts, bot_daily_drift, level_spread;
     int squad_candidates;
     int win_gold_base, win_gold_per_level, loss_gold_pct;
@@ -204,12 +204,14 @@ typedef struct {
     int squad;
     int level;
     int trophies;
+    int banners;
     int gain;
     int loss;
     unsigned seed;
     int rune_defs[RUNE_SLOT_COUNT];
     int rune_count;
     RenownBattleBonus renown;
+    bool from_leaderboard;
     bool duel;
     char duel_id[PVP_DUEL_ID_CAP];
     char duel_name[PLAYER_NAME_CAPACITY];
@@ -239,13 +241,9 @@ static int PvpSectionInt(const cJSON *root, const char *section, const char *key
 }
 
 static void PvpRulesParse(PvpRules *r, const cJSON *root) {
-    r->base_gain = PvpSectionInt(root, "trophies", "base_gain");
-    r->base_loss = PvpSectionInt(root, "trophies", "base_loss");
-    r->points_per_step = PvpSectionInt(root, "trophies", "points_per_step");
+    r->pot = PvpSectionInt(root, "trophies", "pot");
+    r->rating_scale = PvpSectionInt(root, "trophies", "rating_scale");
     r->min_gain = PvpSectionInt(root, "trophies", "min_gain");
-    r->max_gain = PvpSectionInt(root, "trophies", "max_gain");
-    r->min_loss = PvpSectionInt(root, "trophies", "min_loss");
-    r->max_loss = PvpSectionInt(root, "trophies", "max_loss");
     r->window_below = PvpSectionInt(root, "matchmaking", "window_below");
     r->window_above = PvpSectionInt(root, "matchmaking", "window_above");
     r->daily_nexts = PvpSectionInt(root, "matchmaking", "daily_nexts");
@@ -466,8 +464,10 @@ static void PvpEventsParse(PvpEventRules *e, const cJSON *root) {
     e->win_banners_start = JsonInt(json, "win_banners_start");
     e->win_banners_peak_bonus = JsonInt(json, "win_banners_peak_bonus");
     e->win_banners_steps_to_peak = JsonInt(json, "win_banners_steps_to_peak");
-    e->win_banners_decline_slowdown = JsonInt(json, "win_banners_decline_slowdown");
+    e->win_banners_decline_pct = JsonInt(json, "win_banners_decline_pct");
     e->win_banners_floor_pct = JsonInt(json, "win_banners_floor_pct");
+    e->win_banners_floor_lead = JsonInt(json, "win_banners_floor_lead");
+    e->leaderboard_win_banners = JsonInt(json, "leaderboard_win_banners");
     e->matchmaking_banner_window = JsonInt(json, "matchmaking_banner_window");
     e->loss_banners = JsonInt(json, "loss_banners");
     e->top_bot_banners = JsonInt(json, "top_bot_banners");
@@ -483,6 +483,7 @@ static void PvpEventsParse(PvpEventRules *e, const cJSON *root) {
         PvpEventParse(&e->guild_catalog[e->guild_catalog_count++], item, true);
     }
     if (e->catalog_count == 0 || e->duration_seconds <= 0) TraceLog(LOG_FATAL, "Pvp: no events");
+    if (e->win_banners_floor_lead <= 0 || e->win_banners_decline_pct <= 0) TraceLog(LOG_FATAL, "Pvp: no banner stakes");
     if (e->guild_catalog_count > 0 && e->guild_every_cycles <= 0) TraceLog(LOG_FATAL, "Pvp: no guild event cadence");
 }
 
@@ -667,16 +668,19 @@ long long PvpDay(long long now) {
     return now / NEXUS_SECONDS_PER_DAY;
 }
 
+static double PvpExpectedWinShare(int trophies, int opponent_trophies) {
+    double gap = (double)(opponent_trophies - trophies) / PvpTableEnsure()->rules.rating_scale;
+    return 1.0 / (1.0 + pow(10.0, gap));
+}
+
 int PvpTrophyGain(int trophies, int opponent_trophies) {
     const PvpRules *r = &PvpTableEnsure()->rules;
-    int gain = r->base_gain + (opponent_trophies - trophies) / r->points_per_step;
-    return Clamp(gain, r->min_gain, r->max_gain);
+    int gain = (int)(r->pot * (1.0 - PvpExpectedWinShare(trophies, opponent_trophies)));
+    return gain > r->min_gain ? gain : r->min_gain;
 }
 
 int PvpTrophyLoss(int trophies, int opponent_trophies) {
-    const PvpRules *r = &PvpTableEnsure()->rules;
-    int loss = r->base_loss + (trophies - opponent_trophies) / r->points_per_step;
-    return Clamp(loss, r->min_loss, r->max_loss);
+    return (int)(PvpTableEnsure()->rules.pot * PvpExpectedWinShare(trophies, opponent_trophies));
 }
 
 int PvpBotTrophies(int bot, long long day) {
@@ -806,7 +810,7 @@ bool PvpOpponentFromServerMatch(const cJSON *match, int trophies, PvpOpponent *o
 
 PvpOpponent
 PvpOpponentFromDuel(const char *id, const char *name, int level, int opponent_trophies, int trophies, unsigned seed) {
-    PvpOpponent o = {.bot = -1, .squad = -1, .duel = true, .seed = seed ? seed : 1u};
+    PvpOpponent o = {.bot = -1, .squad = -1, .duel = true, .from_leaderboard = true, .seed = seed ? seed : 1u};
     StrCopy(o.duel_id, sizeof(o.duel_id), id);
     StrCopy(o.duel_name, sizeof(o.duel_name), name);
     o.level = Clamp(level, 1, PVP_LOCAL_MAX_LEVEL);
@@ -1132,19 +1136,33 @@ int PvpEventMaxBannersPerWin(int banners) {
     int ladder = e->ladder_banners;
     int step = ladder / e->win_banners_steps_to_peak;
     int midpoint = ladder / 2;
-    int peak = e->win_banners_start + e->win_banners_peak_bonus;
-    int position = banners < ladder ? banners : ladder;
-    if (position <= midpoint) return e->win_banners_start + position / step;
-    return peak - (position - midpoint) / (step * e->win_banners_decline_slowdown);
+    if (banners <= midpoint) return e->win_banners_start + banners / step;
+    long long peak = e->win_banners_start + e->win_banners_peak_bonus;
+    long long full = 100LL * ladder;
+    return (int)(peak * full / (full + (long long)e->win_banners_decline_pct * (banners - midpoint)));
+}
+
+int PvpEventLeaderboardMaxBanners(int banners) {
+    const PvpEventRules *e = &PvpTableEnsure()->events;
+    int climbed = Clamp(banners, 0, e->ladder_banners);
+    return e->leaderboard_win_banners * (e->ladder_banners - climbed) / e->ladder_banners;
+}
+
+static int PvpEventStakePct(int banners, int opponent_banners) {
+    const PvpEventRules *e = &PvpTableEnsure()->events;
+    int lead = Clamp(banners - opponent_banners, 0, e->win_banners_floor_lead);
+    return 100 - (100 - e->win_banners_floor_pct) * lead / e->win_banners_floor_lead;
 }
 
 int PvpEventBannerReward(const PvpOpponent *o, int banners, bool won) {
-    const PvpTable *t = PvpTableEnsure();
-    if (!won) return t->events.loss_banners;
-    int span = t->rules.max_gain - t->rules.min_gain;
-    int floor_pct = t->events.win_banners_floor_pct;
-    int pct = floor_pct + (100 - floor_pct) * (o->gain - t->rules.min_gain) / span;
-    return PvpEventMaxBannersPerWin(banners) * pct / 100;
+    if (!won) return PvpTableEnsure()->events.loss_banners;
+    int reward = PvpEventMaxBannersPerWin(banners) * PvpEventStakePct(banners, o->banners) / 100;
+    int leaderboard_max = PvpEventLeaderboardMaxBanners(banners);
+    return o->from_leaderboard && reward > leaderboard_max ? leaderboard_max : reward;
+}
+
+int PvpEventBotStanding(int bot, long long now) {
+    return PvpBotBanners(bot, PvpEventCycle(now), now % PvpTableEnsure()->events.duration_seconds);
 }
 
 static int PvpPickEventBot(int banners, long long cycle, long long elapsed, unsigned seed) {
@@ -1168,7 +1186,9 @@ static int PvpPickEventBot(int banners, long long cycle, long long elapsed, unsi
 
 PvpOpponent PvpEventOpponentFromBot(int bot, int level, int trophies, long long now, int side, unsigned seed) {
     const PvpSquadList *pool = PvpEventSquadPool(PvpEventForCycle(PvpEventCycle(now)), side);
-    return PvpOpponentFromBotIn(pool, bot, level, trophies, PvpDay(now), seed);
+    PvpOpponent o = PvpOpponentFromBotIn(pool, bot, level, trophies, PvpDay(now), seed);
+    o.banners = PvpEventBotStanding(bot, now);
+    return o;
 }
 
 PvpOpponent PvpEventOpponentGenerate(int level, int trophies, int banners, long long now, int side, unsigned seed) {

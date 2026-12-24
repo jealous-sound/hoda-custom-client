@@ -94,15 +94,20 @@ ORIGINAL_WEEKLY_LADDER_GEMS = (
     (751, 1000, 20),
 )
 
+STRAIGHT_LINE_STAKES_FOR_CLIENTS_UP_TO_0_49 = {
+    "base_gain": 20,
+    "base_loss": 20,
+    "points_per_step": 20,
+    "max_gain": 39,
+    "min_loss": 0,
+    "max_loss": 39,
+}
 RULES = {
     "trophies": {
-        "base_gain": 30,
-        "base_loss": 15,
-        "points_per_step": 40,
-        "min_gain": 8,
-        "max_gain": 60,
-        "min_loss": 5,
-        "max_loss": 40,
+        "pot": 40,
+        "rating_scale": 400,
+        "min_gain": 1,
+        **STRAIGHT_LINE_STAKES_FOR_CLIENTS_UP_TO_0_49,
     },
     "matchmaking": {
         "window_below": 150,
@@ -110,6 +115,7 @@ RULES = {
         "daily_nexts": 10,
         "bot_daily_drift": 40,
         "level_spread": 2,
+        "player_attacks_per_day": 6,
     },
     "squads": {
         "candidates": 6,
@@ -260,13 +266,17 @@ GUILD_PRIZE_LINE = re.compile(
 )
 GUILD_PRIZE_ARTICLES = {"a": 1, "an": 1}
 
+FLATTEST_DECLINE_FOR_CLIENTS_UP_TO_0_49 = {"win_banners_decline_slowdown": 1}
 EVENTS = {
     "duration_seconds": 259200,
     "win_banners_start": 25,
     "win_banners_peak_bonus": 5,
     "win_banners_steps_to_peak": 10,
-    "win_banners_decline_slowdown": 2,
+    "win_banners_decline_pct": 135,
     "win_banners_floor_pct": 60,
+    "win_banners_floor_lead": 200,
+    "leaderboard_win_banners": 10,
+    **FLATTEST_DECLINE_FOR_CLIENTS_UP_TO_0_49,
     "matchmaking_banner_window": 150,
     "loss_banners": 0,
     "top_bot_banners": 3000,

@@ -9325,14 +9325,41 @@ static void TestPvpMatchingStaysInTheTrophyWindow(void) {
     assert(past_the_top.bot >= 0 && past_the_top.bot < PvpTableEnsure()->bot_count);
 }
 
+typedef struct {
+    int win, loss;
+} PvpTestOffer;
+
+static bool PvpTestSomeOpponentOffers(PvpTestOffer offer) {
+    for (int opponent = 0; opponent <= 4000; opponent++)
+        if (PvpTrophyGain(2000, opponent) == offer.win && PvpTrophyLoss(2000, opponent) == offer.loss) return true;
+    return false;
+}
+
+static void TestPvpTrophyStakesMatchOffersFilmedInTheOriginal(void) {
+    const PvpTestOffer filmed_below_1900_trophies[] = {
+        {28, 11}, {23, 16}, {10, 29}, {26, 13}, {11, 28}, {13, 26}, {22, 17}, {7, 32}, {2, 37}
+    };
+    for (int i = 0; i < (int)(sizeof(filmed_below_1900_trophies) / sizeof(filmed_below_1900_trophies[0])); i++)
+        assert(PvpTestSomeOpponentOffers(filmed_below_1900_trophies[i]));
+}
+
+static void TestPvpTrophyStakesDependOnlyOnTheTrophyGap(void) {
+    const struct {
+        int gap, win, loss;
+    } stakes[] = {{-1000, 1, 39}, {-400, 3, 36}, {-200, 9, 30}, {0, 20, 20}, {200, 30, 9}, {400, 36, 3}, {1000, 39, 0}};
+    for (int i = 0; i < (int)(sizeof(stakes) / sizeof(stakes[0])); i++) {
+        for (int trophies = 1000; trophies <= 7000; trophies += 1500) {
+            assert(PvpTrophyGain(trophies, trophies + stakes[i].gap) == stakes[i].win);
+            assert(PvpTrophyLoss(trophies, trophies + stakes[i].gap) == stakes[i].loss);
+        }
+    }
+}
+
 static void TestPvpTrophyBounds(void) {
     const PvpRules *rules = &PvpTableEnsure()->rules;
-    assert(PvpTrophyGain(1000, 1000) == rules->base_gain);
-    assert(PvpTrophyLoss(1000, 1000) == rules->base_loss);
-    assert(PvpTrophyGain(0, 1000000) == rules->max_gain);
-    assert(PvpTrophyGain(1000000, 0) == rules->min_gain);
-    assert(PvpTrophyLoss(1000000, 0) == rules->max_loss);
-    assert(PvpTrophyLoss(0, 1000000) == rules->min_loss);
+    assert(PvpTrophyGain(0, 1000000) == rules->pot && PvpTrophyLoss(0, 1000000) == 0);
+    assert(PvpTrophyGain(1000000, 0) == rules->min_gain && PvpTrophyLoss(1000000, 0) == rules->pot);
+    assert(rules->min_gain > 0);
 
     PlayerPvp pvp = {.trophies = 3};
     PvpOpponent o = PvpOpponentGenerate(10, 3, 20000, 5);
@@ -10544,6 +10571,8 @@ static void TestPvpEventSquadBuffCountsOncePerEvent(void) {
     assert(player.missions.counters[MISSION_STAT_EVENT_BUFFED_SQUADS] == 1);
 }
 
+#define PVP_ORIGINAL_LADDER_BANNERS 4000
+
 static void TestPvpBannerCurvePeaksAtTheLadderMidpoint(void) {
     const PvpEventRules *rules = &PvpTableEnsure()->events;
     int ladder = rules->ladder_banners;
@@ -10551,14 +10580,46 @@ static void TestPvpBannerCurvePeaksAtTheLadderMidpoint(void) {
     assert(PvpEventMaxBannersPerWin(0) == start);
     assert(PvpEventMaxBannersPerWin(ladder / rules->win_banners_steps_to_peak) == start + 1);
     assert(PvpEventMaxBannersPerWin(ladder / 2) == peak);
-    int end = PvpEventMaxBannersPerWin(ladder);
-    assert(end < peak && end > start);
-    assert(PvpEventMaxBannersPerWin(ladder * 3) == end);
-    for (int banners = 0; banners <= ladder; banners += 50) assert(PvpEventMaxBannersPerWin(banners) <= peak);
-    PvpOpponent weak = {.gain = PvpTableEnsure()->rules.min_gain};
-    PvpOpponent strong = {.gain = PvpTableEnsure()->rules.max_gain};
-    assert(PvpEventBannerReward(&strong, ladder / 2, true) == peak);
-    assert(PvpEventBannerReward(&weak, ladder / 2, true) < peak);
+    for (int banners = ladder / 2; banners <= ladder * 5; banners += 50)
+        assert(PvpEventMaxBannersPerWin(banners + 50) <= PvpEventMaxBannersPerWin(banners));
+}
+
+static void TestPvpBannerMaximumFallsAsItDidInTheOriginal(void) {
+    const struct {
+        int banners, max_per_win;
+    } original[] = {{3557, 20}, {3984, 18}, {5203, 14}, {10000, 8}, {17000, 4}};
+    for (int i = 0; i < (int)(sizeof(original) / sizeof(original[0])); i++) {
+        int ladder = PvpTableEnsure()->events.ladder_banners;
+        int banners = original[i].banners * ladder / PVP_ORIGINAL_LADDER_BANNERS;
+        assert(abs(PvpEventMaxBannersPerWin(banners) - original[i].max_per_win) <= 1);
+    }
+}
+
+static void TestPvpBannerStakeShrinksWithTheLeadOverTheOpponent(void) {
+    const PvpEventRules *rules = &PvpTableEnsure()->events;
+    int banners = rules->ladder_banners / 2, peak = PvpEventMaxBannersPerWin(banners);
+    PvpOpponent equal = {.banners = banners}, ahead = {.banners = banners * 3};
+    PvpOpponent behind = {.banners = banners - rules->win_banners_floor_lead / 2};
+    PvpOpponent far_behind = {.banners = 0};
+    PvpOpponent richer_in_trophies = {.banners = banners, .trophies = 7000, .gain = 39};
+    assert(PvpEventBannerReward(&equal, banners, true) == peak);
+    assert(PvpEventBannerReward(&ahead, banners, true) == peak);
+    assert(PvpEventBannerReward(&richer_in_trophies, banners, true) == peak);
+    assert(PvpEventBannerReward(&far_behind, banners, true) == peak * rules->win_banners_floor_pct / 100);
+    assert(PvpEventBannerReward(&behind, banners, true) < peak);
+    assert(PvpEventBannerReward(&behind, banners, true) > PvpEventBannerReward(&far_behind, banners, true));
+    assert(PvpEventBannerReward(&ahead, banners, false) == 0);
+}
+
+static void TestPvpLeaderboardAttacksWinFewerBannersUntilNone(void) {
+    int ladder = PvpTableEnsure()->events.ladder_banners;
+    PvpOpponent picked = {.banners = ladder * 2, .from_leaderboard = true};
+    assert(PvpEventBannerReward(&picked, 0, true) == 10);
+    assert(PvpEventBannerReward(&picked, ladder / 2, true) == 5);
+    assert(PvpEventBannerReward(&picked, ladder, true) == 0);
+    assert(PvpEventBannerReward(&picked, ladder * 3, true) == 0);
+    assert(PvpOpponentFromDuel("rival", "Rival", 10, 900, 0, 3).from_leaderboard);
+    assert(!PvpOpponentGenerate(10, 0, 20000, 8).from_leaderboard);
 }
 
 static void TestPvpEventResultsKeepNineteenUnclaimedFirst(void) {
@@ -10585,6 +10646,7 @@ static void TestPvpEventMatchmakingFollowsBanners(void) {
     for (unsigned seed = 1; seed < 60; seed++) {
         PvpOpponent o = PvpEventOpponentGenerate(30, 500, 900, now, 0, seed);
         assert(abs(PvpBotBanners(o.bot, cycle, elapsed) - 900) <= rules->matchmaking_banner_window);
+        assert(o.banners == PvpBotBanners(o.bot, cycle, elapsed) && o.banners == PvpEventBotStanding(o.bot, now));
         PvpOpponent again = PvpEventOpponentGenerate(30, 500, 900, now, 0, seed);
         assert(memcmp(&o, &again, sizeof(o)) == 0);
     }
@@ -11960,7 +12022,7 @@ static void TestBattleStartSendsTheBattleTheClientPlays(void) {
 
 #define TEST_GROWN_RIVAL_CONSUME_XP 40000
 #define TEST_GROWN_RIVAL_REPLY                                                                                         \
-    "{\"id\":\"champion\",\"name\":\"Varric\",\"level\":40,\"trophies\":900,\"hero_builds\":true,"                     \
+    "{\"id\":\"champion\",\"name\":\"Varric\",\"level\":40,\"trophies\":900,\"banners\":640,\"hero_builds\":true,"     \
     "\"units\":[{\"slot\":0,\"id\":\"UNIT_VIVIENNE\",\"tier\":\"II\",\"level\":9,\"consume_xp\":40000,"                \
     "\"ascended\":true,\"gear\":[\"templar_shield\",\"\",\"winterweight\",\"\",\"\"],"                                 \
     "\"fortify\":[{\"slot\":0,\"id\":\"UNIT_ELVENMAGE\",\"tier\":\"II\"},"                                             \
@@ -12006,6 +12068,7 @@ static void TestADuelIsFoughtAgainstTheRivalsHeroBuilds(void) {
     const BattleRoster *enemy = &g->battle.enemy_roster;
     const Character *grown = &enemy->chars[0];
     assert(g->guild.duel.hero_builds && g->guild.duel.unit_count == 2);
+    assert(g->pvp_opponent.banners == 640 && g->pvp_opponent.from_leaderboard);
     assert(enemy->hero_builds && enemy->present[0] && enemy->present[1] && !enemy->present[2]);
     assert(grown->ascended && grown->tier == TIER_II && grown->level == 9);
     assert(grown->consume_xp == TEST_GROWN_RIVAL_CONSUME_XP && grown->crit_chance > bare.chars[0].crit_chance);
@@ -12058,17 +12121,68 @@ static void TestPvpMatchAsksTheServerForTheOpponent(void) {
     cJSON *fields = GamePvpMatchFields(&ladder);
     assert(!strcmp(JsonStr(fields, "action"), "pvp_match") && !JsonBool(fields, "event"));
     assert(!cJSON_GetObjectItemCaseSensitive(fields, "bot") && !cJSON_GetObjectItemCaseSensitive(fields, "next"));
+    assert(JsonBool(fields, "players"));
     cJSON_Delete(fields);
 
     GamePvpMatchRequest next = {.event = true, .bot = GAME_PVP_MATCHMAKING, .next = true};
     fields = GamePvpMatchFields(&next);
     assert(JsonBool(fields, "event") && JsonBool(fields, "next") && !cJSON_GetObjectItemCaseSensitive(fields, "bot"));
+    assert(!cJSON_GetObjectItemCaseSensitive(fields, "players"));
     cJSON_Delete(fields);
 
     GamePvpMatchRequest chosen = {.event = true, .bot = 0};
     fields = GamePvpMatchFields(&chosen);
     assert(cJSON_IsNumber(cJSON_GetObjectItemCaseSensitive(fields, "bot")) && JsonInt(fields, "bot") == 0);
     cJSON_Delete(fields);
+
+    chosen.event = false;
+    fields = GamePvpMatchFields(&chosen);
+    assert(!cJSON_GetObjectItemCaseSensitive(fields, "players"));
+    cJSON_Delete(fields);
+}
+
+#define TEST_MATCHED_PLAYER_REPLY                                                                                      \
+    "{\"match\":{\"id\":9,\"bot\":0,\"squad\":0,\"level\":40,\"trophies\":900,\"seed\":77,\"player\":\"champion\"},"        \
+    "\"rival\":" TEST_GROWN_RIVAL_REPLY "}"
+
+static void TestAMatchedPlayerIsFoughtThroughTheMatch(void) {
+    static Game game;
+    Game *g = &game;
+    memset(g, 0, sizeof(*g));
+    ProgressionInitializePlayerDefaults(&g->player);
+    PlayerLoadRoster(&g->player, HOD_CACHE "characters.json", HOD_CACHE "player_starter.json");
+    g->battle_is_pvp = true;
+    g->player.pvp.trophies = 800;
+
+    cJSON *granted = cJSON_Parse(TEST_MATCHED_PLAYER_REPLY);
+    PvpOpponent offered;
+    assert(GameMatchedOpponent(granted, g->player.pvp.trophies, &offered));
+    GamePvpMatchRequest ladder = {.bot = GAME_PVP_MATCHMAKING, .return_screen = SCREEN_PVP_HUB};
+    GameTakePvpMatch(g, offered, (GamePvpMatch){.id = 9, .at = ServerNow()}, &ladder);
+    const PvpOpponent *rival = &g->pvp_opponent;
+    assert(rival->duel && !rival->from_leaderboard && g->pvp_can_next && GameFacesMatchedPlayer(g));
+    assert(!strcmp(PvpOpponentName(rival), "Varric") && rival->seed == 77 && rival->level == 40);
+    assert(rival->gain == PvpTrophyGain(800, 900) && rival->loss == PvpTrophyLoss(800, 900));
+
+    PvpOpponentRoster(&g->battle.enemy_roster, rival);
+    assert(g->battle.enemy_roster.hero_builds && g->battle.enemy_roster.chars[0].ascended);
+    cJSON *fields = GameBattleStartFields(g);
+    assert(JsonInt(fields, "match") == 9 && !JsonBool(fields, "event"));
+    assert(!cJSON_GetObjectItemCaseSensitive(fields, "duel"));
+    assert(JsonBool(cJSON_GetObjectItemCaseSensitive(fields, "enemy"), "hero_builds"));
+    cJSON_Delete(fields);
+    for (unsigned seed = 1; seed <= 4; seed++) AssertBattleStartReplaysTheBattle(g, seed);
+
+    PlayerPvpBattle fought = PvpRecordAttack(&g->player.pvp, rival, true, ServerNow());
+    assert(!strcmp(fought.opponent_id, "champion") && !strcmp(fought.opponent, "Varric"));
+    assert(PvpAttackCooldownLeft(&g->player.pvp, "champion", ServerNow()) > 0);
+
+    cJSON_ReplaceItemInObject(cJSON_GetObjectItemCaseSensitive(granted, "rival"), "units", cJSON_CreateArray());
+    assert(!GameMatchedOpponent(granted, 800, &offered));
+    cJSON_DeleteItemFromObject(granted, "rival");
+    assert(GameMatchedOpponent(granted, 800, &offered) && !offered.duel && offered.bot == 0);
+    cJSON_Delete(granted);
+    PlayerUnloadRoster(&g->player);
 }
 
 static void GameTestSettlePvpMatch(cJSON *reply) {
@@ -14088,6 +14202,9 @@ int main(void) {
     TestTwoBadgesLeaveTheNameTheRestOfTheRow();
     TestBattleFeetSitOnPadsWhoseBottomsShareOnePlane();
     TestPvpBannerCurvePeaksAtTheLadderMidpoint();
+    TestPvpBannerMaximumFallsAsItDidInTheOriginal();
+    TestPvpBannerStakeShrinksWithTheLeadOverTheOpponent();
+    TestPvpLeaderboardAttacksWinFewerBannersUntilNone();
     TestPvpEventResultsKeepNineteenUnclaimedFirst();
     TestPvpEventMatchmakingFollowsBanners();
     TestPvpSquadRulesCapAndListRarities();
@@ -14140,10 +14257,13 @@ int main(void) {
     TestPvpLadderLeavesEventOnlySquadsToTheEvents();
     TestPvpOpponentsGrowStrongerUpTheLadder();
     TestPvpMatchingStaysInTheTrophyWindow();
+    TestPvpTrophyStakesMatchOffersFilmedInTheOriginal();
+    TestPvpTrophyStakesDependOnlyOnTheTrophyGap();
     TestPvpTrophyBounds();
     TestPvpNextsResetDaily();
     TestPvpMatchAsksTheServerForTheOpponent();
     TestPvpMatchWaitsForTheServersReply();
+    TestAMatchedPlayerIsFoughtThroughTheMatch();
     TestPvpOpponentFromServerMatchRebuildsTheBot();
     TestPvpDefenseLogWaitsForFirstBattleAndCapsAttacks();
     TestPvpTheSecondSquadDefendsTheProvingGrounds();
