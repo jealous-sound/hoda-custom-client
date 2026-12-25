@@ -38,13 +38,11 @@ typedef enum {
 
 typedef struct {
     const Character *ch;
-    Texture2D portrait;
+    FramedPortrait portrait;
     Texture2D coin;
     Texture2D init_icon;
     const char *name;
-    const char *rarity;
     const char *speed;
-    Color rarity_color;
     char info[320];
     char description[1280];
     int level, max_level;
@@ -147,6 +145,7 @@ typedef struct {
     RosterFilter filter;
     char group[CHARACTER_GROUP_KEY_CAPACITY];
     long long event_cycle;
+    bool shows_original_rarity;
     RosterMenu menu;
     RosterFilterRow filter_rows[ROSTER_FILTER_ROW_CAPACITY];
     int filter_row_count;
@@ -236,27 +235,45 @@ static void HeroesAppendSentence(char *dst, int cap, const char *sentence) {
     snprintf(dst + len, cap - len, "%s%s", len ? "  " : "", sentence);
 }
 
+const char *HeroRarityName(const Character *ch) {
+    static const char *const keys[RARITY_MYTHIC + 1] = {
+        [RARITY_COMMON] = "RARITY_COMMON",
+        [RARITY_UNCOMMON] = "RARITY_UNCOMMON",
+        [RARITY_RARE] = "RARITY_RARE",
+        [RARITY_EPIC] = "RARITY_EPIC",
+        [RARITY_LEGENDARY] = "RARITY_LEGENDARY",
+        [RARITY_MYTHIC] = "HODA_RARITY_MYTHIC",
+    };
+    return LocGet(keys[CharacterShownRarity(ch)]);
+}
+
+Color HeroRarityColor(const Character *ch) {
+    static const Color colors[RARITY_MYTHIC + 1] = {
+        [RARITY_COMMON] = {195, 141, 77, 255},
+        [RARITY_UNCOMMON] = {173, 171, 163, 255},
+        [RARITY_RARE] = {255, 242, 154, 255},
+        [RARITY_EPIC] = {236, 78, 68, 255},
+        [RARITY_LEGENDARY] = {182, 252, 240, 255},
+        [RARITY_MYTHIC] = {255, 0, 255, 255},
+    };
+    return colors[CharacterShownRarity(ch)];
+}
+
+static FramedPortrait HeroPortraitLoad(const Character *ch) {
+    return FramedPortraitLoad(ch->icon_prefab[ch->tier], PortraitRarityOf(ch));
+}
+
+Texture2D HeroCardPortrait(const HeroCard *card) {
+    const Character *ch = card->ch;
+    FramedPortrait *held = &((HeroCard *)card)->portrait;
+    return FramedPortraitTexture(held, ch->icon_prefab[ch->tier], PortraitRarityOf(ch));
+}
+
 static void HeroCardBuild(HeroCard *card, const Character *ch) {
     card->ch = ch;
     card->coin = GuiTex(ch->giant || ch->faction == FACTION_ALL ? GUI_COIN_LARGE : GUI_COIN_LARGE + (int)ch->faction);
 
     card->name = CharacterName(ch);
-
-    static const char *const rarity_keys[] = {
-        "", "RARITY_COMMON", "RARITY_UNCOMMON", "RARITY_RARE", "RARITY_EPIC", "RARITY_LEGENDARY", "RARITY_MYTHIC"
-    };
-    static const Color rarity_colors[] = {
-        {255, 255, 255, 255},
-        {195, 141, 77, 255},
-        {173, 171, 163, 255},
-        {255, 242, 154, 255},
-        {236, 78, 68, 255},
-        {182, 252, 240, 255},
-        {255, 0, 255, 255},
-    };
-    Rarity shown = CharacterShownRarity(ch);
-    card->rarity = shown == RARITY_MYTHIC ? LocGet("HODA_RARITY_MYTHIC") : LocGet(rarity_keys[shown]);
-    card->rarity_color = rarity_colors[shown];
 
     card->speed = LocGet(
         ch->speed == SPEED_QUICK  ? "INITIATIVE_FAST"
@@ -498,6 +515,7 @@ static void RosterRefreshOrder(Roster *r, const Player *p) {
     static RosterSortKey keys[PLAYER_ROSTER_CAPACITY];
     r->order_count = 0;
     r->event_cycle = RosterEventCycle();
+    r->shows_original_rarity = OriginalRarityShown();
     const RosterFilterFacts *facts = RosterGatherFilterFacts(p, r->event_cycle);
     for (int i = 0; i < p->roster_count; i++) {
         const Character *ch = &p->roster[i];
@@ -578,6 +596,12 @@ static void RosterOpenMenu(Roster *r, const Player *p, RosterMenu menu) {
     char groups[ROSTER_MAX_GROUPS][CHARACTER_GROUP_KEY_CAPACITY];
     int group_count = RosterOwnedGroups(p, groups);
     for (int g = 0; g < group_count; g++) RosterAddFilterRow(r, p, facts, ROSTER_FILTER_GROUP, groups[g]);
+}
+
+static void RosterFollowShownRarity(Roster *r, const Player *p) {
+    if (r->shows_original_rarity == OriginalRarityShown()) return;
+    RosterRefreshOrder(r, p);
+    if (r->menu == ROSTER_MENU_FILTER) RosterOpenMenu(r, p, r->menu);
 }
 
 static void RosterToggleMenu(Roster *r, const Player *p, RosterMenu menu) {
@@ -690,6 +714,7 @@ static bool RosterScrolling(const Roster *r) {
 static int
 RosterDraw(Roster *r, const HeroCard *cards, const Player *p, bool input, RosterCardDrawFn draw, const void *context) {
     RosterSyncEvent(r, p);
+    RosterFollowShownRarity(r, p);
     RosterDrawTray();
 
     r->category.label = RosterFilterTitle(r->filter, r->group);
@@ -771,7 +796,7 @@ void HeroesInitialize(Heroes *h, const Player *p) {
         HeroCard *card = &h->cards[i];
         const Character *ch = &p->roster[i];
         HeroCardBuild(card, ch);
-        card->portrait = GuiPortraitLoad(ch->icon_prefab[ch->tier], PortraitRarityOf(ch));
+        card->portrait = HeroPortraitLoad(ch);
     }
     RosterInitialize(&h->roster, p);
     h->roster.pin_squad = true;
@@ -793,7 +818,7 @@ bool HeroesSyncRoster(Heroes *h, const Player *p) {
         HeroCard *card = &h->cards[i];
         const Character *ch = &p->roster[i];
         HeroCardBuild(card, ch);
-        card->portrait = GuiPortraitLoad(ch->icon_prefab[ch->tier], PortraitRarityOf(ch));
+        card->portrait = HeroPortraitLoad(ch);
     }
     h->card_count = p->roster_count;
     RosterRefreshOrder(&h->roster, p);
@@ -814,9 +839,7 @@ bool HeroesCloseDetails(Heroes *h) {
 }
 
 void HeroesRebuildCard(Heroes *h, const Player *p, int index) {
-    Texture2D portrait = h->cards[index].portrait;
     HeroCardBuild(&h->cards[index], &p->roster[index]);
-    h->cards[index].portrait = portrait;
     RosterRefreshOrder(&h->roster, p);
 }
 
@@ -824,7 +847,7 @@ void HeroesApplyConsume(Heroes *h, const Player *p, const int *seeds, int seed_c
     bool *removed = (bool *)MemAlloc((unsigned int)h->card_count);
     for (int i = 0; i < seed_count; i++) {
         removed[seeds[i]] = true;
-        UnloadTexture(h->cards[seeds[i]].portrait);
+        FramedPortraitUnload(&h->cards[seeds[i]].portrait);
     }
     int kept = 0;
     for (int i = 0; i < h->card_count; i++) {
@@ -841,14 +864,14 @@ void HeroesApplyConsume(Heroes *h, const Player *p, const int *seeds, int seed_c
 
     HeroCard *card = &h->cards[target];
     const Character *ch = &p->roster[target];
-    UnloadTexture(card->portrait);
+    FramedPortraitUnload(&card->portrait);
     HeroCardBuild(card, ch);
-    card->portrait = GuiPortraitLoad(ch->icon_prefab[ch->tier], PortraitRarityOf(ch));
+    card->portrait = HeroPortraitLoad(ch);
     RosterRefreshOrder(&h->roster, p);
 }
 
 void HeroesDestroy(Heroes *h) {
-    for (int i = 0; i < h->card_count; i++) UnloadTexture(h->cards[i].portrait);
+    for (int i = 0; i < h->card_count; i++) FramedPortraitUnload(&h->cards[i].portrait);
     MemFree(h->cards);
     h->cards = NULL;
     h->card_count = 0;
@@ -1049,7 +1072,7 @@ static void HeroesDrawDetailsHead(const HeroCard *card, Rectangle bounds) {
 
     Rectangle name = UiRect(plaque, 0.5f, 0.35f, 0.7f, 0.27f), rarity = UiRect(plaque, 0.5f, 0.64f, 0.7f, 0.2f);
     HeroesDrawFitted(font, card->name, name, 24.0f * scale, (Color){230, 230, 230, 255});
-    HeroesDrawFitted(font, card->rarity, rarity, 18.0f * scale, card->rarity_color);
+    HeroesDrawFitted(font, HeroRarityName(card->ch), rarity, 18.0f * scale, HeroRarityColor(card->ch));
 }
 
 static void HeroesDrawDetailsLevel(const HeroCard *card, Rectangle body) {
@@ -1169,6 +1192,17 @@ static Rectangle RosterCardPortrait(Rectangle cell) {
     return UiRect(cell, 0.5f, 0.5f, 0.85f, 0.85f);
 }
 
+static Rectangle RosterCardCornerBadge(Rectangle cell) {
+    float size = cell.height * 0.2f;
+    return UiRect(cell, 0.14f, 0.06f, size, size);
+}
+
+static float RosterCardStarsLeftLimit(Rectangle cell, const RosterCardState *state) {
+    if (!state->in_squad && !state->away) return cell.x;
+    Rectangle badge = RosterCardCornerBadge(cell);
+    return badge.x + badge.width;
+}
+
 static void RosterDrawCard(const HeroCard *card, Rectangle cell, const RosterCardState *state) {
     Font font = GuiFont(FNT_MENU);
     Color tint = state->in_use || state->away ? (Color){110, 110, 110, 255} : WHITE;
@@ -1176,8 +1210,7 @@ static void RosterDrawCard(const HeroCard *card, Rectangle cell, const RosterCar
     if (state->fortified)
         UiDrawTexture(GuiTex(GUI_ROSTER_FORTIFIED), HudFitRect(cell, 0.5f, 0.5f, 1.9f, 0.96f, 0.97f), tint);
     Rectangle portrait = RosterCardPortrait(cell);
-    UiDrawTexture(card->portrait, portrait, tint);
-    HeroStarsDrawOnPortrait(card->ch->star_rank, portrait, tint);
+    UiDrawTexture(HeroCardPortrait(card), portrait, tint);
 
     float bh = cell.height * 0.06f, bw = bh * 10.0f;
     Rectangle bar = {cell.x + (cell.width - bw) * 0.68f, cell.y + (cell.height - bh) * 0.855f, bw, bh};
@@ -1214,15 +1247,10 @@ static void RosterDrawCard(const HeroCard *card, Rectangle cell, const RosterCar
         float size = cell.height * 0.6f;
         UiDrawTexture(GuiTex(GUI_CONSUME_IN_USE), UiRect(cell, 0.5f, 0.28f, size, size), WHITE);
     }
-    if (state->in_squad) {
-        float size = cell.height * 0.2f;
-        UiDrawTexture(GuiTex(GUI_GALLERY_IN_SQUAD), UiRect(cell, 0.14f, 0.06f, size, size), WHITE);
-    }
+    if (state->in_squad) UiDrawTexture(GuiTex(GUI_GALLERY_IN_SQUAD), RosterCardCornerBadge(cell), WHITE);
     Texture2D away_badge = state->away ? ExpeditionTexture(EXPEDITION_AWAY_BADGE_ART) : (Texture2D){0};
-    if (away_badge.id) {
-        float size = cell.height * 0.2f;
-        UiDrawTexture(away_badge, UiRect(cell, 0.14f, 0.06f, size, size), WHITE);
-    }
+    if (away_badge.id) UiDrawTexture(away_badge, RosterCardCornerBadge(cell), WHITE);
+    HeroStarsDrawOnPortrait(card->ch->star_rank, portrait, RosterCardStarsLeftLimit(cell, state), tint);
 }
 
 typedef struct {
@@ -1495,7 +1523,7 @@ HeroesButton HeroesDraw(Heroes *h, Player *p) {
     if (h->drag_icon >= 0) {
         Vector2 m = UiMouse();
         if (m.x < ROSTER_PANEL_WIDTH) {
-            Texture2D pt = h->cards[h->drag_icon].portrait;
+            Texture2D pt = HeroCardPortrait(&h->cards[h->drag_icon]);
             float sz = 82.0f * 0.85f * 1.9f;
             Rectangle dst = {m.x - sz * 0.5f, m.y - sz * 0.5f, sz, sz};
             UiDrawTexture(pt, dst, WHITE);

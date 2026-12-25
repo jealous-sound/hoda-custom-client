@@ -1181,7 +1181,10 @@ static bool HomeSquadPlayAttackAt(HomeSquad *squad, Ray ray) {
 }
 
 static void HomeSquadUpdate(HomeSquad *squad, float dt) {
-    for (int s = 0; s < SQUAD_SLOT_COUNT; s++) HomeSquadUnitUpdate(&squad->units[s], dt);
+    for (int s = 0; s < SQUAD_SLOT_COUNT; s++) {
+        HomeSquadUnitUpdate(&squad->units[s], dt);
+        SquadPadFollowShownRarity(&squad->pad[s]);
+    }
 }
 
 static void HomeSquadDrawPads(HomeSquad *squad) {

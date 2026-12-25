@@ -574,7 +574,9 @@ static void ConsumeDrawDragged(const ConsumeScreen *c, const Heroes *h) {
     if (!c->dragging || c->press_index < 0 || m.x >= CONSUME_PANEL_WIDTH) return;
     float size = 82.0f * 0.85f * 1.9f;
     UiDrawTexture(
-        h->cards[c->press_index].portrait, (Rectangle){m.x - size * 0.5f, m.y - size * 0.5f, size, size}, WHITE
+        HeroCardPortrait(&h->cards[c->press_index]),
+        (Rectangle){m.x - size * 0.5f, m.y - size * 0.5f, size, size},
+        WHITE
     );
 }
 
@@ -1118,7 +1120,7 @@ static void ConsumeDrawMultiConfirm(ConsumeScreen *c, Heroes *h, Player *p) {
         Rectangle slot = UiRect(units, unit_x[s], 0.0f, 0.12f, 1.0f);
         float icon_size = fminf(slot.width, slot.height * 0.7f);
         Rectangle icon = UiRect(slot, 0.5f, 0.0f, icon_size, icon_size);
-        UiDrawTexture(h->cards[c->seeds[s]].portrait, icon, WHITE);
+        UiDrawTexture(HeroCardPortrait(&h->cards[c->seeds[s]]), icon, WHITE);
         char count[16];
         snprintf(count, sizeof(count), "x%d", c->multi_counts[s]);
         Rectangle label = {slot.x, icon.y + icon.height, slot.width, slot.height - icon.height};

@@ -23,7 +23,8 @@ typedef struct {
     int weight;
     int rarity;
     PortraitRarity portrait_rarity;
-    Texture2D texture;
+    FramedPortrait portrait;
+    Texture2D rune_icon;
 } ChallengeDrop;
 
 typedef struct {
@@ -217,10 +218,10 @@ ChallengeDropAward ChallengeDropAwardFromReply(const ChallengeDropTable *table, 
 Texture2D ChallengeDropTexture(const ChallengeDrop *drop) {
     if (!drop) return (Texture2D){0};
     ChallengeDrop *cached = (ChallengeDrop *)drop;
-    if (cached->texture.id) return cached->texture;
-    cached->texture = drop->kind == CHALLENGE_DROP_UNIT ? GuiPortraitLoad(drop->icon, drop->portrait_rarity)
-                                                        : RuneIconLoad(drop->icon);
-    return cached->texture;
+    if (drop->kind == CHALLENGE_DROP_UNIT)
+        return FramedPortraitTexture(&cached->portrait, drop->icon, drop->portrait_rarity);
+    if (!cached->rune_icon.id) cached->rune_icon = RuneIconLoad(drop->icon);
+    return cached->rune_icon;
 }
 
 static Texture2D ChallengeDropPreviewTexture(ChallengeDropPreview preview) {

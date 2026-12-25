@@ -1472,8 +1472,12 @@ void HeroesBackgroundInitialize(
 }
 
 void HeroesBackgroundUpdate(HeroesBackground *scene, float dt) {
-    for (int s = 0; s < HERO_SCENE_UNIT_COUNT; s++) HomeSquadUnitUpdate(&scene->units[s], dt);
+    for (int s = 0; s < HERO_SCENE_UNIT_COUNT; s++) {
+        HomeSquadUnitUpdate(&scene->units[s], dt);
+        SquadPadFollowShownRarity(&scene->pad[s]);
+    }
     if (scene->drag.active) HomeSquadUnitUpdate(&scene->drag.unit, dt);
+    SquadPadFollowShownRarity(&scene->drag.pad);
     HeroFxUpdate(scene, dt);
     if (scene->consume_board) ConsumeEnvUpdate(&scene->consume_env, dt);
     if (scene->row_bonus_effect != HFX_NONE) {

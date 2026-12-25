@@ -98,6 +98,7 @@ typedef struct {
 
 typedef struct {
     Rarity rarity;
+    int original_stars;
     Faction faction;
     float base_scale;
     bool tall;
@@ -652,6 +653,7 @@ static Texture2D PackSceneFactionTexture(PackScene *scene, Faction faction) {
 static void PackSceneDrawResultPad(PackScene *scene, float time, PackReveal reveal) {
     if (!scene->pads_loaded || time < PACK_BASE_REVEAL) return;
     SquadPad base = PackScenePad(scene, reveal.rarity);
+    base.original_stars = reveal.original_stars;
 
     float scale = reveal.base_scale > 0.0f ? reveal.base_scale : 1.0f;
     Matrix pad, emblem;

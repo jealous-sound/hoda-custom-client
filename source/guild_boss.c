@@ -128,7 +128,7 @@ typedef struct {
     bool loaded;
     bool found;
     Character character;
-    Texture2D portrait;
+    FramedPortrait portrait;
 } GuildBossLook;
 
 static GuildBossLook guild_boss_looks[GUILD_BOSS_CAPACITY];
@@ -143,13 +143,16 @@ static const GuildBossLook *GuildBossLookAt(int index) {
     look->found = GuildBossRoster(&roster, boss);
     if (!look->found) return look;
     look->character = roster.chars[SQUAD_SLOT_LARGE];
-    look->portrait = GuiPortraitLoad(look->character.icon_prefab[GUILD_BOSS_TIER], PortraitRarityOf(&look->character));
     return look;
 }
 
 Texture2D GuildBossPortrait(int index) {
     const GuildBossLook *look = GuildBossLookAt(index);
-    return look ? look->portrait : (Texture2D){0};
+    if (!look || !look->found) return (Texture2D){0};
+    const Character *boss = &look->character;
+    return FramedPortraitTexture(
+        &guild_boss_looks[index].portrait, boss->icon_prefab[GUILD_BOSS_TIER], PortraitRarityOf(boss)
+    );
 }
 
 const char *GuildBossName(int index) {

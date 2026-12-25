@@ -155,7 +155,7 @@ static Rarity NexusRecapTileRarity(const NexusRecap *recap, const Player *player
 }
 
 static Rarity NexusRecapTileFrameRarity(const NexusRecap *recap, const Player *player, int index) {
-    return PortraitRarityOf(&player->roster[recap->award.unit_roster[index]]).framed;
+    return PortraitFrame(PortraitRarityOf(&player->roster[recap->award.unit_roster[index]]));
 }
 
 static void NexusRecapStartTile(NexusRecap *recap, const Player *player) {
@@ -332,7 +332,7 @@ static void NexusRecapDrawTile(const NexusRecap *recap, const Heroes *heroes, co
         scale = revealed ? Clamp((age - fanfare->image_down) / fanfare->image_up, 0.0f, 1.0f)
                          : 1.0f - age / fanfare->image_down;
     }
-    Texture2D texture = revealed ? heroes->cards[card].portrait
+    Texture2D texture = revealed ? HeroCardPortrait(&heroes->cards[card])
                                  : GuiTex(PortraitHiddenTile(NexusRecapTileFrameRarity(recap, player, index)));
     UiDrawTexture(texture, NexusRecapScaled(tile, NEXUS_RECAP_TILE_IMAGE_SCALE * scale), WHITE);
 }

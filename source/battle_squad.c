@@ -329,7 +329,10 @@ static void BattleSquadsLoad(
 
 static void BattleSquadsUpdate(BattleSquads *sq, float dt) {
     for (int side = 0; side < 2; side++)
-        for (int s = 0; s < SQUAD_SLOT_COUNT; s++) HomeSquadUnitUpdate(&sq->units[side][s], dt);
+        for (int s = 0; s < SQUAD_SLOT_COUNT; s++) {
+            HomeSquadUnitUpdate(&sq->units[side][s], dt);
+            SquadPadFollowShownRarity(&sq->pad[side][s]);
+        }
 }
 
 static bool BattleSquadsShows(const BattleSquads *sq, int side, int slot, int only_player_slot) {

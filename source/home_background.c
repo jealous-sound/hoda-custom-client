@@ -926,6 +926,7 @@ void HomeBackgroundUpdate(HomeBackground *scene, float dt)
     WinterSnowUpdate(scene->snow, dt);
     HomeSquadUpdate(&scene->squad, dt);
     HomeSquadUnitUpdate(&scene->gallery_unit, dt);
+    SquadPadFollowShownRarity(&scene->gallery_pad);
 }
 
 bool HomeBackgroundSquadClick(HomeBackground *scene, Vector2 screen_position)

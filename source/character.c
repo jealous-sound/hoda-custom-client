@@ -451,8 +451,29 @@ static void CharacterGroupTitleKey(char *out, int capacity, const char *group) {
     for (char *c = out; *c; c++) *c = (char)toupper((unsigned char)*c);
 }
 
-Rarity CharacterShownRarity(const Character *ch) {
+bool OriginalRarityShown(void) {
+    return SettingsSwitchOn(SETTINGS_SWITCH_ORIGINAL_RARITY);
+}
+
+Rarity RarityOnDisplay(Rarity played, Rarity original) {
+    if (played == RARITY_MYTHIC) return played;
+    return OriginalRarityShown() ? original : played;
+}
+
+Rarity CharacterPlayedRarity(const Character *ch) {
     return ch->ascended ? RARITY_MYTHIC : ch->rarity;
+}
+
+int OriginalStars(Rarity original, int stars) {
+    return original == RARITY_LEGENDARY ? stars : 0;
+}
+
+int CharacterOriginalStars(const Character *ch) {
+    return OriginalStars(ch->original_rarity, ch->stars);
+}
+
+Rarity CharacterShownRarity(const Character *ch) {
+    return RarityOnDisplay(CharacterPlayedRarity(ch), ch->original_rarity);
 }
 
 bool CharacterInGroup(const Character *ch, const char *group) {

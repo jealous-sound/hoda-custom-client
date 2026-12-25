@@ -46,9 +46,12 @@ static const int HERO_STAR_GOLD_COST[HERO_STAR_TIERS + 1] = {
 };
 
 static const float HERO_STARS_ROW_STAR_OVERLAP = 0.95f;
-static const float HERO_STAR_PORTRAIT_CENTRE_Y = 83.0f / 128.0f;
-static const float HERO_STAR_PORTRAIT_SIZE = 20.0f / 128.0f;
-static const float HERO_STAR_PORTRAIT_SPACING = 19.0f / 128.0f;
+static const float HERO_STAR_PORTRAIT_SIZE = 20.0f;
+static const float HERO_STAR_PORTRAIT_SIDE_GAP = 2.0f;
+static const float HERO_STAR_PORTRAIT_TOP_GAP = 1.0f;
+static const float HERO_STAR_PORTRAIT_CLEAR_ABOVE_TIP = 1.4f;
+static const float HERO_STAR_PORTRAIT_SPACING = 0.76f;
+static const float HERO_STAR_PORTRAIT_TILT_DEGREES = -12.0f;
 static const Color HERO_STAR_EMPTY_TINT = {74, 76, 80, 235};
 static const double HERO_STAR_EARNING_PULSE_HZ = 1.25;
 static const float HERO_STAR_EARNING_MIN_ALPHA = 0.2f;
@@ -218,9 +221,40 @@ void HeroStarsDrawEarningInRow(int rank, int reached, Rectangle row, float pulse
     HeroStarsDrawEarning(rank, reached, HeroStarsRowCentre(row), size, size * HERO_STARS_ROW_STAR_OVERLAP, pulse);
 }
 
-void HeroStarsDrawOnPortrait(int rank, Rectangle portrait, Color tint) {
-    Vector2 centre = {portrait.x + portrait.width * 0.5f, portrait.y + portrait.height * HERO_STAR_PORTRAIT_CENTRE_Y};
-    HeroStarsDrawRow(
-        rank, centre, portrait.width * HERO_STAR_PORTRAIT_SIZE, portrait.width * HERO_STAR_PORTRAIT_SPACING, false, tint
-    );
+Rectangle HeroStarsPortraitArea(Rectangle portrait, float left_limit) {
+    float unit = portrait.width / (float)PORTRAIT_SIZE;
+    float left = fmaxf(portrait.x + (PORTRAIT_ART_LEFT + HERO_STAR_PORTRAIT_SIDE_GAP) * unit, left_limit);
+    float right = portrait.x + (PORTRAIT_ART_RIGHT - HERO_STAR_PORTRAIT_SIDE_GAP) * unit;
+    float tips = PORTRAIT_ART_TOP + HERO_STAR_PORTRAIT_TOP_GAP;
+    float top = portrait.y + (tips - HERO_STAR_PORTRAIT_CLEAR_ABOVE_TIP) * unit;
+    return (Rectangle){left, top, right - left, HERO_STAR_PORTRAIT_SIZE * unit};
+}
+
+Rectangle HeroStarsPortraitRow(int rank, Rectangle portrait, float left_limit) {
+    Rectangle area = HeroStarsPortraitArea(portrait, left_limit);
+    float stars_wide = HERO_STAR_PORTRAIT_SPACING * (float)(HeroStarsLit(rank) - 1) + 1.0f;
+    float size = fminf(area.height, area.width / stars_wide);
+    float width = size * stars_wide;
+    float centred = portrait.x + (portrait.width - width) * 0.5f;
+    float left = Clamp(centred, area.x, area.x + area.width - width);
+    return (Rectangle){left, area.y + (area.height - size) * 0.5f, width, size};
+}
+
+static void HeroStarDrawTilted(Texture2D star, Vector2 centre, float size, Color tint) {
+    Rectangle src = {0.0f, 0.0f, (float)star.width, (float)star.height};
+    Rectangle dst = {centre.x, centre.y, size, size};
+    DrawTexturePro(star, src, dst, (Vector2){size * 0.5f, size * 0.5f}, HERO_STAR_PORTRAIT_TILT_DEGREES, tint);
+}
+
+void HeroStarsDrawOnPortrait(int rank, Rectangle portrait, float left_limit, Color tint) {
+    int lit = HeroStarsLit(rank);
+    if (lit == 0) return;
+    Rectangle row = HeroStarsPortraitRow(rank, portrait, left_limit);
+    float size = row.height;
+    Vector2 first = {row.x + size * 0.5f, row.y + size * 0.5f};
+    Texture2D star = HeroStarTexture(HeroStarTierOf(rank));
+    for (int i = 0; i < lit; i++)
+        HeroStarDrawTilted(
+            star, (Vector2){first.x + size * HERO_STAR_PORTRAIT_SPACING * (float)i, first.y}, size, tint
+        );
 }
