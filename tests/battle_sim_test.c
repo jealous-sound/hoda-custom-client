@@ -9368,7 +9368,7 @@ static void TestMergeStarsStayInsideTheArtClearOfTheOriginalStarsAndTheBadge(voi
         assert(TestRectInside(free_row, clear_art) && TestRectInside(squad_row, clear_art));
         assert(fabsf(free_row.x + free_row.width * 0.5f - (portrait.x + portrait.width * 0.5f)) < 0.01f);
         assert(squad_row.x >= badge.x + badge.width - 0.01f && away_row.x == squad_row.x);
-        assert(squad_row.height > free_row.height * 0.8f);
+        assert(fabsf(squad_row.height - free_row.height) < 0.01f);
     }
 }
 
