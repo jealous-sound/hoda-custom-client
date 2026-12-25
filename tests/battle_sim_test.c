@@ -9340,20 +9340,35 @@ static void TestPvpTopBotFieldsMaxedHeroesInMythicGear(void) {
     }
 }
 
-static void TestMergeStarsSitAboveTheOriginalStarsAndBesideTheCornerBadge(void) {
+static bool TestRectInside(Rectangle inner, Rectangle outer) {
+    const float slack = 0.01f;
+    return inner.x >= outer.x - slack && inner.y >= outer.y - slack &&
+           inner.x + inner.width <= outer.x + outer.width + slack &&
+           inner.y + inner.height <= outer.y + outer.height + slack;
+}
+
+static void TestMergeStarsStayInsideTheArtClearOfTheOriginalStarsAndTheBadge(void) {
     const Rectangle cell = {100.0f, 50.0f, 128.0f, 128.0f};
     Rectangle portrait = RosterCardPortrait(cell);
-    float painted_top = portrait.y + portrait.height * (float)PORTRAIT_PAINTED_STAR_ZONES[3].top / PORTRAIT_SIZE;
+    float unit = portrait.width / PORTRAIT_SIZE;
+    float gap = HERO_STAR_PORTRAIT_BORDER_GAP * unit;
+    float painted_top = PORTRAIT_PAINTED_STAR_ZONES[PORTRAIT_PAINTED_MAX_STARS].top;
+    Rectangle clear_art = {
+        portrait.x + PORTRAIT_ART_LEFT * unit + gap,
+        portrait.y + PORTRAIT_ART_TOP * unit + gap,
+        (PORTRAIT_ART_RIGHT - PORTRAIT_ART_LEFT) * unit - gap * 2.0f,
+        (painted_top - PORTRAIT_ART_TOP) * unit - gap * 2.0f,
+    };
     RosterCardState free_card = {0}, squad_card = {.in_squad = true}, away_card = {.away = true};
     Rectangle badge = RosterCardCornerBadge(cell);
     for (int rank = 1; rank <= HERO_STAR_RANK_MAX; rank++) {
         Rectangle free_row = HeroStarsPortraitRow(rank, portrait, RosterCardStarsLeftLimit(cell, &free_card));
         Rectangle squad_row = HeroStarsPortraitRow(rank, portrait, RosterCardStarsLeftLimit(cell, &squad_card));
         Rectangle away_row = HeroStarsPortraitRow(rank, portrait, RosterCardStarsLeftLimit(cell, &away_card));
-        assert(free_row.y >= portrait.y && free_row.y + free_row.height < painted_top);
+        assert(TestRectInside(free_row, clear_art) && TestRectInside(squad_row, clear_art));
         assert(fabsf(free_row.x + free_row.width * 0.5f - (portrait.x + portrait.width * 0.5f)) < 0.01f);
-        assert(squad_row.x + squad_row.height * 0.2f >= badge.x + badge.width && away_row.x == squad_row.x);
-        assert(squad_row.x + squad_row.width <= portrait.x + portrait.width + 0.01f);
+        assert(squad_row.x >= badge.x + badge.width - 0.01f && away_row.x == squad_row.x);
+        assert(squad_row.height > free_row.height * 0.8f);
     }
 }
 
@@ -14421,7 +14436,7 @@ int main(void) {
     TestPvpBotRunesComeWithTheSquadNotTheViewersLevel();
     TestPvpTopBotFieldsMaxedHeroesInMythicGear();
     TestPvpBotGearTravelsInTheReplay();
-    TestMergeStarsSitAboveTheOriginalStarsAndBesideTheCornerBadge();
+    TestMergeStarsStayInsideTheArtClearOfTheOriginalStarsAndTheBadge();
     TestTheGalleryAndRosterSortAndFilterByTheRarityOnTheFrame();
     TestPanelNamesTheRarityOnTheFrame();
     TestAscendedHeroesShowAsMythic();
