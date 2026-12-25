@@ -9340,6 +9340,23 @@ static void TestPvpTopBotFieldsMaxedHeroesInMythicGear(void) {
     }
 }
 
+static void TestMergeStarsSitAboveTheOriginalStarsAndBesideTheCornerBadge(void) {
+    const Rectangle cell = {100.0f, 50.0f, 128.0f, 128.0f};
+    Rectangle portrait = RosterCardPortrait(cell);
+    float painted_top = portrait.y + portrait.height * (float)PORTRAIT_PAINTED_STAR_ZONES[3].top / PORTRAIT_SIZE;
+    RosterCardState free_card = {0}, squad_card = {.in_squad = true}, away_card = {.away = true};
+    Rectangle badge = RosterCardCornerBadge(cell);
+    for (int rank = 1; rank <= HERO_STAR_RANK_MAX; rank++) {
+        Rectangle free_row = HeroStarsPortraitRow(rank, portrait, RosterCardStarsLeftLimit(cell, &free_card));
+        Rectangle squad_row = HeroStarsPortraitRow(rank, portrait, RosterCardStarsLeftLimit(cell, &squad_card));
+        Rectangle away_row = HeroStarsPortraitRow(rank, portrait, RosterCardStarsLeftLimit(cell, &away_card));
+        assert(free_row.y >= portrait.y && free_row.y + free_row.height < painted_top);
+        assert(fabsf(free_row.x + free_row.width * 0.5f - (portrait.x + portrait.width * 0.5f)) < 0.01f);
+        assert(squad_row.x + squad_row.height * 0.2f >= badge.x + badge.width && away_row.x == squad_row.x);
+        assert(squad_row.x + squad_row.width <= portrait.x + portrait.width + 0.01f);
+    }
+}
+
 static void TestTheGalleryAndRosterSortAndFilterByTheRarityOnTheFrame(void) {
     static GalleryCatalog catalog;
     GalleryCatalogLoad(&catalog, HOD_CACHE "characters.json");
@@ -14404,6 +14421,7 @@ int main(void) {
     TestPvpBotRunesComeWithTheSquadNotTheViewersLevel();
     TestPvpTopBotFieldsMaxedHeroesInMythicGear();
     TestPvpBotGearTravelsInTheReplay();
+    TestMergeStarsSitAboveTheOriginalStarsAndBesideTheCornerBadge();
     TestTheGalleryAndRosterSortAndFilterByTheRarityOnTheFrame();
     TestPanelNamesTheRarityOnTheFrame();
     TestAscendedHeroesShowAsMythic();

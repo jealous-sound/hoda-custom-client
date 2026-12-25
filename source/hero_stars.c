@@ -46,7 +46,7 @@ static const int HERO_STAR_GOLD_COST[HERO_STAR_TIERS + 1] = {
 };
 
 static const float HERO_STARS_ROW_STAR_OVERLAP = 0.95f;
-static const float HERO_STAR_PORTRAIT_CENTRE_Y = 83.0f / 128.0f;
+static const float HERO_STAR_PORTRAIT_CENTRE_Y = 13.0f / 128.0f;
 static const float HERO_STAR_PORTRAIT_SIZE = 20.0f / 128.0f;
 static const float HERO_STAR_PORTRAIT_SPACING = 19.0f / 128.0f;
 static const Color HERO_STAR_EMPTY_TINT = {74, 76, 80, 235};
@@ -218,8 +218,18 @@ void HeroStarsDrawEarningInRow(int rank, int reached, Rectangle row, float pulse
     HeroStarsDrawEarning(rank, reached, HeroStarsRowCentre(row), size, size * HERO_STARS_ROW_STAR_OVERLAP, pulse);
 }
 
-void HeroStarsDrawOnPortrait(int rank, Rectangle portrait, Color tint) {
-    Vector2 centre = {portrait.x + portrait.width * 0.5f, portrait.y + portrait.height * HERO_STAR_PORTRAIT_CENTRE_Y};
+Rectangle HeroStarsPortraitRow(int rank, Rectangle portrait, float left_limit) {
+    float size = portrait.width * HERO_STAR_PORTRAIT_SIZE;
+    float width = portrait.width * HERO_STAR_PORTRAIT_SPACING * (float)(HeroStarsLit(rank) - 1) + size;
+    float centred = portrait.x + (portrait.width - width) * 0.5f;
+    float rightmost = portrait.x + portrait.width - width;
+    float top = portrait.y + portrait.height * HERO_STAR_PORTRAIT_CENTRE_Y - size * 0.5f;
+    return (Rectangle){fminf(fmaxf(centred, left_limit), rightmost), top, width, size};
+}
+
+void HeroStarsDrawOnPortrait(int rank, Rectangle portrait, float left_limit, Color tint) {
+    if (HeroStarsLit(rank) == 0) return;
+    Vector2 centre = HeroStarsRowCentre(HeroStarsPortraitRow(rank, portrait, left_limit));
     HeroStarsDrawRow(
         rank, centre, portrait.width * HERO_STAR_PORTRAIT_SIZE, portrait.width * HERO_STAR_PORTRAIT_SPACING, false, tint
     );

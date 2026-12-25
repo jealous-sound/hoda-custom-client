@@ -85,34 +85,50 @@ static void TestACatalogEntryNamesItsFrameAndPaintedStars(void) {
     cJSON_Delete(demoted);
 }
 
-static void TestOriginalRarityFramesAHeroAsItsCardWasDrawn(void) {
+static void TestOriginalRarityShowsTheCardAsItWasPainted(void) {
     Character demoted = {.rarity = RARITY_RARE, .original_rarity = RARITY_LEGENDARY, .stars = 2};
     Character ascended = {.rarity = RARITY_RARE, .original_rarity = RARITY_LEGENDARY, .stars = 3, .ascended = true};
     Character banner = {.rarity = RARITY_MYTHIC, .original_rarity = RARITY_MYTHIC, .stars = 1};
     cJSON *entry = cJSON_Parse("{\"rarity\":\"Uncommon\",\"original_rarity\":\"Epic\",\"stars\":1}");
     PortraitRarity from_entry = PortraitRarityOfDefinition(entry);
     TestShowOriginalRarity(true);
+    Image green = GenImageColor(PORTRAIT_SIZE, PORTRAIT_SIZE, (Color){70, 130, 70, 255});
+    Image orange = GenImageColor(PORTRAIT_SIZE, PORTRAIT_SIZE, (Color){190, 80, 45, 255});
+    assert(PortraitFrame(PortraitRarityOf(&demoted)) == RARITY_LEGENDARY && PortraitFrame(from_entry) == RARITY_EPIC);
+    assert(PortraitKeepsItsPaintedFrame(green, PortraitRarityOf(&demoted)));
+    assert(PortraitKeepsItsPaintedFrame(orange, from_entry));
+    assert(PortraitKeepsItsPaintedFrame(orange, PortraitRarityOf(&banner)));
+    assert(!PortraitKeepsItsPaintedFrame(green, PortraitRarityOf(&ascended)));
+    assert(!strcmp(PortraitOverlayRef(PortraitRarityOf(&ascended)), PORTRAIT_OVERLAY_DIR "mythic.png"));
+
+    assert(!PortraitKeepsItsPaintedFrame(orange, PortraitRarityOf(&demoted)));
     assert(!strcmp(PortraitOverlayRef(PortraitRarityOf(&demoted)), PORTRAIT_OVERLAY_DIR "legendary.png"));
-    assert(PortraitRarityOf(&demoted).painted_stars == 2);
-    assert(!strcmp(PortraitOverlayRef(from_entry), PORTRAIT_OVERLAY_DIR "epic.png"));
-    assert(PortraitFrame(PortraitRarityOf(&ascended)) == RARITY_MYTHIC);
-    assert(PortraitFrame(PortraitRarityOf(&banner)) == RARITY_MYTHIC);
     assert(!PortraitOverlayRef(PortraitRarityAsPainted()));
     TestShowOriginalRarity(false);
+    assert(!PortraitKeepsItsPaintedFrame(green, PortraitRarityOf(&demoted)));
+    UnloadImage(orange);
+    UnloadImage(green);
     cJSON_Delete(entry);
 }
 
-static void TestAHeldPortraitIsReplacedOnlyWhenItsFrameChanges(void) {
+static void TestAHeldPortraitIsReplacedOnlyWhenItsLookChanges(void) {
     Character demoted = {.rarity = RARITY_RARE, .original_rarity = RARITY_LEGENDARY, .stars = 2};
-    Character epic = {.rarity = RARITY_EPIC, .original_rarity = RARITY_EPIC};
+    Character legendary = {.rarity = RARITY_LEGENDARY, .original_rarity = RARITY_LEGENDARY, .stars = 3};
+    Character ascended = {.rarity = RARITY_RARE, .original_rarity = RARITY_LEGENDARY, .stars = 3, .ascended = true};
     FramedPortrait empty = {0};
     FramedPortrait rare = {.texture = {.id = 1}, .frame = RARITY_RARE};
-    FramedPortrait held_epic = {.texture = {.id = 2}, .frame = RARITY_EPIC};
+    FramedPortrait starless = {.texture = {.id = 2}, .frame = RARITY_LEGENDARY};
+    FramedPortrait painted = {.texture = {.id = 3}, .frame = RARITY_LEGENDARY, .as_painted = true};
+    FramedPortrait mythic = {.texture = {.id = 4}, .frame = RARITY_MYTHIC};
     assert(!FramedPortraitFits(&empty, PortraitRarityOf(&demoted)));
     assert(FramedPortraitFits(&rare, PortraitRarityOf(&demoted)));
+    assert(FramedPortraitFits(&starless, PortraitRarityOf(&legendary)));
+    assert(!FramedPortraitFits(&painted, PortraitRarityOf(&legendary)));
     TestShowOriginalRarity(true);
     assert(!FramedPortraitFits(&rare, PortraitRarityOf(&demoted)));
-    assert(FramedPortraitFits(&held_epic, PortraitRarityOf(&epic)));
+    assert(!FramedPortraitFits(&starless, PortraitRarityOf(&legendary)));
+    assert(FramedPortraitFits(&painted, PortraitRarityOf(&legendary)));
+    assert(FramedPortraitFits(&mythic, PortraitRarityOf(&ascended)));
     TestShowOriginalRarity(false);
 }
 
@@ -262,8 +278,8 @@ int main(void) {
     settings = SettingsDefaults();
     TestAHeroIsFramedAtItsPlayedRarityWithoutStars();
     TestACatalogEntryNamesItsFrameAndPaintedStars();
-    TestOriginalRarityFramesAHeroAsItsCardWasDrawn();
-    TestAHeldPortraitIsReplacedOnlyWhenItsFrameChanges();
+    TestOriginalRarityShowsTheCardAsItWasPainted();
+    TestAHeldPortraitIsReplacedOnlyWhenItsLookChanges();
     TestTheWindowIsTheSeeThroughPartOfTheOverlay();
     TestTheNewFrameCoversTheOldOneAndTheArtFillsTheWindow();
     TestMythicArtIsCutAbovePaintedStarsKeepingItsShape();

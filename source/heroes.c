@@ -1192,6 +1192,17 @@ static Rectangle RosterCardPortrait(Rectangle cell) {
     return UiRect(cell, 0.5f, 0.5f, 0.85f, 0.85f);
 }
 
+static Rectangle RosterCardCornerBadge(Rectangle cell) {
+    float size = cell.height * 0.2f;
+    return UiRect(cell, 0.14f, 0.06f, size, size);
+}
+
+static float RosterCardStarsLeftLimit(Rectangle cell, const RosterCardState *state) {
+    if (!state->in_squad && !state->away) return cell.x;
+    Rectangle badge = RosterCardCornerBadge(cell);
+    return badge.x + badge.width;
+}
+
 static void RosterDrawCard(const HeroCard *card, Rectangle cell, const RosterCardState *state) {
     Font font = GuiFont(FNT_MENU);
     Color tint = state->in_use || state->away ? (Color){110, 110, 110, 255} : WHITE;
@@ -1200,7 +1211,6 @@ static void RosterDrawCard(const HeroCard *card, Rectangle cell, const RosterCar
         UiDrawTexture(GuiTex(GUI_ROSTER_FORTIFIED), HudFitRect(cell, 0.5f, 0.5f, 1.9f, 0.96f, 0.97f), tint);
     Rectangle portrait = RosterCardPortrait(cell);
     UiDrawTexture(HeroCardPortrait(card), portrait, tint);
-    HeroStarsDrawOnPortrait(card->ch->star_rank, portrait, tint);
 
     float bh = cell.height * 0.06f, bw = bh * 10.0f;
     Rectangle bar = {cell.x + (cell.width - bw) * 0.68f, cell.y + (cell.height - bh) * 0.855f, bw, bh};
@@ -1237,15 +1247,10 @@ static void RosterDrawCard(const HeroCard *card, Rectangle cell, const RosterCar
         float size = cell.height * 0.6f;
         UiDrawTexture(GuiTex(GUI_CONSUME_IN_USE), UiRect(cell, 0.5f, 0.28f, size, size), WHITE);
     }
-    if (state->in_squad) {
-        float size = cell.height * 0.2f;
-        UiDrawTexture(GuiTex(GUI_GALLERY_IN_SQUAD), UiRect(cell, 0.14f, 0.06f, size, size), WHITE);
-    }
+    if (state->in_squad) UiDrawTexture(GuiTex(GUI_GALLERY_IN_SQUAD), RosterCardCornerBadge(cell), WHITE);
     Texture2D away_badge = state->away ? ExpeditionTexture(EXPEDITION_AWAY_BADGE_ART) : (Texture2D){0};
-    if (away_badge.id) {
-        float size = cell.height * 0.2f;
-        UiDrawTexture(away_badge, UiRect(cell, 0.14f, 0.06f, size, size), WHITE);
-    }
+    if (away_badge.id) UiDrawTexture(away_badge, RosterCardCornerBadge(cell), WHITE);
+    HeroStarsDrawOnPortrait(card->ch->star_rank, portrait, RosterCardStarsLeftLimit(cell, state), tint);
 }
 
 typedef struct {
