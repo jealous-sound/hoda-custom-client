@@ -67,6 +67,7 @@ typedef struct {
     int match_count, unit_count;
     GalleryProgress progress;
     GalleryTotals totals;
+    bool shows_original_rarity;
 
     bool popup_open;
     GallerySelection selection;
@@ -181,7 +182,7 @@ static void GalleryCellBuild(GalleryCell *cell, int unit_index, const GalleryCat
         cell->portrait = GuiPortraitLoad(icon, PortraitRarityOf(unit));
         cell->loaded_portrait = true;
     } else {
-        cell->portrait = GuiTex(PortraitHiddenTile(PortraitRarityOf(unit).framed));
+        cell->portrait = GuiTex(PortraitHiddenTile(PortraitFrame(PortraitRarityOf(unit))));
     }
     cell->highlighted = record && (record->new_owned || record->new_fought || record->new_defeated);
     cell->in_squad = GalleryUnitInAnySquad(p, unit->id);
@@ -207,6 +208,17 @@ static void GalleryRefresh(Gallery *g, const Player *p, bool reset_page) {
     GalleryPageLoad(g, p);
 }
 
+static void GalleryCountRarities(Gallery *g, const Player *p) {
+    g->shows_original_rarity = OriginalRarityShown();
+    g->totals = GalleryTotalsCompute(&g->catalog, &p->gallery);
+}
+
+static void GalleryFollowShownRarity(Gallery *g, const Player *p) {
+    if (g->shows_original_rarity == OriginalRarityShown()) return;
+    GalleryCountRarities(g, p);
+    GalleryRefresh(g, p, false);
+}
+
 void GalleryOpenPopup(Gallery *g, Player *p) {
     if (p->gallery.badge) {
         p->gallery.badge = 0;
@@ -216,7 +228,7 @@ void GalleryOpenPopup(Gallery *g, Player *p) {
     g->filter = GALLERY_FILTER_NONE;
     g->armed = GALLERY_CONTROL_NONE;
     g->panel_pressed = false;
-    g->totals = GalleryTotalsCompute(&g->catalog, &p->gallery);
+    GalleryCountRarities(g, p);
     GalleryRefresh(g, p, false);
 }
 
@@ -580,6 +592,7 @@ static void GalleryScrimUpdate(Gallery *g, Rectangle popup, bool input) {
 
 GalleryAction GalleryPopupDraw(Gallery *g, const Player *p) {
     if (!g->popup_open) return GALLERY_ACTION_NONE;
+    GalleryFollowShownRarity(g, p);
     bool input = !UiInputBlocked();
     Rectangle popup = GalleryRect(126.0f, 56.0f, 753.0f, 508.0f);
     Rectangle scrim = {0.0f, GALLERY_TOP_HUD_HEIGHT, UiWidth(), UiHeight() - GALLERY_TOP_HUD_HEIGHT};
@@ -636,9 +649,7 @@ static void GalleryShowCurrentUnit(Gallery *g, Player *p, HomeBackground *scene)
     g->shown_unit.ability = &g->shown_ability;
     g->shown_unit.tier = tier;
     g->shown_unit.level = definition->stats[tier].max_level;
-    Texture2D portrait = g->card.portrait;
     HeroCardBuild(&g->card, &g->shown_unit);
-    g->card.portrait = portrait;
     g->card.gallery_preview = true;
 
     if (GalleryRecordClearNew(&p->gallery, definition->id)) ProgressionSave(p);

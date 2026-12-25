@@ -17,9 +17,14 @@
 
 typedef struct {
     Rarity painted;
-    Rarity framed;
+    Rarity played;
     int painted_stars;
 } PortraitRarity;
+
+typedef struct {
+    Texture2D texture;
+    Rarity frame;
+} FramedPortrait;
 
 typedef struct {
     int left, top, right, bottom;
@@ -48,15 +53,11 @@ static const PortraitZone PORTRAIT_PAINTED_STAR_ZONES[PORTRAIT_PAINTED_MAX_STARS
 
 static PortraitOverlay portrait_overlays[RARITY_MYTHIC + 1];
 
-static int PortraitPaintedStars(Rarity painted, int stars) {
-    return painted == RARITY_LEGENDARY ? stars : 0;
-}
-
 PortraitRarity PortraitRarityOf(const Character *ch) {
     return (PortraitRarity){
         ch->original_rarity,
-        CharacterShownRarity(ch),
-        PortraitPaintedStars(ch->original_rarity, ch->stars),
+        CharacterPlayedRarity(ch),
+        CharacterOriginalStars(ch),
     };
 }
 
@@ -64,16 +65,21 @@ PortraitRarity PortraitRarityOfDefinition(const cJSON *def) {
     Rarity played = RarityFromString(JsonStr(def, "rarity"));
     const char *original = JsonStr(def, "original_rarity");
     Rarity painted = original[0] ? RarityFromString(original) : played;
-    return (PortraitRarity){painted, played, PortraitPaintedStars(painted, JsonInt(def, "stars"))};
+    return (PortraitRarity){painted, played, OriginalStars(painted, JsonInt(def, "stars"))};
 }
 
 PortraitRarity PortraitRarityAsPainted(void) {
     return (PortraitRarity){0};
 }
 
+Rarity PortraitFrame(PortraitRarity rarity) {
+    return RarityOnDisplay(rarity.played, rarity.painted);
+}
+
 const char *PortraitOverlayRef(PortraitRarity rarity) {
-    if (rarity.framed < RARITY_COMMON || rarity.framed > RARITY_MYTHIC) return NULL;
-    const char *name = PORTRAIT_OVERLAY_RARITY_NAMES[rarity.framed];
+    Rarity frame = PortraitFrame(rarity);
+    if (frame < RARITY_COMMON || frame > RARITY_MYTHIC) return NULL;
+    const char *name = PORTRAIT_OVERLAY_RARITY_NAMES[frame];
     return name ? TextFormat(PORTRAIT_OVERLAY_DIR "%s.png", name) : NULL;
 }
 
@@ -264,7 +270,7 @@ Image PortraitCompose(Image portrait, Rectangle art, Image overlay, Rectangle wi
 static const PortraitOverlay *PortraitOverlayFor(PortraitRarity rarity) {
     const char *ref = PortraitOverlayRef(rarity);
     if (!ref) return NULL;
-    PortraitOverlay *overlay = &portrait_overlays[rarity.framed];
+    PortraitOverlay *overlay = &portrait_overlays[PortraitFrame(rarity)];
     if (!overlay->looked_up) {
         overlay->looked_up = true;
         if (ResourceExists(ref)) overlay->image = ResourceLoadImage(ref);
@@ -332,4 +338,24 @@ Texture2D GuiPortraitLoad(const char *icon, PortraitRarity rarity) {
     GenTextureMipmaps(&t);
     SetTextureFilter(t, TEXTURE_FILTER_TRILINEAR);
     return t;
+}
+
+FramedPortrait FramedPortraitLoad(const char *icon, PortraitRarity rarity) {
+    return (FramedPortrait){GuiPortraitLoad(icon, rarity), PortraitFrame(rarity)};
+}
+
+void FramedPortraitUnload(FramedPortrait *held) {
+    UnloadTexture(held->texture);
+    *held = (FramedPortrait){0};
+}
+
+bool FramedPortraitFits(const FramedPortrait *held, PortraitRarity rarity) {
+    return held->texture.id != 0 && held->frame == PortraitFrame(rarity);
+}
+
+Texture2D FramedPortraitTexture(FramedPortrait *held, const char *icon, PortraitRarity rarity) {
+    if (FramedPortraitFits(held, rarity)) return held->texture;
+    FramedPortraitUnload(held);
+    *held = FramedPortraitLoad(icon, rarity);
+    return held->texture;
 }

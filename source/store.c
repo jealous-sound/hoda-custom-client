@@ -572,6 +572,7 @@ static PackReveal StoreCurrentReveal(const Store *store, Heroes *heroes) {
     if (!card) return reveal;
     const Character *ch = card->ch;
     reveal.rarity = CharacterShownRarity(ch);
+    reveal.original_stars = CharacterOriginalStars(ch);
     reveal.faction = ch->faction;
     reveal.base_scale = PackSceneBaseScale();
     reveal.tall = PackHeroIsTall(&store->opening_hero);

@@ -407,7 +407,7 @@ bool ExpeditionTraitMatches(const ExpeditionTrait *trait, const Character *ch) {
         case EXPEDITION_TRAIT_FACTION:
             return !ch->giant && FactionsOverlap(ch->faction, trait->faction);
         case EXPEDITION_TRAIT_RARITY:
-            return CharacterShownRarity(ch) >= trait->rarity;
+            return CharacterPlayedRarity(ch) >= trait->rarity;
         case EXPEDITION_TRAIT_GIANT:
             return ch->giant;
         default:

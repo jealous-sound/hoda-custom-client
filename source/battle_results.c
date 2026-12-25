@@ -709,10 +709,10 @@ static void BattleResultsDrawHeroLevel(const BattleResultsFlow *flow, const Hero
     );
     BattleResultsDrawTextAligned(
         GuiFont(FNT_COOL),
-        card->rarity,
+        HeroRarityName(card->ch),
         HeroLevelRect(778.0f, 286.0f, 427.0f, 47.0f),
         HeroLevelFontSize(0.325f, 47.0f),
-        BattleResultsAlpha(card->rarity_color, fade),
+        BattleResultsAlpha(HeroRarityColor(card->ch), fade),
         TEXT_ALIGN_CENTER,
         TEXT_ALIGN_START
     );
@@ -1040,7 +1040,7 @@ static void BattleResultsDrawRosterCard(
 ) {
     Color tint = BattleResultsAlpha(WHITE, popup_fade);
     Rectangle inner = UiRect(cell, 0.5f, 0.5f, 0.9f, 0.9f);
-    UiDrawTexture(card->portrait, inner, tint);
+    UiDrawTexture(HeroCardPortrait(card), inner, tint);
 
     Rectangle data = UiRect(inner, 0.5f, 0.975f, 0.98f, 0.2f);
     float bar_width = data.width * 0.8f;

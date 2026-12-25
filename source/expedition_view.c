@@ -463,7 +463,7 @@ static void ExpeditionsDrawPartyPortraits(
     for (int i = 0; i < expedition->hero_count; i++) {
         int index = ExpeditionRosterIndexOf(p, expedition->heroes[i]);
         if (index >= 0 && index < heroes->card_count) {
-            UiDrawTexture(heroes->cards[index].portrait, portrait, WHITE);
+            UiDrawTexture(HeroCardPortrait(&heroes->cards[index]), portrait, WHITE);
             DrawRectangleLinesEx(portrait, 1.0f, EXPEDITIONS_ART_BORDER);
         }
         portrait.x += area.height + 4.0f;
@@ -767,7 +767,7 @@ static bool ExpeditionsDrawPartySlots(ExpeditionsView *v, const Heroes *heroes, 
         DrawRectangleRec(slot, (Color){0, 0, 0, 160});
         DrawRectangleLinesEx(slot, 2.0f, EXPEDITIONS_ART_BORDER);
         if (i < v->party_count && v->party[i] < heroes->card_count) {
-            UiDrawTexture(heroes->cards[v->party[i]].portrait, UiRect(slot, 0.5f, 0.5f, 0.92f, 0.92f), WHITE);
+            UiDrawTexture(HeroCardPortrait(&heroes->cards[v->party[i]]), UiRect(slot, 0.5f, 0.5f, 0.92f, 0.92f), WHITE);
             bool released =
                 interactive && IsMouseButtonReleased(MOUSE_BUTTON_LEFT) && CheckCollisionPointRec(UiMouse(), slot);
             if (released && !changed) {
@@ -1170,7 +1170,7 @@ static void ExpeditionsDrawRewardItems(const ExpeditionsView *v, const Heroes *h
     Rectangle box = {area.x + (area.width - width) * 0.5f, area.y, size, size};
     for (int i = 0; i < r->hero_count; i++, box.x += size + 8.0f) {
         if (r->heroes[i] >= heroes->card_count) continue;
-        UiDrawTexture(heroes->cards[r->heroes[i]].portrait, box, WHITE);
+        UiDrawTexture(HeroCardPortrait(&heroes->cards[r->heroes[i]]), box, WHITE);
         if (r->hero_new[i])
             UiDrawTextCentered(
                 v->font,

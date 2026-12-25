@@ -164,7 +164,7 @@ typedef enum { FORTIFY_PRESS_NONE, FORTIFY_PRESS_ROSTER, FORTIFY_PRESS_PARENT, F
 
 typedef struct {
     char icon[64];
-    Texture2D texture;
+    FramedPortrait portrait;
 } FortifyPortrait;
 
 typedef struct {
@@ -297,25 +297,23 @@ static Color FortifyDeltaColor(int delta) {
     return delta == 0 ? WHITE : delta > 0 ? FORTIFY_GAIN_COLOR : FORTIFY_LOSS_COLOR;
 }
 
+static void FortifyPortraitsUnload(FortifyScreen *f) {
+    for (int i = 0; i < f->portrait_count; i++) FramedPortraitUnload(&f->portraits[i].portrait);
+    f->portrait_count = 0;
+}
+
 static Texture2D FortifyPortraitFor(FortifyScreen *f, const FortifyChild *child) {
     const FortifyHero *hero = FortifyHeroFind(child->id);
     if (!hero || !hero->icon_prefab[child->tier][0]) return (Texture2D){0};
     const char *icon = hero->icon_prefab[child->tier];
     for (int i = 0; i < f->portrait_count; i++)
-        if (!strcmp(f->portraits[i].icon, icon)) return f->portraits[i].texture;
-    if (f->portrait_count == FORTIFY_PORTRAIT_CACHE) {
-        for (int i = 0; i < f->portrait_count; i++) UnloadTexture(f->portraits[i].texture);
-        f->portrait_count = 0;
-    }
+        if (!strcmp(f->portraits[i].icon, icon))
+            return FramedPortraitTexture(&f->portraits[i].portrait, icon, hero->portrait_rarity);
+    if (f->portrait_count == FORTIFY_PORTRAIT_CACHE) FortifyPortraitsUnload(f);
     FortifyPortrait *entry = &f->portraits[f->portrait_count++];
     StrCopy(entry->icon, sizeof(entry->icon), icon);
-    entry->texture = GuiPortraitLoad(icon, hero->portrait_rarity);
-    return entry->texture;
-}
-
-static void FortifyPortraitsUnload(FortifyScreen *f) {
-    for (int i = 0; i < f->portrait_count; i++) UnloadTexture(f->portraits[i].texture);
-    f->portrait_count = 0;
+    entry->portrait = FramedPortraitLoad(icon, hero->portrait_rarity);
+    return entry->portrait.texture;
 }
 
 void FortifyInitialize(FortifyScreen *f, const Player *p) {
@@ -723,7 +721,7 @@ static void FortifyDrawParent(FortifyScreen *f, const FortifyLayout *l, const He
     const Character *parent = &p->roster[f->parent];
     bool lifted = f->dragging && f->press == FORTIFY_PRESS_PARENT;
     UiDrawTexture(
-        h->cards[f->parent].portrait,
+        HeroCardPortrait(&h->cards[f->parent]),
         FortifyFit(l->portrait, FORTIFY_PARENT_PORTRAIT),
         lifted ? Fade(WHITE, 0.4f) : WHITE
     );
@@ -888,7 +886,9 @@ static void FortifyDrawDragged(const FortifyScreen *f, const Heroes *h) {
     Vector2 m = UiMouse();
     float size = FORTIFY_DRAG_ICON_SIZE;
     UiDrawTexture(
-        h->cards[f->press_index].portrait, (Rectangle){m.x - size * 0.5f, m.y - size * 0.5f, size, size}, WHITE
+        HeroCardPortrait(&h->cards[f->press_index]),
+        (Rectangle){m.x - size * 0.5f, m.y - size * 0.5f, size, size},
+        WHITE
     );
 }
 
@@ -1174,7 +1174,7 @@ static void FortifyDrawCelebration(FortifyScreen *f, Heroes *h, const Player *p,
         WHITE
     );
     EndScissorMode();
-    UiDrawTexture(h->cards[f->celebrated].portrait, FortifyFit(unit, FORTIFY_CELEBRATION_PORTRAIT), WHITE);
+    UiDrawTexture(HeroCardPortrait(&h->cards[f->celebrated]), FortifyFit(unit, FORTIFY_CELEBRATION_PORTRAIT), WHITE);
     Rectangle xp = FortifyFit(unit, FORTIFY_CELEBRATION_XP);
     UiDrawTexture(GuiTex(GUI_FORTIFY_XP_BG), FortifyFit(xp, FORTIFY_PARENT_XP_BACKGROUND), WHITE);
     float fraction = h->cards[f->celebrated].xp_frac;

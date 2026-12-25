@@ -24,6 +24,7 @@ static void TestFreshInstallPlaysEverythingAtFullVolume(void) {
     for (int i = 0; i < SETTINGS_SWITCH_COUNT; i++) assert(SettingsSwitchOn(i) == SETTINGS_SWITCH_DEFAULTS[i]);
     assert(SettingsSwitchOn(SETTINGS_SWITCH_WINTER_SCENERY));
     assert(!SettingsSwitchOn(SETTINGS_SWITCH_FULLSCREEN));
+    assert(!SettingsSwitchOn(SETTINGS_SWITCH_ORIGINAL_RARITY));
     assert(SettingsFrameRateLimit() == SETTINGS_DEFAULT_FRAME_RATE);
     assert(SettingsUiScale() == SETTINGS_FULL_UI_SCALE);
 }
@@ -90,6 +91,7 @@ static void TestEverySettingSurvivesARestart(void) {
     SettingsSetSwitch(SETTINGS_SWITCH_FULLSCREEN, true);
     SettingsSetSwitch(SETTINGS_SWITCH_VSYNC, true);
     SettingsSetSwitch(SETTINGS_SWITCH_SHOW_FPS, true);
+    SettingsSetSwitch(SETTINGS_SWITCH_ORIGINAL_RARITY, true);
     SettingsSetFrameRateLimit(60);
     SettingsSetUiScale(0.75f);
     SettingsSetSkippedUpdate("v9.9.9");
@@ -160,6 +162,15 @@ static void TestOnlyAColumnTallerThanThePanelScrolls(void) {
     assert(popup.section_top[OPTIONS_COLUMN_DISPLAY] == 0);
 }
 
+static void TestOriginalRarityHasItsOwnSwitchRow(void) {
+    const OptionsRowSpec *row = &OPTIONS_ROWS[OPTIONS_ROW_ORIGINAL_RARITY];
+    assert(row->control == OPTIONS_CONTROL_SWITCH && row->setting == SETTINGS_SWITCH_ORIGINAL_RARITY);
+    for (int other = 0; other < OPTIONS_ROW_COUNT; other++) {
+        const OptionsRowSpec *spec = &OPTIONS_ROWS[other];
+        assert(spec == row || spec->column != row->column || spec->slot != row->slot);
+    }
+}
+
 static void TestWinterSceneryScrollsIntoViewAndEveryRowCanBeReached(void) {
     OptionsPopup popup = {0};
     const OptionsRowSpec *winter = &OPTIONS_ROWS[OPTIONS_ROW_WINTER_SCENERY];
@@ -196,6 +207,7 @@ int main(void) {
     TestAnUnlistedFrameRateStepsToItsNeighbours();
     TestTheSliderFollowsThePointerAndStopsAtItsEnds();
     TestOnlyAColumnTallerThanThePanelScrolls();
+    TestOriginalRarityHasItsOwnSwitchRow();
     TestWinterSceneryScrollsIntoViewAndEveryRowCanBeReached();
 
     unlink(SETTINGS_PATH);

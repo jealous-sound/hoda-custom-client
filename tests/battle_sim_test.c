@@ -2135,6 +2135,8 @@ static void TestSquadPadStyles(void) {
     if (!SquadPadCrackedArtPresent()) return;
     for (size_t i = 0; i < sizeof(SQUAD_PAD_CRACKED_ART) / sizeof(SQUAD_PAD_CRACKED_ART[0]); i++)
         assert(ResourceExists(SQUAD_PAD_CRACKED_ART[i]));
+    for (int i = 0; i < SQUAD_PAD_STAR_RATINGS; i++) assert(ResourceExists(SQUAD_PAD_STAR_ART[i]));
+    assert(ResourceExists(CACHE_RESOURCE("base_gold_star")));
     for (int r = RARITY_COMMON; r <= RARITY_MYTHIC; r++)
         assert(ResourceExists(SquadPadStyleFor((Rarity)r, true)->texture));
 }
@@ -2156,9 +2158,92 @@ static void TestBasesFollowThePortraitFrame(void) {
         Character ch = {
             .original_rarity = cases[i].drawn, .rarity = cases[i].played, .ascended = cases[i].ascended, .stars = 1
         };
-        assert(PortraitRarityOf(&ch).framed == CharacterShownRarity(&ch));
+        assert(PortraitFrame(PortraitRarityOf(&ch)) == CharacterShownRarity(&ch));
         assert(SquadPadStyleFor(CharacterShownRarity(&ch), true) == cases[i].base);
     }
+}
+
+static void TestShowOriginalRarity(bool on) {
+    settings.switches[SETTINGS_SWITCH_ORIGINAL_RARITY] = on;
+}
+
+static void TestOriginalRarityChangesTheCardButNotTheStatsOrTheRules(void) {
+    cJSON *root = JsonLoadFile(HOD_CACHE "characters.json");
+    const cJSON *catalog = cJSON_GetObjectItemCaseSensitive(root, "characters");
+    PvpSquadRules epics = {.max_rarity = RARITY_MYTHIC, .rarity_mask = PvpRarityBit(RARITY_EPIC)};
+    ExpeditionTrait epic_or_better = {.kind = EXPEDITION_TRAIT_RARITY, .rarity = RARITY_EPIC, .count = 1};
+    int redrawn = 0;
+    const cJSON *entry = NULL;
+    cJSON_ArrayForEach(entry, catalog) {
+        Character ch;
+        Ability ability;
+        CharacterParse(entry, &ch, &ability);
+        ch.tier = GalleryLowestTier(&ch);
+        ch.level = 1;
+        int power = CharacterStatPower(&ch), health = CharacterStatHealth(&ch);
+        bool pvp_epic = PvpRarityAllowed(&epics, &ch);
+        bool expedition_epic = ExpeditionTraitMatches(&epic_or_better, &ch);
+        assert(CharacterShownRarity(&ch) == ch.rarity);
+
+        TestShowOriginalRarity(true);
+        assert(CharacterShownRarity(&ch) == ch.original_rarity);
+        assert(CharacterPlayedRarity(&ch) == ch.rarity);
+        assert(CharacterStatPower(&ch) == power && CharacterStatHealth(&ch) == health);
+        assert(PvpRarityAllowed(&epics, &ch) == pvp_epic && pvp_epic == (ch.rarity == RARITY_EPIC));
+        assert(ExpeditionTraitMatches(&epic_or_better, &ch) == expedition_epic);
+        assert(expedition_epic == (ch.rarity >= RARITY_EPIC));
+        redrawn += ch.rarity != ch.original_rarity;
+        ch.ascended = true;
+        assert(CharacterShownRarity(&ch) == RARITY_MYTHIC);
+        TestShowOriginalRarity(false);
+    }
+    assert(redrawn > 0);
+    cJSON_Delete(root);
+}
+
+static void TestABaseStopsFittingItsHeroWhenOriginalRarityIsSwitched(void) {
+    SquadPad demoted = {.played = RARITY_RARE, .original = RARITY_LEGENDARY, .shown = RARITY_RARE};
+    SquadPad epic = {.played = RARITY_EPIC, .original = RARITY_EPIC, .shown = RARITY_EPIC};
+    SquadPad empty = {0};
+    assert(SquadPadShowsItsRarity(&demoted) && SquadPadShowsItsRarity(&epic) && SquadPadShowsItsRarity(&empty));
+    TestShowOriginalRarity(true);
+    assert(!SquadPadShowsItsRarity(&demoted) && SquadPadShowsItsRarity(&epic) && SquadPadShowsItsRarity(&empty));
+    TestShowOriginalRarity(false);
+}
+
+static void TestBasesCarryTheOriginalStarsOnlyWithOriginalRarity(void) {
+    static const struct {
+        Rarity played, drawn;
+        int stars;
+        bool ascended;
+        int shown;
+    } cases[] = {
+        {RARITY_RARE, RARITY_LEGENDARY, 1, false, 1},
+        {RARITY_EPIC, RARITY_LEGENDARY, 2, false, 2},
+        {RARITY_LEGENDARY, RARITY_LEGENDARY, 3, false, 3},
+        {RARITY_RARE, RARITY_LEGENDARY, 2, true, 2},
+        {RARITY_LEGENDARY, RARITY_EPIC, 0, false, 0},
+        {RARITY_MYTHIC, RARITY_MYTHIC, 1, false, 0},
+    };
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        Character ch = {
+            .rarity = cases[i].played,
+            .original_rarity = cases[i].drawn,
+            .stars = cases[i].stars,
+            .ascended = cases[i].ascended,
+        };
+        for (int original = 0; original < 2; original++) {
+            TestShowOriginalRarity(original);
+            SquadPad pad = {
+                .style = SquadPadStyleFor(CharacterShownRarity(&ch), true),
+                .original_stars = CharacterOriginalStars(&ch),
+            };
+            assert(SquadPadStarsShown(&pad) == (original ? cases[i].shown : 0));
+            pad.style = SquadPadStyleFor(CharacterShownRarity(&ch), false);
+            assert(SquadPadStarsShown(&pad) == 0);
+        }
+    }
+    TestShowOriginalRarity(false);
 }
 
 static void TestLegendaryStars(void) {
@@ -9255,6 +9340,49 @@ static void TestPvpTopBotFieldsMaxedHeroesInMythicGear(void) {
     }
 }
 
+static void TestTheGalleryAndRosterSortAndFilterByTheRarityOnTheFrame(void) {
+    static GalleryCatalog catalog;
+    GalleryCatalogLoad(&catalog, HOD_CACHE "characters.json");
+    PlayerGallery gallery = {0};
+    int *matches = (int *)MemAlloc((unsigned int)catalog.count * sizeof(int));
+    GalleryProgress progress;
+    static Player player;
+    memset(&player, 0, sizeof(player));
+    player.roster = catalog.units;
+    player.roster_count = catalog.count;
+    static Roster roster;
+    memset(&roster, 0, sizeof(roster));
+
+    int legendaries[2];
+    for (int original = 0; original < 2; original++) {
+        TestShowOriginalRarity(original);
+        GallerySelection all = {.category = GALLERY_CATEGORY_ALL};
+        GallerySelection legendary = {.category = GALLERY_CATEGORY_RARITY, .rarity = RARITY_LEGENDARY};
+        GalleryQuery(&catalog, &gallery, &all, GALLERY_FILTER_NONE, matches, &progress);
+        legendaries[original] = GalleryQuery(&catalog, &gallery, &legendary, GALLERY_FILTER_NONE, matches, &progress);
+        GalleryTotals totals = GalleryTotalsCompute(&catalog, &gallery);
+        assert(totals.rarity_total[RARITY_LEGENDARY - RARITY_COMMON] == legendaries[original]);
+        for (int i = 1; i < legendaries[original]; i++)
+            assert(GalleryCompareUnits(&catalog.units[matches[i - 1]], &catalog.units[matches[i]]) <= 0);
+
+        roster.filter = ROSTER_FILTER_ALL;
+        RosterRefreshOrder(&roster, &player);
+        assert(roster.shows_original_rarity == (original != 0) && roster.order_count == catalog.count);
+        for (int i = 1; i < roster.order_count; i++)
+            assert(
+                CharacterShownRarity(&catalog.units[roster.order[i - 1]]) >=
+                CharacterShownRarity(&catalog.units[roster.order[i]])
+            );
+        roster.filter = ROSTER_FILTER_LEGENDARY;
+        RosterRefreshOrder(&roster, &player);
+        assert(roster.order_count == legendaries[original]);
+    }
+    TestShowOriginalRarity(false);
+    assert(legendaries[1] > legendaries[0]);
+    MemFree(matches);
+    GalleryCatalogUnload(&catalog);
+}
+
 static void TestPanelNamesTheRarityOnTheFrame(void) {
     static const char *const names[] = {
         "", "RARITY_COMMON", "RARITY_UNCOMMON", "RARITY_RARE", "RARITY_EPIC", "RARITY_LEGENDARY"
@@ -9266,14 +9394,14 @@ static void TestPanelNamesTheRarityOnTheFrame(void) {
     int demoted = 0;
     for (int i = 0; i < catalog.count; i++) {
         const Character *unit = &catalog.units[i];
-        Rarity framed = PortraitRarityOf(unit).framed;
+        Rarity framed = PortraitFrame(PortraitRarityOf(unit));
         if (framed > RARITY_LEGENDARY || checked[unit->original_rarity][framed]) continue;
         checked[unit->original_rarity][framed] = true;
         demoted += framed < unit->original_rarity;
 
         memset(&card, 0, sizeof(card));
         HeroCardBuild(&card, unit);
-        assert(!strcmp(card.rarity, LocGet(names[framed])));
+        assert(!strcmp(HeroRarityName(card.ch), LocGet(names[framed])));
 
         Store store = {.reveal_index = 0, .result_count = 1, .result_roster_indices = {0}};
         Heroes heroes = {.cards = &card, .card_count = 1};
@@ -9294,7 +9422,7 @@ static void TestAscendedHeroesShowAsMythic(void) {
     PvpOpponent top = PvpOpponentFromBot(PvpTableEnsure()->bot_count - 1, 10, 0, 20000, 3);
     PvpOpponentRoster(&roster, &top);
     HeroCardBuild(&card, &roster.chars[0]);
-    assert(!strcmp(card.rarity, LocGet("HODA_RARITY_MYTHIC")));
+    assert(!strcmp(HeroRarityName(card.ch), LocGet("HODA_RARITY_MYTHIC")));
 }
 
 static void TestPvpBotGearTravelsInTheReplay(void) {
@@ -14171,6 +14299,7 @@ static void TestGauntletStaysOffWithoutItsTable(void) {
 }
 
 int main(void) {
+    settings = SettingsDefaults();
     TestSystemLocalesPickTheirOriginalLocalization();
     TestFontCoversEveryGlyphOfTheLoadedLanguage();
     TestLocalizationLayersProjectStringsOverTheOriginalTable();
@@ -14275,6 +14404,7 @@ int main(void) {
     TestPvpBotRunesComeWithTheSquadNotTheViewersLevel();
     TestPvpTopBotFieldsMaxedHeroesInMythicGear();
     TestPvpBotGearTravelsInTheReplay();
+    TestTheGalleryAndRosterSortAndFilterByTheRarityOnTheFrame();
     TestPanelNamesTheRarityOnTheFrame();
     TestAscendedHeroesShowAsMythic();
     TestNewsFeedLeadsWithAnnouncementsWhileTheyRun();
@@ -14532,6 +14662,9 @@ int main(void) {
     TestGeneratedLoghainRecipes();
     TestGeneratedChanceGroup();
     TestTimelineCapacity();
+    TestOriginalRarityChangesTheCardButNotTheStatsOrTheRules();
+    TestABaseStopsFittingItsHeroWhenOriginalRarityIsSwitched();
+    TestBasesCarryTheOriginalStarsOnlyWithOriginalRarity();
     TestLegendaryStars();
     TestSquadPadStyles();
     TestBasesFollowThePortraitFrame();

@@ -380,9 +380,9 @@ static bool PvpHeroFilterPasses(const PvpHeroFilter *filter, const Character *ch
 }
 
 static bool PvpRarityAllowed(const PvpSquadRules *rules, const Character *ch) {
-    Rarity shown = CharacterShownRarity(ch);
-    if (shown > rules->max_rarity) return false;
-    return !rules->rarity_mask || (rules->rarity_mask & PvpRarityBit(shown));
+    Rarity played = CharacterPlayedRarity(ch);
+    if (played > rules->max_rarity) return false;
+    return !rules->rarity_mask || (rules->rarity_mask & PvpRarityBit(played));
 }
 
 static int PvpSquadSideMisfit(const PvpSquadRules *rules, const Character *const heroes[SQUAD_SLOT_COUNT], int side) {
@@ -1240,11 +1240,12 @@ int PvpPayoutUnitCount(const PvpPayout *payout) {
     return count;
 }
 
-static Texture2D PvpPrizeTextureLoad(const PvpPrize *prize) {
-    if (prize->kind == PVP_PRIZE_UNIT) {
-        const FortifyHero *hero = FortifyHeroFind(prize->id);
-        return GuiPortraitLoad(prize->icon, hero ? hero->portrait_rarity : PortraitRarityAsPainted());
-    }
+static Texture2D PvpUnitPrizePortrait(FramedPortrait *held, const PvpPrize *prize) {
+    const FortifyHero *hero = FortifyHeroFind(prize->id);
+    return FramedPortraitTexture(held, prize->icon, hero ? hero->portrait_rarity : PortraitRarityAsPainted());
+}
+
+static Texture2D PvpItemPrizeTextureLoad(const PvpPrize *prize) {
     Texture2D texture = ResourceLoadTexture(prize->icon);
     if (texture.id == 0) TraceLog(LOG_WARNING, "Pvp: missing prize icon %s", prize->icon);
     return texture;
@@ -1255,15 +1256,18 @@ Texture2D PvpPrizeTexture(const PvpPrize *prize) {
     if (prize->kind == PVP_PRIZE_TOME) return GearTomeIconLoad();
     static struct {
         const char *icon;
-        Texture2D texture;
+        FramedPortrait portrait;
+        Texture2D item;
     } cache[PVP_PRIZE_TEXTURE_CAPACITY];
     static int count = 0;
-    for (int i = 0; i < count; i++)
-        if (!strcmp(cache[i].icon, prize->icon)) return cache[i].texture;
-    if (count == PVP_PRIZE_TEXTURE_CAPACITY) TraceLog(LOG_FATAL, "Pvp: too many prize textures");
-    cache[count].icon = prize->icon;
-    cache[count].texture = PvpPrizeTextureLoad(prize);
-    return cache[count++].texture;
+    int at = 0;
+    while (at < count && strcmp(cache[at].icon, prize->icon)) at++;
+    if (at == PVP_PRIZE_TEXTURE_CAPACITY) TraceLog(LOG_FATAL, "Pvp: too many prize textures");
+    bool added = at == count;
+    if (added) cache[count++].icon = prize->icon;
+    if (prize->kind == PVP_PRIZE_UNIT) return PvpUnitPrizePortrait(&cache[at].portrait, prize);
+    if (added) cache[at].item = PvpItemPrizeTextureLoad(prize);
+    return cache[at].item;
 }
 
 Texture2D PvpRewardTexture(const PvpReward *reward) {

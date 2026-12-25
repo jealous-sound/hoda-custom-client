@@ -312,6 +312,17 @@ static bool GalleryRecordPassesFilter(const GalleryRecord *record, GalleryFilter
     }
 }
 
+static void GallerySortMatches(const GalleryCatalog *catalog, int *matches, int count) {
+    for (int i = 1; i < count; i++) {
+        int unit = matches[i], slot = i;
+        while (slot > 0 && GalleryCompareUnits(&catalog->units[matches[slot - 1]], &catalog->units[unit]) > 0) {
+            matches[slot] = matches[slot - 1];
+            slot--;
+        }
+        matches[slot] = unit;
+    }
+}
+
 int GalleryQuery(
     const GalleryCatalog *catalog,
     const PlayerGallery *gallery,
@@ -337,6 +348,7 @@ int GalleryQuery(
         }
         if (GalleryRecordPassesFilter(record, filter)) matches[count++] = i;
     }
+    GallerySortMatches(catalog, matches, count);
     return count;
 }
 
