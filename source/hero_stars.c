@@ -47,7 +47,9 @@ static const int HERO_STAR_GOLD_COST[HERO_STAR_TIERS + 1] = {
 
 static const float HERO_STARS_ROW_STAR_OVERLAP = 0.95f;
 static const float HERO_STAR_PORTRAIT_SIZE = 20.0f;
-static const float HERO_STAR_PORTRAIT_BORDER_GAP = 2.0f;
+static const float HERO_STAR_PORTRAIT_SIDE_GAP = 2.0f;
+static const float HERO_STAR_PORTRAIT_TOP_GAP = 1.0f;
+static const float HERO_STAR_PORTRAIT_CLEAR_ABOVE_TIP = 1.4f;
 static const float HERO_STAR_PORTRAIT_SPACING = 0.76f;
 static const float HERO_STAR_PORTRAIT_TILT_DEGREES = -12.0f;
 static const Color HERO_STAR_EMPTY_TINT = {74, 76, 80, 235};
@@ -221,9 +223,10 @@ void HeroStarsDrawEarningInRow(int rank, int reached, Rectangle row, float pulse
 
 Rectangle HeroStarsPortraitArea(Rectangle portrait, float left_limit) {
     float unit = portrait.width / (float)PORTRAIT_SIZE;
-    float left = fmaxf(portrait.x + (PORTRAIT_ART_LEFT + HERO_STAR_PORTRAIT_BORDER_GAP) * unit, left_limit);
-    float right = portrait.x + (PORTRAIT_ART_RIGHT - HERO_STAR_PORTRAIT_BORDER_GAP) * unit;
-    float top = portrait.y + (PORTRAIT_ART_TOP + HERO_STAR_PORTRAIT_BORDER_GAP) * unit;
+    float left = fmaxf(portrait.x + (PORTRAIT_ART_LEFT + HERO_STAR_PORTRAIT_SIDE_GAP) * unit, left_limit);
+    float right = portrait.x + (PORTRAIT_ART_RIGHT - HERO_STAR_PORTRAIT_SIDE_GAP) * unit;
+    float tips = PORTRAIT_ART_TOP + HERO_STAR_PORTRAIT_TOP_GAP;
+    float top = portrait.y + (tips - HERO_STAR_PORTRAIT_CLEAR_ABOVE_TIP) * unit;
     return (Rectangle){left, top, right - left, HERO_STAR_PORTRAIT_SIZE * unit};
 }
 

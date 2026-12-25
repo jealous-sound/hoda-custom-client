@@ -9351,13 +9351,14 @@ static void TestMergeStarsStayInsideTheArtClearOfTheOriginalStarsAndTheBadge(voi
     const Rectangle cell = {100.0f, 50.0f, 128.0f, 128.0f};
     Rectangle portrait = RosterCardPortrait(cell);
     float unit = portrait.width / PORTRAIT_SIZE;
-    float gap = HERO_STAR_PORTRAIT_BORDER_GAP * unit;
+    float side_gap = HERO_STAR_PORTRAIT_SIDE_GAP * unit;
+    float row_top = PORTRAIT_ART_TOP + HERO_STAR_PORTRAIT_TOP_GAP - HERO_STAR_PORTRAIT_CLEAR_ABOVE_TIP;
     float painted_top = PORTRAIT_PAINTED_STAR_ZONES[PORTRAIT_PAINTED_MAX_STARS].top;
     Rectangle clear_art = {
-        portrait.x + PORTRAIT_ART_LEFT * unit + gap,
-        portrait.y + PORTRAIT_ART_TOP * unit + gap,
-        (PORTRAIT_ART_RIGHT - PORTRAIT_ART_LEFT) * unit - gap * 2.0f,
-        (painted_top - PORTRAIT_ART_TOP) * unit - gap * 2.0f,
+        portrait.x + PORTRAIT_ART_LEFT * unit + side_gap,
+        portrait.y + row_top * unit,
+        (PORTRAIT_ART_RIGHT - PORTRAIT_ART_LEFT) * unit - side_gap * 2.0f,
+        (painted_top - row_top) * unit,
     };
     RosterCardState free_card = {0}, squad_card = {.in_squad = true}, away_card = {.away = true};
     Rectangle badge = RosterCardCornerBadge(cell);
