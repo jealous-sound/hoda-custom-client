@@ -1,9 +1,6 @@
 #define SQUAD_SLOT_COUNT 5
 #define SQUAD_SLOT_LARGE 4
 #define PLAYER_REGEN_PERIOD 300.0f
-#define PLAYER_MAX_LEVEL 100
-#define ENERGY_REFILL_GEM_COST 3
-#define STAMINA_REFILL_GEM_COST 6
 #define REVIVE_POTION_GEM_COST 5
 #define PLAYER_ROSTER_CAPACITY 2048
 #define PLAYER_STORE_PACK_COUNT 4
@@ -114,6 +111,19 @@ typedef struct {
     int packs_since_fired;
 } PlayerStarGuarantee;
 
+typedef enum {
+    PLAYER_REFILL_ENERGY,
+    PLAYER_REFILL_STAMINA,
+    PLAYER_REFILL_COUNT,
+} PlayerRefillKind;
+
+typedef struct {
+    long long day;
+    int used[PLAYER_REFILL_COUNT];
+} PlayerRefills;
+
+int AccountRefillGemCost(PlayerRefillKind kind, int refills_today);
+
 typedef struct {
     int level;
     int experience;
@@ -124,6 +134,7 @@ typedef struct {
     int stamina;
     int stamina_max;
     float energy_regen_timer, stamina_regen_timer;
+    PlayerRefills refills;
     int gold;
     int gems;
 
@@ -808,9 +819,23 @@ bool PlayerBuyGearPack(Player *p, const GearPackDef *pack, int rolled[GEAR_PACK_
     return true;
 }
 
-bool PlayerRefillEnergy(Player *p) {
-    if (p->energy >= p->energy_max || p->gems < ENERGY_REFILL_GEM_COST) return false;
-    p->gems -= ENERGY_REFILL_GEM_COST;
+int PlayerRefillGemCost(const Player *p, PlayerRefillKind kind, long long now) {
+    bool counted_today = p->refills.day == TimedQuestDay(now);
+    return AccountRefillGemCost(kind, counted_today ? p->refills.used[kind] : 0);
+}
+
+static bool PlayerPayForRefill(Player *p, PlayerRefillKind kind, long long now) {
+    int cost = PlayerRefillGemCost(p, kind, now);
+    if (p->gems < cost) return false;
+    long long today = TimedQuestDay(now);
+    if (p->refills.day != today) p->refills = (PlayerRefills){.day = today};
+    p->refills.used[kind]++;
+    p->gems -= cost;
+    return true;
+}
+
+bool PlayerRefillEnergy(Player *p, long long now) {
+    if (p->energy >= p->energy_max || !PlayerPayForRefill(p, PLAYER_REFILL_ENERGY, now)) return false;
     p->energy = p->energy_max;
     p->energy_regen_timer = 0.0f;
     return true;
@@ -863,9 +888,8 @@ void PlayerCreditGemPurchase(Player *p, int gems) {
     p->stamina_regen_timer = 0.0f;
 }
 
-bool PlayerRefillStamina(Player *p) {
-    if (p->stamina >= p->stamina_max || p->gems < STAMINA_REFILL_GEM_COST) return false;
-    p->gems -= STAMINA_REFILL_GEM_COST;
+bool PlayerRefillStamina(Player *p, long long now) {
+    if (p->stamina >= p->stamina_max || !PlayerPayForRefill(p, PLAYER_REFILL_STAMINA, now)) return false;
     p->stamina = p->stamina_max;
     p->stamina_regen_timer = 0.0f;
     return true;

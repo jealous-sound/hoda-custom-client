@@ -15,3 +15,6 @@ HODA_PVP_WEEKLY_REWARD_RANK|Terminaste la semana en la posición {0} de la Zona 
 HODA_NEXUS_EVENT_SECRET_COW_LEVEL_TITLE|El nivel secreto de las vacas
 HODA_EVENT_NEXUS_NIGHTMARE_TITLE|Pesadilla
 HODA_NEXUS_GAME_CHANGER_PLUS100HEALTH_PLUS100POWER_TO_COWS|Las vacas consiguen 100% a la Salud y la Fuerza.
+HODA_LEVEL_CAP_TITLE|Paragón de Thedas
+HODA_LEVEL_CAP_TITLE_EARNED|¡Alcanzaste el nivel máximo!\nTu nuevo título: Paragón de Thedas
+HODA_REFILL_PRICE_NOTE|Cada recarga del día sube el precio. Se reinicia a las 00:00 UTC.

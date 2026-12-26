@@ -359,7 +359,7 @@ void CampaignMapsInitialize(Campaign *c, const char *path) {
             node->gold = cJSON_IsNumber(default_gold) ? default_gold->valueint : JsonInt(n, "gold");
             node->xp = cJSON_IsNumber(default_xp) ? default_xp->valueint : JsonInt(n, "xp");
             node->first_win_gold = JsonInt(n, "first_win_gold");
-            node->first_win_xp = JsonInt(n, "first_win_xp");
+            node->first_win_xp = JsonInt(n, "first_clear_xp");
             node->mastery_gold = JsonInt(n, "mastery_gold");
             node->mastery_xp = JsonInt(n, "mastery_xp");
             node->default_gems = JsonInt(n, "default_gems");

@@ -15,3 +15,6 @@ HODA_PVP_WEEKLY_REWARD_RANK|Du hast die Woche auf Rang {0} im Tornei-Gelände be
 HODA_NEXUS_EVENT_SECRET_COW_LEVEL_TITLE|Das geheime Kuhlevel
 HODA_EVENT_NEXUS_NIGHTMARE_TITLE|Albtraum
 HODA_NEXUS_GAME_CHANGER_PLUS100HEALTH_PLUS100POWER_TO_COWS|Kühe erhalten 100 % Gesundheit & Stärke.
+HODA_LEVEL_CAP_TITLE|Paragon von Thedas
+HODA_LEVEL_CAP_TITLE_EARNED|Du hast die höchste Stufe erreicht!\nDein neuer Titel: Paragon von Thedas
+HODA_REFILL_PRICE_NOTE|Jede Auffüllung am selben Tag erhöht den Preis. Neustart um 00:00 UTC.
