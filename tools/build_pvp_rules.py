@@ -99,7 +99,6 @@ STRAIGHT_LINE_STAKES_FOR_CLIENTS_UP_TO_0_49 = {
     "base_loss": 20,
     "points_per_step": 20,
     "max_gain": 39,
-    "min_loss": 0,
     "max_loss": 39,
 }
 RULES = {
@@ -107,6 +106,7 @@ RULES = {
         "pot": 40,
         "rating_scale": 400,
         "min_gain": 1,
+        "min_loss": 1,
         **STRAIGHT_LINE_STAKES_FOR_CLIENTS_UP_TO_0_49,
     },
     "matchmaking": {
@@ -278,6 +278,8 @@ EVENTS = {
     "leaderboard_win_banners": 10,
     **FLATTEST_DECLINE_FOR_CLIENTS_UP_TO_0_49,
     "matchmaking_banner_window": 150,
+    "matchmaking_nearest_bots": 12,
+    "squad_pool_pct": 3,
     "loss_banners": 0,
     "top_bot_banners": 3000,
     "ladder_banners": LADDER_BANNERS,

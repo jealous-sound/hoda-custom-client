@@ -9507,7 +9507,7 @@ static void TestPvpTrophyStakesMatchOffersFilmedInTheOriginal(void) {
 static void TestPvpTrophyStakesDependOnlyOnTheTrophyGap(void) {
     const struct {
         int gap, win, loss;
-    } stakes[] = {{-1000, 1, 39}, {-400, 3, 36}, {-200, 9, 30}, {0, 20, 20}, {200, 30, 9}, {400, 36, 3}, {1000, 39, 0}};
+    } stakes[] = {{-1000, 1, 39}, {-400, 3, 36}, {-200, 9, 30}, {0, 20, 20}, {200, 30, 9}, {400, 36, 3}, {1000, 39, 1}};
     for (int i = 0; i < (int)(sizeof(stakes) / sizeof(stakes[0])); i++) {
         for (int trophies = 1000; trophies <= 7000; trophies += 1500) {
             assert(PvpTrophyGain(trophies, trophies + stakes[i].gap) == stakes[i].win);
@@ -9518,9 +9518,9 @@ static void TestPvpTrophyStakesDependOnlyOnTheTrophyGap(void) {
 
 static void TestPvpTrophyBounds(void) {
     const PvpRules *rules = &PvpTableEnsure()->rules;
-    assert(PvpTrophyGain(0, 1000000) == rules->pot && PvpTrophyLoss(0, 1000000) == 0);
+    assert(PvpTrophyGain(0, 1000000) == rules->pot && PvpTrophyLoss(0, 1000000) == rules->min_loss);
     assert(PvpTrophyGain(1000000, 0) == rules->min_gain && PvpTrophyLoss(1000000, 0) == rules->pot);
-    assert(rules->min_gain > 0);
+    assert(rules->min_gain > 0 && rules->min_loss > 0);
 
     PlayerPvp pvp = {.trophies = 3};
     PvpOpponent o = PvpOpponentGenerate(10, 3, 20000, 5);
@@ -9533,6 +9533,18 @@ static void TestPvpTrophyBounds(void) {
     PvpRecordAttack(&pvp, &o, false, 3000);
     assert(pvp.best_trophies == o.gain && pvp.win_streak == 0);
     assert(PvpGoldReward(&o, true) > PvpGoldReward(&o, false));
+}
+
+static void TestPvpAHeldBotDefenceAlwaysPaysATrophy(void) {
+    const PvpRules *rules = &PvpTableEnsure()->rules;
+    const int defender = 7070;
+    for (int bot = 0; bot <= defender; bot += 70) {
+        int half_the_bots_loss = PvpTrophyLoss(bot, defender) * rules->defense_loss_share_pct / 100;
+        int won = PvpBotDefenseTrophies(bot, defender, false);
+        assert(won > 0);
+        assert(half_the_bots_loss > 0 ? won == half_the_bots_loss : won == rules->min_loss);
+    }
+    assert(PvpBotDefenseTrophies(defender, defender, false) == rules->pot * rules->defense_loss_share_pct / 200);
 }
 
 static void TestPvpNextsResetDaily(void) {
@@ -10813,6 +10825,61 @@ static void TestPvpEventMatchmakingFollowsBanners(void) {
     }
 }
 
+static void TestPvpEventMatchmakingOffersEveryBotInTheBannerWindow(void) {
+    const PvpTable *table = PvpTableEnsure();
+    long long duration = table->events.duration_seconds, cycle = 1700000000 / duration;
+    for (int banners = 200; banners <= 2400; banners += 200) {
+        int bots[PVP_BOT_CAPACITY], in_window = 0;
+        int in_reach = PvpEventBotsInReach(bots, banners, cycle, duration - 1);
+        for (int bot = 0; bot < table->bot_count; bot++) {
+            int distance = abs(PvpBotBanners(bot, cycle, duration - 1) - banners);
+            if (distance > table->events.matchmaking_banner_window) continue;
+            assert(in_window < in_reach && bots[in_window] == bot);
+            in_window++;
+        }
+        assert(in_window > 0 && in_window == in_reach);
+    }
+}
+
+static int PvpTestTopBotBanners(long long cycle, long long elapsed) {
+    int top = 0;
+    for (int bot = 0; bot < PvpTableEnsure()->bot_count; bot++) {
+        int banners = PvpBotBanners(bot, cycle, elapsed);
+        if (banners > top) top = banners;
+    }
+    return top;
+}
+
+static void TestPvpEventLeadersMeetTheNearestBotsForTheSameStake(void) {
+    const PvpTable *table = PvpTableEnsure();
+    long long duration = table->events.duration_seconds, cycle = 1700000000 / duration;
+    for (long long elapsed = duration / 4; elapsed < duration; elapsed += duration / 4) {
+        int banners = PvpTestTopBotBanners(cycle, elapsed) + table->events.win_banners_floor_lead;
+        int bots[PVP_BOT_CAPACITY];
+        int in_reach = PvpEventBotsInReach(bots, banners, cycle, elapsed);
+        assert(in_reach >= table->events.matchmaking_nearest_bots && in_reach < table->bot_count / 2);
+        int farthest = 0;
+        bool offered[PVP_BOT_CAPACITY] = {0};
+        for (int i = 0; i < in_reach; i++) {
+            PvpOpponent o = {.bot = bots[i], .banners = PvpBotBanners(bots[i], cycle, elapsed)};
+            offered[o.bot] = true;
+            if (banners - o.banners > farthest) farthest = banners - o.banners;
+            int floor_stake = PvpEventMaxBannersPerWin(banners) * table->events.win_banners_floor_pct / 100;
+            assert(PvpEventBannerReward(&o, banners, true) == floor_stake);
+        }
+        for (int bot = 0; bot < table->bot_count; bot++)
+            assert(offered[bot] || banners - PvpBotBanners(bot, cycle, elapsed) > farthest);
+    }
+}
+
+static void TestPvpEventBotsDrawMoreSquadsOnlyFromLargePools(void) {
+    const PvpTable *table = PvpTableEnsure();
+    PvpSquadList small = {.count = 64};
+    assert(PvpEventSquadCandidates(&small) == table->rules.squad_candidates);
+    assert(PvpEventSquadCandidates(&table->ladder) == table->ladder.count * table->events.squad_pool_pct / 100);
+    assert(PvpEventSquadCandidates(&table->ladder) > 3 * table->rules.squad_candidates);
+}
+
 #define PVP_TEST_EVENT_POOL_MIN_SQUADS 64
 #define PVP_TEST_EVENT_START_OFFSET 60
 
@@ -11003,6 +11070,23 @@ static long long PvpTestEventStart(const PvpEvent *wanted) {
     return 0;
 }
 
+#define PVP_TEST_LEADER_FIGHTS 30
+
+static void TestPvpEventLeadersRarelyMeetTheSameSquadAgain(void) {
+    const PvpTable *table = PvpTableEnsure();
+    long long duration = table->events.duration_seconds;
+    long long now = PvpTestEventStart(&table->events.catalog[0]) + duration / 2;
+    bool met_bot[PVP_BOT_CAPACITY] = {0}, met_squad[PVP_SQUAD_CAPACITY] = {0};
+    int bots = 0, squads = 0;
+    for (unsigned seed = 1; seed <= PVP_TEST_LEADER_FIGHTS; seed++) {
+        PvpOpponent o = PvpEventOpponentGenerate(100, 500, 5000, now, 0, seed);
+        bots += !met_bot[o.bot];
+        squads += !met_squad[o.squad];
+        met_bot[o.bot] = met_squad[o.squad] = true;
+    }
+    assert(bots >= 8 && squads >= 20);
+}
+
 static void TestPvpRuleEventOpponentsComeFromTheEventPool(void) {
     const PvpEventRules *rules = &PvpTableEnsure()->events;
     for (int i = 0; i < rules->catalog_count; i++) {
@@ -11023,7 +11107,7 @@ static void TestPvpRuleEventOpponentsComeFromTheEventPool(void) {
             int weakest_pick = PvpEventOpponentFromBot(0, 30, 500, now, side, 1).squad;
             int rank = 0;
             while (pool->squads[rank] != weakest_pick) rank++;
-            assert(rank < PvpTableEnsure()->rules.squad_candidates);
+            assert(rank < PvpEventSquadCandidates(pool));
         }
     }
 }
@@ -14369,6 +14453,10 @@ int main(void) {
     TestPvpLeaderboardAttacksWinFewerBannersUntilNone();
     TestPvpEventResultsKeepNineteenUnclaimedFirst();
     TestPvpEventMatchmakingFollowsBanners();
+    TestPvpEventMatchmakingOffersEveryBotInTheBannerWindow();
+    TestPvpEventLeadersMeetTheNearestBotsForTheSameStake();
+    TestPvpEventLeadersRarelyMeetTheSameSquadAgain();
+    TestPvpEventBotsDrawMoreSquadsOnlyFromLargePools();
     TestPvpSquadRulesCapAndListRarities();
     TestPvpSquadRulesJudgeTheRarityOnThePanel();
     TestPvpSquadRulesFactionsLetLargeCreaturesJoinButGroupsDoNot();
@@ -14422,6 +14510,7 @@ int main(void) {
     TestPvpTrophyStakesMatchOffersFilmedInTheOriginal();
     TestPvpTrophyStakesDependOnlyOnTheTrophyGap();
     TestPvpTrophyBounds();
+    TestPvpAHeldBotDefenceAlwaysPaysATrophy();
     TestPvpNextsResetDaily();
     TestPvpMatchAsksTheServerForTheOpponent();
     TestPvpMatchWaitsForTheServersReply();
