@@ -562,9 +562,10 @@ static BattleResultsPresentation DebugResultsPresentation(const DebugShot *shot,
         .squad = DebugSquadLeveling(player, loss ? 0 : DEBUG_RESULTS_XP),
     };
     if (DebugShotIs(shot, "levelup")) {
-        presentation.player_level_pre = 1;
-        presentation.player_level_post = 2;
+        presentation.player_level_post = EnvInt("HOD_LEVEL", 2);
+        presentation.player_level_pre = presentation.player_level_post - 1;
         presentation.energy_max_delta = 1;
+        presentation.level_payout = AccountLevelPayout(presentation.player_level_pre, presentation.player_level_post);
     } else if (DebugShotIs(shot, "renown_rankup")) {
         presentation.renown_rank_post = EnvInt("HOD_RENOWN_RANK", DEBUG_RENOWN_RANK);
         presentation.renown_rank_pre = presentation.renown_rank_post - 1;
@@ -1431,6 +1432,7 @@ static bool DebugPrepareProfile(Game *game, DebugShot *shot) {
     if (form == form_count && !signing_out && !DebugShotIs(shot, "profile")) return false;
     game->screen = SCREEN_HOME;
     if (shot->frames_drawn > 0) return true;
+    if (getenv("HOD_RENOWN_RANK")) DebugSeedRenown(&game->player, EnvInt("HOD_RENOWN_RANK", 0), 0);
     ProfilePopupOpen(&game->profile);
     if (form < form_count) AccountFormOpen(&game->profile.form, forms[form].form);
     game->profile.confirming_sign_out = signing_out;
@@ -1456,11 +1458,10 @@ static void DebugSeedRenown(Player *player, int rank, int free_points) {
         RENOWN_PERK_HERO_XP,
     };
     const int favourite_count = (int)(sizeof(favourites) / sizeof(favourites[0]));
-    int rank_xp = ProgressionRenownRankXp(rank);
-    int rank_span = ProgressionRenownRankXp(rank + 1) - rank_xp;
+    int rank_xp = RenownXpToReachRank(rank);
+    int rank_span = RenownXpToReachRank(rank + 1) - rank_xp;
     player->experience = rank_xp + (int)((float)rank_span * DEBUG_RENOWN_RANK_PROGRESS);
-    int virtual_level = ProgressionVirtualLevel(player->experience);
-    player->level = virtual_level < PLAYER_MAX_LEVEL ? virtual_level : PLAYER_MAX_LEVEL;
+    player->level = AccountLevelForXp(player->experience);
     player->renown = (PlayerRenown){0};
     for (int point = 0; point < rank - free_points; point++)
         for (int attempt = 0; attempt < favourite_count; attempt++)

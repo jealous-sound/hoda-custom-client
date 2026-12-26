@@ -7,6 +7,7 @@
 #define PROFILE_DIVIDER_COLOR ((Color){120, 104, 76, 160})
 #define PROFILE_TITLE_FONT_SIZE 32.0f
 #define PROFILE_NAME_FONT_SIZE 30.0f
+#define PROFILE_TITLE_LINE_FONT_SIZE 19.0f
 #define PROFILE_HEADING_FONT_SIZE 24.0f
 #define PROFILE_ROW_FONT_SIZE 21.0f
 #define PROFILE_HINT_FONT_SIZE 19.0f
@@ -29,6 +30,8 @@ static const Rectangle PROFILE_PANEL = {108.0f, 110.0f, 1064.0f, 500.0f};
 static const Rectangle PROFILE_TITLE = {108.0f, 132.0f, 1064.0f, 60.0f};
 static const Rectangle PROFILE_CLOSE = {1085.0f, 92.0f, 73.0f, 73.0f};
 static const Rectangle PROFILE_NAME = {206.0f, 208.0f, 300.0f, 46.0f};
+static const Rectangle PROFILE_TITLED_NAME = {206.0f, 198.0f, 300.0f, 38.0f};
+static const Rectangle PROFILE_LEVEL_CAP_TITLE = {206.0f, 236.0f, 300.0f, 26.0f};
 static const Rectangle PROFILE_RENAME = {516.0f, 208.0f, 136.0f, 46.0f};
 static const Rectangle PROFILE_ROW_LABEL = {206.0f, 270.0f, 170.0f, PROFILE_ROW_HEIGHT};
 static const Rectangle PROFILE_ROW_VALUE = {376.0f, 270.0f, 280.0f, PROFILE_ROW_HEIGHT};
@@ -363,12 +366,22 @@ static void ProfileFormatJoined(const ProfilePopup *p, char *out, size_t capacit
     if (local) strftime(out, capacity, PROFILE_DATE_FORMAT, local);
 }
 
+static void ProfileDrawLevelCapTitle(Font font) {
+    const char *title = LocGet("HODA_LEVEL_CAP_TITLE");
+    Rectangle rect = ProfilePlace(PROFILE_LEVEL_CAP_TITLE);
+    float size = RenownFittedTextSize(font, title, rect.width, PROFILE_TITLE_LINE_FONT_SIZE);
+    UiDrawTextLeftMiddle(font, title, rect, size, RENOWN_LEVEL_CAP_TITLE_COLOR);
+}
+
 static void ProfileDrawCard(ProfilePopup *p, Player *player, const char *guild_name, bool interactive) {
     Font font = GuiFont(FNT_MENU);
+    int renown_rank = RenownRank(player->experience);
+    bool titled = RenownRankShowsLevelCap(renown_rank);
+    if (titled) ProfileDrawLevelCapTitle(font);
     UiDrawTextLeftMiddle(
         font,
         player->name[0] ? player->name : PROFILE_EMPTY_VALUE,
-        ProfilePlace(PROFILE_NAME),
+        ProfilePlace(titled ? PROFILE_TITLED_NAME : PROFILE_NAME),
         PROFILE_NAME_FONT_SIZE,
         PROFILE_TEXT_COLOR
     );
@@ -379,7 +392,6 @@ static void ProfileDrawCard(ProfilePopup *p, Player *player, const char *guild_n
     }
     char value[PROFILE_TEXT_CAP];
     int row = 0;
-    int renown_rank = RenownRank(player->experience);
     LocFormatInt2(value, sizeof(value), "HODA_RENOWN_PROFILE_LEVEL", player->level, renown_rank);
     ProfileDrawRow(font, row++, "LEADERBOARD_LEVEL", renown_rank > 0 ? value : TextFormat("%d", player->level));
     LocFormatInt2(value, sizeof(value), "HODA_PROFILE_TROPHIES_VALUE", player->pvp.trophies, player->pvp.best_trophies);

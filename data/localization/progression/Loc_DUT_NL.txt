@@ -15,3 +15,6 @@ HODA_PVP_WEEKLY_REWARD_RANK|Je hebt de week afgesloten op plaats {0} van het Oef
 HODA_NEXUS_EVENT_SECRET_COW_LEVEL_TITLE|Het geheime koeienlevel
 HODA_EVENT_NEXUS_NIGHTMARE_TITLE|Nachtmerrie
 HODA_NEXUS_GAME_CHANGER_PLUS100HEALTH_PLUS100POWER_TO_COWS|Koeien krijgen 100% energie en kracht.
+HODA_LEVEL_CAP_TITLE|Paragon van Thedas
+HODA_LEVEL_CAP_TITLE_EARNED|Je hebt het hoogste level bereikt!\nJe nieuwe titel: Paragon van Thedas
+HODA_REFILL_PRICE_NOTE|Elke aanvulling per dag verhoogt de prijs. Reset om 00:00 UTC.

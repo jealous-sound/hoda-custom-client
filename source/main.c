@@ -91,6 +91,7 @@
 #include "battle_squad.c"
 #include "battle_sim.c"
 #include "pvp.c"
+#include "account_levels.c"
 #include "pvp_ladder.c"
 #include "guild_boss.c"
 #include "map_scene.c"

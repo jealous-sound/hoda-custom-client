@@ -13,6 +13,10 @@
 #define RENOWN_RANK_UP_ICON 22.0f
 #define RENOWN_RANK_UP_ICON_STEP 28.0f
 #define RENOWN_RANK_UP_BODY_SIZE 12.5f
+#define LEVEL_CAP_TITLE_SIZE 16.0f
+#define LEVEL_REWARD_PRIZE_X 271.0f
+#define LEVEL_REWARD_GOLD_X 398.0f
+#define LEVEL_REWARD_AMOUNT_COLOR CLITERAL(Color){242, 242, 242, 255}
 #define TEXT_ALIGN_START 0.0f
 #define TEXT_ALIGN_CENTER 0.5f
 #define TEXT_ALIGN_END 1.0f
@@ -33,6 +37,7 @@ typedef struct {
     int renown_rank_post;
     int renown_gems;
     int energy_max_delta;
+    PvpPayout level_payout;
     int xp;
     int gold;
     int completion_gold;
@@ -447,27 +452,29 @@ static Rectangle BattleResultsLevelPanel(void) {
     };
 }
 
-static void BattleResultsDrawLevelUp(const BattleResultsFlow *flow) {
-    const BattleResultsPresentation *p = &flow->presentation;
-    float fade = BattleResultsClamp01(flow->stage_time / 0.2f);
-    Rectangle panel = BattleResultsLevelPanel();
-    float scale = panel.height / 265.0f;
+static void BattleResultsDrawLevelReward(Rectangle panel, float x, Texture2D icon, const char *amount, Color tint) {
+    UiDrawTexture(GuiTex(GUI_REWARD_BRUSH), BattleResultsLevelRect(panel, x, 233.0f, 116.0f, 39.19f), tint);
+    RenownDrawFit(icon, BattleResultsLevelRect(panel, x + 64.0f, 224.0f, 52.0f, 52.0f), tint);
+    Rectangle amount_rect = BattleResultsLevelRect(panel, x, 234.0f, 64.0f, 32.0f);
+    float size = 21.0f * panel.height / 265.0f;
+    Font font = GuiFont(FNT_COOL);
+    size = RenownFittedTextSize(font, amount, amount_rect.width, size);
+    BattleResultsDrawTextInRect(font, amount, amount_rect, size, ColorTint(LEVEL_REWARD_AMOUNT_COLOR, tint), false);
+}
 
-    BattleResultsDrawScrim(fade);
-    UiDrawTexture(GuiTex(GUI_STORE_OVERLAY), panel, BattleResultsAlpha(WHITE, fade));
+static void BattleResultsDrawLevelGold(Rectangle panel, int gold, Color tint) {
+    if (gold <= 0) return;
+    BattleResultsDrawLevelReward(panel, LEVEL_REWARD_GOLD_X, GuiTex(GUI_HUD_GOLD), TextFormat("+%d", gold), tint);
+}
 
-    char escaped[160], heading[160];
-    LocFormatInt(escaped, sizeof(escaped), "PLAYER_LEVEL_UP_STRING", p->player_level_post);
-    StrReplaceToken(heading, sizeof(heading), escaped, BATTLE_RESULTS_ESCAPED_NEWLINE, "\n");
-    BattleResultsDrawTextInRect(
-        GuiFont(FNT_COOL),
-        heading,
-        BattleResultsLevelRect(panel, 75.0f, 107.0f, 508.0f, 53.0f),
-        21.0f * scale,
-        BattleResultsAlpha(WHITE, fade),
-        false
+static void BattleResultsDrawLevelPrize(Rectangle panel, const PvpPrize *prize, Color tint) {
+    BattleResultsDrawLevelReward(
+        panel, LEVEL_REWARD_PRIZE_X, PvpPrizeTexture(prize), TextFormat("+%d", prize->count), tint
     );
+}
 
+static void BattleResultsDrawLevelRefreshed(Rectangle panel, float fade) {
+    float scale = panel.height / 265.0f;
     BattleResultsDrawTextInRect(
         GuiFont(FNT_MENU),
         LocGet("PLAYER_LEVEL_ENERGY"),
@@ -502,6 +509,43 @@ static void BattleResultsDrawLevelUp(const BattleResultsFlow *flow) {
         BattleResultsAlpha(WHITE, fade),
         false
     );
+}
+
+static void BattleResultsDrawLevelCapTitle(Rectangle panel, float fade) {
+    MessagePopupDrawText(
+        GuiFont(FNT_MENU),
+        LocGet("HODA_LEVEL_CAP_TITLE_EARNED"),
+        BattleResultsLevelRect(panel, 100.0f, 164.0f, 460.0f, 58.0f),
+        LEVEL_CAP_TITLE_SIZE * panel.height / 265.0f,
+        BattleResultsAlpha(RENOWN_LEVEL_CAP_TITLE_COLOR, fade)
+    );
+}
+
+static void BattleResultsDrawLevelUp(const BattleResultsFlow *flow) {
+    const BattleResultsPresentation *p = &flow->presentation;
+    float fade = BattleResultsClamp01(flow->stage_time / 0.2f);
+    Rectangle panel = BattleResultsLevelPanel();
+    float scale = panel.height / 265.0f;
+
+    BattleResultsDrawScrim(fade);
+    UiDrawTexture(GuiTex(GUI_STORE_OVERLAY), panel, BattleResultsAlpha(WHITE, fade));
+
+    char escaped[160], heading[160];
+    LocFormatInt(escaped, sizeof(escaped), "PLAYER_LEVEL_UP_STRING", p->player_level_post);
+    StrReplaceToken(heading, sizeof(heading), escaped, BATTLE_RESULTS_ESCAPED_NEWLINE, "\n");
+    BattleResultsDrawTextInRect(
+        GuiFont(FNT_COOL),
+        heading,
+        BattleResultsLevelRect(panel, 75.0f, 107.0f, 508.0f, 53.0f),
+        21.0f * scale,
+        BattleResultsAlpha(WHITE, fade),
+        false
+    );
+
+    if (p->player_level_post == PLAYER_MAX_LEVEL)
+        BattleResultsDrawLevelCapTitle(panel, fade);
+    else
+        BattleResultsDrawLevelRefreshed(panel, fade);
 
     if (p->energy_max_delta != 0) {
         Rectangle brush = BattleResultsLevelRect(panel, 145.0f, 233.0f, 116.0f, 39.19f);
@@ -531,6 +575,10 @@ static void BattleResultsDrawLevelUp(const BattleResultsFlow *flow) {
             false
         );
     }
+
+    BattleResultsDrawLevelGold(panel, p->level_payout.gold, BattleResultsAlpha(WHITE, fade));
+    if (p->level_payout.prize_count > 0)
+        BattleResultsDrawLevelPrize(panel, p->level_payout.prizes[0], BattleResultsAlpha(WHITE, fade));
 
     BattleResultsDrawTextInRect(
         GuiFont(FNT_MENU),

@@ -1,3 +1,4 @@
+#define PLAYER_MAX_LEVEL 100
 #define RENOWN_PATH "data/renown.json"
 #define RENOWN_VERSION 1
 #define RENOWN_NONE (-1)
@@ -29,6 +30,7 @@ typedef enum {
 typedef struct {
     bool loaded;
     int levels_per_rank;
+    int rank_xp_past_level_cap;
     int rank_gems;
     int perk_max_rank;
     int tier_ranks[RENOWN_TIER_COUNT];
@@ -68,7 +70,8 @@ static const char *const RENOWN_TIER_IDS[RENOWN_TIER_COUNT] = {
     [RENOWN_TIER_ROYAL] = "royal",
 };
 
-int ProgressionVirtualLevel(int experience);
+int AccountLevelForXp(int experience);
+int AccountXpToReachLevel(int level);
 
 static bool RenownJsonPositive(const cJSON *json, const char *key, int *out) {
     const cJSON *item = cJSON_GetObjectItemCaseSensitive(json, key);
@@ -87,6 +90,7 @@ bool RenownCatalogLoad(const char *path) {
     if (text) UnloadFileText(text);
     bool ok = root && JsonInt(root, "version") == RENOWN_VERSION &&
               RenownJsonPositive(root, "levels_per_rank", &c->levels_per_rank) &&
+              RenownJsonPositive(root, "rank_xp_past_level_cap", &c->rank_xp_past_level_cap) &&
               RenownJsonPositive(root, "rank_gems", &c->rank_gems) &&
               RenownJsonPositive(root, "perk_max_rank", &c->perk_max_rank);
     const cJSON *perks = cJSON_GetObjectItemCaseSensitive(root, "perks");
@@ -131,22 +135,33 @@ int RenownPerkFromId(const char *id) {
     return RENOWN_NONE;
 }
 
-int RenownRankForVirtualLevel(int virtual_level) {
-    return renown_catalog.loaded ? virtual_level / renown_catalog.levels_per_rank : 0;
+static int RenownLevelCapRank(void) {
+    return PLAYER_MAX_LEVEL / renown_catalog.levels_per_rank;
+}
+
+bool RenownRankShowsLevelCap(int rank) {
+    return renown_catalog.loaded && rank >= RenownLevelCapRank();
 }
 
 int RenownRank(int experience) {
-    return RenownRankForVirtualLevel(ProgressionVirtualLevel(experience));
+    if (!renown_catalog.loaded) return 0;
+    int xp_past_cap = experience - AccountXpToReachLevel(PLAYER_MAX_LEVEL);
+    if (xp_past_cap < 0) return AccountLevelForXp(experience) / renown_catalog.levels_per_rank;
+    return RenownLevelCapRank() + xp_past_cap / renown_catalog.rank_xp_past_level_cap;
+}
+
+int RenownXpToReachRank(int rank) {
+    if (!renown_catalog.loaded || rank <= 0) return 0;
+    int ranks_past_cap = rank - RenownLevelCapRank();
+    if (ranks_past_cap <= 0) return AccountXpToReachLevel(rank * renown_catalog.levels_per_rank);
+    long long xp =
+        AccountXpToReachLevel(PLAYER_MAX_LEVEL) + (long long)ranks_past_cap * renown_catalog.rank_xp_past_level_cap;
+    return xp > INT_MAX ? INT_MAX : (int)xp;
 }
 
 int RenownRankOfListedPlayer(const cJSON *entry) {
     int rank = JsonInt(entry, RENOWN_RANK_FIELD);
     return rank > 0 ? rank : 0;
-}
-
-int RenownRankFirstLevel(int rank) {
-    if (!renown_catalog.loaded || rank <= 0) return 1;
-    return rank > INT_MAX / renown_catalog.levels_per_rank ? INT_MAX : rank * renown_catalog.levels_per_rank;
 }
 
 RenownTier RenownTierForRank(int rank) {

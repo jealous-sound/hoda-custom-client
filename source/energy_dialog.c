@@ -3,6 +3,9 @@ bool ProgressionNeedsServer(void);
 bool ProgressionAdoptServerProfile(Player *player, const cJSON *response);
 
 #define ENERGY_DIALOG_REFILL_ROUTE "refills"
+#define ENERGY_DIALOG_PRICE_NOTE_Y 364.0f
+#define ENERGY_DIALOG_PRICE_NOTE_SIZE 17.0f
+#define ENERGY_DIALOG_PRICE_NOTE_COLOR CLITERAL(Color){200, 194, 180, 255}
 
 typedef enum {
     ENERGY_DIALOG_ACTION_NONE = 0,
@@ -129,7 +132,8 @@ EnergyDialogAction EnergyDialogDraw(EnergyDialog *d, Player *player, bool allow_
     };
     UiDrawTexture(d->bg, panel, WHITE);
     float cx = panel.x + panel.width * 0.5f;
-    int cost = d->stamina ? STAMINA_REFILL_GEM_COST : ENERGY_REFILL_GEM_COST;
+    long long now = ServerNow();
+    int cost = PlayerRefillGemCost(player, d->stamina ? PLAYER_REFILL_STAMINA : PLAYER_REFILL_ENERGY, now);
     bool can_afford = player->gems >= cost;
     d->refill.label = LocGet(can_afford ? "REFRESH_REFILL" : "REFRESH_BUY_GEMS");
 
@@ -180,13 +184,21 @@ EnergyDialogAction EnergyDialogDraw(EnergyDialog *d, Player *player, bool allow_
         UiDrawTexture(d->gem, icon, WHITE);
     }
 
+    UiDrawTextCentered(
+        menu_font,
+        LocGet("HODA_REFILL_PRICE_NOTE"),
+        (Rectangle){cx, panel.y + ENERGY_DIALOG_PRICE_NOTE_Y, 0.0f, 0.0f},
+        ENERGY_DIALOG_PRICE_NOTE_SIZE,
+        ENERGY_DIALOG_PRICE_NOTE_COLOR
+    );
+
     bool pool_not_full = d->stamina ? player->stamina < player->stamina_max : player->energy < player->energy_max;
     bool can_refill = pool_not_full && can_afford;
     Rectangle refill = {panel.x + 229.0f, panel.y + 375.0f, 304.0f, 76.0f};
     if (ButtonDrawEx(&d->refill, refill, can_refill && d->refill_ticket == BACKEND_NO_TICKET)) {
         if (ProgressionNeedsServer())
             EnergyDialogRequestServerRefill(d, player);
-        else if (d->stamina ? PlayerRefillStamina(player) : PlayerRefillEnergy(player))
+        else if (d->stamina ? PlayerRefillStamina(player, now) : PlayerRefillEnergy(player, now))
             EnergyDialogPlayRefilled(d);
     }
 

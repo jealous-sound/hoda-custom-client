@@ -15,3 +15,6 @@ HODA_PVP_WEEKLY_REWARD_RANK|You finished the week at rank {0} in the Proving Gro
 HODA_NEXUS_EVENT_SECRET_COW_LEVEL_TITLE|The Secret Cow Level
 HODA_EVENT_NEXUS_NIGHTMARE_TITLE|Nightmare
 HODA_NEXUS_GAME_CHANGER_PLUS100HEALTH_PLUS100POWER_TO_COWS|Cows gain 100% Health and Power.
+HODA_LEVEL_CAP_TITLE|Paragon of Thedas
+HODA_LEVEL_CAP_TITLE_EARNED|You reached the highest level!\nYour new title: Paragon of Thedas
+HODA_REFILL_PRICE_NOTE|Each refill today raises the price. It resets at 00:00 UTC.

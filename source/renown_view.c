@@ -224,7 +224,7 @@ static void RenownViewDrawCard(Rectangle panel, const Player *player) {
         body, LocGet(RENOWN_TIER_NAME_KEYS[tier]), RenownViewPlace(panel, RENOWN_VIEW_TIER), 18.0f, RENOWN_VIEW_GOLD
     );
 
-    int floor_xp = ProgressionRenownRankXp(rank), ceiling_xp = ProgressionRenownRankXp(rank + 1);
+    int floor_xp = RenownXpToReachRank(rank), ceiling_xp = RenownXpToReachRank(rank + 1);
     float span = (float)(ceiling_xp - floor_xp);
     float fraction = span > 0.0f ? (float)(player->experience - floor_xp) / span : 1.0f;
     RenownViewTextCentered(

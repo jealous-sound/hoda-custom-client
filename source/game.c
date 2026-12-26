@@ -824,6 +824,7 @@ static BattleResultsPresentation GameBattleResultsSnapshot(const Game *g) {
         .renown_rank_post = g->battle_reward.renown_rank_post,
         .renown_gems = g->battle_reward.renown_gems_reward,
         .energy_max_delta = g->battle_reward.energy_max_post - g->battle_reward.energy_max_pre,
+        .level_payout = AccountLevelPayout(g->battle_reward.player_level_pre, g->battle_reward.player_level_post),
         .xp = g->battle_reward.xp_reward,
         .gold = g->battle_reward.gold_reward,
         .completion_gold = g->battle_reward.default_gold_reward,

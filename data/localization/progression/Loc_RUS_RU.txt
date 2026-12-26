@@ -15,3 +15,6 @@ HODA_PVP_WEEKLY_REWARD_RANK|Вы завершили неделю на {0} мес
 HODA_NEXUS_EVENT_SECRET_COW_LEVEL_TITLE|Секретный коровий уровень
 HODA_EVENT_NEXUS_NIGHTMARE_TITLE|Кошмар
 HODA_NEXUS_GAME_CHANGER_PLUS100HEALTH_PLUS100POWER_TO_COWS|Коровы получают 100 % здоровья и силы.
+HODA_LEVEL_CAP_TITLE|Совершенный Тедаса
+HODA_LEVEL_CAP_TITLE_EARNED|Вы достигли высшего уровня!\nВаш новый титул: Совершенный Тедаса
+HODA_REFILL_PRICE_NOTE|Каждое пополнение за день повышает цену. Сброс в 00:00 UTC.
