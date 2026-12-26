@@ -130,7 +130,7 @@ typedef struct {
     int win_banners_start, win_banners_peak_bonus, win_banners_steps_to_peak;
     int win_banners_decline_pct, win_banners_floor_pct, win_banners_floor_lead;
     int leaderboard_win_banners;
-    int matchmaking_banner_window;
+    int matchmaking_banner_window, matchmaking_nearest_bots, squad_pool_pct;
     int loss_banners, top_bot_banners;
     int ladder_banners;
     PvpEvent catalog[PVP_EVENT_CAPACITY];
@@ -141,7 +141,7 @@ typedef struct {
 } PvpEventRules;
 
 typedef struct {
-    int pot, rating_scale, min_gain;
+    int pot, rating_scale, min_gain, min_loss;
     int window_below, window_above, daily_nexts, bot_daily_drift, level_spread;
     int squad_candidates;
     int win_gold_base, win_gold_per_level, loss_gold_pct;
@@ -244,6 +244,7 @@ static void PvpRulesParse(PvpRules *r, const cJSON *root) {
     r->pot = PvpSectionInt(root, "trophies", "pot");
     r->rating_scale = PvpSectionInt(root, "trophies", "rating_scale");
     r->min_gain = PvpSectionInt(root, "trophies", "min_gain");
+    r->min_loss = PvpSectionInt(root, "trophies", "min_loss");
     r->window_below = PvpSectionInt(root, "matchmaking", "window_below");
     r->window_above = PvpSectionInt(root, "matchmaking", "window_above");
     r->daily_nexts = PvpSectionInt(root, "matchmaking", "daily_nexts");
@@ -469,6 +470,8 @@ static void PvpEventsParse(PvpEventRules *e, const cJSON *root) {
     e->win_banners_floor_lead = JsonInt(json, "win_banners_floor_lead");
     e->leaderboard_win_banners = JsonInt(json, "leaderboard_win_banners");
     e->matchmaking_banner_window = JsonInt(json, "matchmaking_banner_window");
+    e->matchmaking_nearest_bots = JsonInt(json, "matchmaking_nearest_bots");
+    e->squad_pool_pct = JsonInt(json, "squad_pool_pct");
     e->loss_banners = JsonInt(json, "loss_banners");
     e->top_bot_banners = JsonInt(json, "top_bot_banners");
     e->ladder_banners = JsonInt(json, "ladder_banners");
@@ -680,7 +683,9 @@ int PvpTrophyGain(int trophies, int opponent_trophies) {
 }
 
 int PvpTrophyLoss(int trophies, int opponent_trophies) {
-    return (int)(PvpTableEnsure()->rules.pot * PvpExpectedWinShare(trophies, opponent_trophies));
+    const PvpRules *r = &PvpTableEnsure()->rules;
+    int loss = (int)(r->pot * PvpExpectedWinShare(trophies, opponent_trophies));
+    return loss > r->min_loss ? loss : r->min_loss;
 }
 
 int PvpBotTrophies(int bot, long long day) {
@@ -722,12 +727,17 @@ int PvpBotStrengthRank(int bot) {
     return PvpListStrengthRank(&PvpTableEnsure()->ladder, bot);
 }
 
-static int PvpPickSquadFrom(const PvpSquadList *list, int bot, unsigned seed) {
-    int candidates = PvpTableEnsure()->rules.squad_candidates;
+static int PvpPickSquadFrom(const PvpSquadList *list, int candidates, int bot, unsigned seed) {
     int weakest = PvpListStrengthRank(list, bot) - candidates / 2;
     weakest = Clamp(weakest, 0, list->count > candidates ? list->count - candidates : 0);
     int span = candidates < list->count ? candidates : list->count;
     return list->squads[weakest + PvpRoll(seed, PVP_SQUAD_SALT, span)];
+}
+
+static int PvpEventSquadCandidates(const PvpSquadList *pool) {
+    const PvpTable *t = PvpTableEnsure();
+    int share = pool->count * t->events.squad_pool_pct / 100;
+    return share > t->rules.squad_candidates ? share : t->rules.squad_candidates;
 }
 
 const PvpSquadList *PvpEventSquadPool(const PvpEvent *event, int side) {
@@ -756,20 +766,22 @@ static void PvpOpponentDerive(PvpOpponent *o, int player_trophies) {
     PvpTakeSquadRunes(o);
 }
 
-PvpOpponent
-PvpOpponentFromBotIn(const PvpSquadList *pool, int bot, int level, int trophies, long long day, unsigned seed) {
+PvpOpponent PvpOpponentFromBotIn(
+    const PvpSquadList *pool, int candidates, int bot, int level, int trophies, long long day, unsigned seed
+) {
     const PvpTable *t = PvpTableEnsure();
     PvpOpponent o = {.bot = bot, .seed = seed ? seed : 1u};
     o.trophies = PvpBotTrophies(bot, day);
     int spread = t->rules.level_spread;
     o.level = Clamp(level + PvpRoll(o.seed, PVP_LEVEL_SALT, spread * 2 + 1) - spread, 1, PVP_LOCAL_MAX_LEVEL);
-    o.squad = PvpPickSquadFrom(pool, bot, o.seed);
+    o.squad = PvpPickSquadFrom(pool, candidates, bot, o.seed);
     PvpOpponentDerive(&o, trophies);
     return o;
 }
 
 PvpOpponent PvpOpponentFromBot(int bot, int level, int trophies, long long day, unsigned seed) {
-    return PvpOpponentFromBotIn(&PvpTableEnsure()->ladder, bot, level, trophies, day, seed);
+    const PvpTable *t = PvpTableEnsure();
+    return PvpOpponentFromBotIn(&t->ladder, t->rules.squad_candidates, bot, level, trophies, day, seed);
 }
 
 PvpOpponent PvpOpponentGenerate(int level, int trophies, long long day, unsigned seed) {
@@ -993,9 +1005,11 @@ PlayerPvpBattle PvpRecordAttack(PlayerPvp *pvp, const PvpOpponent *o, bool won, 
 }
 
 int PvpBotDefenseTrophies(int bot_trophies, int defender_trophies, bool bot_won) {
-    int share = PvpTableEnsure()->rules.defense_loss_share_pct;
+    const PvpRules *r = &PvpTableEnsure()->rules;
+    int share = r->defense_loss_share_pct;
     if (bot_won) return -PvpTrophyGain(bot_trophies, defender_trophies) * share / 100;
-    return PvpTrophyLoss(bot_trophies, defender_trophies) * share / 100;
+    int won = PvpTrophyLoss(bot_trophies, defender_trophies) * share / 100;
+    return won > r->min_loss ? won : r->min_loss;
 }
 
 static void PvpRecordDefense(PlayerPvp *pvp, const PvpOpponent *o, bool won, long long at) {
@@ -1165,28 +1179,36 @@ int PvpEventBotStanding(int bot, long long now) {
     return PvpBotBanners(bot, PvpEventCycle(now), now % PvpTableEnsure()->events.duration_seconds);
 }
 
-static int PvpPickEventBot(int banners, long long cycle, long long elapsed, unsigned seed) {
+static int PvpDistanceCompare(const void *a, const void *b) {
+    return *(const int *)a - *(const int *)b;
+}
+
+static int PvpEventBotsInReach(int *bots, int banners, long long cycle, long long elapsed) {
     const PvpTable *t = PvpTableEnsure();
-    int window = t->events.matchmaking_banner_window;
-    int in_window = 0, closest = 0, closest_distance = INT_MAX;
-    for (int bot = 0; bot < t->bot_count; bot++) {
-        int distance = abs(PvpBotBanners(bot, cycle, elapsed) - banners);
-        in_window += distance <= window;
-        if (distance < closest_distance) {
-            closest_distance = distance;
-            closest = bot;
-        }
-    }
-    if (in_window == 0) return closest;
-    int pick = PvpRoll(seed, PVP_BOT_SALT, in_window);
+    int distances[PVP_BOT_CAPACITY], closest_first[PVP_BOT_CAPACITY];
     for (int bot = 0; bot < t->bot_count; bot++)
-        if (abs(PvpBotBanners(bot, cycle, elapsed) - banners) <= window && pick-- == 0) return bot;
-    return closest;
+        closest_first[bot] = distances[bot] = abs(PvpBotBanners(bot, cycle, elapsed) - banners);
+    qsort(closest_first, (size_t)t->bot_count, sizeof(closest_first[0]), PvpDistanceCompare);
+    int reach = t->events.matchmaking_banner_window;
+    int nearest = t->events.matchmaking_nearest_bots;
+    if (nearest > t->bot_count) nearest = t->bot_count;
+    if (closest_first[0] > reach) reach = closest_first[nearest > 1 ? nearest - 1 : 0];
+    int in_reach = 0;
+    for (int bot = 0; bot < t->bot_count; bot++)
+        if (distances[bot] <= reach) bots[in_reach++] = bot;
+    return in_reach;
+}
+
+static int PvpPickEventBot(int banners, long long cycle, long long elapsed, unsigned seed) {
+    int bots[PVP_BOT_CAPACITY];
+    int in_reach = PvpEventBotsInReach(bots, banners, cycle, elapsed);
+    return bots[PvpRoll(seed, PVP_BOT_SALT, in_reach)];
 }
 
 PvpOpponent PvpEventOpponentFromBot(int bot, int level, int trophies, long long now, int side, unsigned seed) {
     const PvpSquadList *pool = PvpEventSquadPool(PvpEventForCycle(PvpEventCycle(now)), side);
-    PvpOpponent o = PvpOpponentFromBotIn(pool, bot, level, trophies, PvpDay(now), seed);
+    int candidates = PvpEventSquadCandidates(pool);
+    PvpOpponent o = PvpOpponentFromBotIn(pool, candidates, bot, level, trophies, PvpDay(now), seed);
     o.banners = PvpEventBotStanding(bot, now);
     return o;
 }
