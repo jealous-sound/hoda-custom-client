@@ -8,29 +8,21 @@
 #define RENOWN_VIEW_CLOSE_SIZE 61.0f
 #define RENOWN_VIEW_TITLE_Y 38.0f
 #define RENOWN_VIEW_TITLE_SIZE 42.0f
+#define RENOWN_VIEW_TAB_Y 14.0f
+#define RENOWN_VIEW_TAB_WIDTH 208.0f
+#define RENOWN_VIEW_TAB_HEIGHT 52.0f
+#define RENOWN_VIEW_TAB_GAP 6.0f
+#define RENOWN_VIEW_TAB_LABEL_SCALE 0.4f
+#define RENOWN_VIEW_TAB_LABEL_ROOM 0.8f
 #define RENOWN_VIEW_GRID_HEADER 28.0f
 #define RENOWN_VIEW_GRID_GAP 8.0f
-#define RENOWN_VIEW_CELL_ICON 62.0f
-#define RENOWN_VIEW_CELL_TEXT_X 76.0f
 #define RENOWN_VIEW_PIP_WIDTH 23.2f
 #define RENOWN_VIEW_PIP_HEIGHT 14.5f
-#define RENOWN_VIEW_PIP_SOURCE_WIDTH 64.0f
-#define RENOWN_VIEW_PIP_SOURCE_HEIGHT 32.0f
 #define RENOWN_VIEW_UPGRADE_LABEL_SCALE 0.34f
 #define RENOWN_VIEW_TEXT_CAP 96
 #define RENOWN_VIEW_PERMILLE_PER_PCT 10
 #define RENOWN_VIEW_SCRIM ((Color){0, 0, 0, 170})
-#define RENOWN_VIEW_TEXT ((Color){235, 232, 220, 255})
-#define RENOWN_VIEW_DIM ((Color){182, 178, 168, 255})
-#define RENOWN_VIEW_GOLD ((Color){236, 200, 120, 255})
-#define RENOWN_VIEW_GREEN ((Color){132, 214, 112, 255})
-#define RENOWN_VIEW_LINE ((Color){120, 104, 76, 160})
-#define RENOWN_VIEW_SHADE ((Color){0, 0, 0, 130})
-#define RENOWN_VIEW_CARD_SHADE ((Color){0, 0, 0, 110})
-#define RENOWN_VIEW_SELECTED_SHADE ((Color){60, 46, 20, 170})
 #define RENOWN_VIEW_UNLEARNED_TINT ((Color){120, 120, 120, 255})
-#define RENOWN_VIEW_BAR_TOP ((Color){226, 176, 64, 255})
-#define RENOWN_VIEW_BAR_BOTTOM ((Color){150, 96, 22, 255})
 
 static const Rectangle RENOWN_VIEW_CARD = {62.0f, 80.0f, 252.0f, 472.0f};
 static const Rectangle RENOWN_VIEW_EMBLEM = {56.0f, 64.0f, 264.0f, 264.0f};
@@ -107,13 +99,54 @@ static const char *const RENOWN_TIER_NAME_KEYS[RENOWN_TIER_COUNT] = {
 };
 
 typedef struct {
+    Rectangle icon;
+    float text_x;
+    float name_size;
+    float value_size;
+    float pips_x;
+    float pips_from_bottom;
+} RenownCellLayout;
+
+static const RenownCellLayout RENOWN_VIEW_NARROW_CELL = {
+    .icon = {8.0f, 10.0f, 62.0f, 62.0f},
+    .text_x = 76.0f,
+    .name_size = 19.0f,
+    .value_size = 17.0f,
+    .pips_x = 10.0f,
+    .pips_from_bottom = 26.0f,
+};
+
+static const RenownCellLayout RENOWN_VIEW_WIDE_CELL = {
+    .icon = {12.0f, 13.0f, 80.0f, 80.0f},
+    .text_x = 106.0f,
+    .name_size = 22.0f,
+    .value_size = 18.0f,
+    .pips_x = 102.0f,
+    .pips_from_bottom = 32.0f,
+};
+
+typedef enum {
+    RENOWN_TAB_TALENTS,
+    RENOWN_TAB_PERKS,
+    RENOWN_TAB_COUNT,
+} RenownTab;
+
+static const char *const RENOWN_TAB_KEYS[RENOWN_TAB_COUNT] = {
+    [RENOWN_TAB_TALENTS] = "HODA_TALENTS_TITLE",
+    [RENOWN_TAB_PERKS] = "HODA_RENOWN_TITLE",
+};
+
+typedef struct {
     bool open;
+    RenownTab tab;
     bool scrim_armed;
     int selected;
     int armed_perk;
     Button close;
     Button upgrade;
     Button upgrade_locked;
+    Button tabs[RENOWN_TAB_COUNT];
+    TalentsView talents;
 } RenownView;
 
 void RenownViewInitialize(RenownView *v) {
@@ -130,17 +163,33 @@ void RenownViewInitialize(RenownView *v) {
     v->upgrade_locked = ButtonLoadText(
         GUI_BTN_GREY, GUI_BTN_GREY, LocGet("HODA_RENOWN_UPGRADE"), font, centre, RENOWN_VIEW_UPGRADE_LABEL_SCALE
     );
-    ButtonSetLabelColor(&v->upgrade_locked, RENOWN_VIEW_DIM);
+    ButtonSetLabelColor(&v->upgrade_locked, RENOWN_PANEL_DIM);
+    for (int tab = 0; tab < RENOWN_TAB_COUNT; tab++) {
+        v->tabs[tab] = ButtonLoadText(
+            GUI_GOALS_TAB, GUI_GOALS_TAB_ON, LocGet(RENOWN_TAB_KEYS[tab]), font, centre, RENOWN_VIEW_TAB_LABEL_SCALE
+        );
+        ButtonSetClickSound(&v->tabs[tab], SND_UI_TAB);
+        ButtonSetLabelRoom(&v->tabs[tab], RENOWN_VIEW_TAB_LABEL_ROOM);
+    }
+    TalentsViewInitialize(&v->talents);
 }
 
 bool RenownViewIsOpen(const RenownView *v) {
     return v->open;
 }
 
+static int RenownViewFirstBranch(void) {
+    int branch = 0;
+    while (branch + 1 < RENOWN_VIEW_BRANCH_COUNT && RenownPerkRetired((RenownPerk)(branch * RENOWN_VIEW_BRANCH_PERKS)))
+        branch++;
+    return branch;
+}
+
 static int RenownViewFirstUpgradable(const Player *player) {
-    for (int perk = 0; perk < RENOWN_PERK_COUNT; perk++)
+    int first = RenownViewFirstBranch() * RENOWN_VIEW_BRANCH_PERKS;
+    for (int perk = first; perk < RENOWN_PERK_COUNT; perk++)
         if (RenownCanUpgrade(&player->renown, player->experience, (RenownPerk)perk)) return perk;
-    return 0;
+    return first;
 }
 
 void RenownViewOpen(RenownView *v, const Player *player) {
@@ -149,33 +198,26 @@ void RenownViewOpen(RenownView *v, const Player *player) {
     v->scrim_armed = false;
     v->armed_perk = RENOWN_NONE;
     v->selected = RenownViewFirstUpgradable(player);
+    v->tab = TalentsAvailable() ? RENOWN_TAB_TALENTS : RENOWN_TAB_PERKS;
+    if (!TalentsAvailable()) return;
+    TalentArtLoadTogether();
+    TalentsViewOpen(&v->talents, player);
 }
 
-void RenownViewClose(RenownView *v) {
+void RenownViewClose(RenownView *v, Player *player) {
+    TalentsViewSend(&v->talents, player);
     v->open = false;
 }
 
-bool RenownViewBack(RenownView *v) {
+bool RenownViewBack(RenownView *v, Player *player) {
     if (!v->open) return false;
     GuiSoundPlay(SND_UI_POPUP_CLOSE);
-    RenownViewClose(v);
+    RenownViewClose(v, player);
     return true;
 }
 
 static Rectangle RenownViewPanel(void) {
     return UiRect(UiRoot(), 0.5f, RENOWN_VIEW_PANEL_ANCHOR_Y, RENOWN_VIEW_PANEL_WIDTH, RENOWN_VIEW_PANEL_HEIGHT);
-}
-
-static Rectangle RenownViewPlace(Rectangle panel, Rectangle design) {
-    return (Rectangle){panel.x + design.x, panel.y + design.y, design.width, design.height};
-}
-
-static void RenownViewTextCentered(Font font, const char *text, Rectangle rect, float size, Color color) {
-    UiDrawTextCentered(font, text, rect, RenownFittedTextSize(font, text, rect.width, size), color);
-}
-
-static void RenownViewTextLeft(Font font, const char *text, Rectangle rect, float size, Color color) {
-    UiDrawTextLeftMiddle(font, text, rect, RenownFittedTextSize(font, text, rect.width, size), color);
 }
 
 static void RenownViewValueText(char *out, size_t size, RenownPerk perk, int perk_rank) {
@@ -193,98 +235,75 @@ static void RenownViewValueText(char *out, size_t size, RenownPerk perk, int per
     }
 }
 
-static void RenownViewDrawBar(Rectangle bar, float fraction, const char *label) {
-    UiDrawTexture(GuiTex(GUI_MISSION_PROGRESS), bar, WHITE);
-    Rectangle fill = UiRect(bar, 0.5f, 0.5f, bar.width * GOALS_BAR_INNER_WIDTH, bar.height * GOALS_BAR_INNER_HEIGHT);
-    fill.width *= Clamp(fraction, 0.0f, 1.0f);
-    DrawRectangleGradientV(
-        (int)fill.x, (int)fill.y, (int)fill.width, (int)fill.height, RENOWN_VIEW_BAR_TOP, RENOWN_VIEW_BAR_BOTTOM
-    );
-    RenownViewTextCentered(GuiFont(FNT_MENU), label, bar, 15.0f, WHITE);
-}
-
 static RenownTier RenownViewNextTier(RenownTier tier) {
     return tier + 1 < RENOWN_TIER_COUNT ? (RenownTier)(tier + 1) : RENOWN_TIER_NONE;
 }
 
 static void RenownViewDrawCard(Rectangle panel, const Player *player) {
     Font cool = GuiFont(FNT_COOL), body = GuiFont(FNT_MENU);
-    Rectangle card = RenownViewPlace(panel, RENOWN_VIEW_CARD);
-    DrawRectangleRec(card, RENOWN_VIEW_CARD_SHADE);
-    DrawRectangleLinesEx(card, 1.0f, RENOWN_VIEW_LINE);
+    RenownPanelDrawCard(RenownPanelPlace(panel, RENOWN_VIEW_CARD));
 
     int rank = RenownRank(player->experience);
     RenownTier tier = RenownTierForRank(rank);
-    RenownDrawEmblem(rank, RenownViewPlace(panel, RENOWN_VIEW_EMBLEM), WHITE);
+    RenownDrawEmblem(rank, RenownPanelPlace(panel, RENOWN_VIEW_EMBLEM), WHITE);
 
     char text[RENOWN_VIEW_TEXT_CAP];
     LocFormatInt(text, sizeof(text), "HODA_RENOWN_RANK", rank);
-    RenownViewTextCentered(cool, text, RenownViewPlace(panel, RENOWN_VIEW_RANK), 30.0f, RENOWN_VIEW_TEXT);
-    RenownViewTextCentered(
-        body, LocGet(RENOWN_TIER_NAME_KEYS[tier]), RenownViewPlace(panel, RENOWN_VIEW_TIER), 18.0f, RENOWN_VIEW_GOLD
+    RenownPanelTextCentered(cool, text, RenownPanelPlace(panel, RENOWN_VIEW_RANK), 30.0f, RENOWN_PANEL_TEXT);
+    RenownPanelTextCentered(
+        body, LocGet(RENOWN_TIER_NAME_KEYS[tier]), RenownPanelPlace(panel, RENOWN_VIEW_TIER), 18.0f, RENOWN_PANEL_GOLD
     );
 
     int floor_xp = ProgressionRenownRankXp(rank), ceiling_xp = ProgressionRenownRankXp(rank + 1);
     float span = (float)(ceiling_xp - floor_xp);
     float fraction = span > 0.0f ? (float)(player->experience - floor_xp) / span : 1.0f;
-    RenownViewTextCentered(
-        body, LocGet("HODA_RENOWN_NEXT_RANK"), RenownViewPlace(panel, RENOWN_VIEW_NEXT_RANK), 16.0f, RENOWN_VIEW_DIM
+    RenownPanelTextCentered(
+        body, LocGet("HODA_RENOWN_NEXT_RANK"), RenownPanelPlace(panel, RENOWN_VIEW_NEXT_RANK), 16.0f, RENOWN_PANEL_DIM
     );
     LocFormatInt2(text, sizeof(text), "HODA_RENOWN_XP", player->experience - floor_xp, ceiling_xp - floor_xp);
-    RenownViewDrawBar(RenownViewPlace(panel, RENOWN_VIEW_BAR), fraction, text);
+    RenownPanelDrawBar(RenownPanelPlace(panel, RENOWN_VIEW_BAR), fraction, text);
 
-    UiDrawTexture(GuiTex(GUI_REWARD_BRUSH), RenownViewPlace(panel, RENOWN_VIEW_POINTS), WHITE);
-    RenownDrawFit(GuiTex(GUI_MISSION_STAR), RenownViewPlace(panel, RENOWN_VIEW_POINTS_ICON), WHITE);
+    UiDrawTexture(GuiTex(GUI_REWARD_BRUSH), RenownPanelPlace(panel, RENOWN_VIEW_POINTS), WHITE);
+    RenownDrawFit(GuiTex(GUI_MISSION_STAR), RenownPanelPlace(panel, RENOWN_VIEW_POINTS_ICON), WHITE);
     snprintf(text, sizeof(text), "%d", RenownPointsFree(&player->renown, player->experience));
-    RenownViewTextCentered(cool, text, RenownViewPlace(panel, RENOWN_VIEW_POINTS_COUNT), 28.0f, WHITE);
-    RenownViewTextLeft(
-        body, LocGet("HODA_RENOWN_POINTS"), RenownViewPlace(panel, RENOWN_VIEW_POINTS_LABEL), 18.0f, RENOWN_VIEW_TEXT
+    RenownPanelTextCentered(cool, text, RenownPanelPlace(panel, RENOWN_VIEW_POINTS_COUNT), 28.0f, WHITE);
+    RenownPanelTextLeft(
+        body, LocGet("HODA_RENOWN_POINTS"), RenownPanelPlace(panel, RENOWN_VIEW_POINTS_LABEL), 18.0f, RENOWN_PANEL_TEXT
     );
 
     RenownTier next = RenownViewNextTier(tier);
     if (next == RENOWN_TIER_NONE) return;
-    DrawRectangleRec(RenownViewPlace(panel, RENOWN_VIEW_CARD_DIVIDER), RENOWN_VIEW_LINE);
-    RenownDrawFit(RenownEmblemTexture(next), RenownViewPlace(panel, RENOWN_VIEW_NEXT_EMBLEM), WHITE);
+    DrawRectangleRec(RenownPanelPlace(panel, RENOWN_VIEW_CARD_DIVIDER), RENOWN_PANEL_LINE);
+    RenownDrawFit(RenownEmblemTexture(next), RenownPanelPlace(panel, RENOWN_VIEW_NEXT_EMBLEM), WHITE);
     LocFormatInt(text, sizeof(text), "HODA_RENOWN_RANK", RenownTierFirstRank(next));
-    RenownViewTextLeft(body, text, RenownViewPlace(panel, RENOWN_VIEW_NEXT_TIER_RANK), 17.0f, RENOWN_VIEW_TEXT);
-    RenownViewTextLeft(
+    RenownPanelTextLeft(body, text, RenownPanelPlace(panel, RENOWN_VIEW_NEXT_TIER_RANK), 17.0f, RENOWN_PANEL_TEXT);
+    RenownPanelTextLeft(
         body,
         LocGet(RENOWN_TIER_NAME_KEYS[next]),
-        RenownViewPlace(panel, RENOWN_VIEW_NEXT_TIER_NAME),
+        RenownPanelPlace(panel, RENOWN_VIEW_NEXT_TIER_NAME),
         16.0f,
-        RENOWN_VIEW_DIM
+        RENOWN_PANEL_DIM
     );
 }
 
-static void RenownViewDrawPips(Rectangle row, int perk_rank, bool preview_next) {
-    for (int pip = 0; pip < RenownPerkMaxRank(); pip++) {
-        bool lit = pip < perk_rank;
-        bool next = preview_next && pip == perk_rank;
-        GuiId sheet = lit ? GUI_FORTIFY_TIER_4 : next ? GUI_RENOWN_PIP_NEXT : GUI_FORTIFY_TIER_1;
-        Rectangle source = {
-            lit ? 0.0f : RENOWN_VIEW_PIP_SOURCE_WIDTH,
-            0.0f,
-            RENOWN_VIEW_PIP_SOURCE_WIDTH,
-            RENOWN_VIEW_PIP_SOURCE_HEIGHT,
-        };
-        Rectangle target = {row.x + pip * RENOWN_VIEW_PIP_WIDTH, row.y, RENOWN_VIEW_PIP_WIDTH, RENOWN_VIEW_PIP_HEIGHT};
-        DrawTexturePro(GuiTex(sheet), source, target, (Vector2){0}, 0.0f, WHITE);
-    }
-}
-
 static Rectangle RenownViewCell(Rectangle panel, int perk) {
-    Rectangle grid = RenownViewPlace(panel, RENOWN_VIEW_GRID);
+    Rectangle grid = RenownPanelPlace(panel, RENOWN_VIEW_GRID);
     float gap = RENOWN_VIEW_GRID_GAP;
-    float width = (grid.width - gap * (RENOWN_VIEW_BRANCH_COUNT - 1)) / RENOWN_VIEW_BRANCH_COUNT;
+    int first_branch = RenownViewFirstBranch(), columns = RENOWN_VIEW_BRANCH_COUNT - first_branch;
+    float width = (grid.width - gap * (columns - 1)) / columns;
     float height =
         (grid.height - RENOWN_VIEW_GRID_HEADER - gap * (RENOWN_VIEW_BRANCH_PERKS - 1)) / RENOWN_VIEW_BRANCH_PERKS;
-    int branch = perk / RENOWN_VIEW_BRANCH_PERKS, row = perk % RENOWN_VIEW_BRANCH_PERKS;
+    int column = perk / RENOWN_VIEW_BRANCH_PERKS - first_branch, row = perk % RENOWN_VIEW_BRANCH_PERKS;
     return (Rectangle){
-        grid.x + branch * (width + gap),
+        grid.x + column * (width + gap),
         grid.y + RENOWN_VIEW_GRID_HEADER + row * (height + gap),
         width,
         height,
     };
+}
+
+static RenownCellLayout RenownViewCellLayout(void) {
+    return RenownViewFirstBranch() > 0 ? RENOWN_VIEW_WIDE_CELL : RENOWN_VIEW_NARROW_CELL;
 }
 
 static void RenownViewDrawCell(const RenownView *v, Rectangle panel, const Player *player, int perk) {
@@ -295,46 +314,49 @@ static void RenownViewDrawCell(const RenownView *v, Rectangle panel, const Playe
     int perk_rank = RenownPerkRank(&player->renown, (RenownPerk)perk);
     bool owned = perk_rank > 0, maxed = RenownPerkMaxed(&player->renown, (RenownPerk)perk);
 
-    DrawRectangleRec(cell, selected ? RENOWN_VIEW_SELECTED_SHADE : RENOWN_VIEW_SHADE);
-    DrawRectangleLinesEx(cell, selected ? 2.0f : 1.0f, selected ? RENOWN_VIEW_GOLD : RENOWN_VIEW_LINE);
-    Rectangle icon = {cell.x + 8.0f, cell.y + 10.0f, RENOWN_VIEW_CELL_ICON, RENOWN_VIEW_CELL_ICON};
+    RenownPanelDrawBox(cell, selected);
+    RenownCellLayout layout = RenownViewCellLayout();
+    Rectangle icon = {cell.x + layout.icon.x, cell.y + layout.icon.y, layout.icon.width, layout.icon.height};
     RenownDrawFit(GuiTex(perk_text->icon), icon, owned ? WHITE : RENOWN_VIEW_UNLEARNED_TINT);
 
-    float text_width = cell.width - RENOWN_VIEW_CELL_TEXT_X - 6.0f;
-    Rectangle name = {cell.x + RENOWN_VIEW_CELL_TEXT_X, cell.y + 12.0f, text_width, 26.0f};
-    RenownViewTextLeft(cool, LocGet(perk_text->name_key), name, 19.0f, owned ? RENOWN_VIEW_TEXT : RENOWN_VIEW_DIM);
+    float text_width = cell.width - layout.text_x - 6.0f;
+    Rectangle name = {cell.x + layout.text_x, cell.y + 12.0f, text_width, 26.0f};
+    const char *name_text = LocGet(perk_text->name_key);
+    RenownPanelTextLeft(cool, name_text, name, layout.name_size, owned ? RENOWN_PANEL_TEXT : RENOWN_PANEL_DIM);
 
     char value[RENOWN_VIEW_TEXT_CAP];
     RenownViewValueText(value, sizeof(value), (RenownPerk)perk, perk_rank);
-    Rectangle value_rect = {cell.x + RENOWN_VIEW_CELL_TEXT_X, cell.y + 40.0f, text_width, 24.0f};
-    RenownViewTextLeft(
+    Rectangle value_rect = {cell.x + layout.text_x, cell.y + 40.0f, text_width, 24.0f};
+    RenownPanelTextLeft(
         body,
         owned ? value : LocGet("HODA_RENOWN_PERK_UNLEARNED"),
         value_rect,
-        17.0f,
-        maxed   ? RENOWN_VIEW_GOLD
-        : owned ? RENOWN_VIEW_GREEN
-                : RENOWN_VIEW_DIM
+        layout.value_size,
+        maxed   ? RENOWN_PANEL_GOLD
+        : owned ? RENOWN_PANEL_GREEN
+                : RENOWN_PANEL_DIM
     );
 
-    Rectangle pips = {cell.x + 10.0f, cell.y + cell.height - 26.0f, 0.0f, 0.0f};
     bool preview_next = selected && RenownCanUpgrade(&player->renown, player->experience, (RenownPerk)perk);
-    RenownViewDrawPips(pips, perk_rank, preview_next);
+    Vector2 pips = {cell.x + layout.pips_x, cell.y + cell.height - layout.pips_from_bottom};
+    Vector2 pip_size = {RENOWN_VIEW_PIP_WIDTH, RENOWN_VIEW_PIP_HEIGHT};
+    RenownPanelDrawPips(pips, pip_size, perk_rank, RenownPerkMaxRank(), preview_next, WHITE);
     if (!maxed) return;
-    Rectangle tag = {cell.x + cell.width - 58.0f, cell.y + cell.height - 30.0f, 50.0f, 22.0f};
-    UiDrawTextRight(cool, LocGet("HODA_RENOWN_MAX"), tag, 15.0f, RENOWN_VIEW_GOLD);
+    Rectangle tag = {cell.x + cell.width - 58.0f, cell.y + cell.height - layout.pips_from_bottom - 4.0f, 50.0f, 22.0f};
+    UiDrawTextRight(cool, LocGet("HODA_RENOWN_MAX"), tag, 15.0f, RENOWN_PANEL_GOLD);
 }
 
 static void RenownViewDrawGrid(RenownView *v, Rectangle panel, const Player *player, bool interactive) {
-    Rectangle grid = RenownViewPlace(panel, RENOWN_VIEW_GRID);
-    for (int branch = 0; branch < RENOWN_VIEW_BRANCH_COUNT; branch++) {
+    Rectangle grid = RenownPanelPlace(panel, RENOWN_VIEW_GRID);
+    int first_branch = RenownViewFirstBranch();
+    for (int branch = first_branch; branch < RENOWN_VIEW_BRANCH_COUNT; branch++) {
         Rectangle first = RenownViewCell(panel, branch * RENOWN_VIEW_BRANCH_PERKS);
         Rectangle title = {first.x, grid.y, first.width, RENOWN_VIEW_GRID_HEADER - 4.0f};
-        RenownViewTextCentered(GuiFont(FNT_COOL), LocGet(RENOWN_BRANCH_KEYS[branch]), title, 20.0f, RENOWN_VIEW_GOLD);
+        RenownPanelTextCentered(GuiFont(FNT_COOL), LocGet(RENOWN_BRANCH_KEYS[branch]), title, 20.0f, RENOWN_PANEL_GOLD);
     }
     Vector2 mouse = UiMouse();
     int hovered = RENOWN_NONE;
-    for (int perk = 0; perk < RENOWN_PERK_COUNT; perk++) {
+    for (int perk = first_branch * RENOWN_VIEW_BRANCH_PERKS; perk < RENOWN_PERK_COUNT; perk++) {
         if (interactive && CheckCollisionPointRec(mouse, RenownViewCell(panel, perk))) hovered = perk;
         RenownViewDrawCell(v, panel, player, perk);
     }
@@ -364,58 +386,60 @@ static void RenownViewDrawDetailValues(Rectangle panel, const Player *player, Re
     Font body = GuiFont(FNT_MENU);
     int perk_rank = RenownPerkRank(&player->renown, perk);
     bool maxed = RenownPerkMaxed(&player->renown, perk);
-    Rectangle line = RenownViewPlace(panel, RENOWN_VIEW_DETAIL_VALUES);
+    Rectangle line = RenownPanelPlace(panel, RENOWN_VIEW_DETAIL_VALUES);
     char current[RENOWN_VIEW_TEXT_CAP], next[RENOWN_VIEW_TEXT_CAP];
     RenownViewValueText(current, sizeof(current), perk, perk_rank);
     RenownViewValueText(next, sizeof(next), perk, perk_rank + 1);
     const char *shown = perk_rank > 0 ? current : LocGet("HODA_RENOWN_PERK_UNLEARNED");
     float size = 19.0f;
-    UiDrawTextLeftMiddle(body, shown, line, size, maxed ? RENOWN_VIEW_GOLD : RENOWN_VIEW_TEXT);
+    UiDrawTextLeftMiddle(body, shown, line, size, maxed ? RENOWN_PANEL_GOLD : RENOWN_PANEL_TEXT);
     if (maxed) return;
     float gap = 10.0f;
     line.x += MeasureTextEx(body, shown, size, 1.0f).x + gap;
-    UiDrawTextLeftMiddle(body, ">", line, size, RENOWN_VIEW_DIM);
+    UiDrawTextLeftMiddle(body, ">", line, size, RENOWN_PANEL_DIM);
     line.x += MeasureTextEx(body, ">", size, 1.0f).x + gap;
-    UiDrawTextLeftMiddle(body, next, line, size, RENOWN_VIEW_GREEN);
+    UiDrawTextLeftMiddle(body, next, line, size, RENOWN_PANEL_GREEN);
 }
 
 static void RenownViewDrawDetail(RenownView *v, Rectangle panel, Player *player, bool interactive) {
     Font cool = GuiFont(FNT_COOL), body = GuiFont(FNT_MENU);
     RenownPerk perk = (RenownPerk)v->selected;
     const RenownPerkText *perk_text = &RENOWN_PERK_TEXT[perk];
-    Rectangle detail = RenownViewPlace(panel, RENOWN_VIEW_DETAIL);
-    DrawRectangleRec(detail, RENOWN_VIEW_SHADE);
-    DrawRectangleLinesEx(detail, 1.0f, RENOWN_VIEW_LINE);
-    RenownDrawFit(GuiTex(perk_text->icon), RenownViewPlace(panel, RENOWN_VIEW_DETAIL_ICON), WHITE);
-    RenownViewTextLeft(
-        cool, LocGet(perk_text->name_key), RenownViewPlace(panel, RENOWN_VIEW_DETAIL_NAME), 24.0f, RENOWN_VIEW_TEXT
+    RenownPanelDrawBox(RenownPanelPlace(panel, RENOWN_VIEW_DETAIL), false);
+    RenownDrawFit(GuiTex(perk_text->icon), RenownPanelPlace(panel, RENOWN_VIEW_DETAIL_ICON), WHITE);
+    RenownPanelTextLeft(
+        cool, LocGet(perk_text->name_key), RenownPanelPlace(panel, RENOWN_VIEW_DETAIL_NAME), 24.0f, RENOWN_PANEL_TEXT
     );
-    RenownViewTextLeft(
+    RenownPanelTextLeft(
         body,
         LocGet(perk_text->description_key),
-        RenownViewPlace(panel, RENOWN_VIEW_DETAIL_DESCRIPTION),
+        RenownPanelPlace(panel, RENOWN_VIEW_DETAIL_DESCRIPTION),
         17.0f,
-        RENOWN_VIEW_DIM
+        RENOWN_PANEL_DIM
     );
     RenownViewDrawDetailValues(panel, player, perk);
 
-    Rectangle centred = RenownViewPlace(panel, RENOWN_VIEW_UPGRADE_WITHOUT_NOTE);
+    Rectangle centred = RenownPanelPlace(panel, RENOWN_VIEW_UPGRADE_WITHOUT_NOTE);
     if (RenownPerkMaxed(&player->renown, perk)) {
-        RenownViewTextCentered(cool, LocGet("HODA_RENOWN_MAXED"), centred, 24.0f, RENOWN_VIEW_GOLD);
+        RenownPanelTextCentered(cool, LocGet("HODA_RENOWN_MAXED"), centred, 24.0f, RENOWN_PANEL_GOLD);
         return;
     }
     if (!RenownCanUpgrade(&player->renown, player->experience, perk)) {
         ButtonDrawEx(&v->upgrade_locked, centred, false);
         return;
     }
-    Rectangle button = RenownViewPlace(panel, RENOWN_VIEW_UPGRADE);
+    Rectangle button = RenownPanelPlace(panel, RENOWN_VIEW_UPGRADE);
     bool pressed = ButtonDrawEx(&v->upgrade, button, interactive);
-    Rectangle note = RenownViewPlace(panel, RENOWN_VIEW_UPGRADE_NOTE);
-    RenownViewTextCentered(body, LocGet("HODA_RENOWN_COST"), note, 16.0f, RENOWN_VIEW_TEXT);
+    Rectangle note = RenownPanelPlace(panel, RENOWN_VIEW_UPGRADE_NOTE);
+    RenownPanelTextCentered(body, LocGet("HODA_RENOWN_COST"), note, 16.0f, RENOWN_PANEL_TEXT);
     if (pressed) RenownViewSubmitUpgrade(player, perk);
 }
 
 static bool RenownViewScrimClicked(RenownView *v, Rectangle panel) {
+    if (!UiClicksReachScreen()) {
+        v->scrim_armed = false;
+        return false;
+    }
     bool outside = !CheckCollisionPointRec(UiMouse(), panel);
     if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) v->scrim_armed = outside;
     if (!IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) return false;
@@ -424,28 +448,64 @@ static bool RenownViewScrimClicked(RenownView *v, Rectangle panel) {
     return clicked;
 }
 
+static void RenownViewDrawTitle(Rectangle panel) {
+    Rectangle title = {
+        panel.x, panel.y + RENOWN_VIEW_TITLE_Y - RENOWN_VIEW_TITLE_SIZE * 0.5f, panel.width, RENOWN_VIEW_TITLE_SIZE
+    };
+    RenownPanelTextCentered(
+        GuiFont(FNT_COOL), LocGet("HODA_RENOWN_TITLE"), title, RENOWN_VIEW_TITLE_SIZE, RENOWN_PANEL_TEXT
+    );
+}
+
+static void RenownViewDrawTabs(RenownView *v, Rectangle panel, Player *player, bool interactive) {
+    float width = RENOWN_TAB_COUNT * (RENOWN_VIEW_TAB_WIDTH + RENOWN_VIEW_TAB_GAP) - RENOWN_VIEW_TAB_GAP;
+    Rectangle slot = {
+        panel.x + (panel.width - width) * 0.5f,
+        panel.y + RENOWN_VIEW_TAB_Y,
+        RENOWN_VIEW_TAB_WIDTH,
+        RENOWN_VIEW_TAB_HEIGHT,
+    };
+    const int free_points[RENOWN_TAB_COUNT] = {
+        [RENOWN_TAB_TALENTS] = TalentPointsFree(TalentsViewBuild(&v->talents, player), player->experience),
+        [RENOWN_TAB_PERKS] = RenownPointsFree(&player->renown, player->experience),
+    };
+    for (int tab = 0; tab < RENOWN_TAB_COUNT; tab++) {
+        bool selected = (int)v->tab == tab;
+        bool clicked = false;
+        if (selected)
+            ButtonDrawSelected(&v->tabs[tab], slot);
+        else
+            clicked = ButtonDrawEx(&v->tabs[tab], slot, interactive);
+        ButtonDrawBadge(slot, free_points[tab]);
+        slot.x += RENOWN_VIEW_TAB_WIDTH + RENOWN_VIEW_TAB_GAP;
+        if (!clicked) continue;
+        TalentsViewSend(&v->talents, player);
+        v->tab = (RenownTab)tab;
+    }
+}
+
 void RenownViewDraw(RenownView *v, Player *player, bool interactive) {
     if (!v->open) return;
+    TalentsViewUpdate(&v->talents, player, GetTime());
     DrawRectangleRec(UiRoot(), RENOWN_VIEW_SCRIM);
     Rectangle panel = RenownViewPanel();
     UiDrawTexture(GuiTex(GUI_QUESTS_BG), panel, WHITE);
-    RenownViewTextCentered(
-        GuiFont(FNT_COOL),
-        LocGet("HODA_RENOWN_TITLE"),
-        (Rectangle){
-            panel.x, panel.y + RENOWN_VIEW_TITLE_Y - RENOWN_VIEW_TITLE_SIZE * 0.5f, panel.width, RENOWN_VIEW_TITLE_SIZE
-        },
-        RENOWN_VIEW_TITLE_SIZE,
-        RENOWN_VIEW_TEXT
-    );
-    RenownViewDrawCard(panel, player);
-    RenownViewDrawGrid(v, panel, player, interactive);
-    RenownViewDrawDetail(v, panel, player, interactive);
+    if (TalentsAvailable())
+        RenownViewDrawTabs(v, panel, player, interactive);
+    else
+        RenownViewDrawTitle(panel);
+    if (v->tab == RENOWN_TAB_TALENTS) {
+        TalentsViewDraw(&v->talents, panel, player, interactive);
+    } else {
+        RenownViewDrawCard(panel, player);
+        RenownViewDrawGrid(v, panel, player, interactive);
+        RenownViewDrawDetail(v, panel, player, interactive);
+    }
 
     float close_size = RENOWN_VIEW_CLOSE_SIZE;
     Rectangle close = {
         panel.x + panel.width - close_size * 1.25f, panel.y + panel.height * 0.07f, close_size, close_size
     };
     bool closed = ButtonDrawEx(&v->close, close, interactive);
-    if (interactive && (closed || RenownViewScrimClicked(v, panel))) RenownViewClose(v);
+    if (interactive && (closed || RenownViewScrimClicked(v, panel))) RenownViewClose(v, player);
 }

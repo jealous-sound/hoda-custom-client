@@ -46,6 +46,9 @@ typedef struct {
 #define DEBUG_RENOWN_RANK 14
 #define DEBUG_RENOWN_FREE_POINTS 3
 #define DEBUG_RENOWN_RANK_PROGRESS 0.62f
+#define DEBUG_TALENTS_POINTS 18
+#define DEBUG_TALENTS_TREE 1
+#define DEBUG_TALENTS_NEXT_POINT_PROGRESS 0.4f
 #define DEBUG_VAULT_LOCKED 6200
 #define DEBUG_VAULT_WALLET 8000
 #define DEBUG_VAULT_UNLOCK_SECONDS (9LL * 86400LL + 4LL * 3600LL)
@@ -1439,21 +1442,14 @@ static bool DebugPrepareProfile(Game *game, DebugShot *shot) {
 
 static void DebugSeedRenown(Player *player, int rank, int free_points) {
     static const RenownPerk favourites[] = {
-        RENOWN_PERK_POWER,
         RENOWN_PERK_GOLD,
-        RENOWN_PERK_POWER,
-        RENOWN_PERK_HEALTH,
         RENOWN_PERK_KEY,
-        RENOWN_PERK_POWER,
         RENOWN_PERK_GOLD,
         RENOWN_PERK_ENERGY,
-        RENOWN_PERK_HEALTH,
-        RENOWN_PERK_POWER,
+        RENOWN_PERK_HERO_XP,
         RENOWN_PERK_GOLD,
-        RENOWN_PERK_CRIT,
         RENOWN_PERK_STAMINA,
         RENOWN_PERK_VOUCHER,
-        RENOWN_PERK_HERO_XP,
     };
     const int favourite_count = (int)(sizeof(favourites) / sizeof(favourites[0]));
     int rank_xp = ProgressionRenownRankXp(rank);
@@ -1479,8 +1475,57 @@ static bool DebugPrepareRenown(Game *game, DebugShot *shot) {
     DebugSeedRenown(&game->player, rank, EnvInt("HOD_RENOWN_POINTS", DEBUG_RENOWN_FREE_POINTS));
     if (hud_only) return true;
     RenownViewOpen(&game->renown_view, &game->player);
+    game->renown_view.tab = RENOWN_TAB_PERKS;
     int selected = EnvInt("HOD_RENOWN_PERK", RENOWN_NONE);
     if (selected >= 0 && selected < RENOWN_PERK_COUNT) game->renown_view.selected = selected;
+    return true;
+}
+
+static void DebugSeedTalentExperience(Player *player, int earned) {
+    int reached = earned > 0 ? TalentPointXp(earned) : 0;
+    int next = earned < TalentPointsMax() ? TalentPointXp(earned + 1) : reached;
+    player->experience = reached + (int)((float)(next - reached) * DEBUG_TALENTS_NEXT_POINT_PROGRESS);
+    int virtual_level = ProgressionVirtualLevel(player->experience);
+    player->level = virtual_level < PLAYER_MAX_LEVEL ? virtual_level : PLAYER_MAX_LEVEL;
+    ProgressionSyncXpBounds(player);
+}
+
+static void DebugSpendTalentPoints(TalentBuild *build, int points, int first_tree, int second_tree) {
+    const int trees[] = {first_tree, second_tree};
+    for (int i = 0; i < 2; i++)
+        for (int row = 0; row < TalentTreeAt(trees[i])->row_count; row++) {
+            const TalentRow *talents = &TalentTreeAt(trees[i])->rows[row];
+            for (int column = 0; column < (talents->choose_one ? 1 : talents->talent_count); column++)
+                while (TalentPointsSpent(build) < points && TalentAdd(build, points, talents->talents[column])) {}
+            if (talents->choose_one) TalentAdd(build, points, talents->talents[0]);
+        }
+}
+
+static bool DebugPrepareTalents(Game *game, DebugShot *shot) {
+    bool hud_only = DebugShotIs(shot, "talents_hud");
+    if (!hud_only && !DebugShotIs(shot, "talents")) return false;
+    game->screen = SCREEN_HOME;
+    if (shot->frames_drawn > 0) return true;
+    Player *player = &game->player;
+    int earned = EnvInt("HOD_TALENTS_POINTS", DEBUG_TALENTS_POINTS);
+    int spent = EnvInt("HOD_TALENTS_SPENT", earned);
+    int squad = EnvInt("HOD_TALENTS_SQUAD", player->current_squad) % PLAYER_MAX_SQUADS;
+    int tree = EnvInt("HOD_TALENTS_TREE", DEBUG_TALENTS_TREE) % TalentTreeCount();
+    int second_tree = EnvInt("HOD_TALENTS_SECOND_TREE", tree + 1) % TalentTreeCount();
+    DebugSeedTalentExperience(player, earned);
+    DebugSpendTalentPoints(&player->talents.squads[squad], spent, tree, second_tree);
+    if (EnvFlag("HOD_TALENTS_OTHER_SQUAD"))
+        DebugSpendTalentPoints(&player->talents.squads[(squad + 1) % PLAYER_MAX_SQUADS], earned, tree, second_tree);
+    if (hud_only) return true;
+    RenownViewOpen(&game->renown_view, player);
+    TalentsView *view = &game->renown_view.talents;
+    view->squad = squad;
+    TalentsViewShowTree(view, player, EnvInt("HOD_TALENTS_VIEW", tree) % TalentTreeCount());
+    const char *selected = getenv("HOD_TALENTS_SELECTED");
+    int talent = selected ? TalentFromId(selected) : TALENTS_VIEW_NONE;
+    if (!TalentAt(talent)) return true;
+    view->tree = TalentAt(talent)->tree;
+    view->selected = talent;
     return true;
 }
 
@@ -2070,7 +2115,7 @@ static void DebugShotPrepare(Game *game, DebugShot *shot) {
     DebugSeedKeys(&game->player);
     if (DebugPrepareTutorial(game, shot) || DebugPrepareNamePrompt(game, shot)) return;
     if (DebugPrepareOptions(game, shot) || DebugPrepareClientUpdate(game, shot)) return;
-    if (DebugPrepareProfile(game, shot) || DebugPrepareRenown(game, shot)) return;
+    if (DebugPrepareProfile(game, shot) || DebugPrepareRenown(game, shot) || DebugPrepareTalents(game, shot)) return;
     if (DebugPrepareMaintenance(game, shot)) return;
     if (DebugPrepareLiveGuildFlow(game, shot)) return;
     game->screen = shot->consume_opened ? SCREEN_CONSUME : SCREEN_HEROES;

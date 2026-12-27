@@ -1,0 +1,126 @@
+HODA_TALENTS_TITLE|특성
+HODA_TALENTS_POINTS_LEFT|남은 포인트
+HODA_TALENTS_NEXT_POINT|다음 포인트까지 {0} XP
+HODA_TALENTS_FIRST_POINT|첫 특성 포인트는 레벨 10에 얻습니다
+HODA_TALENTS_ALL_POINTS|포인트 {0}개를 모두 얻었습니다
+HODA_TALENTS_SQUAD_NOTE|특성은 분대마다 따로 설정합니다. 변경은 무료입니다.
+HODA_TALENTS_RESET|초기화
+HODA_TALENTS_RANK|랭크 {0} / {1}
+HODA_TALENTS_PERK|핵심 특성
+HODA_TALENTS_CHOOSE_ONE|하나 선택
+HODA_TALENTS_ROW_LOCKED|이 트리에 포인트 {0}개를 쓰면 열립니다
+HODA_TALENTS_HELPS|이 분대에서 효과를 받는 영웅: {0}명
+HODA_TALENTS_HELPS_NONE|이 분대에 효과를 받는 영웅이 없습니다
+HODA_TALENTS_NEXT_RANK|다음 랭크
+HODA_TALENTS_ENEMY_PERKS|적의 핵심 특성
+HODA_TALENT_TREE_GUARDIAN|수호자
+HODA_TALENT_TREE_GUARDIAN_HEROES|도발 또는 방어자 영웅 (자이언트 제외)
+HODA_TALENT_TREE_BERSERKER|버서커
+HODA_TALENT_TREE_BERSERKER_HEROES|도발이나 방어자가 없는 전사
+HODA_TALENT_TREE_RANGER|레인저
+HODA_TALENT_TREE_RANGER_HEROES|도발이나 방어자가 없는 도적
+HODA_TALENT_TREE_ARCANE|비전 마법
+HODA_TALENT_TREE_ARCANE_HEROES|도발이나 방어자가 없는 마법사
+HODA_TALENT_TREE_WILDS|야생
+HODA_TALENT_TREE_WILDS_HEROES|크리처와 자이언트
+HODA_TALENT_THICK_PLATE|두꺼운 판금
+HODA_TALENT_THICK_PLATE_DESCRIPTION|수호자의 체력이 {0}% 증가합니다.
+HODA_TALENT_SHIELD_WALL|방패의 벽
+HODA_TALENT_SHIELD_WALL_DESCRIPTION|수호자가 받는 대미지가 {0}% 감소합니다. 한도는 평소와 같은 75%입니다.
+HODA_TALENT_SECOND_WIND|재기의 바람
+HODA_TALENT_SECOND_WIND_DESCRIPTION|수호자는 적의 공격에 맞을 때마다 최대 체력의 {0}%를 회복합니다.
+HODA_TALENT_SHIELD_BROTHERS|방패 형제
+HODA_TALENT_SHIELD_BROTHERS_DESCRIPTION|수호자가 서 있는 동안 아군의 다른 영웅이 받는 대미지가 {0}% 감소합니다.
+HODA_TALENT_RIPOSTE|응수
+HODA_TALENT_RIPOSTE_DESCRIPTION|공격받은 수호자는 {0}% 확률로 자기 파워의 {1}%로 반격합니다.
+HODA_TALENT_SPIKED_ARMOR|가시 갑옷
+HODA_TALENT_SPIKED_ARMOR_DESCRIPTION|수호자를 공격한 적은 그 대미지의 {0}%를 되돌려받습니다.
+HODA_TALENT_STAND_FIRM|굳건한 태세
+HODA_TALENT_STAND_FIRM_DESCRIPTION|수호자의 기절 저항이 {0}% 증가합니다.
+HODA_TALENT_HEAVY_HAND|묵직한 손
+HODA_TALENT_HEAVY_HAND_DESCRIPTION|수호자의 파워가 {0}% 증가합니다. 응수도 더 강해집니다.
+HODA_TALENT_UNYIELDING|불굴
+HODA_TALENT_UNYIELDING_DESCRIPTION|전투당 한 번, 가장 먼저 쓰러질 수호자가 체력 {0}%로 버팁니다.
+HODA_TALENT_LAST_STAND|최후의 저항
+HODA_TALENT_LAST_STAND_DESCRIPTION|체력이 {0}% 이하인 수호자가 받는 대미지가 {1}% 감소합니다. 한도는 평소와 같은 75%입니다.
+HODA_TALENT_BATTLE_FURY|전투의 분노
+HODA_TALENT_BATTLE_FURY_DESCRIPTION|버서커의 파워가 {0}% 증가합니다.
+HODA_TALENT_BATTLE_SCARS|전투의 흉터
+HODA_TALENT_BATTLE_SCARS_DESCRIPTION|버서커의 체력이 {0}% 증가합니다.
+HODA_TALENT_BRUTAL_BLOWS|잔혹한 일격
+HODA_TALENT_BRUTAL_BLOWS_DESCRIPTION|버서커의 치명타 확률이 {0}% 증가합니다.
+HODA_TALENT_GIANT_SLAYER|거인 학살자
+HODA_TALENT_GIANT_SLAYER_DESCRIPTION|버서커가 자이언트와 크리처에게 주는 대미지가 {0}% 증가합니다.
+HODA_TALENT_RAMPAGE|광란
+HODA_TALENT_RAMPAGE_DESCRIPTION|버서커가 적을 쓰러뜨리면 즉시 다시 공격합니다. 턴당 한 번입니다. 여러 단계로 된 공격은 첫 단계만 반복됩니다.
+HODA_TALENT_BLOOD_FRENZY|피의 광기
+HODA_TALENT_BLOOD_FRENZY_DESCRIPTION|체력이 {0}% 이하인 버서커가 주는 대미지가 {1}% 증가합니다.
+HODA_TALENT_TEMPLAR_ORDER|기사단의 사명
+HODA_TALENT_TEMPLAR_ORDER_DESCRIPTION|기사단과 시커가 마법사에게 주는 대미지가 {0}% 증가합니다.
+HODA_TALENT_REAVERS_HUNGER|약탈자의 갈망
+HODA_TALENT_REAVERS_HUNGER_DESCRIPTION|약탈자가 주는 대미지가 {0}% 증가하고, 준 대미지의 {1}%만큼 체력을 회복합니다.
+HODA_TALENT_RELENTLESS|끈질긴 맹공
+HODA_TALENT_RELENTLESS_DESCRIPTION|버서커가 공격하는 턴마다 남은 전투 동안 주는 대미지가 {0}%씩, 최대 {1}%까지 증가합니다.
+HODA_TALENT_RECKLESS_CHARGE|무모한 돌진
+HODA_TALENT_RECKLESS_CHARGE_DESCRIPTION|버서커가 주는 대미지가 {0}% 증가하지만, 받는 대미지도 {1}% 증가합니다.
+HODA_TALENT_SHARP_ARROWS|날카로운 화살
+HODA_TALENT_SHARP_ARROWS_DESCRIPTION|레인저의 파워가 {0}% 증가합니다.
+HODA_TALENT_LIGHT_ARMOR|가벼운 갑옷
+HODA_TALENT_LIGHT_ARMOR_DESCRIPTION|레인저의 체력이 {0}% 증가합니다.
+HODA_TALENT_DEADLY_AIM|치명적인 조준
+HODA_TALENT_DEADLY_AIM_DESCRIPTION|레인저의 치명타 확률이 {0}% 증가합니다.
+HODA_TALENT_OPPORTUNIST|기회주의자
+HODA_TALENT_OPPORTUNIST_DESCRIPTION|레인저가 기절, 감속 또는 저주에 걸린 적에게 주는 대미지가 {0}% 증가합니다.
+HODA_TALENT_PINNING_SHOT|속박 사격
+HODA_TALENT_PINNING_SHOT_DESCRIPTION|레인저는 {0}% 확률로 다시 공격합니다. 두 번째 공격은 {1}% 확률로 적을 기절시키며, 적마다 한 번만 가능합니다.
+HODA_TALENT_DRAINING_SHOT|흡수 사격
+HODA_TALENT_DRAINING_SHOT_DESCRIPTION|레인저는 {0}% 확률로 다시 공격합니다. 두 번째 공격은 레인저 자신이 가진 파워의 {1}%만큼 파워도 흡수합니다.
+HODA_TALENT_QUICK_HANDS|빠른 손놀림
+HODA_TALENT_QUICK_HANDS_DESCRIPTION|핵심 특성으로 다시 공격할 수 있는 레인저의 재공격 확률이 {0}% 증가합니다.
+HODA_TALENT_FROM_THE_SHADOWS|그림자 속에서
+HODA_TALENT_FROM_THE_SHADOWS_DESCRIPTION|은신 또는 측면 공격 영웅이 주는 대미지가 {0}% 증가합니다.
+HODA_TALENT_THROATCUTTER|목 베기
+HODA_TALENT_THROATCUTTER_DESCRIPTION|레인저는 {0}% 확률로 다시 공격합니다(첫 번째 핵심 특성의 확률과 합산되지 않음). 두 번째 공격은 {1}% 확률로 적을 즉사시킵니다. 자이언트에게는 통하지 않습니다.
+HODA_TALENT_AMBUSH|매복
+HODA_TALENT_AMBUSH_DESCRIPTION|레인저는 {0}% 확률로 다시 공격합니다(첫 번째 핵심 특성의 확률과 합산되지 않음). 전투마다 아군 레인저가 처음 공격할 때는 항상 다시 공격합니다.
+HODA_TALENT_ARCANE_MIGHT|비전의 힘
+HODA_TALENT_ARCANE_MIGHT_DESCRIPTION|마법사의 파워가 {0}% 증가합니다.
+HODA_TALENT_FADE_SHIELD|페이드의 방패
+HODA_TALENT_FADE_SHIELD_DESCRIPTION|마법사의 체력이 {0}% 증가합니다.
+HODA_TALENT_FOCUSED_CASTING|집중 시전
+HODA_TALENT_FOCUSED_CASTING_DESCRIPTION|주 공격이 모든 적을 맞히지는 않는 마법사가 주는 대미지가 {0}% 증가합니다.
+HODA_TALENT_SHATTER|분쇄
+HODA_TALENT_SHATTER_DESCRIPTION|마법사가 기절, 감속 또는 저주에 걸린 적에게 주는 대미지가 {0}% 증가합니다.
+HODA_TALENT_TEVINTER_DOMINION|테빈터의 지배
+HODA_TALENT_TEVINTER_DOMINION_DESCRIPTION|테빈터 마법사가 주는 대미지가 {0}% 증가합니다.
+HODA_TALENT_FIST_OF_THE_MAKER|메이커의 주먹
+HODA_TALENT_FIST_OF_THE_MAKER_DESCRIPTION|전투당 한 번, 아군 마법사의 첫 공격이 맞은 적 중 가장 강한 적을 기절시킵니다. 면역인 적에게만 통하지 않습니다.
+HODA_TALENT_BLOOD_MAGIC|피의 마법
+HODA_TALENT_BLOOD_MAGIC_DESCRIPTION|피의 마법사가 주는 대미지가 {0}% 증가하고, 준 대미지의 {1}%만큼 체력을 회복합니다.
+HODA_TALENT_MELT_ARMOR|갑옷 녹이기
+HODA_TALENT_MELT_ARMOR_DESCRIPTION|마법사가 도발 또는 방어자 영웅에게 주는 대미지가 {0}% 증가합니다.
+HODA_TALENT_ARCANE_ECHO|비전 메아리
+HODA_TALENT_ARCANE_ECHO_DESCRIPTION|마법사는 {0}% 확률로 공격을 한 번 더 시전합니다. 여러 단계로 된 공격은 첫 단계만 반복됩니다.
+HODA_TALENT_WALKING_BOMB|걸어 다니는 폭탄
+HODA_TALENT_WALKING_BOMB_DESCRIPTION|마법사가 적을 쓰러뜨리면 시체가 폭발해 다른 모든 적에게 마법사 파워의 {0}%만큼 대미지를 줍니다. 턴당 한 번입니다.
+HODA_TALENT_FERAL_MIGHT|야성의 힘
+HODA_TALENT_FERAL_MIGHT_DESCRIPTION|크리처의 파워와 체력이 {0}% 증가합니다. 직업, 도발, 방어자가 모두 없는 영웅은 크리처입니다.
+HODA_TALENT_TITANS_BULK|타이탄의 거구
+HODA_TALENT_TITANS_BULK_DESCRIPTION|아군 자이언트의 파워와 체력이 {0}% 증가합니다.
+HODA_TALENT_PACK_BOND|무리의 유대
+HODA_TALENT_PACK_BOND_DESCRIPTION|각 크리처의 파워가 분대의 다른 크리처 하나당 {0}% 증가합니다.
+HODA_TALENT_KEEN_SENSES|예리한 감각
+HODA_TALENT_KEEN_SENSES_DESCRIPTION|크리처와 아군 자이언트가 도적에게 주는 대미지가 {0}% 증가합니다.
+HODA_TALENT_AVENGE_THE_PACK|무리의 복수
+HODA_TALENT_AVENGE_THE_PACK_DESCRIPTION|아군 크리처나 자이언트가 쓰러지면 나머지 크리처와 자이언트의 파워가 {0}% 증가합니다.
+HODA_TALENT_TITANS_FURY|타이탄의 분노
+HODA_TALENT_TITANS_FURY_DESCRIPTION|아군 자이언트는 {0}% 확률로 두 번째 공격을 합니다. 여러 단계로 된 공격은 첫 단계만 반복됩니다.
+HODA_TALENT_FADE_TOUCHED|페이드의 손길
+HODA_TALENT_FADE_TOUCHED_DESCRIPTION|악마와 스피릿이 주는 대미지가 {0}% 증가합니다.
+HODA_TALENT_THE_TAINT|오염
+HODA_TALENT_THE_TAINT_DESCRIPTION|다크스폰을 비롯한 블라이트 영웅의 파워와 체력이 {0}% 증가합니다.
+HODA_TALENT_NINE_LIVES|아홉 개의 목숨
+HODA_TALENT_NINE_LIVES_DESCRIPTION|전투당 한 번, 가장 먼저 쓰러진 크리처나 자이언트가 체력 {0}%로 다시 일어납니다.
+HODA_TALENT_FEAST|만찬
+HODA_TALENT_FEAST_DESCRIPTION|적이 쓰러지면 아군 크리처와 자이언트가 체력을 {0}% 회복하고 파워가 {1}% 증가합니다.
+HODA_TALENTS_COPY|분대 {0} 복사

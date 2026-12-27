@@ -1,0 +1,126 @@
+HODA_TALENTS_TITLE|Talenten
+HODA_TALENTS_POINTS_LEFT|Punten over
+HODA_TALENTS_NEXT_POINT|Volgend punt over {0} XP
+HODA_TALENTS_FIRST_POINT|Je eerste talentpunt krijg je op niveau 10
+HODA_TALENTS_ALL_POINTS|Je hebt alle {0} punten
+HODA_TALENTS_SQUAD_NOTE|Elk team heeft zijn eigen talenten. Wijzigen is gratis.
+HODA_TALENTS_RESET|Resetten
+HODA_TALENTS_RANK|Rang {0} van {1}
+HODA_TALENTS_PERK|Voordeel
+HODA_TALENTS_CHOOSE_ONE|Kies er één
+HODA_TALENTS_ROW_LOCKED|Gaat open bij {0} punten in deze boom
+HODA_TALENTS_HELPS|Helpt helden in dit team: {0}
+HODA_TALENTS_HELPS_NONE|Helpt niemand in dit team
+HODA_TALENTS_NEXT_RANK|Volgende rang
+HODA_TALENTS_ENEMY_PERKS|Voordelen van de vijand
+HODA_TALENT_TREE_GUARDIAN|Beschermer
+HODA_TALENT_TREE_GUARDIAN_HEROES|Helden met Uitdagen of Verdediger, behalve reuzen
+HODA_TALENT_TREE_BERSERKER|Woesteling
+HODA_TALENT_TREE_BERSERKER_HEROES|Krijgers zonder Uitdagen of Verdediger
+HODA_TALENT_TREE_RANGER|Woudloper
+HODA_TALENT_TREE_RANGER_HEROES|Rovers zonder Uitdagen of Verdediger
+HODA_TALENT_TREE_ARCANE|Arcaan
+HODA_TALENT_TREE_ARCANE_HEROES|Magiërs zonder Uitdagen of Verdediger
+HODA_TALENT_TREE_WILDS|Wildernis
+HODA_TALENT_TREE_WILDS_HEROES|Monsters en reuzen
+HODA_TALENT_THICK_PLATE|Dikke platen
+HODA_TALENT_THICK_PLATE_DESCRIPTION|Beschermers hebben {0}% meer energie.
+HODA_TALENT_SHIELD_WALL|Schildmuur
+HODA_TALENT_SHIELD_WALL_DESCRIPTION|Beschermers krijgen {0}% minder schade, tot de gebruikelijke grens van 75%.
+HODA_TALENT_SECOND_WIND|Tweede adem
+HODA_TALENT_SECOND_WIND_DESCRIPTION|Een beschermer herstelt {0}% van zijn maximale energie telkens als de aanval van een vijand hem raakt.
+HODA_TALENT_SHIELD_BROTHERS|Schildbroeders
+HODA_TALENT_SHIELD_BROTHERS_DESCRIPTION|Zolang een beschermer overeind staat, krijgen je andere helden {0}% minder schade.
+HODA_TALENT_RIPOSTE|Riposte
+HODA_TALENT_RIPOSTE_DESCRIPTION|Een beschermer die wordt geraakt, heeft {0}% kans om terug te slaan met {1}% van zijn kracht.
+HODA_TALENT_SPIKED_ARMOR|Stekelharnas
+HODA_TALENT_SPIKED_ARMOR_DESCRIPTION|Wie een beschermer aanvalt, krijgt {0}% van die schade terug.
+HODA_TALENT_STAND_FIRM|Standvastig
+HODA_TALENT_STAND_FIRM_DESCRIPTION|Beschermers hebben {0}% meer verlammingsweerstand.
+HODA_TALENT_HEAVY_HAND|Zware hand
+HODA_TALENT_HEAVY_HAND_DESCRIPTION|Beschermers hebben {0}% meer kracht. Riposte slaat ook harder toe.
+HODA_TALENT_UNYIELDING|Onverzettelijk
+HODA_TALENT_UNYIELDING_DESCRIPTION|Eén keer per gevecht blijft de eerste beschermer die zou vallen overeind met {0}% energie.
+HODA_TALENT_LAST_STAND|Laatste verzet
+HODA_TALENT_LAST_STAND_DESCRIPTION|Bij {0}% energie of minder krijgen beschermers {1}% minder schade, tot de gebruikelijke grens van 75%.
+HODA_TALENT_BATTLE_FURY|Strijdwoede
+HODA_TALENT_BATTLE_FURY_DESCRIPTION|Woestelingen hebben {0}% meer kracht.
+HODA_TALENT_BATTLE_SCARS|Strijdlittekens
+HODA_TALENT_BATTLE_SCARS_DESCRIPTION|Woestelingen hebben {0}% meer energie.
+HODA_TALENT_BRUTAL_BLOWS|Brute klappen
+HODA_TALENT_BRUTAL_BLOWS_DESCRIPTION|Woestelingen hebben {0}% meer kans op een kritieke treffer.
+HODA_TALENT_GIANT_SLAYER|Reuzendoder
+HODA_TALENT_GIANT_SLAYER_DESCRIPTION|Woestelingen richten {0}% meer schade aan bij reuzen en monsters.
+HODA_TALENT_RAMPAGE|Razernij
+HODA_TALENT_RAMPAGE_DESCRIPTION|Als een woesteling een vijand verslaat, valt hij meteen opnieuw aan. Eén keer per beurt. Bestaat de aanval uit meer delen, dan wordt alleen het eerste herhaald.
+HODA_TALENT_BLOOD_FRENZY|Bloeddorst
+HODA_TALENT_BLOOD_FRENZY_DESCRIPTION|Bij {0}% energie of minder richten woestelingen {1}% meer schade aan.
+HODA_TALENT_TEMPLAR_ORDER|Tempeliersorde
+HODA_TALENT_TEMPLAR_ORDER_DESCRIPTION|Tempeliers en Zoekers richten {0}% meer schade aan bij magiërs.
+HODA_TALENT_REAVERS_HUNGER|Plunderaarshonger
+HODA_TALENT_REAVERS_HUNGER_DESCRIPTION|Plunderaars richten {0}% meer schade aan en herstellen energie: {1}% van de schade die ze aanrichten.
+HODA_TALENT_RELENTLESS|Meedogenloos
+HODA_TALENT_RELENTLESS_DESCRIPTION|Elke beurt waarin een woesteling aanvalt, richt hij de rest van het gevecht {0}% meer schade aan, tot {1}%.
+HODA_TALENT_RECKLESS_CHARGE|Roekeloze aanval
+HODA_TALENT_RECKLESS_CHARGE_DESCRIPTION|Woestelingen richten {0}% meer schade aan, maar krijgen ook {1}% meer.
+HODA_TALENT_SHARP_ARROWS|Scherpe pijlen
+HODA_TALENT_SHARP_ARROWS_DESCRIPTION|Woudlopers hebben {0}% meer kracht.
+HODA_TALENT_LIGHT_ARMOR|Licht harnas
+HODA_TALENT_LIGHT_ARMOR_DESCRIPTION|Woudlopers hebben {0}% meer energie.
+HODA_TALENT_DEADLY_AIM|Dodelijke precisie
+HODA_TALENT_DEADLY_AIM_DESCRIPTION|Woudlopers hebben {0}% meer kans op een kritieke treffer.
+HODA_TALENT_OPPORTUNIST|Opportunist
+HODA_TALENT_OPPORTUNIST_DESCRIPTION|Woudlopers richten {0}% meer schade aan bij verlamde, vertraagde of vervloekte vijanden.
+HODA_TALENT_PINNING_SHOT|Vastpinnend schot
+HODA_TALENT_PINNING_SHOT_DESCRIPTION|Woudlopers hebben {0}% kans om opnieuw aan te vallen. De tweede aanval heeft {1}% kans om te verlammen, één keer per vijand.
+HODA_TALENT_DRAINING_SHOT|Uitputtend schot
+HODA_TALENT_DRAINING_SHOT_DESCRIPTION|Woudlopers hebben {0}% kans om opnieuw aan te vallen. De tweede aanval tapt ook kracht af: {1}% van de kracht van de woudloper zelf.
+HODA_TALENT_QUICK_HANDS|Vlugge handen
+HODA_TALENT_QUICK_HANDS_DESCRIPTION|Woudlopers met een voordeel dat hen opnieuw laat aanvallen, doen dat {0}% vaker.
+HODA_TALENT_FROM_THE_SHADOWS|Uit de schaduw
+HODA_TALENT_FROM_THE_SHADOWS_DESCRIPTION|Helden met Stealth of Flank richten {0}% meer schade aan.
+HODA_TALENT_THROATCUTTER|Keelsnijder
+HODA_TALENT_THROATCUTTER_DESCRIPTION|Woudlopers hebben {0}% kans om opnieuw aan te vallen (telt niet op bij het eerste voordeel). De tweede aanval heeft {1}% kans om meteen te doden. Reuzen zijn daar veilig voor.
+HODA_TALENT_AMBUSH|Hinderlaag
+HODA_TALENT_AMBUSH_DESCRIPTION|Woudlopers hebben {0}% kans om opnieuw aan te vallen (telt niet op bij het eerste voordeel). In elk gevecht wordt de eerste aanval van je woudlopers altijd herhaald.
+HODA_TALENT_ARCANE_MIGHT|Arcane macht
+HODA_TALENT_ARCANE_MIGHT_DESCRIPTION|Magiërs hebben {0}% meer kracht.
+HODA_TALENT_FADE_SHIELD|Schild van de Vervaging
+HODA_TALENT_FADE_SHIELD_DESCRIPTION|Magiërs hebben {0}% meer energie.
+HODA_TALENT_FOCUSED_CASTING|Gerichte magie
+HODA_TALENT_FOCUSED_CASTING_DESCRIPTION|Magiërs van wie de hoofdaanval niet alle vijanden raakt, richten {0}% meer schade aan.
+HODA_TALENT_SHATTER|Verbrijzelen
+HODA_TALENT_SHATTER_DESCRIPTION|Magiërs richten {0}% meer schade aan bij verlamde, vertraagde of vervloekte vijanden.
+HODA_TALENT_TEVINTER_DOMINION|Macht van Tevinter
+HODA_TALENT_TEVINTER_DOMINION_DESCRIPTION|Magiërs uit Tevinter richten {0}% meer schade aan.
+HODA_TALENT_FIST_OF_THE_MAKER|Vuist van de Schepper
+HODA_TALENT_FIST_OF_THE_MAKER_DESCRIPTION|Eén keer per gevecht verlamt de eerste aanval van je magiërs de sterkste vijand die wordt geraakt. Dat mislukt alleen bij immune vijanden.
+HODA_TALENT_BLOOD_MAGIC|Bloedmagie
+HODA_TALENT_BLOOD_MAGIC_DESCRIPTION|Bloedmagiërs richten {0}% meer schade aan en herstellen energie: {1}% van de schade die ze aanrichten.
+HODA_TALENT_MELT_ARMOR|Harnas smelten
+HODA_TALENT_MELT_ARMOR_DESCRIPTION|Magiërs richten {0}% meer schade aan bij helden met Uitdagen of Verdediger.
+HODA_TALENT_ARCANE_ECHO|Arcane echo
+HODA_TALENT_ARCANE_ECHO_DESCRIPTION|Magiërs hebben {0}% kans om hun aanval een tweede keer uit te voeren. Bestaat de aanval uit meer delen, dan wordt alleen het eerste herhaald.
+HODA_TALENT_WALKING_BOMB|Wandelende bom
+HODA_TALENT_WALKING_BOMB_DESCRIPTION|Als een magiër een vijand verslaat, ontploft het lichaam en krijgen alle andere vijanden {0}% van de kracht van de magiër als schade. Eén keer per beurt.
+HODA_TALENT_FERAL_MIGHT|Wilde kracht
+HODA_TALENT_FERAL_MIGHT_DESCRIPTION|Monsters hebben {0}% meer kracht en energie. Elke held zonder klasse, Uitdagen of Verdediger is een monster.
+HODA_TALENT_TITANS_BULK|Titanenlijf
+HODA_TALENT_TITANS_BULK_DESCRIPTION|Je reus heeft {0}% meer kracht en energie.
+HODA_TALENT_PACK_BOND|Roedelband
+HODA_TALENT_PACK_BOND_DESCRIPTION|Elk monster krijgt {0}% extra kracht voor elk ander monster in het team.
+HODA_TALENT_KEEN_SENSES|Scherpe zintuigen
+HODA_TALENT_KEEN_SENSES_DESCRIPTION|Monsters en je reus richten {0}% meer schade aan bij rovers.
+HODA_TALENT_AVENGE_THE_PACK|Wraak voor de roedel
+HODA_TALENT_AVENGE_THE_PACK_DESCRIPTION|Als een van je monsters of je reus valt, krijgen je andere monsters en je reus {0}% extra kracht.
+HODA_TALENT_TITANS_FURY|Titanenwoede
+HODA_TALENT_TITANS_FURY_DESCRIPTION|Je reus heeft {0}% kans om een tweede keer aan te vallen. Bestaat de aanval uit meer delen, dan wordt alleen het eerste herhaald.
+HODA_TALENT_FADE_TOUCHED|Kracht uit de Vervaging
+HODA_TALENT_FADE_TOUCHED_DESCRIPTION|Demonen en geesten richten {0}% meer schade aan.
+HODA_TALENT_THE_TAINT|De smet
+HODA_TALENT_THE_TAINT_DESCRIPTION|Duistergebroed en andere aangetaste helden hebben {0}% meer kracht en energie.
+HODA_TALENT_NINE_LIVES|Negen levens
+HODA_TALENT_NINE_LIVES_DESCRIPTION|Eén keer per gevecht staat het eerste monster of de reus die valt weer op met {0}% energie.
+HODA_TALENT_FEAST|Feestmaal
+HODA_TALENT_FEAST_DESCRIPTION|Als een vijand valt, herstellen je monsters en je reus {0}% energie en krijgen ze {1}% extra kracht.
+HODA_TALENTS_COPY|Team {0} kopiëren

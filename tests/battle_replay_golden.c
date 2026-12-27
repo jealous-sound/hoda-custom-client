@@ -33,6 +33,11 @@
 #define GOLDEN_RENOWN_BATTLES 18
 #define GOLDEN_BUDGETED_RENOWN_BATTLES 18
 #define GOLDEN_GUILD_BOSS_BATTLES_PER_BOSS 4
+#define GOLDEN_GUILD_BOSS_TALENT_BATTLES 20
+#define GOLDEN_TALENT_BATTLES 100
+#define GOLDEN_BUDGETED_TALENT_BATTLES 60
+#define GOLDEN_TALENT_ATTEMPTS 400
+#define GOLDEN_TALENT_MAIN_TREE_POINTS 20
 #define GOLDEN_RENOWN_SIDE_CYCLE 3
 #define GOLDEN_RENOWN_MAX_PCT 10
 #define GOLDEN_RENOWN_MAX_CRIT_PERMILLE 25
@@ -40,7 +45,9 @@
 #define GOLDEN_USAGE "usage: battle_replay_golden [--check | --trace BATTLE] [DIR]"
 #define GOLDEN_COUNT(array) ((int)(sizeof(array) / sizeof((array)[0])))
 
-static const char *const GOLDEN_BATTLE_INPUTS[] = {"name", "seed", "player", "enemy", "changer", "stat_budget"};
+static const char *const GOLDEN_BATTLE_INPUTS[] = {
+    "name", "seed", "player", "enemy", "changer", "stat_budget", "stat_talents_only"
+};
 
 typedef struct {
     char id[64];
@@ -376,6 +383,66 @@ static void GoldenGuildBossBattles(Golden *g) {
             cJSON *changer = BattleReplayChangerJson(roster.game_changer);
             GoldenAddBattle(g, TextFormat("guild-boss-%d-%02d", boss, battle), player, enemy, changer);
         }
+    }
+}
+
+static int GoldenRandomTalentIn(Golden *g, int tree) {
+    const TalentTree *t = TalentTreeAt(tree);
+    const TalentRow *row = &t->rows[GoldenRange(g, 0, t->row_count - 1)];
+    return row->talents[GoldenRange(g, 0, row->talent_count - 1)];
+}
+
+static TalentBuild GoldenTalentBuild(Golden *g, int main_tree) {
+    TalentBuild build = {0};
+    int second_tree = (main_tree + GoldenRange(g, 1, TalentTreeCount() - 1)) % TalentTreeCount();
+    int points = GoldenRange(g, GOLDEN_TALENT_MAIN_TREE_POINTS, TalentPointsMax());
+    for (int attempt = 0; attempt < GOLDEN_TALENT_ATTEMPTS; attempt++) {
+        bool main_done = TalentPointsInTree(&build, main_tree) >= GOLDEN_TALENT_MAIN_TREE_POINTS;
+        int tree = main_done && GoldenRange(g, 0, 1) ? second_tree : main_tree;
+        int talent = GoldenRandomTalentIn(g, tree);
+        if (main_done && tree == main_tree && !TalentIsPerk(talent)) continue;
+        TalentAdd(&build, points, talent);
+    }
+    return build;
+}
+
+static void GoldenTalentBattles(Golden *g, const char *name_format, int count, bool stat_budget) {
+    g->trimmed_lead = stat_budget;
+    for (int battle = 0; battle < count;) {
+        TalentBuild player_build = GoldenTalentBuild(g, battle % TalentTreeCount());
+        TalentBuild enemy_build = GoldenTalentBuild(g, battle / TalentTreeCount() % TalentTreeCount());
+        cJSON *player = GoldenFortifiedSide(g);
+        cJSON *enemy = GoldenRivalSide(g);
+        cJSON_AddItemToObject(player, TALENT_BUILD_FIELD, TalentBuildJson(&player_build));
+        cJSON_AddItemToObject(enemy, TALENT_BUILD_FIELD, TalentBuildJson(&enemy_build));
+        if (GoldenAddBattleUnderRules(g, TextFormat(name_format, battle), player, enemy, GoldenChanger(g), stat_budget))
+            battle++;
+    }
+    g->trimmed_lead = false;
+}
+
+static void GoldenGuildBossTalentBattles(Golden *g) {
+    const GuildBossRules *rules = GuildBossRulesEnsure();
+    static BattleRoster roster;
+    for (int battle = 0; battle < GOLDEN_GUILD_BOSS_TALENT_BATTLES; battle++) {
+        const GuildBossDef *boss = &rules->bosses[battle % rules->boss_count];
+        if (!GuildBossRoster(&roster, boss))
+            TraceLog(LOG_FATAL, "Golden: guild boss %s is not in the catalog", boss->unit);
+        TalentBuild build = GoldenTalentBuild(g, battle % TalentTreeCount());
+        cJSON *entry = cJSON_CreateObject();
+        cJSON *player = GoldenFortifiedSide(g);
+        cJSON_AddItemToObject(player, TALENT_BUILD_FIELD, TalentBuildJson(&build));
+        cJSON_AddStringToObject(entry, "name", TextFormat("guild-boss-talents-%02d", battle));
+        cJSON_AddNumberToObject(entry, "seed", GoldenRand(g));
+        cJSON_AddItemToObject(entry, "player", player);
+        cJSON_AddItemToObject(entry, "enemy", BattleReplayRosterJson(&roster, false));
+        cJSON_AddItemToObject(entry, "changer", BattleReplayChangerJson(roster.game_changer));
+        cJSON_AddBoolToObject(entry, "stat_talents_only", roster.stat_talents_only);
+        BattleReplayOutcome outcome;
+        if (!BattleReplayRun(g->catalog, entry, &outcome))
+            TraceLog(LOG_FATAL, "Golden: guild boss talent battle %d does not load", battle);
+        BattleReplayOutcomeAdd(entry, &outcome);
+        cJSON_AddItemToArray(g->battles, entry);
     }
 }
 
@@ -786,6 +853,7 @@ int main(int argc, char **argv) {
     int dir_arg = trace ? 3 : check ? 2 : 1;
     const char *dir = argc > dir_arg ? argv[dir_arg] : GOLDEN_DEFAULT_DIR;
     cJSON *catalog_root = BattleReplayCatalogLoad();
+    if (!TalentCatalogLoad(TALENT_PATH)) TraceLog(LOG_FATAL, "Golden: no talents in %s", TALENT_PATH);
     if (trace) {
         int status = GoldenTrace(cJSON_GetObjectItemCaseSensitive(catalog_root, "characters"), dir, argv[2]);
         cJSON_Delete(catalog_root);
@@ -820,6 +888,9 @@ int main(int argc, char **argv) {
     GoldenGuildBossBattles(g);
     cJSON *gauntlet = GoldenCampaignRosters(g, GAUNTLET_ROSTERS_PATH, "gauntlet");
     cJSON *recipes = GoldenBuiltinRecipes();
+    GoldenTalentBattles(g, "talents-%03d", GOLDEN_TALENT_BATTLES, false);
+    GoldenTalentBattles(g, "budgeted-talents-%03d", GOLDEN_BUDGETED_TALENT_BATTLES, true);
+    GoldenGuildBossTalentBattles(g);
 
     const GoldenSection replay_sections[] = {
         {GOLDEN_BATTLES_SECTION, g->battles},

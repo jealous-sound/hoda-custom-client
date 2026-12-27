@@ -115,6 +115,7 @@ void ProgressionInitializePlayerDefaults(Player *p) {
     p->gauntlet = (PlayerGauntlet){0};
     p->pvp = (PlayerPvp){0};
     p->renown = (PlayerRenown){0};
+    p->talents = (PlayerTalents){0};
     p->vault = (PlayerVault){0};
     p->name[0] = '\0';
     p->tutorial = (PlayerTutorial){.main_complete = true, .consume_complete = true};
@@ -1433,6 +1434,12 @@ char *ProgressionSerialize(const Player *player) {
         goto save_json_failed;
     }
 
+    cJSON *talents = TalentsSave(&player->talents);
+    if (!talents || !cJSON_AddItemToObject(root, "talents", talents)) {
+        cJSON_Delete(talents);
+        goto save_json_failed;
+    }
+
     cJSON *vault = VaultSave(&player->vault);
     if (!vault || !cJSON_AddItemToObject(root, "vault", vault)) {
         cJSON_Delete(vault);
@@ -1819,6 +1826,8 @@ bool ProgressionLoadFromText(Player *player, const char *text, const char *origi
     PlayerRenown loaded_renown;
     RenownLoad(cJSON_GetObjectItemCaseSensitive(root, "renown"), &loaded_renown);
     if (RenownOverspent(&loaded_renown, experience)) loaded_renown = (PlayerRenown){0};
+    PlayerTalents loaded_talents;
+    TalentsLoad(cJSON_GetObjectItemCaseSensitive(root, "talents"), experience, &loaded_talents);
     valid = valid && ProgressionSavedXpValid(level, experience, experience_min, experience_max) &&
             ProgressionSavedEnergyMaxValid(level, energy_max, &loaded_renown) && energy <= energy_max &&
             stamina <= stamina_max;
@@ -2132,6 +2141,7 @@ bool ProgressionLoadFromText(Player *player, const char *text, const char *origi
     player->experience = experience;
     ProgressionSyncXpBounds(player);
     player->renown = loaded_renown;
+    player->talents = loaded_talents;
     player->energy = energy;
     player->energy_max = energy_max;
     player->stamina = stamina;

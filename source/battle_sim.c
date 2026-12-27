@@ -58,6 +58,7 @@ typedef struct {
     BattleAilment ailments;
     BattleSimTarget targets[SIM_MAX_TARGETS];
     int target_count;
+    const TalentDef *perk;
 } BattleSimAction;
 
 typedef struct {
@@ -71,6 +72,20 @@ typedef struct {
     bool target_highest_power, target_lowest_health, target_back_row, target_quick, target_slowest;
     bool target_front_row, target_even_rows;
 } SimGearState;
+
+#define SIM_TALENT_VERSUS_CAPACITY 8
+#define SIM_HEALTH_LEFT_BY_SURVIVAL 1
+
+typedef struct {
+    int effects[TALENT_EFFECT_COUNT];
+    const TalentDef *sources[TALENT_EFFECT_COUNT];
+    const TalentFilter *versus[SIM_TALENT_VERSUS_CAPACITY];
+    int versus_damage_pct[SIM_TALENT_VERSUS_CAPACITY];
+    int versus_count;
+    int ramp_damage_pct;
+    bool stunned_by_talent;
+    bool rising;
+} SimTalents;
 
 typedef struct {
     const Character *ch;
@@ -89,6 +104,7 @@ typedef struct {
     float damage_bonus_pct;
     int init_class;
     int cur_initiative;
+    bool slowed_this_round;
     bool stunned;
     bool curse_power, curse_health;
     unsigned char curse_power_turns, curse_health_turns;
@@ -96,7 +112,12 @@ typedef struct {
     unsigned faction;
     bool game_changer_applied;
     long long gear_trigger_worth[SIM_GEAR_SOURCE_COUNT];
+    SimTalents talents;
 } SimUnit;
+
+typedef struct {
+    bool attacked_again, stunned, survived;
+} SimTalentOnce;
 
 typedef struct {
     SimUnit units[SIM_UNIT_COUNT];
@@ -113,6 +134,10 @@ typedef struct {
     unsigned gear_pending_deaths;
     int gear_last_damage;
     const StatBudget *stat_budget;
+    SimTalentOnce talent_once[2];
+    unsigned talent_falls;
+    unsigned talent_counters;
+    int fallen[2];
 } BattleSim;
 
 typedef enum {
@@ -141,6 +166,8 @@ typedef struct {
     short self_crit_pct;
     RecipeTarget target;
     bool status_only;
+    bool repeated;
+    short repeated_stun_pct;
 } AttackRecipe;
 
 typedef struct {
@@ -1501,13 +1528,32 @@ static BattleSimAction *SimEmit(BattleSim *s, int actor) {
     return a;
 }
 
+static unsigned SimUnitBit(int unit_idx) {
+    return 1u << unit_idx;
+}
+
 static void SimApplyEnemyDeathPassives(BattleSim *s, BattleSimAction *action, int dead_idx);
+
+static bool SimTalentSurvives(BattleSim *s, SimUnit *u, const BattleSimTarget *hit) {
+    if (!u->alive || (long long)u->health + hit->health_delta + hit->health_faction_delta > 0) return false;
+    if (u->talents.rising) return true;
+    if (!u->talents.effects[TALENT_SURVIVE_HEALTH] || s->talent_once[u->side].survived) return false;
+    s->talent_once[u->side].survived = true;
+    return u->talents.rising = true;
+}
+
+static void SimHitLeavesAlive(const SimUnit *u, BattleSimTarget *hit) {
+    int losable = u->health - SIM_HEALTH_LEFT_BY_SURVIVAL;
+    if (hit->health_faction_delta < -losable) hit->health_faction_delta = -losable;
+    hit->health_delta = -losable - hit->health_faction_delta;
+}
 
 static void SimApplyTarget(BattleSim *s, BattleSimAction *a, const BattleSimTarget *t) {
     if (!a || a->target_count >= SIM_MAX_TARGETS) return;
     SimUnit *u = &s->units[t->unit];
     BattleSimTarget applied = *t;
     if (applied.power_delta < -u->power) applied.power_delta = -u->power;
+    if (SimTalentSurvives(s, u, &applied)) SimHitLeavesAlive(u, &applied);
     a->targets[a->target_count++] = applied;
 
     bool was_alive = u->alive;
@@ -1524,7 +1570,9 @@ static void SimApplyTarget(BattleSim *s, BattleSimAction *a, const BattleSimTarg
         u->curse_power = u->curse_health = false;
         u->curse_power_turns = u->curse_health_turns = 0;
         if (was_alive) {
-            s->gear_pending_deaths |= 1u << t->unit;
+            s->gear_pending_deaths |= SimUnitBit(t->unit);
+            s->talent_falls |= SimUnitBit(t->unit);
+            s->fallen[u->side]++;
             SimApplyEnemyDeathPassives(s, a, t->unit);
         }
     }
@@ -1639,7 +1687,8 @@ static int SimResistAfterAuraCuts(int resist_pct, int aura_cut_pct, int floor_pc
 }
 
 static int SimStunResistPct(const BattleSim *s, const SimUnit *t) {
-    int resist_pct = s->rune_bonus[t->side].stun_resist_pct + t->gear.stun_resist_pct;
+    int resist_pct =
+        s->rune_bonus[t->side].stun_resist_pct + t->gear.stun_resist_pct + t->talents.effects[TALENT_STUN_RESIST];
     return SimResistOrImmune(
         t->gear.stun_immune,
         SimResistAfterAuraCuts(resist_pct, t->gear.stun_resist_aura_cut_pct, SIM_STUN_RESIST_AURA_FLOOR_PCT)
@@ -1684,11 +1733,33 @@ static int SimDamageResistPct(int universal, int versus) {
     return universal + versus;
 }
 
+static bool SimHealthAtMost(const SimUnit *u, int pct) {
+    return u->health * 100LL <= (long long)u->max_health * pct;
+}
+
+static int SimTalentShelterPct(const BattleSim *s, const SimUnit *t) {
+    if (t->talents.effects[TALENT_SHELTER]) return 0;
+    int shelter_pct = 0;
+    for (int slot = 0; slot < SQUAD_SLOT_COUNT; slot++) {
+        const SimUnit *guardian = &s->units[t->side * SQUAD_SLOT_COUNT + slot];
+        int offered_pct = guardian->talents.effects[TALENT_SHELTER];
+        if (guardian->alive && offered_pct > shelter_pct) shelter_pct = offered_pct;
+    }
+    return shelter_pct;
+}
+
+static int SimTalentResistPct(const BattleSim *s, const SimUnit *t) {
+    const int *own = t->talents.effects;
+    int resist_pct = own[TALENT_RESIST] + SimTalentShelterPct(s, t);
+    if (SimHealthAtMost(t, own[TALENT_LAST_STAND_HEALTH])) resist_pct += own[TALENT_LAST_STAND_RESIST];
+    return resist_pct;
+}
+
 static int SimMitigatedDamage(const BattleSim *s, const SimUnit *actor, const SimUnit *t, int damage) {
     const RuneBonus *bonus = &s->rune_bonus[t->side];
     int shield = bonus->damage_shield + t->gear.raw_damage_resist;
     int versus_shield = SimGearVersusStat(s, t, actor, GEAR_STAT_RAW_DAMAGE_RESIST);
-    int universal = bonus->damage_resist_pct + t->gear.damage_resist_pct;
+    int universal = bonus->damage_resist_pct + t->gear.damage_resist_pct + SimTalentResistPct(s, t);
     int versus = SimGearVersusStat(s, t, actor, GEAR_STAT_DAMAGE_RESIST);
     if (s->stat_budget) {
         universal += StatBudgetFlatResistPct(s->stat_budget, shield);
@@ -1920,7 +1991,8 @@ static void SimGearResolveDeaths(BattleSim *s, int actor_idx) {
     s->gear_pending_deaths = 0;
 }
 
-static void SimGearReactToAttack(BattleSim *s, int actor_idx, const BattleSimTarget *hits, int hit_count) {
+static void
+SimGearReactToAttack(BattleSim *s, int actor_idx, const BattleSimTarget *hits, int hit_count, bool repeated_by_talent) {
     if (!SimGearCanReact(s)) return;
     const SimUnit *actor = &s->units[actor_idx];
     SimGearReaction reaction = {0};
@@ -1946,7 +2018,7 @@ static void SimGearReactToAttack(BattleSim *s, int actor_idx, const BattleSimTar
     }
     if (dealt_total > 0) {
         s->gear_last_damage = dealt_total;
-        for (int idx = 0; idx < SIM_UNIT_COUNT; idx++) {
+        for (int idx = 0; idx < SIM_UNIT_COUNT && !repeated_by_talent; idx++) {
             SimUnit *wearer = &s->units[idx];
             if (!wearer->alive || wearer->side != actor->side) continue;
             SimGearFireTrigger(
@@ -1975,10 +2047,6 @@ static int SimPickAssassinationVictim(BattleSim *s, const SimUnit *actor, const 
     return choices[count - 1];
 }
 
-static unsigned SimUnitBit(int unit_idx) {
-    return 1u << unit_idx;
-}
-
 static unsigned
 SimRollAssassinations(BattleSim *s, const SimUnit *actor, const AttackRecipe *hit, const int *picked, int n) {
     if (hit->assassinate_pct <= 0) return 0;
@@ -1999,7 +2067,229 @@ static int SimDefenderAbsorbPct(const SimUnit *t) {
     return t->gear.defender_pct > specialty_pct ? t->gear.defender_pct : specialty_pct;
 }
 
-static void SimAttack(
+static int SimTalentShare(int stat, int pct) {
+    return (int)((long long)stat * pct / 100);
+}
+
+static int SimMissingHealth(const SimUnit *u) {
+    return u->max_health - u->health;
+}
+
+static int SimTalentHeal(const SimUnit *u, int amount) {
+    if (!u->alive || u->curse_health || amount <= 0) return 0;
+    return amount < SimMissingHealth(u) ? amount : SimMissingHealth(u);
+}
+
+static bool SimIsAiling(const SimUnit *u) {
+    bool slowed = u->slowed_this_round || u->cur_initiative < 0;
+    return u->stunned || u->curse_power || u->curse_health || slowed;
+}
+
+static TalentRole SimTalentRole(const Character *ch) {
+    if (ch->giant) return TALENT_ROLE_GIANT;
+    if (SimHasSpec(ch, SPEC_TAUNT) || SimHasSpec(ch, SPEC_DEFENDER)) return TALENT_ROLE_GUARDIAN;
+    if (SimPassiveHasGroup(ch, "Mage")) return TALENT_ROLE_ARCANE;
+    if (SimPassiveHasGroup(ch, "Rogue")) return TALENT_ROLE_RANGER;
+    if (SimPassiveHasGroup(ch, "Warrior")) return TALENT_ROLE_BERSERKER;
+    return TALENT_ROLE_CREATURE;
+}
+
+static bool SimTalentFilterMatches(const TalentFilter *filter, const Character *ch) {
+    if (filter->roles && !(filter->roles & (1u << SimTalentRole(ch)))) return false;
+    if (filter->spares_someone && ch->ability->target == TARGET_ALL) return false;
+    for (int i = 0; i < filter->all_group_count; i++)
+        if (!SimPassiveHasGroup(ch, filter->all_groups[i])) return false;
+    bool in_any_group = filter->any_group_count == 0;
+    for (int i = 0; i < filter->any_group_count && !in_any_group; i++)
+        in_any_group = SimPassiveHasGroup(ch, filter->any_groups[i]);
+    bool has_any_specialty = filter->any_specialties == 0;
+    for (int spec = 0; spec < SPECIALTY_COUNT && !has_any_specialty; spec++)
+        has_any_specialty = (filter->any_specialties & (1u << spec)) && SimHasSpec(ch, (Specialty)spec);
+    return in_any_group && has_any_specialty;
+}
+
+static int SimTalentDamagePct(const SimUnit *actor, const SimUnit *t) {
+    const SimTalents *own = &actor->talents;
+    int damage_pct = own->effects[TALENT_DAMAGE] + own->ramp_damage_pct;
+    if (SimHealthAtMost(actor, own->effects[TALENT_RAGE_HEALTH])) damage_pct += own->effects[TALENT_RAGE_DAMAGE];
+    if (SimIsAiling(t)) damage_pct += own->effects[TALENT_AILING_DAMAGE];
+    for (int i = 0; i < own->versus_count; i++)
+        if (SimTalentFilterMatches(own->versus[i], t->ch)) damage_pct += own->versus_damage_pct[i];
+    return damage_pct;
+}
+
+static BattleSimAction *SimEmitPerk(BattleSim *s, int actor_idx, const TalentDef *perk) {
+    BattleSimAction *a = SimEmit(s, actor_idx);
+    if (a) a->perk = perk;
+    return a;
+}
+
+static int SimStrongestStunnable(const BattleSim *s, int side, const BattleSimTarget *hits, int hit_count) {
+    int strongest = -1;
+    for (int i = 0; i < hit_count; i++) {
+        const SimUnit *t = &s->units[hits[i].unit];
+        if (t->side != side || !t->alive || t->stunned || t->talents.stunned_by_talent) continue;
+        if (SimStunResistPct(s, t) >= SIM_IMMUNE_RESIST_PCT) continue;
+        if (strongest < 0 || t->power > s->units[strongest].power) strongest = hits[i].unit;
+    }
+    return strongest;
+}
+
+static void SimLastHitWasResisted(BattleSim *s, int actor_idx, int unit_idx) {
+    for (int i = s->action_count - 1; i >= 0; i--) {
+        BattleSimAction *a = &s->actions[i];
+        bool own_hit = a->actor == actor_idx && (a->replay_attack || a->same_swing);
+        if (!own_hit) continue;
+        for (int t = 0; t < a->target_count; t++) {
+            if (a->targets[t].unit != unit_idx) continue;
+            a->targets[t].resisted_effect = true;
+            return;
+        }
+    }
+}
+
+static void
+SimTalentStun(BattleSim *s, int actor_idx, const AttackRecipe *hit, const BattleSimTarget *hits, int hit_count) {
+    const SimUnit *actor = &s->units[actor_idx];
+    SimTalentOnce *once = &s->talent_once[actor->side];
+    bool opening = actor->talents.effects[TALENT_OPENING_STUN] && !once->stunned;
+    if (!actor->alive || (!opening && !hit->repeated_stun_pct)) return;
+    int victim_idx = SimStrongestStunnable(s, 1 - actor->side, hits, hit_count);
+    if (victim_idx < 0) return;
+    SimUnit *victim = &s->units[victim_idx];
+    bool resisted = false;
+    if (!opening && !SimEffectLands(s, hit->repeated_stun_pct, SimStunResistPct(s, victim), &resisted)) {
+        if (resisted) SimLastHitWasResisted(s, actor_idx, victim_idx);
+        return;
+    }
+    if (opening) once->stunned = true;
+    BattleSimAction *a = SimEmitPerk(s, actor_idx, opening ? actor->talents.sources[TALENT_OPENING_STUN] : NULL);
+    if (!a) return;
+    a->ailments = AIL_STUNNED;
+    SimApplyTarget(s, a, &(BattleSimTarget){.unit = victim_idx});
+    victim->stunned = victim->talents.stunned_by_talent = true;
+}
+
+static void SimTalentHealsAfterAttack(
+    BattleSim *s, int actor_idx, const BattleSimTarget *hits, const int *health_lost, int hit_count
+) {
+    const SimUnit *actor = &s->units[actor_idx];
+    BattleSimTarget heals[SIM_MAX_TARGETS + 1];
+    const TalentDef *healer = NULL;
+    int heal_count = 0, taken_total = 0;
+    for (int i = 0; i < hit_count; i++) {
+        const SimUnit *t = &s->units[hits[i].unit];
+        if (t->side == actor->side || health_lost[i] <= 0) continue;
+        taken_total += health_lost[i];
+        if (t->talents.rising || SimHitIsHidden(s, actor, t)) continue;
+        int heal = SimTalentHeal(t, SimTalentShare(t->max_health, t->talents.effects[TALENT_HIT_HEAL]));
+        if (heal <= 0) continue;
+        heals[heal_count++] = (BattleSimTarget){.unit = hits[i].unit, .health_delta = heal};
+        healer = t->talents.sources[TALENT_HIT_HEAL];
+    }
+    int drained = SimTalentHeal(actor, SimTalentShare(taken_total, actor->talents.effects[TALENT_LIFESTEAL]));
+    if (drained > 0) {
+        heals[heal_count++] = (BattleSimTarget){.unit = actor_idx, .health_delta = drained};
+        healer = actor->talents.sources[TALENT_LIFESTEAL];
+    }
+    if (heal_count == 0) return;
+    BattleSimAction *a = SimEmitPerk(s, actor_idx, healer);
+    for (int i = 0; i < heal_count; i++) SimApplyTarget(s, a, &heals[i]);
+}
+
+static void
+SimTalentReflects(BattleSim *s, int actor_idx, const BattleSimTarget *hits, const int *health_lost, int hit_count) {
+    const SimUnit *actor = &s->units[actor_idx];
+    const TalentDef *perk = NULL;
+    int reflected = 0;
+    for (int i = 0; i < hit_count; i++) {
+        const SimUnit *t = &s->units[hits[i].unit];
+        if (t->side == actor->side || !t->talents.effects[TALENT_REFLECT] || SimHitIsHidden(s, actor, t)) continue;
+        reflected += SimTalentShare(health_lost[i], t->talents.effects[TALENT_REFLECT]);
+        perk = t->talents.sources[TALENT_REFLECT];
+    }
+    if (reflected <= 0 || !actor->alive) return;
+    BattleSimAction *a = SimEmitPerk(s, actor_idx, perk);
+    SimApplyTarget(s, a, &(BattleSimTarget){.unit = actor_idx, .health_delta = -reflected});
+    SimGearResolveDeaths(s, actor_idx);
+}
+
+static void SimTalentReadyCounters(
+    BattleSim *s, int actor_idx, const BattleSimTarget *hits, const int *health_lost, int hit_count
+) {
+    const SimUnit *actor = &s->units[actor_idx];
+    for (int i = 0; i < hit_count; i++) {
+        const SimUnit *t = &s->units[hits[i].unit];
+        if (t->side == actor->side || health_lost[i] <= 0 || !t->talents.effects[TALENT_COUNTER_CHANCE]) continue;
+        if (!SimHitIsHidden(s, actor, t)) s->talent_counters |= SimUnitBit(hits[i].unit);
+    }
+}
+
+static void SimTalentsReactToAttack(
+    BattleSim *s,
+    int actor_idx,
+    const AttackRecipe *hit,
+    const BattleSimTarget *hits,
+    const int *health_lost,
+    int hit_count
+) {
+    if (!SimGearCanReact(s)) return;
+    SimTalentStun(s, actor_idx, hit, hits, hit_count);
+    SimTalentHealsAfterAttack(s, actor_idx, hits, health_lost, hit_count);
+    SimTalentReflects(s, actor_idx, hits, health_lost, hit_count);
+    SimTalentReadyCounters(s, actor_idx, hits, health_lost, hit_count);
+}
+
+static void SimTalentsRaiseSurvivors(BattleSim *s, int actor_idx) {
+    for (int idx = 0; idx < SIM_UNIT_COUNT; idx++) {
+        SimUnit *u = &s->units[idx];
+        if (!u->talents.rising) continue;
+        u->talents.rising = false;
+        int heal = SimTalentShare(u->max_health, u->talents.effects[TALENT_SURVIVE_HEALTH]) - u->health;
+        if (heal <= 0) continue;
+        BattleSimAction *a = SimEmitPerk(s, actor_idx, u->talents.sources[TALENT_SURVIVE_HEALTH]);
+        SimApplyTarget(s, a, &(BattleSimTarget){.unit = idx, .health_delta = heal});
+    }
+}
+
+static int SimTalentFallsThatStir(const BattleSim *s, const SimUnit *u, TalentEffect effect, unsigned falls) {
+    int count = 0;
+    for (int idx = 0; idx < SIM_UNIT_COUNT; idx++) {
+        if (!(falls & SimUnitBit(idx))) continue;
+        const SimUnit *dead = &s->units[idx];
+        count += effect == TALENT_ALLY_FALL_POWER ? dead->side == u->side && dead->talents.effects[effect] > 0
+                                                  : dead->side != u->side;
+    }
+    return count;
+}
+
+static void SimTalentsAnswerFalls(BattleSim *s, int actor_idx, TalentEffect effect, unsigned falls) {
+    BattleSimAction *a = NULL;
+    for (int idx = 0; idx < SIM_UNIT_COUNT; idx++) {
+        const SimUnit *u = &s->units[idx];
+        const int *own = u->talents.effects;
+        if (!u->alive || !own[effect]) continue;
+        int count = SimTalentFallsThatStir(s, u, effect, falls);
+        BattleSimTarget gain = {.unit = idx};
+        if (!u->curse_power) gain.power_delta = count * SimTalentShare(u->start_power, own[effect]);
+        if (effect == TALENT_ENEMY_FALL_POWER)
+            gain.health_delta = SimTalentHeal(u, count * SimTalentShare(u->max_health, own[TALENT_ENEMY_FALL_HEAL]));
+        if (!gain.power_delta && !gain.health_delta) continue;
+        if (!a) a = SimEmitPerk(s, actor_idx, u->talents.sources[effect]);
+        SimApplyTarget(s, a, &gain);
+    }
+}
+
+static void SimTalentsSettle(BattleSim *s, int actor_idx) {
+    SimTalentsRaiseSurvivors(s, actor_idx);
+    unsigned falls = s->talent_falls;
+    s->talent_falls = 0;
+    if (!falls) return;
+    SimTalentsAnswerFalls(s, actor_idx, TALENT_ALLY_FALL_POWER, falls);
+    SimTalentsAnswerFalls(s, actor_idx, TALENT_ENEMY_FALL_POWER, falls);
+}
+
+static void SimAttackOnce(
     BattleSim *s, int actor_idx, const AbilityRecipe *r, const AttackRecipe *hit, bool attack, bool apply_secondary
 ) {
     SimUnit *actor = &s->units[actor_idx];
@@ -2042,6 +2332,7 @@ static void SimAttack(
                           (float)SimGearVersusStat(s, actor, t, GEAR_STAT_BONUS_DAMAGE);
         float damage_scale = (dmg_pct / 100.0f) * (1.0f + bonus_pct / 100.0f);
         base[i] = (int)lroundf(actor->power * damage_scale) * (crit ? 2 : 1);
+        if (t->side != actor->side) base[i] = RuneApplyPct(base[i], SimTalentDamagePct(actor, t));
         if (!hit->status_only && hit->levy_pct > 0) base[i] += (int)lroundf(t->power * (hit->levy_pct / 100.0f));
         if (t->marked > 0) base[i] += (int)lroundf(base[i] * (t->marked / 100.0f));
         int absorb_pct = SimDefenderAbsorbPct(t);
@@ -2113,6 +2404,7 @@ static void SimAttack(
         hit_count++;
     }
 
+    int health_lost[SIM_MAX_TARGETS] = {0};
     bool first_record = true;
     for (int mask = 0; mask < 8; mask++) {
         BattleSimAction *a = NULL;
@@ -2127,8 +2419,10 @@ static void SimAttack(
                 a->replay_attack = first_record && !hit->status_only;
                 first_record = false;
             }
-            SimApplyTarget(s, a, &hits[i].t);
             SimUnit *t = &s->units[hits[i].t.unit];
+            int health_before = t->health;
+            SimApplyTarget(s, a, &hits[i].t);
+            health_lost[i] = health_before - t->health;
             if (t->alive) {
                 if (mask & AIL_STUNNED) t->stunned = true;
                 int curse_turns = hit->curse_turns > 0 ? hit->curse_turns : 1;
@@ -2151,7 +2445,8 @@ static void SimAttack(
 
     BattleSimTarget landed[SIM_MAX_TARGETS];
     for (int i = 0; i < hit_count; i++) landed[i] = hits[i].t;
-    SimGearReactToAttack(s, actor_idx, landed, hit_count);
+    SimGearReactToAttack(s, actor_idx, landed, hit_count, hit->repeated);
+    if (!hit->status_only) SimTalentsReactToAttack(s, actor_idx, hit, landed, health_lost, hit_count);
 
     if (!apply_secondary) {
         SimApplyRuneRetaliation(s, actor_idx, reflected);
@@ -2203,6 +2498,13 @@ static void SimAttack(
     SimApplyRuneRetaliation(s, actor_idx, reflected);
 }
 
+static void SimAttack(
+    BattleSim *s, int actor_idx, const AbilityRecipe *r, const AttackRecipe *hit, bool attack, bool apply_secondary
+) {
+    SimAttackOnce(s, actor_idx, r, hit, attack, apply_secondary);
+    SimTalentsSettle(s, actor_idx);
+}
+
 static AttackRecipe SimFollowupAttack(const AbilityRecipe *recipe, int index) {
     AttackRecipe hit = recipe->followup;
     int damage = hit.dmg_pct ? hit.dmg_pct : 100;
@@ -2239,6 +2541,7 @@ static void SimExpireAilments(BattleSim *s, int actor_idx, bool unstun) {
         if (a) a->ailments = ailments;
     }
     u->stunned = false;
+    u->slowed_this_round = false;
 }
 
 static void SimGeneratedTakeTurn(BattleSim *s, int actor_idx, const AbilityRecipe *recipe, bool no_attack) {
@@ -2280,6 +2583,108 @@ static void SimGeneratedTakeTurn(BattleSim *s, int actor_idx, const AbilityRecip
     }
 }
 
+static bool SimNeverAttacks(const SimUnit *u) {
+    return (u->ch->ability->mechanics & ABILITY_ATTACK_NONE) || SimHasSpec(u->ch, SPEC_ATTACKNONE);
+}
+
+static const TalentDef *SimTalentGrantsRepeat(BattleSim *s, const SimUnit *u, bool killed) {
+    const SimTalents *own = &u->talents;
+    SimTalentOnce *once = &s->talent_once[u->side];
+    if (killed && own->effects[TALENT_KILL_ATTACK_AGAIN]) return own->sources[TALENT_KILL_ATTACK_AGAIN];
+    if (own->effects[TALENT_OPENING_ATTACK_AGAIN] && !once->attacked_again) {
+        once->attacked_again = true;
+        return own->sources[TALENT_OPENING_ATTACK_AGAIN];
+    }
+    int chance_pct = own->effects[TALENT_AGAIN_CHANCE];
+    if (chance_pct > 0) chance_pct += own->effects[TALENT_AGAIN_BONUS];
+    return SimChance(s, chance_pct) ? own->sources[TALENT_AGAIN_CHANCE] : NULL;
+}
+
+static bool SimRecipeHasNoAttack(const AbilityRecipe *r) {
+    return r->generated && r->generated_step_count == 0;
+}
+
+static int SimUsualDrainPct(const AttackRecipe *hit) {
+    return hit->drain_chance == 0 ? hit->drain_pct : hit->drain_pct * hit->drain_chance / 100;
+}
+
+static AttackRecipe SimRepeatedAttack(const SimUnit *u, const AbilityRecipe *r) {
+    const int *own = u->talents.effects;
+    AttackRecipe hit = r->generated ? r->generated_steps[0].attack : r->hit;
+    if (hit.drain_chance == 100) hit.drain_chance = 0;
+    if (own[TALENT_AGAIN_DRAIN] > SimUsualDrainPct(&hit)) {
+        hit.drain_pct = (short)own[TALENT_AGAIN_DRAIN];
+        hit.drain_chance = 0;
+    }
+    if (own[TALENT_AGAIN_KILL] > hit.assassinate_pct) hit.assassinate_pct = (short)own[TALENT_AGAIN_KILL];
+    hit.self_heal_pct = hit.self_crit_pct = 0;
+    hit.repeated = true;
+    hit.repeated_stun_pct = (short)own[TALENT_AGAIN_STUN];
+    return hit;
+}
+
+static void SimTalentAttackAgain(BattleSim *s, int actor_idx, const AbilityRecipe *r, bool killed) {
+    const SimUnit *u = &s->units[actor_idx];
+    if (!u->alive || SimRecipeHasNoAttack(r) || SimTeamDead(s, 1 - u->side) || !SimGearCanReact(s)) return;
+    AttackRecipe again = SimRepeatedAttack(u, r);
+    const TalentDef *perk = SimTalentGrantsRepeat(s, u, killed);
+    if (!perk) return;
+    int first_record = s->action_count;
+    SimAttack(s, actor_idx, r, &again, true, false);
+    if (first_record < s->action_count) s->actions[first_record].perk = perk;
+}
+
+static void SimTalentKillBlast(BattleSim *s, int actor_idx) {
+    const SimUnit *u = &s->units[actor_idx];
+    int blast_pct = u->talents.effects[TALENT_KILL_BLAST];
+    if (!u->alive || !blast_pct || SimTeamDead(s, 1 - u->side) || !SimGearCanReact(s)) return;
+    BattleSimAction *a = SimEmitPerk(s, actor_idx, u->talents.sources[TALENT_KILL_BLAST]);
+    for (int slot = 0; slot < SQUAD_SLOT_COUNT; slot++) {
+        int idx = (1 - u->side) * SQUAD_SLOT_COUNT + slot;
+        const SimUnit *t = &s->units[idx];
+        if (!t->alive) continue;
+        int damage = SimMitigatedDamage(s, u, t, SimTalentShare(u->power, blast_pct));
+        SimApplyTarget(s, a, &(BattleSimTarget){.unit = idx, .health_delta = -damage});
+    }
+    SimGearResolveDeaths(s, actor_idx);
+    SimTalentsSettle(s, actor_idx);
+}
+
+static void SimTalentRampUp(SimUnit *u) {
+    const int *own = u->talents.effects;
+    int ramped_pct = u->talents.ramp_damage_pct + own[TALENT_RAMP_DAMAGE];
+    u->talents.ramp_damage_pct = ramped_pct < own[TALENT_RAMP_DAMAGE_MAX] ? ramped_pct : own[TALENT_RAMP_DAMAGE_MAX];
+}
+
+static void SimTalentsAfterTurnAttacks(BattleSim *s, int actor_idx, const AbilityRecipe *r, int enemies_fallen_before) {
+    SimUnit *u = &s->units[actor_idx];
+    bool killed = s->fallen[1 - u->side] > enemies_fallen_before;
+    SimTalentAttackAgain(s, actor_idx, r, killed);
+    if (killed) SimTalentKillBlast(s, actor_idx);
+    SimTalentRampUp(u);
+}
+
+static void SimTalentsStrikeBack(BattleSim *s, int attacker_idx) {
+    unsigned ready = s->talent_counters;
+    s->talent_counters = 0;
+    const SimUnit *attacker = &s->units[attacker_idx];
+    for (int idx = 0; idx < SIM_UNIT_COUNT; idx++) {
+        const SimUnit *u = &s->units[idx];
+        if (!(ready & SimUnitBit(idx)) || !u->alive || u->stunned || SimNeverAttacks(u)) continue;
+        if (!attacker->alive || !SimGearCanReact(s)) return;
+        if (!SimChance(s, u->talents.effects[TALENT_COUNTER_CHANCE])) continue;
+        int blow = SimTalentShare(u->power, u->talents.effects[TALENT_COUNTER_POWER]);
+        BattleSimAction *a = SimEmitPerk(s, idx, u->talents.sources[TALENT_COUNTER_CHANCE]);
+        if (!a) return;
+        a->replay_attack = true;
+        SimApplyTarget(
+            s, a, &(BattleSimTarget){.unit = attacker_idx, .health_delta = -SimMitigatedDamage(s, u, attacker, blow)}
+        );
+        SimGearResolveDeaths(s, idx);
+        SimTalentsSettle(s, idx);
+    }
+}
+
 static void SimTakeTurn(BattleSim *s, int actor_idx) {
     SimUnit *u = &s->units[actor_idx];
     if (!u->alive) return;
@@ -2290,7 +2695,8 @@ static void SimTakeTurn(BattleSim *s, int actor_idx) {
     }
 
     const AbilityRecipe *r = SimUnitRecipe(u);
-    bool no_attack = (u->ch->ability->mechanics & ABILITY_ATTACK_NONE) || SimHasSpec(u->ch, SPEC_ATTACKNONE);
+    bool no_attack = SimNeverAttacks(u);
+    int enemies_fallen_before = s->fallen[1 - u->side];
     if (r->generated) {
         SimGeneratedTakeTurn(s, actor_idx, r, no_attack);
     } else {
@@ -2312,7 +2718,9 @@ static void SimTakeTurn(BattleSim *s, int actor_idx) {
             SimAttack(s, actor_idx, r, &followup, !no_attack || SimHasHostileEffect(&followup), false);
         }
     }
+    if (!no_attack) SimTalentsAfterTurnAttacks(s, actor_idx, r, enemies_fallen_before);
     SimExpireAilments(s, actor_idx, false);
+    SimTalentsStrikeBack(s, actor_idx);
 }
 
 static int SimRollInitiative(BattleSim *s, const SimUnit *u) {
@@ -2333,6 +2741,7 @@ static int SimRollRoundOrder(BattleSim *s, int order[SIM_UNIT_COUNT]) {
         if (!s->units[i].alive) continue;
         order[count] = i;
         inits[count] = SimRollInitiative(s, &s->units[i]);
+        s->units[i].slowed_this_round = s->units[i].cur_initiative < 0;
         s->units[i].cur_initiative = 0;
         count++;
     }
@@ -2372,6 +2781,51 @@ static void SimUnitsRenownBonus(SimUnit *units, int side, const RenownBattleBonu
         u->power = u->start_power = RuneApplyPct(u->power, bonus->power_pct);
         u->max_health = u->health = RuneApplyPct(u->max_health, bonus->health_pct);
         u->crit_pct += (float)bonus->crit_permille / SIM_PERMILLE_PER_PCT;
+    }
+}
+
+static int SimTalentPackmates(const SimUnit *squad, int slot, const TalentFilter *heroes) {
+    int packmates = 0;
+    for (int other = 0; other < SQUAD_SLOT_COUNT; other++)
+        if (other != slot && squad[other].present && SimTalentFilterMatches(heroes, squad[other].ch)) packmates++;
+    return packmates;
+}
+
+static void SimUnitLearnsTalent(SimUnit *squad, int slot, const TalentDef *talent, int rank) {
+    SimTalents *own = &squad[slot].talents;
+    for (int i = 0; i < talent->effect_count; i++) {
+        TalentEffect effect = talent->effects[i].effect;
+        int value = talent->effects[i].value * rank;
+        if (effect == TALENT_PACKMATE_POWER) {
+            own->effects[TALENT_POWER] += value * SimTalentPackmates(squad, slot, &talent->heroes);
+        } else if (effect == TALENT_VERSUS_DAMAGE) {
+            if (own->versus_count == SIM_TALENT_VERSUS_CAPACITY) TraceLog(LOG_FATAL, "Sim: too many versus talents");
+            own->versus[own->versus_count] = &talent->versus;
+            own->versus_damage_pct[own->versus_count++] = value;
+        } else if (effect == TALENT_AGAIN_CHANCE) {
+            if (value < own->effects[effect]) continue;
+            own->effects[effect] = value;
+            own->sources[effect] = talent;
+        } else {
+            own->effects[effect] += value;
+            own->sources[effect] = talent;
+        }
+    }
+}
+
+static void SimUnitsTalents(SimUnit *units, int side, const TalentBuild *build) {
+    SimUnit *squad = &units[side * SQUAD_SLOT_COUNT];
+    for (int slot = 0; slot < SQUAD_SLOT_COUNT; slot++) {
+        SimUnit *u = &squad[slot];
+        if (!u->present) continue;
+        for (int talent = 0; talent < TalentCount(); talent++) {
+            const TalentDef *def = TalentAt(talent);
+            int rank = TalentRank(build, talent);
+            if (rank > 0 && SimTalentFilterMatches(&def->heroes, u->ch)) SimUnitLearnsTalent(squad, slot, def, rank);
+        }
+        u->power = u->start_power = RuneApplyPct(u->power, u->talents.effects[TALENT_POWER]);
+        u->max_health = u->health = RuneApplyPct(u->max_health, u->talents.effects[TALENT_HEALTH]);
+        u->crit_pct += (float)u->talents.effects[TALENT_CRIT];
     }
 }
 
@@ -2416,6 +2870,7 @@ typedef struct {
     int rune_defs[RUNE_SLOT_COUNT];
     int rune_def_count;
     RenownBattleBonus renown;
+    TalentBuild talents;
 } BattleSimSide;
 
 static BattleSimSide SimPlayerSquadSide(const Player *player, int squad) {
@@ -2426,6 +2881,7 @@ static BattleSimSide SimPlayerSquadSide(const Player *player, int squad) {
     }
     side.rune_def_count = RuneActiveDefs(&player->runes, squad, RuneNow(), side.rune_defs);
     side.renown = RenownBattleBonusOf(&player->renown);
+    side.talents = player->talents.squads[squad];
     return side;
 }
 
@@ -2440,6 +2896,7 @@ static BattleSimSide SimRosterSide(const BattleRoster *roster) {
     for (int i = 0; i < roster->rune_def_count && i < RUNE_SLOT_COUNT; i++)
         side.rune_defs[side.rune_def_count++] = roster->rune_defs[i];
     side.renown = roster->renown;
+    side.talents = roster->talents;
     return side;
 }
 
@@ -2447,6 +2904,7 @@ typedef struct {
     const BattleGameChanger *changer;
     const StatBudget *stat_budget;
     const StatBudget *hero_rules;
+    bool stat_talents_only;
 } BattleSimRules;
 
 static BattleSimRules SimRosterRules(const BattleRoster *enemy) {
@@ -2454,6 +2912,7 @@ static BattleSimRules SimRosterRules(const BattleRoster *enemy) {
         .changer = enemy->game_changer,
         .stat_budget = StatBudgetIfScaling(enemy->stat_budget),
         .hero_rules = enemy->stat_budget,
+        .stat_talents_only = enemy->stat_talents_only,
     };
 }
 
@@ -2486,6 +2945,9 @@ static void SimUnitsSetup(
     SimUnitsRuneBonus(units, 1, &enemy_rune_bonus, rules->stat_budget);
     SimUnitsRenownBonus(units, 0, &player->renown);
     SimUnitsRenownBonus(units, 1, &enemy->renown);
+    TalentBuild player_talents = rules->stat_talents_only ? TalentStatsOnly(&player->talents) : player->talents;
+    SimUnitsTalents(units, 0, &player_talents);
+    SimUnitsTalents(units, 1, &enemy->talents);
     SimUnitsGameChanger(units, rules->changer, rules->stat_budget);
 }
 
@@ -2554,6 +3016,7 @@ static void BattleSimRunSides(
         for (int i = 0; i < count; i++) {
             SimTakeTurn(s, order[i]);
             SimGearResolveDeaths(s, order[i]);
+            SimTalentsSettle(s, order[i]);
             if (SimTeamDead(s, 0) || SimTeamDead(s, 1)) {
                 s->player_won = SimTeamDead(s, 1);
                 TraceLog(
@@ -2592,14 +3055,16 @@ void BattleSimDump(const BattleSim *s) {
         int len = snprintf(
             line,
             sizeof(line),
-            "Sim: [%3d] %s s%d %-24s%s%s%s",
+            "Sim: [%3d] %s s%d %-24s%s%s%s%s%s",
             i,
             actor->side == 0 ? "P" : "E",
             actor->slot,
             actor->ch->id,
             a->crit ? " CRIT" : "",
             a->replay_attack ? "" : " (chain)",
-            ailments
+            ailments,
+            a->perk ? " perk=" : "",
+            a->perk ? a->perk->id : ""
         );
         for (int t = 0; t < a->target_count && len < (int)sizeof(line) - 64; t++) {
             const BattleSimTarget *bt = &a->targets[t];

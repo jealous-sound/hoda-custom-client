@@ -1,0 +1,126 @@
+HODA_TALENTS_TITLE|Таланты
+HODA_TALENTS_POINTS_LEFT|Осталось очков
+HODA_TALENTS_NEXT_POINT|До следующего очка: {0} опыта
+HODA_TALENTS_FIRST_POINT|Первое очко талантов вы получите на 10-м уровне
+HODA_TALENTS_ALL_POINTS|Вы получили все очки: {0}
+HODA_TALENTS_SQUAD_NOTE|У каждого отряда свой набор талантов. Менять его можно бесплатно.
+HODA_TALENTS_RESET|Сбросить
+HODA_TALENTS_RANK|Ранг {0} из {1}
+HODA_TALENTS_PERK|Ключевой талант
+HODA_TALENTS_CHOOSE_ONE|Выберите один
+HODA_TALENTS_ROW_LOCKED|Нужно очков в этой ветке: {0}
+HODA_TALENTS_HELPS|Помогает героям этого отряда: {0}
+HODA_TALENTS_HELPS_NONE|Никому в этом отряде не помогает
+HODA_TALENTS_NEXT_RANK|Следующий ранг
+HODA_TALENTS_ENEMY_PERKS|Ключевые таланты врага
+HODA_TALENT_TREE_GUARDIAN|Щитоносец
+HODA_TALENT_TREE_GUARDIAN_HEROES|Герои с «Провокацией» или «Защитником», кроме гигантов
+HODA_TALENT_TREE_BERSERKER|Берсерк
+HODA_TALENT_TREE_BERSERKER_HEROES|Воины без «Провокации» и «Защитника»
+HODA_TALENT_TREE_RANGER|Следопыт
+HODA_TALENT_TREE_RANGER_HEROES|Разбойники без «Провокации» и «Защитника»
+HODA_TALENT_TREE_ARCANE|Магия
+HODA_TALENT_TREE_ARCANE_HEROES|Маги без «Провокации» и «Защитника»
+HODA_TALENT_TREE_WILDS|Дикие земли
+HODA_TALENT_TREE_WILDS_HEROES|Существа и гиганты
+HODA_TALENT_THICK_PLATE|Толстые латы
+HODA_TALENT_THICK_PLATE_DESCRIPTION|Здоровье щитоносцев выше на {0} %.
+HODA_TALENT_SHIELD_WALL|Стена щитов
+HODA_TALENT_SHIELD_WALL_DESCRIPTION|Щитоносцы получают на {0} % меньше урона. Обычный предел — 75 %.
+HODA_TALENT_SECOND_WIND|Второе дыхание
+HODA_TALENT_SECOND_WIND_DESCRIPTION|Каждый раз, когда атака врага попадает по щитоносцу, тот восстанавливает {0} % максимального здоровья.
+HODA_TALENT_SHIELD_BROTHERS|Братья по щиту
+HODA_TALENT_SHIELD_BROTHERS_DESCRIPTION|Пока щитоносец в строю, остальные ваши герои получают на {0} % меньше урона.
+HODA_TALENT_RIPOSTE|Ответный удар
+HODA_TALENT_RIPOSTE_DESCRIPTION|Щитоносец, которого ударили, с шансом {0} % бьёт в ответ на {1} % своей силы.
+HODA_TALENT_SPIKED_ARMOR|Шипастая броня
+HODA_TALENT_SPIKED_ARMOR_DESCRIPTION|Любой, кто атакует щитоносца, получает обратно {0} % этого урона.
+HODA_TALENT_STAND_FIRM|Твёрдая стойка
+HODA_TALENT_STAND_FIRM_DESCRIPTION|Сопротивление щитоносцев оглушению выше на {0} %.
+HODA_TALENT_HEAVY_HAND|Тяжёлая рука
+HODA_TALENT_HEAVY_HAND_DESCRIPTION|Сила щитоносцев выше на {0} %. «Ответный удар» тоже бьёт сильнее.
+HODA_TALENT_UNYIELDING|Несгибаемость
+HODA_TALENT_UNYIELDING_DESCRIPTION|Один раз за бой первый щитоносец, который должен был пасть, остаётся в строю с {0} % здоровья.
+HODA_TALENT_LAST_STAND|Последний рубеж
+HODA_TALENT_LAST_STAND_DESCRIPTION|При {0} % здоровья и ниже щитоносцы получают на {1} % меньше урона. Обычный предел — 75 %.
+HODA_TALENT_BATTLE_FURY|Боевая ярость
+HODA_TALENT_BATTLE_FURY_DESCRIPTION|Сила берсерков выше на {0} %.
+HODA_TALENT_BATTLE_SCARS|Боевые шрамы
+HODA_TALENT_BATTLE_SCARS_DESCRIPTION|Здоровье берсерков выше на {0} %.
+HODA_TALENT_BRUTAL_BLOWS|Жестокие удары
+HODA_TALENT_BRUTAL_BLOWS_DESCRIPTION|Шанс критического удара берсерков выше на {0} %.
+HODA_TALENT_GIANT_SLAYER|Убийца гигантов
+HODA_TALENT_GIANT_SLAYER_DESCRIPTION|Берсерки наносят на {0} % больше урона гигантам и существам.
+HODA_TALENT_RAMPAGE|Неистовство
+HODA_TALENT_RAMPAGE_DESCRIPTION|Сразив врага, берсерк тут же атакует снова. Один раз за ход. Если атака состоит из нескольких частей, повторяется только первая.
+HODA_TALENT_BLOOD_FRENZY|Кровавое безумие
+HODA_TALENT_BLOOD_FRENZY_DESCRIPTION|При {0} % здоровья и ниже берсерки наносят на {1} % больше урона.
+HODA_TALENT_TEMPLAR_ORDER|Орден храмовников
+HODA_TALENT_TEMPLAR_ORDER_DESCRIPTION|Храмовники и искатели наносят на {0} % больше урона магам.
+HODA_TALENT_REAVERS_HUNGER|Голод потрошителя
+HODA_TALENT_REAVERS_HUNGER_DESCRIPTION|Потрошители наносят на {0} % больше урона и лечатся на {1} % нанесённого урона.
+HODA_TALENT_RELENTLESS|Неумолимость
+HODA_TALENT_RELENTLESS_DESCRIPTION|Каждый ход, в который берсерк атакует, повышает его урон до конца боя на {0} %, но не более чем на {1} %.
+HODA_TALENT_RECKLESS_CHARGE|Безрассудный натиск
+HODA_TALENT_RECKLESS_CHARGE_DESCRIPTION|Берсерки наносят на {0} % больше урона, но и получают на {1} % больше.
+HODA_TALENT_SHARP_ARROWS|Острые стрелы
+HODA_TALENT_SHARP_ARROWS_DESCRIPTION|Сила следопытов выше на {0} %.
+HODA_TALENT_LIGHT_ARMOR|Лёгкая броня
+HODA_TALENT_LIGHT_ARMOR_DESCRIPTION|Здоровье следопытов выше на {0} %.
+HODA_TALENT_DEADLY_AIM|Смертельная меткость
+HODA_TALENT_DEADLY_AIM_DESCRIPTION|Шанс критического удара следопытов выше на {0} %.
+HODA_TALENT_OPPORTUNIST|Ловец момента
+HODA_TALENT_OPPORTUNIST_DESCRIPTION|Следопыты наносят на {0} % больше урона оглушённым, замедленным или проклятым врагам.
+HODA_TALENT_PINNING_SHOT|Сковывающий выстрел
+HODA_TALENT_PINNING_SHOT_DESCRIPTION|Следопыты с шансом {0} % атакуют ещё раз. Вторая атака с шансом {1} % оглушает врага, но каждого только один раз.
+HODA_TALENT_DRAINING_SHOT|Истощающий выстрел
+HODA_TALENT_DRAINING_SHOT_DESCRIPTION|Следопыты с шансом {0} % атакуют ещё раз. Вторая атака также вытягивает силу: {1} % от силы самого следопыта.
+HODA_TALENT_QUICK_HANDS|Быстрые руки
+HODA_TALENT_QUICK_HANDS_DESCRIPTION|Следопыты, которым ключевой талант даёт ещё одну атаку, атакуют ещё раз на {0} % чаще.
+HODA_TALENT_FROM_THE_SHADOWS|Из тени
+HODA_TALENT_FROM_THE_SHADOWS_DESCRIPTION|Герои со «Скрытностью» или «Флангом» наносят на {0} % больше урона.
+HODA_TALENT_THROATCUTTER|Головорез
+HODA_TALENT_THROATCUTTER_DESCRIPTION|Следопыты с шансом {0} % атакуют ещё раз (с первым ключевым талантом не складывается). Вторая атака с шансом {1} % убивает на месте. На гигантов это не действует.
+HODA_TALENT_AMBUSH|Засада
+HODA_TALENT_AMBUSH_DESCRIPTION|Следопыты с шансом {0} % атакуют ещё раз (с первым ключевым талантом не складывается). Первая атака ваших следопытов в каждом бою повторяется всегда.
+HODA_TALENT_ARCANE_MIGHT|Магическая мощь
+HODA_TALENT_ARCANE_MIGHT_DESCRIPTION|Сила магов выше на {0} %.
+HODA_TALENT_FADE_SHIELD|Щит Тени
+HODA_TALENT_FADE_SHIELD_DESCRIPTION|Здоровье магов выше на {0} %.
+HODA_TALENT_FOCUSED_CASTING|Сосредоточение
+HODA_TALENT_FOCUSED_CASTING_DESCRIPTION|Маги, чья основная атака бьёт не по всем врагам, наносят на {0} % больше урона.
+HODA_TALENT_SHATTER|Сокрушение
+HODA_TALENT_SHATTER_DESCRIPTION|Маги наносят на {0} % больше урона оглушённым, замедленным или проклятым врагам.
+HODA_TALENT_TEVINTER_DOMINION|Власть Тевинтера
+HODA_TALENT_TEVINTER_DOMINION_DESCRIPTION|Маги Тевинтера наносят на {0} % больше урона.
+HODA_TALENT_FIST_OF_THE_MAKER|Кулак Создателя
+HODA_TALENT_FIST_OF_THE_MAKER_DESCRIPTION|Один раз за бой первая атака ваших магов оглушает сильнейшего из задетых врагов. Не действует только на невосприимчивых врагов.
+HODA_TALENT_BLOOD_MAGIC|Магия крови
+HODA_TALENT_BLOOD_MAGIC_DESCRIPTION|Маги крови наносят на {0} % больше урона и лечатся на {1} % нанесённого урона.
+HODA_TALENT_MELT_ARMOR|Плавление брони
+HODA_TALENT_MELT_ARMOR_DESCRIPTION|Маги наносят на {0} % больше урона героям с «Провокацией» или «Защитником».
+HODA_TALENT_ARCANE_ECHO|Магическое эхо
+HODA_TALENT_ARCANE_ECHO_DESCRIPTION|Маги с шансом {0} % применяют свою атаку второй раз. Если атака состоит из нескольких частей, повторяется только первая.
+HODA_TALENT_WALKING_BOMB|Ходячая бомба
+HODA_TALENT_WALKING_BOMB_DESCRIPTION|Когда маг сражает врага, тело взрывается и наносит всем остальным врагам урон в {0} % силы мага. Один раз за ход.
+HODA_TALENT_FERAL_MIGHT|Дикая мощь
+HODA_TALENT_FERAL_MIGHT_DESCRIPTION|Сила и здоровье существ выше на {0} %. Существо — это любой герой без класса, «Провокации» и «Защитника».
+HODA_TALENT_TITANS_BULK|Тело титана
+HODA_TALENT_TITANS_BULK_DESCRIPTION|Сила и здоровье вашего гиганта выше на {0} %.
+HODA_TALENT_PACK_BOND|Узы стаи
+HODA_TALENT_PACK_BOND_DESCRIPTION|Каждое существо получает +{0} % к силе за каждое другое существо в отряде.
+HODA_TALENT_KEEN_SENSES|Острое чутьё
+HODA_TALENT_KEEN_SENSES_DESCRIPTION|Существа и ваш гигант наносят на {0} % больше урона разбойникам.
+HODA_TALENT_AVENGE_THE_PACK|Месть за стаю
+HODA_TALENT_AVENGE_THE_PACK_DESCRIPTION|Когда падает одно из ваших существ или гигант, остальные существа и гигант получают +{0} % к силе.
+HODA_TALENT_TITANS_FURY|Ярость титана
+HODA_TALENT_TITANS_FURY_DESCRIPTION|Ваш гигант с шансом {0} % атакует второй раз. Если атака состоит из нескольких частей, повторяется только первая.
+HODA_TALENT_FADE_TOUCHED|Тронутые Тенью
+HODA_TALENT_FADE_TOUCHED_DESCRIPTION|Демоны и духи наносят на {0} % больше урона.
+HODA_TALENT_THE_TAINT|Скверна
+HODA_TALENT_THE_TAINT_DESCRIPTION|Сила и здоровье порождений тьмы и других моровых героев выше на {0} %.
+HODA_TALENT_NINE_LIVES|Девять жизней
+HODA_TALENT_NINE_LIVES_DESCRIPTION|Один раз за бой первое павшее существо или гигант снова встаёт с {0} % здоровья.
+HODA_TALENT_FEAST|Пир
+HODA_TALENT_FEAST_DESCRIPTION|Когда падает враг, ваши существа и гигант восстанавливают {0} % здоровья и получают +{1} % к силе.
+HODA_TALENTS_COPY|Копировать отряд {0}

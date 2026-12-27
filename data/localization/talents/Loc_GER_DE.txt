@@ -1,0 +1,126 @@
+HODA_TALENTS_TITLE|Talente
+HODA_TALENTS_POINTS_LEFT|Punkte übrig
+HODA_TALENTS_NEXT_POINT|Nächster Punkt in {0} EP
+HODA_TALENTS_FIRST_POINT|Deinen ersten Talentpunkt erhältst du auf Stufe 10
+HODA_TALENTS_ALL_POINTS|Du hast alle {0} Punkte
+HODA_TALENTS_SQUAD_NOTE|Jede Gruppe hat ihre eigenen Talente. Ändern kostet nichts.
+HODA_TALENTS_RESET|Zurücksetzen
+HODA_TALENTS_RANK|Rang {0} von {1}
+HODA_TALENTS_PERK|Vorteil
+HODA_TALENTS_CHOOSE_ONE|Wähle einen
+HODA_TALENTS_ROW_LOCKED|Öffnet sich bei {0} Punkten in diesem Baum
+HODA_TALENTS_HELPS|Hilft Helden in dieser Gruppe: {0}
+HODA_TALENTS_HELPS_NONE|Hilft niemandem in dieser Gruppe
+HODA_TALENTS_NEXT_RANK|Nächster Rang
+HODA_TALENTS_ENEMY_PERKS|Vorteile des Gegners
+HODA_TALENT_TREE_GUARDIAN|Beschützer
+HODA_TALENT_TREE_GUARDIAN_HEROES|Helden mit Verhöhnen oder Verteidiger, außer Giganten
+HODA_TALENT_TREE_BERSERKER|Berserker
+HODA_TALENT_TREE_BERSERKER_HEROES|Krieger ohne Verhöhnen oder Verteidiger
+HODA_TALENT_TREE_RANGER|Waldläufer
+HODA_TALENT_TREE_RANGER_HEROES|Schurken ohne Verhöhnen oder Verteidiger
+HODA_TALENT_TREE_ARCANE|Arkan
+HODA_TALENT_TREE_ARCANE_HEROES|Magier ohne Verhöhnen oder Verteidiger
+HODA_TALENT_TREE_WILDS|Wildnis
+HODA_TALENT_TREE_WILDS_HEROES|Kreaturen und Giganten
+HODA_TALENT_THICK_PLATE|Dicke Platten
+HODA_TALENT_THICK_PLATE_DESCRIPTION|Beschützer haben {0} % mehr Gesundheit.
+HODA_TALENT_SHIELD_WALL|Schildwall
+HODA_TALENT_SHIELD_WALL_DESCRIPTION|Beschützer erleiden {0} % weniger Schaden, bis zur üblichen Grenze von 75 %.
+HODA_TALENT_SECOND_WIND|Zweite Luft
+HODA_TALENT_SECOND_WIND_DESCRIPTION|Trifft der Angriff eines Gegners einen Beschützer, heilt sich dieser um {0} % der maximalen Gesundheit.
+HODA_TALENT_SHIELD_BROTHERS|Schildbrüder
+HODA_TALENT_SHIELD_BROTHERS_DESCRIPTION|Solange ein Beschützer steht, erleiden deine anderen Helden {0} % weniger Schaden.
+HODA_TALENT_RIPOSTE|Riposte
+HODA_TALENT_RIPOSTE_DESCRIPTION|Wird ein Beschützer getroffen, hat er eine {0}-%-Chance, mit {1} % seiner Stärke zurückzuschlagen.
+HODA_TALENT_SPIKED_ARMOR|Stachelrüstung
+HODA_TALENT_SPIKED_ARMOR_DESCRIPTION|Wer einen Beschützer angreift, erleidet selbst {0} % dieses Schadens.
+HODA_TALENT_STAND_FIRM|Standhaft
+HODA_TALENT_STAND_FIRM_DESCRIPTION|Beschützer haben {0} % mehr Betäubungsresistenz.
+HODA_TALENT_HEAVY_HAND|Schwere Hand
+HODA_TALENT_HEAVY_HAND_DESCRIPTION|Beschützer haben {0} % mehr Stärke. Auch Riposte trifft härter.
+HODA_TALENT_UNYIELDING|Unbeugsam
+HODA_TALENT_UNYIELDING_DESCRIPTION|Einmal pro Kampf bleibt der erste Beschützer, der fallen würde, mit {0} % Gesundheit stehen.
+HODA_TALENT_LAST_STAND|Letztes Gefecht
+HODA_TALENT_LAST_STAND_DESCRIPTION|Bei höchstens {0} % Gesundheit erleiden Beschützer {1} % weniger Schaden, bis zur üblichen Grenze von 75 %.
+HODA_TALENT_BATTLE_FURY|Kampfwut
+HODA_TALENT_BATTLE_FURY_DESCRIPTION|Berserker haben {0} % mehr Stärke.
+HODA_TALENT_BATTLE_SCARS|Kampfnarben
+HODA_TALENT_BATTLE_SCARS_DESCRIPTION|Berserker haben {0} % mehr Gesundheit.
+HODA_TALENT_BRUTAL_BLOWS|Brutale Hiebe
+HODA_TALENT_BRUTAL_BLOWS_DESCRIPTION|Berserker haben {0} % mehr Chance auf kritische Treffer.
+HODA_TALENT_GIANT_SLAYER|Gigantentöter
+HODA_TALENT_GIANT_SLAYER_DESCRIPTION|Berserker verursachen {0} % mehr Schaden gegen Giganten und Kreaturen.
+HODA_TALENT_RAMPAGE|Raserei
+HODA_TALENT_RAMPAGE_DESCRIPTION|Besiegt ein Berserker einen Gegner, greift er sofort noch einmal an. Einmal pro Runde. Besteht der Angriff aus mehreren Teilen, wird nur der erste wiederholt.
+HODA_TALENT_BLOOD_FRENZY|Blutrausch
+HODA_TALENT_BLOOD_FRENZY_DESCRIPTION|Bei höchstens {0} % Gesundheit verursachen Berserker {1} % mehr Schaden.
+HODA_TALENT_TEMPLAR_ORDER|Templerorden
+HODA_TALENT_TEMPLAR_ORDER_DESCRIPTION|Templer und Sucher verursachen {0} % mehr Schaden gegen Magier.
+HODA_TALENT_REAVERS_HUNGER|Hunger des Plünderers
+HODA_TALENT_REAVERS_HUNGER_DESCRIPTION|Plünderer verursachen {0} % mehr Schaden und heilen sich um {1} % des verursachten Schadens.
+HODA_TALENT_RELENTLESS|Unerbittlich
+HODA_TALENT_RELENTLESS_DESCRIPTION|Mit jeder Runde, in der ein Berserker angreift, verursacht er für den Rest des Kampfes {0} % mehr Schaden, bis zu {1} %.
+HODA_TALENT_RECKLESS_CHARGE|Tollkühner Ansturm
+HODA_TALENT_RECKLESS_CHARGE_DESCRIPTION|Berserker verursachen {0} % mehr Schaden, erleiden aber auch {1} % mehr.
+HODA_TALENT_SHARP_ARROWS|Scharfe Pfeile
+HODA_TALENT_SHARP_ARROWS_DESCRIPTION|Waldläufer haben {0} % mehr Stärke.
+HODA_TALENT_LIGHT_ARMOR|Leichte Rüstung
+HODA_TALENT_LIGHT_ARMOR_DESCRIPTION|Waldläufer haben {0} % mehr Gesundheit.
+HODA_TALENT_DEADLY_AIM|Tödliche Präzision
+HODA_TALENT_DEADLY_AIM_DESCRIPTION|Waldläufer haben {0} % mehr Chance auf kritische Treffer.
+HODA_TALENT_OPPORTUNIST|Opportunist
+HODA_TALENT_OPPORTUNIST_DESCRIPTION|Waldläufer verursachen {0} % mehr Schaden gegen betäubte, verlangsamte oder verfluchte Gegner.
+HODA_TALENT_PINNING_SHOT|Fesselnder Schuss
+HODA_TALENT_PINNING_SHOT_DESCRIPTION|Waldläufer greifen mit {0}-%-Chance noch einmal an. Der zweite Angriff betäubt mit {1}-%-Chance, aber jeden Gegner nur einmal.
+HODA_TALENT_DRAINING_SHOT|Zehrender Schuss
+HODA_TALENT_DRAINING_SHOT_DESCRIPTION|Waldläufer greifen mit {0}-%-Chance noch einmal an. Der zweite Angriff entzieht auch Stärke: {1} % der eigenen Stärke des Waldläufers.
+HODA_TALENT_QUICK_HANDS|Flinke Hände
+HODA_TALENT_QUICK_HANDS_DESCRIPTION|Waldläufer mit einem Vorteil, der sie noch einmal angreifen lässt, tun dies {0} % öfter.
+HODA_TALENT_FROM_THE_SHADOWS|Aus den Schatten
+HODA_TALENT_FROM_THE_SHADOWS_DESCRIPTION|Helden mit Verstohlenheit oder Flankieren verursachen {0} % mehr Schaden.
+HODA_TALENT_THROATCUTTER|Kehlenschlitzer
+HODA_TALENT_THROATCUTTER_DESCRIPTION|Waldläufer greifen mit {0}-%-Chance noch einmal an (nicht addiert zum ersten Vorteil). Der zweite Angriff tötet mit {1}-%-Chance sofort. Giganten sind davor sicher.
+HODA_TALENT_AMBUSH|Hinterhalt
+HODA_TALENT_AMBUSH_DESCRIPTION|Waldläufer greifen mit {0}-%-Chance noch einmal an (nicht addiert zum ersten Vorteil). Der erste Angriff deiner Waldläufer wird in jedem Kampf immer wiederholt.
+HODA_TALENT_ARCANE_MIGHT|Arkane Macht
+HODA_TALENT_ARCANE_MIGHT_DESCRIPTION|Magier haben {0} % mehr Stärke.
+HODA_TALENT_FADE_SHIELD|Schild des Nichts
+HODA_TALENT_FADE_SHIELD_DESCRIPTION|Magier haben {0} % mehr Gesundheit.
+HODA_TALENT_FOCUSED_CASTING|Gebündelte Magie
+HODA_TALENT_FOCUSED_CASTING_DESCRIPTION|Magier, deren Hauptangriff nicht alle Gegner trifft, verursachen {0} % mehr Schaden.
+HODA_TALENT_SHATTER|Zerschmettern
+HODA_TALENT_SHATTER_DESCRIPTION|Magier verursachen {0} % mehr Schaden gegen betäubte, verlangsamte oder verfluchte Gegner.
+HODA_TALENT_TEVINTER_DOMINION|Herrschaft Tevinters
+HODA_TALENT_TEVINTER_DOMINION_DESCRIPTION|Magier aus Tevinter verursachen {0} % mehr Schaden.
+HODA_TALENT_FIST_OF_THE_MAKER|Faust des Erbauers
+HODA_TALENT_FIST_OF_THE_MAKER_DESCRIPTION|Einmal pro Kampf betäubt der erste Angriff deiner Magier den stärksten getroffenen Gegner. Nur bei immunen Gegnern bleibt das ohne Wirkung.
+HODA_TALENT_BLOOD_MAGIC|Blutmagie
+HODA_TALENT_BLOOD_MAGIC_DESCRIPTION|Blutmagier verursachen {0} % mehr Schaden und heilen sich um {1} % des verursachten Schadens.
+HODA_TALENT_MELT_ARMOR|Rüstungsschmelze
+HODA_TALENT_MELT_ARMOR_DESCRIPTION|Magier verursachen {0} % mehr Schaden gegen Helden mit Verhöhnen oder Verteidiger.
+HODA_TALENT_ARCANE_ECHO|Arkanes Echo
+HODA_TALENT_ARCANE_ECHO_DESCRIPTION|Magier wirken ihren Angriff mit {0}-%-Chance ein zweites Mal. Besteht er aus mehreren Teilen, wird nur der erste wiederholt.
+HODA_TALENT_WALKING_BOMB|Wandelnde Bombe
+HODA_TALENT_WALKING_BOMB_DESCRIPTION|Besiegt ein Magier einen Gegner, explodiert die Leiche und fügt allen anderen Gegnern {0} % der Stärke des Magiers als Schaden zu. Einmal pro Runde.
+HODA_TALENT_FERAL_MIGHT|Wilde Macht
+HODA_TALENT_FERAL_MIGHT_DESCRIPTION|Kreaturen haben {0} % mehr Stärke und Gesundheit. Als Kreatur gilt jeder Held ohne Klasse, Verhöhnen oder Verteidiger.
+HODA_TALENT_TITANS_BULK|Titanenleib
+HODA_TALENT_TITANS_BULK_DESCRIPTION|Dein Gigant hat {0} % mehr Stärke und Gesundheit.
+HODA_TALENT_PACK_BOND|Rudelbund
+HODA_TALENT_PACK_BOND_DESCRIPTION|Jede Kreatur erhält +{0} % Stärke für jede andere Kreatur in der Gruppe.
+HODA_TALENT_KEEN_SENSES|Scharfe Sinne
+HODA_TALENT_KEEN_SENSES_DESCRIPTION|Kreaturen und dein Gigant verursachen {0} % mehr Schaden gegen Schurken.
+HODA_TALENT_AVENGE_THE_PACK|Rache des Rudels
+HODA_TALENT_AVENGE_THE_PACK_DESCRIPTION|Fällt eine deiner Kreaturen oder dein Gigant, erhalten die übrigen von ihnen +{0} % Stärke.
+HODA_TALENT_TITANS_FURY|Titanenzorn
+HODA_TALENT_TITANS_FURY_DESCRIPTION|Dein Gigant greift mit {0}-%-Chance ein zweites Mal an. Besteht der Angriff aus mehreren Teilen, wird nur der erste wiederholt.
+HODA_TALENT_FADE_TOUCHED|Vom Nichts berührt
+HODA_TALENT_FADE_TOUCHED_DESCRIPTION|Dämonen und Geister verursachen {0} % mehr Schaden.
+HODA_TALENT_THE_TAINT|Die Verderbtheit
+HODA_TALENT_THE_TAINT_DESCRIPTION|Dunkle Brut und andere verderbte Helden haben {0} % mehr Stärke und Gesundheit.
+HODA_TALENT_NINE_LIVES|Sieben Leben
+HODA_TALENT_NINE_LIVES_DESCRIPTION|Einmal pro Kampf steht die Kreatur oder der Gigant, der zuerst fällt, mit {0} % Gesundheit wieder auf.
+HODA_TALENT_FEAST|Festmahl
+HODA_TALENT_FEAST_DESCRIPTION|Fällt ein Gegner, heilen sich deine Kreaturen und dein Gigant um {0} % und erhalten +{1} % Stärke.
+HODA_TALENTS_COPY|Gruppe {0} kopieren

@@ -8,7 +8,7 @@ HODA_RENOWN_TIER_CRIMSON|Emblema carmesí
 HODA_RENOWN_TIER_ROYAL|Emblema real
 HODA_RENOWN_NEXT_RANK|Siguiente rango
 HODA_RENOWN_XP|{0} / {1} PX
-HODA_RENOWN_POINTS|Puntos de talento
+HODA_RENOWN_POINTS|Puntos libres
 HODA_RENOWN_BRANCH_BATTLE|Batalla
 HODA_RENOWN_BRANCH_SPOILS|Botín
 HODA_RENOWN_BRANCH_ENDURANCE|Resistencia
@@ -34,11 +34,11 @@ HODA_RENOWN_PERK_UNLEARNED|No aprendido
 HODA_RENOWN_MAX|MÁX
 HODA_RENOWN_MAXED|Al máximo
 HODA_RENOWN_UPGRADE|Mejorar
-HODA_RENOWN_COST|Cuesta 1 punto de talento
+HODA_RENOWN_COST|Cuesta 1 punto de Renombre
 HODA_RENOWN_RANK_UP|¡Rango de Renombre {0}!
 HODA_RENOWN_NEW_EMBLEM|¡Has ganado un nuevo emblema!
 HODA_RENOWN_SPEND_HINT|Toca tu estrella para gastar puntos
-HODA_RENOWN_GAIN_POINTS|Puntos de talento +{0}
+HODA_RENOWN_GAIN_POINTS|Puntos de Renombre +{0}
 HODA_RENOWN_GAIN_GEMS|Gemas +{0}
 HODA_RENOWN_REFRESHED|Energía y Vigor restaurados
 HODA_RENOWN_PROFILE_LEVEL|{0} (Renombre {1})

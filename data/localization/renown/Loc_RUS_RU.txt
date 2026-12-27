@@ -8,7 +8,7 @@ HODA_RENOWN_TIER_CRIMSON|Багровая эмблема
 HODA_RENOWN_TIER_ROYAL|Королевская эмблема
 HODA_RENOWN_NEXT_RANK|Следующий ранг
 HODA_RENOWN_XP|Опыт: {0} / {1}
-HODA_RENOWN_POINTS|Очки талантов
+HODA_RENOWN_POINTS|Очки славы
 HODA_RENOWN_BRANCH_BATTLE|Бой
 HODA_RENOWN_BRANCH_SPOILS|Добыча
 HODA_RENOWN_BRANCH_ENDURANCE|Стойкость
@@ -34,11 +34,11 @@ HODA_RENOWN_PERK_UNLEARNED|Не изучено
 HODA_RENOWN_MAX|МАКС
 HODA_RENOWN_MAXED|Максимум
 HODA_RENOWN_UPGRADE|Улучшить
-HODA_RENOWN_COST|Стоит 1 очко талантов
+HODA_RENOWN_COST|Стоит 1 очко славы
 HODA_RENOWN_RANK_UP|Ранг славы {0}!
 HODA_RENOWN_NEW_EMBLEM|Вы получили новую эмблему!
 HODA_RENOWN_SPEND_HINT|Нажмите на звезду, чтобы их потратить
-HODA_RENOWN_GAIN_POINTS|Очки талантов: +{0}
+HODA_RENOWN_GAIN_POINTS|Очки славы: +{0}
 HODA_RENOWN_GAIN_GEMS|Самоцветы: +{0}
 HODA_RENOWN_REFRESHED|Энергия и выносливость полны
 HODA_RENOWN_PROFILE_LEVEL|{0} (слава {1})

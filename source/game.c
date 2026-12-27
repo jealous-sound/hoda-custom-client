@@ -34,6 +34,8 @@ typedef enum {
 #define GAME_NEXUS_ROSTERS_PATH "data/nexus_rosters.json"
 #define GAME_BATTLE_LOOT_SPINNER_SECONDS 0.4f
 #define GAME_BATTLE_LOOT_SPINNER_HEIGHT 0.12f
+#define GAME_QUIT_ACTION_FLUSH_SECONDS 2.0
+#define GAME_QUIT_ACTION_POLL_SECONDS 0.01
 
 typedef struct {
     long long id;
@@ -390,6 +392,7 @@ static PvpOpponent GameOpponentFromDuel(const GuildDuel *d, int player_trophies,
     for (int i = 0; i < d->rune_count; i++) PvpOpponentAddDuelRune(&opponent, d->runes[i]);
     opponent.banners = d->banners;
     opponent.renown = d->renown;
+    opponent.talents = d->talents;
     opponent.duel_renown_rank = d->renown_rank;
     opponent.duel_vault_tier = d->vault_tier;
     return opponent;
@@ -678,6 +681,7 @@ static cJSON *GameBattleStartFields(const Game *g) {
             );
     }
     cJSON_AddItemToObject(fields, "squad", BattleReplayPlayerJson(&g->player));
+    cJSON_AddNumberToObject(fields, "squad_index", g->player.current_squad);
     GameAddActiveRuneIds(fields, &g->player);
     cJSON_AddItemToObject(fields, "enemy", BattleReplayRosterJson(&g->battle.enemy_roster, false));
     cJSON_AddItemToObject(fields, "changer", BattleReplayChangerJson(g->battle.enemy_roster.game_changer));
@@ -1092,6 +1096,7 @@ static bool GameBattlesOnServer(const Game *g) {
 }
 
 static void GameRequestBattleStart(Game *g) {
+    TalentsViewSend(&g->renown_view.talents, &g->player);
     cJSON *fields = GameBattleStartFields(g);
     if (!fields) return;
     g->battle_start_waiting = true;
@@ -1565,6 +1570,7 @@ bool GameInitialize(Game *g) {
     LoadingScreenPresent();
     MissionCatalogLoad("data/missions.json");
     ExpeditionCatalogLoad(EXPEDITIONS_PATH);
+    TalentCatalogLoad(TALENT_PATH);
     RenownCatalogLoad(RENOWN_PATH);
     VaultCatalogLoad(VAULT_PATH);
     TimedQuestCatalogLoad(TIMED_QUESTS_PATH);
@@ -1800,7 +1806,7 @@ bool GameHandlePopupBack(Game *g) {
         return true;
     }
     if (ProfilePopupBack(&g->profile)) return true;
-    if (RenownViewBack(&g->renown_view)) return true;
+    if (RenownViewBack(&g->renown_view, &g->player)) return true;
     if (OptionsPopupBack(&g->options)) return true;
     EnergyDialog *top = GameTopResourceDialog(g);
     if (top) {
@@ -2158,7 +2164,7 @@ static HudAction GameHudActionAfterPopup(HudAction action, HudAction popup_butto
 static void GameHandleHudAction(Game *g, HudAction a) {
     if (a != HUD_NONE && a != HUD_OPTIONS) OptionsPopupClose(&g->options);
     if (a != HUD_NONE && a != HUD_PROFILE) ProfilePopupClose(&g->profile);
-    if (a != HUD_NONE && a != HUD_RENOWN) RenownViewClose(&g->renown_view);
+    if (a != HUD_NONE && a != HUD_RENOWN) RenownViewClose(&g->renown_view, &g->player);
     switch (a) {
         case HUD_HOME:
             if (EnergyDialogIsOpen(&g->stamina_dialog)) GuiSoundPlay(SND_UI_POPUP_CLOSE);
@@ -2222,7 +2228,7 @@ static void GameHandleHudAction(Game *g, HudAction a) {
             EnergyDialogClose(&g->energy_dialog);
             EnergyDialogClose(&g->stamina_dialog);
             if (RenownViewIsOpen(&g->renown_view)) {
-                RenownViewClose(&g->renown_view);
+                RenownViewClose(&g->renown_view, &g->player);
                 GuiSoundPlay(SND_UI_POPUP_CLOSE);
             } else {
                 RenownViewOpen(&g->renown_view, &g->player);
@@ -3077,6 +3083,14 @@ void GameDraw(Game *g) {
     GameStopUnseenWispLoops(g);
 }
 
+static void GameFlushServerActions(void) {
+    double deadline = GetTime() + GAME_QUIT_ACTION_FLUSH_SECONDS;
+    while (!ServerActionsDrained() && GetTime() < deadline) {
+        ServerActionsPump();
+        WaitTime(GAME_QUIT_ACTION_POLL_SECONDS);
+    }
+}
+
 void GameDestroy(Game *g) {
     if (g->battle_is_intro) PlayerUnloadRoster(&g->intro_player);
     ConsumeCatalogUnload();
@@ -3090,7 +3104,13 @@ void GameDestroy(Game *g) {
     HeroStarsUnload();
     HeroesDestroy(&g->heroes);
     LocUnload();
-    if (!g->account_changed) ProgressionSave(&g->player);
+    if (g->account_changed) {
+        ServerActionsForget();
+    } else {
+        RenownViewClose(&g->renown_view, &g->player);
+        ProgressionSave(&g->player);
+        GameFlushServerActions();
+    }
     BackendShutdown();
     PlayerUnloadRoster(&g->player);
     HomeBackgroundDestroy(&g->scene);

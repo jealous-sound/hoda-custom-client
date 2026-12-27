@@ -1,0 +1,126 @@
+HODA_TALENTS_TITLE|Talents
+HODA_TALENTS_POINTS_LEFT|Points restants
+HODA_TALENTS_NEXT_POINT|Prochain point dans {0} EXP
+HODA_TALENTS_FIRST_POINT|Vous obtiendrez votre premier point de talent au niveau 10
+HODA_TALENTS_ALL_POINTS|Vous avez obtenu les {0} points
+HODA_TALENTS_SQUAD_NOTE|Chaque équipe a ses propres talents. Les modifier est gratuit.
+HODA_TALENTS_RESET|Réinitialiser
+HODA_TALENTS_RANK|Rang {0} sur {1}
+HODA_TALENTS_PERK|Atout
+HODA_TALENTS_CHOOSE_ONE|Choisissez-en un
+HODA_TALENTS_ROW_LOCKED|S'ouvre à {0} points dans cet arbre
+HODA_TALENTS_HELPS|Héros aidés dans cette équipe : {0}
+HODA_TALENTS_HELPS_NONE|N'aide personne dans cette équipe
+HODA_TALENTS_NEXT_RANK|Rang suivant
+HODA_TALENTS_ENEMY_PERKS|Atouts ennemis
+HODA_TALENT_TREE_GUARDIAN|Gardien
+HODA_TALENT_TREE_GUARDIAN_HEROES|Héros avec Provocation ou Défense, sauf les géants
+HODA_TALENT_TREE_BERSERKER|Berserker
+HODA_TALENT_TREE_BERSERKER_HEROES|Guerriers sans Provocation ni Défense
+HODA_TALENT_TREE_RANGER|Rôdeur
+HODA_TALENT_TREE_RANGER_HEROES|Voleurs sans Provocation ni Défense
+HODA_TALENT_TREE_ARCANE|Arcanes
+HODA_TALENT_TREE_ARCANE_HEROES|Mages sans Provocation ni Défense
+HODA_TALENT_TREE_WILDS|Terres sauvages
+HODA_TALENT_TREE_WILDS_HEROES|Créatures et géants
+HODA_TALENT_THICK_PLATE|Plaques épaisses
+HODA_TALENT_THICK_PLATE_DESCRIPTION|Les gardiens ont {0} % de Santé en plus.
+HODA_TALENT_SHIELD_WALL|Mur de boucliers
+HODA_TALENT_SHIELD_WALL_DESCRIPTION|Les gardiens subissent {0} % de dégâts en moins, dans la limite habituelle de 75 %.
+HODA_TALENT_SECOND_WIND|Second souffle
+HODA_TALENT_SECOND_WIND_DESCRIPTION|Un gardien récupère {0} % de sa Santé maximale chaque fois que l'attaque d'un ennemi le touche.
+HODA_TALENT_SHIELD_BROTHERS|Frères de bouclier
+HODA_TALENT_SHIELD_BROTHERS_DESCRIPTION|Tant qu'un gardien est debout, vos autres héros subissent {0} % de dégâts en moins.
+HODA_TALENT_RIPOSTE|Riposte
+HODA_TALENT_RIPOSTE_DESCRIPTION|Un gardien touché a {0} % de chances de contre-attaquer à {1} % de sa Puissance.
+HODA_TALENT_SPIKED_ARMOR|Armure à pointes
+HODA_TALENT_SPIKED_ARMOR_DESCRIPTION|Quiconque attaque un gardien subit en retour {0} % de ces dégâts.
+HODA_TALENT_STAND_FIRM|Tenir bon
+HODA_TALENT_STAND_FIRM_DESCRIPTION|Les gardiens ont {0} % de résistance à l'assommement en plus.
+HODA_TALENT_HEAVY_HAND|Main lourde
+HODA_TALENT_HEAVY_HAND_DESCRIPTION|Les gardiens ont {0} % de Puissance en plus. Riposte frappe aussi plus fort.
+HODA_TALENT_UNYIELDING|Inflexible
+HODA_TALENT_UNYIELDING_DESCRIPTION|Une fois par combat, le premier gardien qui devrait tomber reste debout avec {0} % de Santé.
+HODA_TALENT_LAST_STAND|Dernier rempart
+HODA_TALENT_LAST_STAND_DESCRIPTION|À {0} % de Santé ou moins, les gardiens subissent {1} % de dégâts en moins, dans la limite habituelle de 75 %.
+HODA_TALENT_BATTLE_FURY|Fureur guerrière
+HODA_TALENT_BATTLE_FURY_DESCRIPTION|Les berserkers ont {0} % de Puissance en plus.
+HODA_TALENT_BATTLE_SCARS|Cicatrices de guerre
+HODA_TALENT_BATTLE_SCARS_DESCRIPTION|Les berserkers ont {0} % de Santé en plus.
+HODA_TALENT_BRUTAL_BLOWS|Coups brutaux
+HODA_TALENT_BRUTAL_BLOWS_DESCRIPTION|Les berserkers ont {0} % de chances de coup critique en plus.
+HODA_TALENT_GIANT_SLAYER|Tueur de géants
+HODA_TALENT_GIANT_SLAYER_DESCRIPTION|Les berserkers infligent {0} % de dégâts en plus aux géants et aux créatures.
+HODA_TALENT_RAMPAGE|Carnage
+HODA_TALENT_RAMPAGE_DESCRIPTION|Quand un berserker vainc un ennemi, il attaque de nouveau aussitôt. Une fois par tour. Si l'attaque a plusieurs parties, seule la première est répétée.
+HODA_TALENT_BLOOD_FRENZY|Frénésie sanguinaire
+HODA_TALENT_BLOOD_FRENZY_DESCRIPTION|À {0} % de Santé ou moins, les berserkers infligent {1} % de dégâts en plus.
+HODA_TALENT_TEMPLAR_ORDER|Ordre des templiers
+HODA_TALENT_TEMPLAR_ORDER_DESCRIPTION|Les templiers et les chercheurs infligent {0} % de dégâts en plus aux mages.
+HODA_TALENT_REAVERS_HUNGER|Faim du psychomancien
+HODA_TALENT_REAVERS_HUNGER_DESCRIPTION|Les psychomanciens infligent {0} % de dégâts en plus et se soignent de {1} % des dégâts infligés.
+HODA_TALENT_RELENTLESS|Acharnement
+HODA_TALENT_RELENTLESS_DESCRIPTION|À chaque tour où il attaque, un berserker inflige {0} % de dégâts en plus jusqu'à la fin du combat, avec un maximum de {1} %.
+HODA_TALENT_RECKLESS_CHARGE|Charge téméraire
+HODA_TALENT_RECKLESS_CHARGE_DESCRIPTION|Les berserkers infligent {0} % de dégâts en plus, mais en subissent {1} % de plus.
+HODA_TALENT_SHARP_ARROWS|Flèches acérées
+HODA_TALENT_SHARP_ARROWS_DESCRIPTION|Les rôdeurs ont {0} % de Puissance en plus.
+HODA_TALENT_LIGHT_ARMOR|Armure légère
+HODA_TALENT_LIGHT_ARMOR_DESCRIPTION|Les rôdeurs ont {0} % de Santé en plus.
+HODA_TALENT_DEADLY_AIM|Visée mortelle
+HODA_TALENT_DEADLY_AIM_DESCRIPTION|Les rôdeurs ont {0} % de chances de coup critique en plus.
+HODA_TALENT_OPPORTUNIST|Opportuniste
+HODA_TALENT_OPPORTUNIST_DESCRIPTION|Les rôdeurs infligent {0} % de dégâts en plus aux ennemis assommés, ralentis ou maudits.
+HODA_TALENT_PINNING_SHOT|Tir immobilisant
+HODA_TALENT_PINNING_SHOT_DESCRIPTION|Les rôdeurs ont {0} % de chances d'attaquer une 2e fois. La 2e attaque a {1} % de chances d'assommer, une seule fois par ennemi.
+HODA_TALENT_DRAINING_SHOT|Tir drainant
+HODA_TALENT_DRAINING_SHOT_DESCRIPTION|Les rôdeurs ont {0} % de chances d'attaquer une 2e fois. La 2e attaque draine aussi de la Puissance : {1} % de celle du rôdeur.
+HODA_TALENT_QUICK_HANDS|Mains agiles
+HODA_TALENT_QUICK_HANDS_DESCRIPTION|Les rôdeurs dotés d'un atout qui leur permet d'attaquer une 2e fois le font {0} % plus souvent.
+HODA_TALENT_FROM_THE_SHADOWS|Depuis l'ombre
+HODA_TALENT_FROM_THE_SHADOWS_DESCRIPTION|Les héros avec Furtivité ou Prise en tenaille infligent {0} % de dégâts en plus.
+HODA_TALENT_THROATCUTTER|Coupe-gorge
+HODA_TALENT_THROATCUTTER_DESCRIPTION|Les rôdeurs ont {0} % de chances d'attaquer une 2e fois, sans cumul avec le premier atout. La 2e attaque a {1} % de chances de tuer sur le coup, sauf les géants.
+HODA_TALENT_AMBUSH|Embuscade
+HODA_TALENT_AMBUSH_DESCRIPTION|Les rôdeurs ont {0} % de chances d'attaquer une 2e fois, sans cumul avec le premier atout. À chaque combat, la première attaque de vos rôdeurs est toujours répétée.
+HODA_TALENT_ARCANE_MIGHT|Force arcanique
+HODA_TALENT_ARCANE_MIGHT_DESCRIPTION|Les mages ont {0} % de Puissance en plus.
+HODA_TALENT_FADE_SHIELD|Bouclier immatériel
+HODA_TALENT_FADE_SHIELD_DESCRIPTION|Les mages ont {0} % de Santé en plus.
+HODA_TALENT_FOCUSED_CASTING|Magie concentrée
+HODA_TALENT_FOCUSED_CASTING_DESCRIPTION|Les mages dont l'attaque principale ne touche pas tous les ennemis infligent {0} % de dégâts en plus.
+HODA_TALENT_SHATTER|Fracas
+HODA_TALENT_SHATTER_DESCRIPTION|Les mages infligent {0} % de dégâts en plus aux ennemis assommés, ralentis ou maudits.
+HODA_TALENT_TEVINTER_DOMINION|Domination tévintide
+HODA_TALENT_TEVINTER_DOMINION_DESCRIPTION|Les mages de Tévinter infligent {0} % de dégâts en plus.
+HODA_TALENT_FIST_OF_THE_MAKER|Poing du Créateur
+HODA_TALENT_FIST_OF_THE_MAKER_DESCRIPTION|Une fois par combat, la première attaque de vos mages assomme le plus puissant des ennemis touchés. Elle n'échoue que sur les ennemis immunisés.
+HODA_TALENT_BLOOD_MAGIC|Magie du sang
+HODA_TALENT_BLOOD_MAGIC_DESCRIPTION|Les mages du sang infligent {0} % de dégâts en plus et se soignent de {1} % des dégâts infligés.
+HODA_TALENT_MELT_ARMOR|Fonte d'armure
+HODA_TALENT_MELT_ARMOR_DESCRIPTION|Les mages infligent {0} % de dégâts en plus aux héros avec Provocation ou Défense.
+HODA_TALENT_ARCANE_ECHO|Écho arcanique
+HODA_TALENT_ARCANE_ECHO_DESCRIPTION|Les mages ont {0} % de chances de lancer leur attaque une 2e fois. Si l'attaque a plusieurs parties, seule la première est répétée.
+HODA_TALENT_WALKING_BOMB|Bombe ambulante
+HODA_TALENT_WALKING_BOMB_DESCRIPTION|Quand un mage vainc un ennemi, le corps explose et inflige à tous les autres ennemis des dégâts égaux à {0} % de la Puissance du mage. Une fois par tour.
+HODA_TALENT_FERAL_MIGHT|Force sauvage
+HODA_TALENT_FERAL_MIGHT_DESCRIPTION|Les créatures ont {0} % de Puissance et de Santé en plus. Tout héros sans classe, Provocation ni Défense est une créature.
+HODA_TALENT_TITANS_BULK|Carrure de titan
+HODA_TALENT_TITANS_BULK_DESCRIPTION|Votre géant a {0} % de Puissance et de Santé en plus.
+HODA_TALENT_PACK_BOND|Lien de la meute
+HODA_TALENT_PACK_BOND_DESCRIPTION|Chaque créature gagne {0} % de Puissance pour chaque autre créature de l'équipe.
+HODA_TALENT_KEEN_SENSES|Sens aiguisés
+HODA_TALENT_KEEN_SENSES_DESCRIPTION|Les créatures et votre géant infligent {0} % de dégâts en plus aux voleurs.
+HODA_TALENT_AVENGE_THE_PACK|Venger la meute
+HODA_TALENT_AVENGE_THE_PACK_DESCRIPTION|Quand une de vos créatures ou votre géant tombe, vos autres créatures et votre géant gagnent {0} % de Puissance.
+HODA_TALENT_TITANS_FURY|Fureur du titan
+HODA_TALENT_TITANS_FURY_DESCRIPTION|Votre géant a {0} % de chances d'attaquer une 2e fois. Si l'attaque a plusieurs parties, seule la première est répétée.
+HODA_TALENT_FADE_TOUCHED|Touché par l'Immatériel
+HODA_TALENT_FADE_TOUCHED_DESCRIPTION|Les démons et les esprits infligent {0} % de dégâts en plus.
+HODA_TALENT_THE_TAINT|La souillure
+HODA_TALENT_THE_TAINT_DESCRIPTION|Les engeances et les autres héros viciés ont {0} % de Puissance et de Santé en plus.
+HODA_TALENT_NINE_LIVES|Neuf vies
+HODA_TALENT_NINE_LIVES_DESCRIPTION|Une fois par combat, la première créature ou le géant qui tombe se relève avec {0} % de Santé.
+HODA_TALENT_FEAST|Festin
+HODA_TALENT_FEAST_DESCRIPTION|Quand un ennemi tombe, vos créatures et votre géant récupèrent {0} % de Santé et gagnent {1} % de Puissance.
+HODA_TALENTS_COPY|Copier l'équipe {0}

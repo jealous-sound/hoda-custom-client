@@ -7452,7 +7452,7 @@ static int HeroAuraHitPowerGain(const char *attacker_id, const char *squadmate_i
     SimUnitsBattleStartPassives(s.units, NULL);
     int idx = SQUAD_SLOT_COUNT + 2;
     int before = s.units[idx].power;
-    SimGearReactToAttack(&s, 2, &(BattleSimTarget){.unit = idx, .health_delta = -100}, 1);
+    SimGearReactToAttack(&s, 2, &(BattleSimTarget){.unit = idx, .health_delta = -100}, 1, false);
     GearTestReset();
     return s.units[idx].power - before;
 }
@@ -7551,7 +7551,7 @@ static void TestPvpTrimCutsTheHeroAuraByItsPassiveShare(void) {
 
     SimUnit *hit = &s.units[SQUAD_SLOT_COUNT + 2];
     int before = hit->power;
-    SimGearReactToAttack(&s, 2, &(BattleSimTarget){.unit = SQUAD_SLOT_COUNT + 2, .health_delta = -100}, 1);
+    SimGearReactToAttack(&s, 2, &(BattleSimTarget){.unit = SQUAD_SLOT_COUNT + 2, .health_delta = -100}, 1, false);
     int cut_gain = gain_pct * (100 - cut_pct) / 100;
     assert(hit->power - before == (int)lroundf(hit->start_power * (cut_gain / 100.0f)));
 }
@@ -7709,9 +7709,9 @@ static void TestTriggerFiltersCheckWhoSetItOff(void) {
     GearTestUnit(&s, &target, &abilities[3], 1, 2, 100000);
     TestAddGroup(&inquisitor, "Inquisition");
     BattleSimTarget hit = {.unit = SQUAD_SLOT_COUNT + 2, .health_delta = -100};
-    SimGearReactToAttack(&s, 3, &hit, 1);
+    SimGearReactToAttack(&s, 3, &hit, 1, false);
     assert(s.units[1].power == 1000 && s.units[2].power == 1000 && s.units[3].power == 1000);
-    SimGearReactToAttack(&s, 2, &hit, 1);
+    SimGearReactToAttack(&s, 2, &hit, 1, false);
     assert(s.units[1].power == 1100 && s.units[2].power == 1100 && s.units[3].power == 1100);
     GearTestReset();
 }
@@ -12232,6 +12232,7 @@ static void TestBattleStartSendsTheBattleTheClientPlays(void) {
     g->battle_node_index = 1;
     cJSON *fields = GameBattleStartFields(g);
     assert(!strcmp(JsonStr(fields, "mode"), "campaign") && JsonInt(fields, "node") == 1);
+    assert(cJSON_GetObjectItemCaseSensitive(fields, "squad_index")->valueint == g->player.current_squad);
     const cJSON *rune_ids = cJSON_GetObjectItemCaseSensitive(fields, "rune_ids");
     assert(cJSON_GetArraySize(rune_ids) == 1 && (uint64_t)cJSON_GetArrayItem(rune_ids, 0)->valuedouble == uuid);
     const cJSON *squad_runes =
@@ -13118,6 +13119,12 @@ static void TestStoreRevealsExpeditionRewardsHeroesThenGearThenRunes(void) {
     );
 }
 
+#define TALENT_TEST_MISSING_PATH "data/missing_talents.json"
+
+static void TalentTestUnloadCatalog(void) {
+    assert(!TalentCatalogLoad(TALENT_TEST_MISSING_PATH) && !TalentsAvailable());
+}
+
 static void RenownTestSetRank(Player *player, int rank) {
     player->experience = ProgressionRenownRankXp(rank);
     int virtual_level = ProgressionVirtualLevel(player->experience);
@@ -13146,7 +13153,7 @@ static void TestRenownIsOffUntilItsTableLoads(void) {
     capped.level = PLAYER_MAX_LEVEL;
     capped.experience = ProgressionXpForCurrentLevel(PLAYER_MAX_LEVEL);
     assert(RenownPointsFree(&capped.renown, capped.experience) == 0);
-    assert(!ProgressionRenownUpgrade(&capped, RENOWN_PERK_POWER) && !HudShowsRenownRank(&capped));
+    assert(!ProgressionRenownUpgrade(&capped, RENOWN_PERK_GOLD) && !HudShowsRenownRank(&capped));
     assert(ProgressionXpFloor(capped.level, INT_MAX) == ProgressionXpForCurrentLevel(PLAYER_MAX_LEVEL));
     assert(ProgressionXpCeiling(capped.level, INT_MAX) == ProgressionXpForNextLevel(PLAYER_MAX_LEVEL));
 
@@ -13208,13 +13215,11 @@ static void TestRenownPointsBuyPerksUpToTheirMaxRank(void) {
     static Player player, unranked;
     player = RenownTestPlayer(RenownPerkMaxRank() + SPARE_POINTS);
     assert(RenownPointsFree(&player.renown, player.experience) == RenownPerkMaxRank() + SPARE_POINTS);
-    RenownTestBuy(&player, RENOWN_PERK_POWER, RenownPerkMaxRank());
-    assert(RenownPerkMaxed(&player.renown, RENOWN_PERK_POWER) && !ProgressionRenownUpgrade(&player, RENOWN_PERK_POWER));
+    RenownTestBuy(&player, RENOWN_PERK_GOLD, RenownPerkMaxRank());
+    assert(RenownPerkMaxed(&player.renown, RENOWN_PERK_GOLD) && !ProgressionRenownUpgrade(&player, RENOWN_PERK_GOLD));
     assert(RenownPointsFree(&player.renown, player.experience) == SPARE_POINTS);
-    int power_pct = RenownPerkMaxRank() * RenownPerkValueAtRank(RENOWN_PERK_POWER, 1);
-    assert(RenownPerkValue(&player.renown, RENOWN_PERK_POWER) == power_pct);
-    RenownBattleBonus bonus = RenownBattleBonusOf(&player.renown);
-    assert(bonus.power_pct == power_pct && bonus.health_pct == 0 && bonus.crit_permille == 0);
+    int gold_pct = RenownPerkMaxRank() * RenownPerkValueAtRank(RENOWN_PERK_GOLD, 1);
+    assert(RenownPerkValue(&player.renown, RENOWN_PERK_GOLD) == gold_pct);
 
     int level_energy = ProgressionEnergyMaxForLevel(player.level);
     assert(player.energy_max == level_energy && player.stamina_max == PROGRESSION_START_STAMINA_MAX);
@@ -13224,12 +13229,12 @@ static void TestRenownPointsBuyPerksUpToTheirMaxRank(void) {
     assert(player.stamina_max == PROGRESSION_START_STAMINA_MAX + RenownPerkValueAtRank(RENOWN_PERK_STAMINA, 1));
 
     assert(RenownPointsFree(&player.renown, player.experience) == 0);
-    assert(!ProgressionRenownUpgrade(&player, RENOWN_PERK_GOLD) && player.renown.perks[RENOWN_PERK_GOLD] == 0);
+    assert(!ProgressionRenownUpgrade(&player, RENOWN_PERK_KEY) && player.renown.perks[RENOWN_PERK_KEY] == 0);
     assert(!ProgressionRenownUpgrade(&player, RENOWN_PERK_COUNT));
     assert(!ProgressionRenownUpgrade(&player, (RenownPerk)RENOWN_NONE));
 
     unranked = RenownTestPlayer(0);
-    assert(!ProgressionRenownUpgrade(&unranked, RENOWN_PERK_POWER));
+    assert(!ProgressionRenownUpgrade(&unranked, RENOWN_PERK_GOLD));
 
     cJSON *action = RenownUpgradeAction(RENOWN_PERK_KEY);
     assert(!strcmp(JsonStr(action, "action"), "renown_upgrade") && !strcmp(JsonStr(action, "perk"), "key_pct"));
@@ -13452,6 +13457,7 @@ static void TestRenownBattleBonusStrengthensOnlyItsOwnSide(void) {
 
     static Player owner;
     static SimUnit bare[SIM_UNIT_COUNT], trained[SIM_UNIT_COUNT];
+    TalentTestUnloadCatalog();
     owner = TestStarterPlayer();
     RenownTestSetRank(&owner, RenownPerkMaxRank());
     memset(&enemy, 0, sizeof(enemy));
@@ -13467,11 +13473,12 @@ static void TestRenownBattleBonusStrengthensOnlyItsOwnSide(void) {
         );
         assert(trained[slot].max_health == bare[slot].max_health);
     }
-    assert(owner_units > 0);
+    assert(owner_units > 0 && TalentCatalogLoad(TALENT_PATH));
 }
 
 static void TestBattleSidesNameTheirRenownBonus(void) {
     static Player player;
+    TalentTestUnloadCatalog();
     player = TestStarterPlayer();
     RenownTestSetRank(&player, RenownPerkMaxRank());
     cJSON *side = BattleReplayPlayerJson(&player);
@@ -13498,7 +13505,7 @@ static void TestBattleSidesNameTheirRenownBonus(void) {
     spender = RenownTestPlayer(1);
     RenownTestBuy(&spender, RENOWN_PERK_GOLD, 1);
     RenownBattleBonus peaceful = RenownBattleBonusOf(&spender.renown);
-    assert(!RenownBattleBonusActive(&peaceful));
+    assert(!RenownBattleBonusActive(&peaceful) && TalentCatalogLoad(TALENT_PATH));
 }
 
 static cJSON *RenownTestSavedJson(const Player *player) {
@@ -13523,7 +13530,7 @@ static void TestRenownSurvivesSaveAndLoad(void) {
     static Player saved, loaded;
     saved = RenownTestPlayer(RANK);
     saved.experience += PAST_RANK_XP;
-    RenownTestBuy(&saved, RENOWN_PERK_POWER, 3);
+    RenownTestBuy(&saved, RENOWN_PERK_GOLD, 3);
     RenownTestBuy(&saved, RENOWN_PERK_ENERGY, 2);
     RenownTestBuy(&saved, RENOWN_PERK_STAMINA, 1);
     saved.energy = saved.energy_max;
@@ -13554,18 +13561,18 @@ static void TestRenownSurvivesSaveAndLoad(void) {
     cJSON_Delete(root);
 
     saved = RenownTestPlayer(RANK);
-    RenownTestBuy(&saved, RENOWN_PERK_POWER, 3);
+    RenownTestBuy(&saved, RENOWN_PERK_GOLD, 3);
     root = RenownTestSavedJson(&saved);
     cJSON *perks = cJSON_GetObjectItemCaseSensitive(cJSON_GetObjectItemCaseSensitive(root, "renown"), "perks");
-    assert(cJSON_GetArraySize(perks) == 1 && JsonInt(perks, "power_pct") == 3);
+    assert(cJSON_GetArraySize(perks) == 1 && JsonInt(perks, "gold_pct") == 3);
     cJSON_AddNumberToObject(perks, "no_such_perk", 4);
-    cJSON_AddNumberToObject(perks, "health_pct", RenownPerkMaxRank() + 3);
+    cJSON_AddNumberToObject(perks, "voucher_pct", RenownPerkMaxRank() + 3);
     assert(RenownTestLoadJson(&loaded, root));
-    assert(loaded.renown.perks[RENOWN_PERK_POWER] == 3);
-    assert(loaded.renown.perks[RENOWN_PERK_HEALTH] == RenownPerkMaxRank());
+    assert(loaded.renown.perks[RENOWN_PERK_GOLD] == 3);
+    assert(loaded.renown.perks[RENOWN_PERK_VOUCHER] == RenownPerkMaxRank());
     assert(RenownPointsSpent(&loaded.renown) == 3 + RenownPerkMaxRank());
 
-    cJSON_AddNumberToObject(perks, "crit_permille", RenownPerkMaxRank());
+    cJSON_AddNumberToObject(perks, "key_pct", RenownPerkMaxRank());
     assert(RenownTestLoadJson(&loaded, root));
     assert(RenownPointsSpent(&loaded.renown) == 0 && RenownPointsFree(&loaded.renown, loaded.experience) == RANK);
 
@@ -13573,6 +13580,1444 @@ static void TestRenownSurvivesSaveAndLoad(void) {
     assert(RenownTestLoadJson(&loaded, root));
     assert(RenownPointsSpent(&loaded.renown) == 0 && loaded.experience == saved.experience);
     cJSON_Delete(root);
+}
+
+static void TestTalentsAreOffUntilTheirFileLoads(void) {
+    TalentTestUnloadCatalog();
+    assert(TalentCount() == 0 && TalentPointsMax() == 0 && TalentPointsEarned(INT_MAX) == 0);
+    assert(!RenownPerkRetired(RENOWN_PERK_POWER) && !RenownPerkRetired(RENOWN_PERK_GOLD));
+    assert(TalentCatalogLoad(TALENT_PATH) && TalentsAvailable());
+}
+
+static int TalentTestFilterMatches(const cJSON *characters, const TalentFilter *filter) {
+    static Character ch;
+    static Ability ability;
+    int matches = 0;
+    const cJSON *entry = NULL;
+    cJSON_ArrayForEach(entry, characters) {
+        CharacterParse(entry, &ch, &ability);
+        matches += SimTalentFilterMatches(filter, &ch);
+    }
+    return matches;
+}
+
+static const TalentDef *TalentTestDef(const char *id) {
+    const TalentDef *talent = TalentAt(TalentFromId(id));
+    assert(talent);
+    return talent;
+}
+
+static void TestEveryTalentKnowsWhomItHelps(void) {
+    enum { TREES = 5, ROWS = 5, POINTS_PER_ROW_STEP = 5, TALENTS = 50 };
+    assert(TalentTreeCount() == TREES && TalentCount() == TALENTS);
+    for (int tree = 0; tree < TREES; tree++) {
+        const TalentTree *t = TalentTreeAt(tree);
+        assert(t->row_count == ROWS && t->roles);
+        for (int row = 0; row < ROWS; row++) {
+            assert(t->rows[row].points == row * POINTS_PER_ROW_STEP && t->rows[row].talent_count == 2);
+            assert(t->rows[row].choose_one == (row == 2 || row == 4));
+        }
+    }
+
+    cJSON *root = BattleReplayCatalogLoad();
+    const cJSON *characters = cJSON_GetObjectItemCaseSensitive(root, "characters");
+    for (int talent = 0; talent < TalentCount(); talent++) {
+        const TalentDef *def = TalentAt(talent);
+        const TalentFilter *heroes = &def->heroes;
+        assert(heroes->roles || heroes->any_specialties || heroes->all_group_count || heroes->any_group_count);
+        assert(TalentTestFilterMatches(characters, heroes) > 0);
+        assert(def->effect_count > 0 && TalentIsPerk(talent) == TalentRowOf(talent)->choose_one);
+        for (int i = 0; i < def->effect_count; i++) {
+            if (def->effects[i].effect != TALENT_VERSUS_DAMAGE) continue;
+            int foes = TalentTestFilterMatches(characters, &def->versus);
+            assert(foes > 0 && foes < cJSON_GetArraySize(characters));
+        }
+    }
+    cJSON_Delete(root);
+
+    assert(TalentTestDef("riposte")->heroes.roles == 1u << TALENT_ROLE_GUARDIAN);
+    assert(TalentTestDef("nine_lives")->heroes.roles == (1u << TALENT_ROLE_CREATURE | 1u << TALENT_ROLE_GIANT));
+    assert(TalentTestDef("pack_bond")->heroes.roles == 1u << TALENT_ROLE_CREATURE);
+    assert(TalentTestDef("focused_casting")->heroes.spares_someone);
+    assert(!TalentTestDef("fade_touched")->heroes.roles && TalentTestDef("fade_touched")->heroes.any_group_count == 2);
+    assert(TalentFromId("no_such_talent") == TALENT_NONE && TalentFromId(NULL) == TALENT_NONE);
+}
+
+static bool TalentTestFileLoads(const char *point_xp, const char *roles, const char *second_row_points) {
+    const char *path = "tests/talents_test.json";
+    const char *text = TextFormat(
+        "{\"version\":1,\"point_xp\":[%s],\"trees\":[{\"id\":\"t\",\"roles\":[%s],\"rows\":["
+        "{\"points\":0,\"talents\":[{\"id\":\"a\",\"max_rank\":5,\"effects\":{\"power_pct\":1}}]},"
+        "{\"points\":%s}]}]}",
+        point_xp,
+        roles,
+        second_row_points
+    );
+    assert(SaveFileText(path, (char *)text));
+    bool loaded = TalentCatalogLoad(path);
+    assert(loaded == TalentsAvailable() && (loaded || TalentCount() == 0));
+    remove(path);
+    return loaded;
+}
+
+static void TestABrokenTalentFileTurnsTalentsOff(void) {
+    const char *perk = "5,\"choose_one\":true,\"talents\":[{\"id\":\"b\",\"max_rank\":1,\"effects\":{\"feast\":1}}]";
+    const char *good_row = "5,\"talents\":[{\"id\":\"b\",\"max_rank\":3,\"effects\":{\"crit_pct\":2}}]";
+    SetTraceLogLevel(LOG_ERROR);
+    assert(TalentTestFileLoads("10,20", "\"giant\"", good_row));
+    assert(!TalentTestFileLoads("10,10", "\"giant\"", good_row));
+    assert(!TalentTestFileLoads("", "\"giant\"", good_row));
+    assert(!TalentTestFileLoads("10,20", "\"dragon\"", good_row));
+    assert(!TalentTestFileLoads("10,20", "", good_row));
+    assert(!TalentTestFileLoads("10,20", "\"giant\"", perk));
+    const char *broken_rows[] = {
+        "0,\"talents\":[{\"id\":\"b\",\"max_rank\":3,\"effects\":{\"crit_pct\":2}}]",
+        "5,\"talents\":[]",
+        "5,\"talents\":[{\"id\":\"a\",\"max_rank\":3,\"effects\":{\"crit_pct\":2}}]",
+        "5,\"talents\":[{\"id\":\"b\",\"max_rank\":0,\"effects\":{\"crit_pct\":2}}]",
+        "5,\"talents\":[{\"id\":\"b\",\"max_rank\":3,\"effects\":{\"crit_pct\":0}}]",
+        "5,\"talents\":[{\"id\":\"b\",\"max_rank\":3,\"effects\":{}}]",
+        "5,\"talents\":[{\"id\":\"b\",\"max_rank\":3,\"heroes\":{\"roles\":[\"x\"]},\"effects\":{\"crit_pct\":2}}]",
+        "5,\"choose_one\":true,\"talents\":[{\"id\":\"b\",\"max_rank\":2,\"effects\":{\"crit_pct\":2}}]",
+    };
+    for (int i = 0; i < (int)(sizeof(broken_rows) / sizeof(broken_rows[0])); i++)
+        assert(!TalentTestFileLoads("10,20", "\"giant\"", broken_rows[i]));
+    SetTraceLogLevel(LOG_WARNING);
+    assert(TalentCatalogLoad(TALENT_PATH));
+}
+
+static void TestTalentPointsComeFromRawXp(void) {
+    enum { FIRST_POINT_XP = 540, LEVEL_CAP_XP = 50490, LAST_POINT_XP = 221540, ALL_POINTS = 30 };
+    assert(TalentPointsMax() == ALL_POINTS);
+    assert(TalentPointsEarned(0) == 0 && TalentPointsEarned(FIRST_POINT_XP - 1) == 0);
+    assert(TalentPointsEarned(FIRST_POINT_XP) == 1);
+    assert(TalentPointsEarned(LEVEL_CAP_XP - 1) == 18 && TalentPointsEarned(LEVEL_CAP_XP) == 19);
+    assert(TalentPointsEarned(LAST_POINT_XP - 1) == 29 && TalentPointsEarned(LAST_POINT_XP) == ALL_POINTS);
+    assert(TalentPointsEarned(INT_MAX) == ALL_POINTS && TalentPointsEarned(-1) == 0);
+    assert(TalentPointXp(0) == 0 && TalentPointXp(1) == FIRST_POINT_XP);
+    assert(TalentPointXp(ALL_POINTS) == LAST_POINT_XP && TalentPointXp(ALL_POINTS + 1) == LAST_POINT_XP);
+    for (int points = 1; points <= ALL_POINTS; points++) assert(TalentPointsEarned(TalentPointXp(points)) == points);
+}
+
+static TalentBuild TalentTestBuild(const char *ranks) {
+    TalentBuild build = {0};
+    char id[TALENT_ID_CAPACITY];
+    int rank = 0, length = 0;
+    while (sscanf(ranks, " %31[a-z_]:%d%n", id, &rank, &length) == 2) {
+        assert(TalentFromId(id) != TALENT_NONE);
+        build.ranks[TalentFromId(id)] = (unsigned char)rank;
+        ranks += length;
+    }
+    assert(!ranks[0]);
+    return build;
+}
+
+static bool TalentTestAdd(TalentBuild *build, int points, const char *id, int ranks) {
+    for (int added = 0; added < ranks; added++)
+        if (!TalentAdd(build, points, TalentFromId(id))) return false;
+    return true;
+}
+
+static bool TalentTestRemove(TalentBuild *build, int points, const char *id) {
+    int talent = TalentFromId(id);
+    bool removable = TalentCanRemove(build, points, talent);
+    assert(TalentRemove(build, points, talent) == removable);
+    return removable;
+}
+
+static void TestTalentPointsOpenRowsAndPerksAreFree(void) {
+    enum { POINTS = 10 };
+    TalentBuild build = {0};
+    int riposte = TalentFromId("riposte"), spiked_armor = TalentFromId("spiked_armor");
+    assert(TalentBuildEmpty(&build) && TalentTestAdd(&build, POINTS, "thick_plate", 4));
+    assert(!TalentRowIsOpen(&build, 0, 1) && !TalentTestAdd(&build, POINTS, "second_wind", 1));
+    assert(TalentTestAdd(&build, POINTS, "thick_plate", 1) && !TalentTestAdd(&build, POINTS, "thick_plate", 1));
+    assert(TalentRowIsOpen(&build, 0, 1) && !TalentRowIsOpen(&build, 0, 2) && !TalentRowIsOpen(&build, 1, 1));
+    assert(TalentTestAdd(&build, POINTS, "second_wind", 4) && !TalentCanAdd(&build, POINTS, riposte));
+    assert(TalentTestAdd(&build, POINTS, "shield_brothers", 1) && !TalentTestAdd(&build, POINTS, "shield_wall", 1));
+    assert(TalentPointsInTree(&build, 0) == POINTS && TalentPointsSpent(&build) == POINTS);
+    assert(TalentPointsFree(&build, TalentPointXp(POINTS)) == 0 && TalentPointsFree(&build, 0) == 0);
+    assert(TalentPointsFree(&build, INT_MAX) == TalentPointsMax() - POINTS);
+
+    assert(TalentTestAdd(&build, POINTS, "riposte", 1) && TalentPointsSpent(&build) == POINTS);
+    assert(!TalentCanAdd(&build, POINTS, riposte) && TalentTestAdd(&build, POINTS, "spiked_armor", 1));
+    assert(TalentRank(&build, spiked_armor) == 1 && TalentRank(&build, riposte) == 0);
+    assert(TalentBuildLegal(&build, POINTS) && !TalentBuildLegal(&build, POINTS - 1));
+    assert(!TalentAdd(&build, POINTS, TALENT_NONE) && !TalentRemove(&build, POINTS, TALENT_NONE));
+}
+
+static void TestTakingPointsBackDropsPerksButNeverStrandsALaterRow(void) {
+    int points = TalentPointsMax();
+    TalentBuild build = TalentTestBuild("thick_plate:5 shield_wall:5 second_wind:5 riposte:1 stand_firm:2");
+    assert(TalentBuildLegal(&build, points));
+    assert(!TalentTestRemove(&build, points, "thick_plate") && TalentPointsSpent(&build) == 17);
+    assert(!TalentTestRemove(&build, points, "shield_brothers"));
+    build = TalentTestBuild("thick_plate:5 second_wind:5 riposte:1 battle_fury:1");
+    assert(!TalentTestRemove(&build, points, "thick_plate"));
+    assert(TalentTestRemove(&build, points, "second_wind"));
+    assert(TalentRank(&build, TalentFromId("riposte")) == 0 && TalentRank(&build, TalentFromId("second_wind")) == 4);
+    assert(TalentRank(&build, TalentFromId("battle_fury")) == 1);
+    build = TalentTestBuild("thick_plate:5 second_wind:5 riposte:1");
+    assert(TalentTestRemove(&build, points, "riposte") && TalentPointsSpent(&build) == 10);
+}
+
+static void TestIllegalTalentBuildsAreRefused(void) {
+    const char *illegal[] = {
+        "thick_plate:6",
+        "thick_plate:4 second_wind:1",
+        "thick_plate:5 second_wind:4 riposte:1",
+        "thick_plate:5 second_wind:5 riposte:1 spiked_armor:1",
+        "battle_fury:5 second_wind:1",
+        "thick_plate:5 shield_wall:5 battle_fury:5 battle_scars:5 sharp_arrows:5 light_armor:5 arcane_might:1",
+    };
+    for (int i = 0; i < (int)(sizeof(illegal) / sizeof(illegal[0])); i++) {
+        TalentBuild build = TalentTestBuild(illegal[i]);
+        assert(!TalentBuildLegal(&build, TalentPointsMax()));
+    }
+    const char *unreadable[] = {
+        "{\"godhood\":1}", "{\"riposte\":2}", "{\"riposte\":0}", "{\"riposte\":\"1\"}", "[1]", "{\"riposte\":-1}"
+    };
+    for (int i = 0; i < (int)(sizeof(unreadable) / sizeof(unreadable[0])); i++) {
+        cJSON *json = cJSON_Parse(unreadable[i]);
+        TalentBuild build;
+        assert(json && !TalentBuildParse(json, &build));
+        cJSON_Delete(json);
+    }
+}
+
+static void TestTalentBuildsSurviveSaveAndLoadPerSquad(void) {
+    enum { POINTS = 11 };
+    const char *builds[PLAYER_MAX_SQUADS] = {
+        "thick_plate:5 second_wind:5 riposte:1 battle_fury:1", "", "sharp_arrows:5 deadly_aim:2", "feral_might:1"
+    };
+    static Player saved, loaded;
+    saved = RenownTestPlayer(0);
+    saved.experience = TalentPointXp(POINTS);
+    saved.level = ProgressionVirtualLevel(saved.experience);
+    ProgressionSyncXpBounds(&saved);
+    saved.energy = saved.energy_max = ProgressionEnergyMax(saved.level, &saved.renown);
+    for (int squad = 0; squad < PLAYER_MAX_SQUADS; squad++)
+        saved.talents.squads[squad] = TalentTestBuild(builds[squad]);
+    cJSON *root = RenownTestSavedJson(&saved);
+    cJSON *squads =
+        cJSON_GetObjectItemCaseSensitive(cJSON_GetObjectItemCaseSensitive(root, "talents"), TALENT_SQUADS_FIELD);
+    assert(cJSON_GetArraySize(squads) == PLAYER_MAX_SQUADS && cJSON_GetArraySize(cJSON_GetArrayItem(squads, 1)) == 0);
+    assert(JsonInt(cJSON_GetArrayItem(squads, 0), "second_wind") == 5);
+    assert(RenownTestLoadJson(&loaded, root));
+    assert(!memcmp(&loaded.talents, &saved.talents, sizeof(saved.talents)));
+
+    cJSON_AddNumberToObject(cJSON_GetArrayItem(squads, 0), "spiked_armor", 1);
+    cJSON_AddNumberToObject(cJSON_GetArrayItem(squads, 1), "deadly_aim", 1);
+    cJSON_AddNumberToObject(cJSON_GetArrayItem(squads, 2), "light_armor", 5);
+    assert(RenownTestLoadJson(&loaded, root));
+    for (int squad = 0; squad < 3; squad++) assert(TalentBuildEmpty(&loaded.talents.squads[squad]));
+    assert(TalentRank(&loaded.talents.squads[3], TalentFromId("feral_might")) == 1);
+
+    cJSON_DeleteItemFromObjectCaseSensitive(root, "talents");
+    assert(RenownTestLoadJson(&loaded, root) && loaded.experience == saved.experience);
+    for (int squad = 0; squad < PLAYER_MAX_SQUADS; squad++) assert(TalentBuildEmpty(&loaded.talents.squads[squad]));
+    cJSON_Delete(root);
+}
+
+static void TestSavedBuildsOutliveAStartWithoutTheTalentFile(void) {
+    static Player saved, loaded;
+    saved = RenownTestPlayer(0);
+    saved.talents.squads[1] = TalentTestBuild("thick_plate:1");
+    saved.experience = TalentPointXp(1);
+    saved.level = ProgressionVirtualLevel(saved.experience);
+    ProgressionSyncXpBounds(&saved);
+    saved.energy = saved.energy_max = ProgressionEnergyMax(saved.level, &saved.renown);
+    cJSON *root = RenownTestSavedJson(&saved);
+    TalentTestUnloadCatalog();
+    assert(RenownTestLoadJson(&loaded, root) && TalentBuildEmpty(&loaded.talents.squads[1]));
+    cJSON *saved_without_talents = RenownTestSavedJson(&loaded);
+    assert(TalentCatalogLoad(TALENT_PATH) && RenownTestLoadJson(&loaded, saved_without_talents));
+    assert(!memcmp(&loaded.talents, &saved.talents, sizeof(saved.talents)));
+    cJSON_Delete(saved_without_talents);
+    cJSON_Delete(root);
+}
+
+static void TestThePanelCountsTheHeroesATalentHelps(void) {
+    enum { SQUAD = 1, HEROES = 5, POINTS = 4 };
+    static const char *const groups[HEROES] = {"Warrior", "Rogue", "Rogue", NULL, NULL};
+    static Character heroes[HEROES];
+    Ability abilities[HEROES];
+    for (int i = 0; i < HEROES; i++) {
+        TestCharacter(&heroes[i], &abilities[i], "member", "test", TARGET_ONE, 10, 100);
+        if (groups[i]) TestAddGroup(&heroes[i], groups[i]);
+    }
+    TestAddSpecialty(&heroes[0], SPEC_TAUNT);
+    TestAddSpecialty(&heroes[1], SPEC_DEFENDER);
+    Player player = {.roster = heroes, .roster_count = HEROES, .current_squad = SQUAD};
+    for (int slot = 0; slot < SQUAD_SLOT_COUNT; slot++) player.squads[SQUAD][slot] = slot;
+    static const struct {
+        const char *talent;
+        int helped;
+    } expected[] = {
+        {"thick_plate", 2},
+        {"battle_fury", 0},
+        {"sharp_arrows", 1},
+        {"feral_might", 2},
+        {"shield_brothers", 3},
+        {"pack_bond", 2},
+        {"quick_hands", 0},
+    };
+    for (int i = 0; i < (int)(sizeof(expected) / sizeof(expected[0])); i++)
+        assert(TalentsViewHeroesHelped(&player, SQUAD, TalentFromId(expected[i].talent)) == expected[i].helped);
+    player.talents.squads[SQUAD] = TalentTestBuild("ambush:1");
+    assert(TalentsViewHeroesHelped(&player, SQUAD, TalentFromId("quick_hands")) == 1);
+    player.squads[SQUAD][3] = -1;
+    assert(TalentsViewHeroesHelped(&player, SQUAD, TalentFromId("pack_bond")) == 0);
+
+    player.experience = TalentPointXp(POINTS);
+    player.talents.squads[SQUAD] = TalentTestBuild("thick_plate:3");
+    assert(HudPointsToSpend(&player) == RenownPointsFree(&player.renown, player.experience) + POINTS - 3);
+    player.current_squad = 0;
+    assert(HudPointsToSpend(&player) == RenownPointsFree(&player.renown, player.experience) + POINTS);
+}
+
+static void TestTalentsRetireTheRenownBattlePerks(void) {
+    enum { RANK = 11, GOLD_RANKS = 2 };
+    static Player saved, loaded;
+    TalentTestUnloadCatalog();
+    saved = RenownTestPlayer(RANK);
+    RenownTestBuy(&saved, RENOWN_PERK_POWER, 3);
+    RenownTestBuy(&saved, RENOWN_PERK_HEALTH, 2);
+    RenownTestBuy(&saved, RENOWN_PERK_CRIT, 1);
+    RenownTestBuy(&saved, RENOWN_PERK_GOLD, GOLD_RANKS);
+    cJSON *root = RenownTestSavedJson(&saved);
+    assert(RenownTestLoadJson(&loaded, root));
+    RenownBattleBonus bonus = RenownBattleBonusOf(&loaded.renown);
+    assert(RenownBattleBonusActive(&bonus) && loaded.renown.perks[RENOWN_PERK_POWER] == 3);
+    assert(RenownCanUpgrade(&loaded.renown, loaded.experience, RENOWN_PERK_POWER));
+
+    assert(TalentCatalogLoad(TALENT_PATH) && RenownTestLoadJson(&loaded, root));
+    cJSON_Delete(root);
+    bonus = RenownBattleBonusOf(&loaded.renown);
+    assert(!RenownBattleBonusActive(&bonus) && loaded.renown.perks[RENOWN_PERK_GOLD] == GOLD_RANKS);
+    assert(RenownPointsSpent(&loaded.renown) == GOLD_RANKS);
+    assert(RenownPointsFree(&loaded.renown, loaded.experience) == RANK - GOLD_RANKS);
+    for (int perk = 0; perk < RENOWN_PERK_COUNT; perk++) {
+        bool retired = perk == RENOWN_PERK_POWER || perk == RENOWN_PERK_HEALTH || perk == RENOWN_PERK_CRIT;
+        assert(RenownPerkRetired((RenownPerk)perk) == retired);
+        assert(ProgressionRenownUpgrade(&loaded, (RenownPerk)perk) != retired);
+    }
+    cJSON *side = BattleReplayPlayerJson(&loaded);
+    assert(!cJSON_GetObjectItemCaseSensitive(side, BATTLE_RENOWN_FIELD));
+    cJSON_Delete(side);
+}
+
+static void TestTheRenownStarCountsOnlyPointsThatCanStillBeSpent(void) {
+    static Player player;
+    player = RenownTestPlayer(RENOWN_PERK_COUNT * RenownPerkMaxRank());
+    for (int perk = 0; perk < RENOWN_PERK_COUNT; perk++) {
+        assert(RenownPointsFree(&player.renown, player.experience) > 0 || RenownPerkRetired((RenownPerk)perk));
+        if (!RenownPerkRetired((RenownPerk)perk)) RenownTestBuy(&player, (RenownPerk)perk, RenownPerkMaxRank());
+    }
+    assert(RenownPointsSpent(&player.renown) < RenownRank(player.experience));
+    assert(RenownPointsFree(&player.renown, player.experience) == 0);
+    player.renown.perks[RENOWN_PERK_GOLD]--;
+    assert(RenownPointsFree(&player.renown, player.experience) == 1);
+}
+
+static void TestABattleSideCarriesTheBuildOfTheSquadThatFights(void) {
+    enum { FIGHTING_SQUAD = 2 };
+    static Player player;
+    player = RenownTestPlayer(RenownPerkMaxRank());
+    player.talents.squads[0] = TalentTestBuild("battle_fury:3");
+    player.current_squad = FIGHTING_SQUAD;
+    cJSON *side = BattleReplayPlayerJson(&player);
+    assert(!cJSON_GetObjectItemCaseSensitive(side, TALENT_BUILD_FIELD));
+    cJSON_Delete(side);
+
+    player.talents.squads[FIGHTING_SQUAD] = TalentTestBuild("thick_plate:5 second_wind:5 riposte:1");
+    side = BattleReplayPlayerJson(&player);
+    const cJSON *named = cJSON_GetObjectItemCaseSensitive(side, TALENT_BUILD_FIELD);
+    assert(cJSON_GetArraySize(named) == 3 && JsonInt(named, "thick_plate") == 5 && JsonInt(named, "riposte") == 1);
+    static BattleRoster roster;
+    assert(BattleReplayRosterLoad(&roster, NULL, side, true));
+    assert(!memcmp(&roster.talents, &player.talents.squads[FIGHTING_SQUAD], sizeof(roster.talents)));
+    BattleSimSide fighting = SimPlayerSquadSide(&player, FIGHTING_SQUAD);
+    assert(!memcmp(&fighting.talents, &roster.talents, sizeof(roster.talents)));
+
+    cJSON_AddNumberToObject(cJSON_GetObjectItemCaseSensitive(side, TALENT_BUILD_FIELD), "godhood", 1);
+    assert(!BattleReplayRosterLoad(&roster, NULL, side, true));
+    cJSON_Delete(side);
+}
+
+static void TestADuelIsFoughtAgainstTheRivalsTalents(void) {
+    static Game game;
+    Game *g = &game;
+    memset(g, 0, sizeof(*g));
+    TestAdoptDuelReply(
+        g,
+        "{\"id\":\"champion\",\"name\":\"Varric\",\"level\":40,\"trophies\":900,\"units\":[{\"slot\":0,"
+        "\"id\":\"UNIT_VIVIENNE\",\"tier\":\"II\",\"level\":9}],\"talents\":{\"arcane_might\":5,\"shatter\":2}}"
+    );
+    const BattleRoster *roster = &g->battle.enemy_roster;
+    TalentBuild rival = TalentTestBuild("arcane_might:5 shatter:2");
+    assert(roster->present[0] && !memcmp(&roster->talents, &rival, sizeof(rival)));
+    cJSON *enemy = BattleReplayRosterJson(roster, false);
+    assert(JsonInt(cJSON_GetObjectItemCaseSensitive(enemy, TALENT_BUILD_FIELD), "shatter") == 2);
+    cJSON_Delete(enemy);
+
+    TestAdoptDuelReply(g, "{\"id\":\"champion\",\"level\":40,\"units\":[],\"talents\":{\"godhood\":1}}");
+    assert(TalentBuildEmpty(&g->pvp_opponent.talents));
+}
+
+#define TALENT_TEST_ENEMY(slot) (SQUAD_SLOT_COUNT + (slot))
+#define TALENT_TEST_POWER 1000
+#define TALENT_TEST_HEALTH 100000
+#define TALENT_TEST_SEEDS 2000
+
+typedef struct {
+    BattleSim sim;
+    Character chars[SIM_UNIT_COUNT];
+    Ability abilities[SIM_UNIT_COUNT];
+} TalentTestBattle;
+
+static TalentTestBattle talent_battle;
+
+static BattleSim *TalentTestBegin(void) {
+    memset(&talent_battle, 0, sizeof(talent_battle));
+    talent_battle.sim.rng = 1;
+    return &talent_battle.sim;
+}
+
+static SimUnit *TalentTestHero(int unit, TalentRole role, int power, int health) {
+    static const char *const role_groups[TALENT_ROLE_COUNT] = {
+        [TALENT_ROLE_BERSERKER] = "Warrior", [TALENT_ROLE_RANGER] = "Rogue", [TALENT_ROLE_ARCANE] = "Mage"
+    };
+    Character *ch = &talent_battle.chars[unit];
+    TestCharacter(ch, &talent_battle.abilities[unit], "talented", "ABILITY_DAMAGE_ONE", TARGET_ONE, power, health);
+    ch->giant = role == TALENT_ROLE_GIANT;
+    if (role == TALENT_ROLE_GUARDIAN) TestAddSpecialty(ch, SPEC_TAUNT);
+    if (role_groups[role]) TestAddGroup(ch, role_groups[role]);
+    SimUnitInit(&talent_battle.sim, unit / SQUAD_SLOT_COUNT, unit % SQUAD_SLOT_COUNT, ch);
+    SimUnit *u = &talent_battle.sim.units[unit];
+    u->max_health = u->health = health;
+    u->crit_pct = 0.0f;
+    return u;
+}
+
+static SimUnit *TalentTestSturdyHero(int unit, TalentRole role) {
+    return TalentTestHero(unit, role, TALENT_TEST_POWER, TALENT_TEST_HEALTH);
+}
+
+static void TalentTestHitsAll(int unit) {
+    talent_battle.abilities[unit].target = TARGET_ALL;
+}
+
+static void TalentTestHitsRow(int unit) {
+    talent_battle.abilities[unit].target = TARGET_ROW;
+}
+
+static void TalentTestLearn(int side, const char *ranks) {
+    TalentBuild build = TalentTestBuild(ranks);
+    SimUnitsTalents(talent_battle.sim.units, side, &build);
+}
+
+static void TalentTestTurn(int unit) {
+    SimTakeTurn(&talent_battle.sim, unit);
+}
+
+static int TalentTestLoss(int attacker, int victim) {
+    const SimUnit *hit = &talent_battle.sim.units[victim];
+    int before = hit->health;
+    GearTestSwing(&talent_battle.sim, attacker);
+    return before - hit->health;
+}
+
+static int TalentTestPerkActions(const char *id) {
+    int count = 0;
+    for (int i = 0; i < talent_battle.sim.action_count; i++)
+        count += talent_battle.sim.actions[i].perk == TalentTestDef(id);
+    return count;
+}
+
+static const BattleSimAction *TalentTestOnlyPerkAction(const char *id) {
+    const BattleSimAction *found = NULL;
+    for (int i = 0; i < talent_battle.sim.action_count; i++) {
+        if (talent_battle.sim.actions[i].perk != TalentTestDef(id)) continue;
+        assert(!found);
+        found = &talent_battle.sim.actions[i];
+    }
+    assert(found);
+    return found;
+}
+
+static unsigned TalentTestSeed(int battle) {
+    return (unsigned)(battle + 1) * 2654435761u;
+}
+
+static bool TalentTestAbout(int count, int pct) {
+    int expected = TALENT_TEST_SEEDS * pct / 100, slack = TALENT_TEST_SEEDS * 4 / 100;
+    return count > expected - slack && count < expected + slack;
+}
+
+static void TestTalentStatsAddUpAndRoundOnce(void) {
+    BattleSim *s = TalentTestBegin();
+    SimUnit *darkspawn = TalentTestHero(0, TALENT_ROLE_CREATURE, 101, 303);
+    TestAddGroup(&talent_battle.chars[0], "Blight");
+    SimUnit *mage = TalentTestHero(1, TALENT_ROLE_ARCANE, 125, 1001);
+    SimUnit *giant = TalentTestHero(SQUAD_SLOT_LARGE, TALENT_ROLE_GIANT, 999, 9999);
+    SimUnit *foe = TalentTestHero(TALENT_TEST_ENEMY(0), TALENT_ROLE_CREATURE, 101, 303);
+    TalentTestLearn(0, "feral_might:5 the_taint:3 titans_bulk:5 arcane_might:5 fade_shield:1 deadly_aim:5");
+    assert(darkspawn->power == 133 && darkspawn->start_power == 133);
+    assert(darkspawn->max_health == 400 && darkspawn->health == 400);
+    assert(mage->power == 138 && mage->max_health == 1021 && mage->crit_pct == 0.0f);
+    assert(giant->power == 1099 && giant->max_health == 10999);
+    assert(foe->power == 101 && foe->max_health == 303);
+
+    s = TalentTestBegin();
+    SimUnit *ranger = TalentTestSturdyHero(0, TALENT_ROLE_RANGER);
+    ranger->crit_pct = 1.5f;
+    TalentTestLearn(0, "deadly_aim:5 brutal_blows:5");
+    assert(ranger->crit_pct == 11.5f && ranger->power == TALENT_TEST_POWER && s->action_count == 0);
+}
+
+static void TestPackBondCountsOnlyTheOtherCreatures(void) {
+    TalentTestBegin();
+    SimUnit *alone = TalentTestSturdyHero(0, TALENT_ROLE_CREATURE);
+    SimUnit *tank = TalentTestSturdyHero(1, TALENT_ROLE_GUARDIAN);
+    SimUnit *giant = TalentTestSturdyHero(SQUAD_SLOT_LARGE, TALENT_ROLE_GIANT);
+    TalentTestLearn(0, "pack_bond:5");
+    assert(alone->power == TALENT_TEST_POWER && tank->power == TALENT_TEST_POWER && giant->power == TALENT_TEST_POWER);
+
+    TalentTestBegin();
+    SimUnit *pack[3];
+    for (int slot = 0; slot < 3; slot++) pack[slot] = TalentTestSturdyHero(slot, TALENT_ROLE_CREATURE);
+    giant = TalentTestSturdyHero(SQUAD_SLOT_LARGE, TALENT_ROLE_GIANT);
+    TalentTestSturdyHero(TALENT_TEST_ENEMY(0), TALENT_ROLE_CREATURE);
+    TalentTestLearn(0, "pack_bond:5 feral_might:1");
+    for (int slot = 0; slot < 3; slot++) assert(pack[slot]->power == 1140 && pack[slot]->start_power == 1140);
+    assert(giant->power == TALENT_TEST_POWER);
+}
+
+static void TestTalentDamageAddsUpAndGrowsTheCrit(void) {
+    enum { POWER = 103, FOE = TALENT_TEST_ENEMY(0) };
+    TalentTestBegin();
+    SimUnit *reaver = TalentTestHero(0, TALENT_ROLE_BERSERKER, POWER, TALENT_TEST_HEALTH);
+    TestAddGroup(&talent_battle.chars[0], "Reavers");
+    TalentTestSturdyHero(FOE, TALENT_ROLE_GIANT);
+    TalentTestLearn(0, "reavers_hunger:3");
+    assert(TalentTestLoss(0, FOE) == 118);
+    reaver->crit_pct = 100.0f;
+    assert(TalentTestLoss(0, FOE) == 237);
+
+    TalentTestBegin();
+    TalentTestHero(0, TALENT_ROLE_BERSERKER, POWER, TALENT_TEST_HEALTH);
+    TestAddGroup(&talent_battle.chars[0], "Reavers");
+    TalentTestSturdyHero(FOE, TALENT_ROLE_GIANT);
+    TalentTestLearn(0, "reavers_hunger:3 giant_slayer:5 reckless_charge:1");
+    assert(TalentTestLoss(0, FOE) == 165);
+}
+
+static int TalentTestDamageTo(TalentRole attacker, const char *attacker_group, const char *ranks, TalentRole victim) {
+    TalentTestBegin();
+    TalentTestSturdyHero(0, attacker);
+    if (attacker_group) TestAddGroup(&talent_battle.chars[0], attacker_group);
+    TalentTestSturdyHero(TALENT_TEST_ENEMY(0), victim);
+    TalentTestLearn(0, ranks);
+    return TalentTestLoss(0, TALENT_TEST_ENEMY(0));
+}
+
+static void TestVersusTalentsLookAtTheRoleOfTheTarget(void) {
+    assert(TalentTestDamageTo(TALENT_ROLE_BERSERKER, NULL, "giant_slayer:5", TALENT_ROLE_GIANT) == 1200);
+    assert(TalentTestDamageTo(TALENT_ROLE_BERSERKER, NULL, "giant_slayer:5", TALENT_ROLE_CREATURE) == 1200);
+    assert(TalentTestDamageTo(TALENT_ROLE_BERSERKER, NULL, "giant_slayer:5", TALENT_ROLE_GUARDIAN) == 1000);
+    assert(TalentTestDamageTo(TALENT_ROLE_BERSERKER, NULL, "giant_slayer:5", TALENT_ROLE_RANGER) == 1000);
+    assert(TalentTestDamageTo(TALENT_ROLE_ARCANE, NULL, "giant_slayer:5", TALENT_ROLE_GIANT) == 1000);
+    assert(TalentTestDamageTo(TALENT_ROLE_ARCANE, NULL, "melt_armor:3", TALENT_ROLE_GUARDIAN) == 1150);
+    assert(TalentTestDamageTo(TALENT_ROLE_ARCANE, NULL, "melt_armor:3", TALENT_ROLE_BERSERKER) == 1000);
+    assert(TalentTestDamageTo(TALENT_ROLE_GIANT, NULL, "keen_senses:5", TALENT_ROLE_RANGER) == 1200);
+    assert(TalentTestDamageTo(TALENT_ROLE_CREATURE, NULL, "keen_senses:5", TALENT_ROLE_ARCANE) == 1000);
+}
+
+static void TestGroupTalentsReachHeroesOfAnyRole(void) {
+    assert(TalentTestDamageTo(TALENT_ROLE_GUARDIAN, "Templar", "templar_order:3", TALENT_ROLE_ARCANE) == 1240);
+    assert(TalentTestDamageTo(TALENT_ROLE_RANGER, "Seeker", "templar_order:3", TALENT_ROLE_ARCANE) == 1240);
+    assert(TalentTestDamageTo(TALENT_ROLE_GUARDIAN, "Templar", "templar_order:3", TALENT_ROLE_RANGER) == 1000);
+    assert(TalentTestDamageTo(TALENT_ROLE_BERSERKER, NULL, "templar_order:3", TALENT_ROLE_ARCANE) == 1000);
+    assert(TalentTestDamageTo(TALENT_ROLE_ARCANE, "Tevinter", "tevinter_dominion:1", TALENT_ROLE_CREATURE) == 1200);
+    assert(TalentTestDamageTo(TALENT_ROLE_BERSERKER, "Tevinter", "tevinter_dominion:1", TALENT_ROLE_CREATURE) == 1000);
+    assert(TalentTestDamageTo(TALENT_ROLE_ARCANE, NULL, "tevinter_dominion:1", TALENT_ROLE_CREATURE) == 1000);
+    assert(TalentTestDamageTo(TALENT_ROLE_GIANT, "Spirit", "fade_touched:3", TALENT_ROLE_CREATURE) == 1120);
+
+    const Specialty sneaky[] = {SPEC_STEALTH, SPEC_FLANK};
+    for (int i = 0; i < 2; i++) {
+        TalentTestBegin();
+        TalentTestSturdyHero(0, TALENT_ROLE_BERSERKER);
+        TestAddSpecialty(&talent_battle.chars[0], sneaky[i]);
+        TalentTestSturdyHero(TALENT_TEST_ENEMY(0), TALENT_ROLE_CREATURE);
+        TalentTestLearn(0, "from_the_shadows:3");
+        assert(TalentTestLoss(0, TALENT_TEST_ENEMY(0)) == 1150);
+    }
+}
+
+static void TestFocusedCastingLeavesOutMagesWhoHitEveryone(void) {
+    TalentTestBegin();
+    TalentTestSturdyHero(0, TALENT_ROLE_ARCANE);
+    TalentTestSturdyHero(1, TALENT_ROLE_ARCANE);
+    TalentTestHitsRow(0);
+    TalentTestHitsAll(1);
+    TalentTestSturdyHero(TALENT_TEST_ENEMY(0), TALENT_ROLE_CREATURE);
+    TalentTestLearn(0, "focused_casting:5");
+    assert(TalentTestLoss(0, TALENT_TEST_ENEMY(0)) == 1150 && TalentTestLoss(1, TALENT_TEST_ENEMY(0)) == 1000);
+}
+
+static void TestOpportunistsPunishStunnedSlowedAndCursedEnemies(void) {
+    enum { FOE = TALENT_TEST_ENEMY(0) };
+    TalentTestBegin();
+    TalentTestSturdyHero(0, TALENT_ROLE_RANGER);
+    SimUnit *foe = TalentTestSturdyHero(FOE, TALENT_ROLE_CREATURE);
+    TalentTestLearn(0, "opportunist:5");
+    foe->cur_initiative = 50;
+    assert(TalentTestLoss(0, FOE) == 1000);
+    foe->cur_initiative = -50;
+    assert(TalentTestLoss(0, FOE) == 1200);
+    foe->cur_initiative = 0;
+    foe->stunned = true;
+    assert(TalentTestLoss(0, FOE) == 1200);
+    foe->curse_power = foe->curse_health = true;
+    assert(TalentTestLoss(0, FOE) == 1200);
+    foe->stunned = foe->curse_power = false;
+    assert(TalentTestLoss(0, FOE) == 1200);
+    foe->curse_health = false;
+    assert(TalentTestLoss(0, FOE) == 1000);
+}
+
+static void TestASlowedEnemyStaysAilingUntilTheirOwnTurnEnds(void) {
+    enum { FOE = TALENT_TEST_ENEMY(0) };
+    const bool stunned_too[] = {false, true};
+    for (int i = 0; i < (int)(sizeof(stunned_too) / sizeof(stunned_too[0])); i++) {
+        TalentTestBegin();
+        TalentTestSturdyHero(0, TALENT_ROLE_RANGER);
+        SimUnit *foe = TalentTestSturdyHero(FOE, TALENT_ROLE_CREATURE);
+        TalentTestLearn(0, "opportunist:5");
+        foe->cur_initiative = -50;
+        int order[SIM_UNIT_COUNT];
+        assert(SimRollRoundOrder(&talent_battle.sim, order) == 2 && foe->cur_initiative == 0);
+        assert(TalentTestLoss(0, FOE) == 1200);
+        foe->stunned = stunned_too[i];
+        TalentTestTurn(FOE);
+        assert(TalentTestLoss(0, FOE) == 1000);
+        assert(SimRollRoundOrder(&talent_battle.sim, order) == 2 && TalentTestLoss(0, FOE) == 1000);
+    }
+}
+
+static void TestTalentResistStopsAtTheUsualLimit(void) {
+    enum { FOE = TALENT_TEST_ENEMY(0) };
+    TalentTestBegin();
+    SimUnit *guardian = TalentTestSturdyHero(0, TALENT_ROLE_GUARDIAN);
+    SimUnit *berserker = TalentTestSturdyHero(1, TALENT_ROLE_BERSERKER);
+    TalentTestSturdyHero(FOE, TALENT_ROLE_CREATURE);
+    talent_battle.abilities[FOE].target = TARGET_ALL;
+    TalentTestLearn(0, "shield_wall:5 reckless_charge:1");
+    GearTestSwing(&talent_battle.sim, FOE);
+    assert(TALENT_TEST_HEALTH - guardian->health == 950 && TALENT_TEST_HEALTH - berserker->health == 1050);
+
+    guardian->gear.damage_resist_pct = 60;
+    assert(TalentTestLoss(FOE, 0) == 350);
+    guardian->gear.damage_resist_pct = 73;
+    assert(TalentTestLoss(FOE, 0) == 250);
+}
+
+static void TestLastStandHardensAGuardianAtHalfHealth(void) {
+    enum { FOE = TALENT_TEST_ENEMY(0), HALF = TALENT_TEST_HEALTH / 2 };
+    TalentTestBegin();
+    SimUnit *guardian = TalentTestSturdyHero(0, TALENT_ROLE_GUARDIAN);
+    TalentTestSturdyHero(FOE, TALENT_ROLE_CREATURE);
+    TalentTestLearn(0, "last_stand:1");
+    guardian->health = HALF + 1;
+    assert(TalentTestLoss(FOE, 0) == 1000);
+    guardian->health = HALF;
+    assert(TalentTestLoss(FOE, 0) == 500);
+    guardian->gear.damage_resist_pct = 40;
+    assert(TalentTestLoss(FOE, 0) == 250);
+}
+
+static void TestShieldBrothersCoverTheOthersWhileAGuardianStands(void) {
+    enum { FOE = TALENT_TEST_ENEMY(0) };
+    TalentTestBegin();
+    SimUnit *guardians[2] = {
+        TalentTestSturdyHero(0, TALENT_ROLE_GUARDIAN), TalentTestSturdyHero(2, TALENT_ROLE_GUARDIAN)
+    };
+    SimUnit *mage = TalentTestSturdyHero(1, TALENT_ROLE_ARCANE);
+    TalentTestSturdyHero(FOE, TALENT_ROLE_CREATURE);
+    TalentTestHitsAll(FOE);
+    TalentTestLearn(0, "shield_brothers:5");
+    assert(TalentTestLoss(FOE, 1) == 900 && TALENT_TEST_HEALTH - guardians[0]->health == 1000);
+    guardians[0]->health = 1;
+    TalentTestTurn(FOE);
+    assert(!guardians[0]->alive && TalentTestLoss(FOE, 1) == 900);
+    guardians[1]->health = 1;
+    TalentTestTurn(FOE);
+    assert(!guardians[1]->alive && mage->alive && TalentTestLoss(FOE, 1) == 1000);
+}
+
+static void TestStandFirmAddsToTheStunResist(void) {
+    BattleSim *s = TalentTestBegin();
+    SimUnit *guardian = TalentTestSturdyHero(0, TALENT_ROLE_GUARDIAN);
+    SimUnit *ranger = TalentTestSturdyHero(1, TALENT_ROLE_RANGER);
+    TalentTestLearn(0, "stand_firm:3");
+    assert(SimStunResistPct(s, guardian) == 45 && SimStunResistPct(s, ranger) == 0);
+    guardian->gear.stun_resist_pct = 20;
+    assert(SimStunResistPct(s, guardian) == 65 && SimSlowResistPct(s, guardian) == 0);
+}
+
+static void TestSecondWindHealsOnlyWhenAnEnemyHits(void) {
+    enum { FOE = TALENT_TEST_ENEMY(0), HEAL = 5000 };
+    BattleSim *s = TalentTestBegin();
+    SimUnit *guardian = TalentTestSturdyHero(0, TALENT_ROLE_GUARDIAN);
+    TalentTestSturdyHero(1, TALENT_ROLE_CREATURE);
+    TalentTestSturdyHero(FOE, TALENT_ROLE_CREATURE);
+    TalentTestHitsAll(FOE);
+    TalentTestLearn(0, "second_wind:5");
+    guardian->health = 50000;
+    TalentTestTurn(FOE);
+    assert(guardian->health == 50000 - TALENT_TEST_POWER + HEAL);
+    TalentTestTurn(FOE);
+    assert(guardian->health == 50000 + 2 * (HEAL - TALENT_TEST_POWER));
+
+    guardian->health = 50000;
+    SimAttack(s, 1, &SIM_RECIPE_DEFAULT, &(AttackRecipe){.target = RECIPE_TARGET_ONE_ALLY}, true, false);
+    assert(guardian->health == 50000 - TALENT_TEST_POWER);
+    guardian->curse_health = true;
+    TalentTestTurn(FOE);
+    assert(guardian->health == 50000 - 2 * TALENT_TEST_POWER);
+    guardian->curse_health = false;
+    guardian->health = TALENT_TEST_HEALTH;
+    TalentTestTurn(FOE);
+    assert(guardian->health == TALENT_TEST_HEALTH);
+    guardian->health = TALENT_TEST_POWER;
+    TalentTestTurn(FOE);
+    assert(!guardian->alive && guardian->health == 0);
+}
+
+static void TestRiposteAnswersAnAttackersTurnOnce(void) {
+    enum { FOE = TALENT_TEST_ENEMY(0), BLOW = 1500 };
+    int answers = 0;
+    for (int battle = 0; battle < TALENT_TEST_SEEDS; battle++) {
+        TalentTestBegin()->rng = TalentTestSeed(battle);
+        TalentTestSturdyHero(0, TALENT_ROLE_GUARDIAN);
+        SimUnit *foe = TalentTestSturdyHero(FOE, TALENT_ROLE_CREATURE);
+        StrCopy(talent_battle.abilities[FOE].key, sizeof(talent_battle.abilities[FOE].key), "damage_one_5x_150");
+        TalentTestLearn(0, "riposte:1");
+        TalentTestTurn(FOE);
+        int struck_back = TalentTestPerkActions("riposte");
+        assert(struck_back <= 1 && TALENT_TEST_HEALTH - foe->health == struck_back * BLOW);
+        answers += struck_back;
+    }
+    assert(TalentTestAbout(answers, 20));
+
+    BattleSim *s = TalentTestBegin();
+    SimUnit *guardian = TalentTestSturdyHero(0, TALENT_ROLE_GUARDIAN);
+    SimUnit *rival = TalentTestSturdyHero(FOE, TALENT_ROLE_GUARDIAN);
+    TalentTestLearn(0, "riposte:1 heavy_hand:3");
+    TalentTestLearn(1, "riposte:1 shield_wall:5");
+    guardian->talents.effects[TALENT_COUNTER_CHANCE] = rival->talents.effects[TALENT_COUNTER_CHANCE] = 100;
+    TalentTestTurn(FOE);
+    const BattleSimAction *answer = TalentTestOnlyPerkAction("riposte");
+    assert(answer->actor == 0 && answer->replay_attack && answer->target_count == 1);
+    assert(answer->targets[0].unit == FOE && answer->targets[0].health_delta == -1596);
+    assert(TALENT_TEST_HEALTH - guardian->health == TALENT_TEST_POWER);
+
+    s->action_count = 0;
+    guardian->stunned = true;
+    TalentTestTurn(FOE);
+    assert(TalentTestPerkActions("riposte") == 0);
+    guardian->stunned = false;
+    guardian->health = 1;
+    TalentTestTurn(FOE);
+    assert(!guardian->alive && TalentTestPerkActions("riposte") == 0);
+}
+
+static void TestSpikedArmorReturnsTheHealthReallyLost(void) {
+    enum { FOE = TALENT_TEST_ENEMY(0) };
+    TalentTestBegin();
+    SimUnit *guardian = TalentTestSturdyHero(0, TALENT_ROLE_GUARDIAN);
+    SimUnit *foe = TalentTestSturdyHero(FOE, TALENT_ROLE_CREATURE);
+    TalentTestLearn(0, "spiked_armor:1 shield_wall:5");
+    TalentTestTurn(FOE);
+    assert(TALENT_TEST_HEALTH - guardian->health == 950 && TALENT_TEST_HEALTH - foe->health == 142);
+    SimUnit *next_guardian = TalentTestSturdyHero(1, TALENT_ROLE_GUARDIAN);
+    next_guardian->talents = guardian->talents;
+    guardian->health = 40;
+    next_guardian->health = 60;
+    foe->health = 100;
+    TalentTestHitsAll(FOE);
+    TalentTestTurn(FOE);
+    assert(!guardian->alive && !next_guardian->alive && foe->health == 100 - 6 - 9);
+
+    TalentTestBegin();
+    guardian = TalentTestSturdyHero(0, TALENT_ROLE_GUARDIAN);
+    foe = TalentTestHero(FOE, TALENT_ROLE_CREATURE, TALENT_TEST_POWER, 150);
+    TalentTestLearn(0, "spiked_armor:1");
+    TalentTestTurn(FOE);
+    assert(!foe->alive && guardian->alive && SimTeamDead(&talent_battle.sim, 1));
+}
+
+static void TestOnlyTheFirstFallingGuardianIsUnyielding(void) {
+    enum { FOE = TALENT_TEST_ENEMY(0), HEALTH = 5000, LEFT = 1000 };
+    BattleSim *s = TalentTestBegin();
+    SimUnit *first = TalentTestHero(0, TALENT_ROLE_GUARDIAN, TALENT_TEST_POWER, HEALTH);
+    SimUnit *second = TalentTestHero(1, TALENT_ROLE_GUARDIAN, TALENT_TEST_POWER, HEALTH);
+    SimUnit *mage = TalentTestHero(2, TALENT_ROLE_ARCANE, TALENT_TEST_POWER, HEALTH);
+    TalentTestSturdyHero(FOE, TALENT_ROLE_CREATURE);
+    TalentTestHitsAll(FOE);
+    TalentTestLearn(0, "unyielding:1");
+    first->health = second->health = mage->health = 10;
+    TalentTestTurn(FOE);
+    assert(first->alive && first->health == LEFT && !second->alive && !mage->alive && s->fallen[0] == 2);
+    const BattleSimAction *raised = TalentTestOnlyPerkAction("unyielding");
+    assert(raised->targets[0].unit == 0 && raised->targets[0].health_delta == LEFT - SIM_HEALTH_LEFT_BY_SURVIVAL);
+    TalentTestTurn(FOE);
+    assert(!first->alive && s->fallen[0] == 3 && TalentTestPerkActions("unyielding") == 1);
+}
+
+static void TestNineLivesRaiseOneCreatureOnceAndCountAsNoFall(void) {
+    enum { FOE = TALENT_TEST_ENEMY(0), HEALTH = 5000, LEFT = 2000 };
+    BattleSim *s = TalentTestBegin();
+    SimUnit *tank = TalentTestHero(0, TALENT_ROLE_GUARDIAN, TALENT_TEST_POWER, 10);
+    SimUnit *creature = TalentTestHero(1, TALENT_ROLE_CREATURE, TALENT_TEST_POWER, HEALTH);
+    SimUnit *giant = TalentTestHero(SQUAD_SLOT_LARGE, TALENT_ROLE_GIANT, TALENT_TEST_POWER, HEALTH);
+    TalentTestSturdyHero(FOE, TALENT_ROLE_CREATURE);
+    TalentTestHitsAll(FOE);
+    TalentTestLearn(0, "nine_lives:1 avenge_the_pack:1");
+    creature->health = 10;
+    TalentTestTurn(FOE);
+    assert(!tank->alive && creature->alive && creature->health == LEFT && s->fallen[0] == 1);
+    assert(giant->power == TALENT_TEST_POWER && TalentTestPerkActions("avenge_the_pack") == 0);
+    giant->health = 10;
+    TalentTestTurn(FOE);
+    assert(!giant->alive && creature->power == 1500 && TalentTestPerkActions("nine_lives") == 1);
+
+    TalentTestBegin();
+    creature = TalentTestHero(0, TALENT_ROLE_CREATURE, TALENT_TEST_POWER, HEALTH);
+    TalentTestSturdyHero(FOE, TALENT_ROLE_RANGER);
+    TalentTestLearn(0, "nine_lives:1");
+    SimAttack(&talent_battle.sim, FOE, &SIM_RECIPE_DEFAULT, &(AttackRecipe){.assassinate_pct = 100}, true, false);
+    assert(creature->alive && creature->health == LEFT);
+}
+
+static void TestRelentlessGrowsWithEveryTurnSpentAttacking(void) {
+    enum { FOE = TALENT_TEST_ENEMY(0) };
+    BattleSim *s = TalentTestBegin();
+    SimUnit *berserker = TalentTestSturdyHero(0, TALENT_ROLE_BERSERKER);
+    SimUnit *foe = TalentTestSturdyHero(FOE, TALENT_ROLE_CREATURE);
+    TalentTestLearn(0, "relentless:1");
+    const int damage[] = {1000, 1080, 1160, 1240, 1320, 1400, 1400};
+    for (int turn = 0; turn < 7; turn++) {
+        if (turn == 2) {
+            berserker->stunned = true;
+            TalentTestTurn(0);
+        }
+        int before = foe->health;
+        TalentTestTurn(0);
+        assert(before - foe->health == damage[turn]);
+    }
+    assert(berserker->power == TALENT_TEST_POWER && s->units[FOE].talents.ramp_damage_pct == 0);
+}
+
+static void TestRampageGrantsOneMoreAttackATurn(void) {
+    TalentTestBegin();
+    TalentTestSturdyHero(0, TALENT_ROLE_BERSERKER);
+    SimUnit *foes[4];
+    for (int slot = 0; slot < 4; slot++)
+        foes[slot] = TalentTestHero(TALENT_TEST_ENEMY(slot), TALENT_ROLE_CREATURE, TALENT_TEST_POWER, 500);
+    TalentTestLearn(0, "rampage:1");
+    TalentTestTurn(0);
+    assert(foes[0]->alive + foes[1]->alive + foes[2]->alive + foes[3]->alive == 2);
+    assert(TalentTestOnlyPerkAction("rampage")->replay_attack);
+
+    BattleSim *s = TalentTestBegin();
+    TalentTestSturdyHero(0, TALENT_ROLE_BERSERKER);
+    TalentTestHero(TALENT_TEST_ENEMY(0), TALENT_ROLE_CREATURE, TALENT_TEST_POWER, 1500);
+    TalentTestLearn(0, "rampage:1");
+    TalentTestTurn(0);
+    assert(s->action_count == 1 && TalentTestPerkActions("rampage") == 0);
+    TalentTestTurn(0);
+    assert(SimTeamDead(s, 1) && TalentTestPerkActions("rampage") == 0);
+}
+
+static void TestBloodFrenzyDoublesDamageAtHalfHealth(void) {
+    enum { FOE = TALENT_TEST_ENEMY(0), HALF = TALENT_TEST_HEALTH / 2 };
+    TalentTestBegin();
+    SimUnit *berserker = TalentTestSturdyHero(0, TALENT_ROLE_BERSERKER);
+    TalentTestSturdyHero(FOE, TALENT_ROLE_CREATURE);
+    TalentTestLearn(0, "blood_frenzy:1");
+    berserker->health = HALF + 1;
+    assert(TalentTestLoss(0, FOE) == 1000);
+    berserker->health = HALF;
+    assert(TalentTestLoss(0, FOE) == 2000);
+}
+
+static void TestLifestealFollowsTheHealthReallyTaken(void) {
+    enum { FOE = TALENT_TEST_ENEMY(0), WOUNDED = 10000 };
+    const struct {
+        TalentRole role;
+        const char *group, *ranks;
+        int damage, healed;
+    } cases[] = {
+        {TALENT_ROLE_BERSERKER, "Reavers", "reavers_hunger:3", 1150, 172},
+        {TALENT_ROLE_ARCANE, "Blood_Mage", "blood_magic:3", 1090, 163},
+    };
+    for (int i = 0; i < 2; i++) {
+        TalentTestBegin();
+        SimUnit *drinker = TalentTestSturdyHero(0, cases[i].role);
+        TestAddGroup(&talent_battle.chars[0], cases[i].group);
+        SimUnit *foe = TalentTestSturdyHero(FOE, TALENT_ROLE_CREATURE);
+        TalentTestLearn(0, cases[i].ranks);
+        drinker->health = WOUNDED;
+        assert(TalentTestLoss(0, FOE) == cases[i].damage && drinker->health == WOUNDED + cases[i].healed);
+        drinker->curse_health = true;
+        TalentTestLoss(0, FOE);
+        assert(drinker->health == WOUNDED + cases[i].healed);
+        drinker->curse_health = false;
+        drinker->health = drinker->max_health - 5;
+        TalentTestLoss(0, FOE);
+        assert(drinker->health == drinker->max_health);
+        drinker->health = WOUNDED;
+        foe->health = 200;
+        TalentTestLoss(0, FOE);
+        assert(!foe->alive && drinker->health == WOUNDED + 30);
+    }
+}
+
+static int TalentTestRepeats(TalentRole role, const char *ranks, const char *perk) {
+    int repeats = 0;
+    for (int battle = 0; battle < TALENT_TEST_SEEDS; battle++) {
+        TalentTestBegin()->rng = TalentTestSeed(battle);
+        TalentTestSturdyHero(role == TALENT_ROLE_GIANT ? SQUAD_SLOT_LARGE : 0, role);
+        TalentTestSturdyHero(TALENT_TEST_ENEMY(0), TALENT_ROLE_CREATURE);
+        TalentTestLearn(0, ranks);
+        TalentTestTurn(role == TALENT_ROLE_GIANT ? SQUAD_SLOT_LARGE : 0);
+        int repeated = perk ? TalentTestPerkActions(perk) : 0;
+        int lost = TALENT_TEST_HEALTH - talent_battle.sim.units[TALENT_TEST_ENEMY(0)].health;
+        assert(repeated <= 1 && lost == (1 + repeated) * TALENT_TEST_POWER);
+        repeats += repeated;
+    }
+    return repeats;
+}
+
+static void TestRepeatPerksRollTheirStatedChance(void) {
+    assert(TalentTestAbout(TalentTestRepeats(TALENT_ROLE_RANGER, "pinning_shot:1", "pinning_shot"), 25));
+    const char *quick_drainer = "draining_shot:1 quick_hands:3";
+    assert(TalentTestAbout(TalentTestRepeats(TALENT_ROLE_RANGER, quick_drainer, "draining_shot"), 34));
+    assert(TalentTestAbout(TalentTestRepeats(TALENT_ROLE_ARCANE, "arcane_echo:1", "arcane_echo"), 25));
+    assert(TalentTestAbout(TalentTestRepeats(TALENT_ROLE_GIANT, "titans_fury:1", "titans_fury"), 40));
+    assert(TalentTestRepeats(TALENT_ROLE_CREATURE, "titans_fury:1", "titans_fury") == 0);
+    assert(TalentTestRepeats(TALENT_ROLE_RANGER, "quick_hands:3", NULL) == 0);
+}
+
+static SimUnit *TalentTestRepeater(TalentRole role, const char *ranks) {
+    TalentTestBegin();
+    SimUnit *hero = TalentTestSturdyHero(0, role);
+    TalentTestLearn(0, ranks);
+    hero->talents.effects[TALENT_AGAIN_CHANCE] = 100;
+    return hero;
+}
+
+static void TestAGiantWispNeverAttacksWithTitansFury(void) {
+    enum { FOE = TALENT_TEST_ENEMY(0) };
+    TalentTestBegin();
+    SimUnit *wisp = TalentTestSturdyHero(SQUAD_SLOT_LARGE, TALENT_ROLE_GIANT);
+    Ability *ability = &talent_battle.abilities[SQUAD_SLOT_LARGE];
+    StrCopy(ability->key, sizeof(ability->key), "WISP_ATTACK_ABILITY_KEY");
+    SimUnit *foe = TalentTestSturdyHero(FOE, TALENT_ROLE_CREATURE);
+    TalentTestLearn(0, "titans_fury:1");
+    wisp->talents.effects[TALENT_AGAIN_CHANCE] = 0;
+    TalentTestTurn(SQUAD_SLOT_LARGE);
+    assert(foe->health == TALENT_TEST_HEALTH);
+    wisp->talents.effects[TALENT_AGAIN_CHANCE] = 100;
+    TalentTestTurn(SQUAD_SLOT_LARGE);
+    assert(foe->health == TALENT_TEST_HEALTH);
+}
+
+static void TestDrainingShotAlwaysDrainsForAHeroWithARarerDrainOfTheirOwn(void) {
+    int drained = 0;
+    for (int battle = 0; battle < TALENT_TEST_SEEDS; battle++) {
+        SimUnit *ranger = TalentTestRepeater(TALENT_ROLE_RANGER, "draining_shot:1");
+        SimUnit *foe = TalentTestSturdyHero(TALENT_TEST_ENEMY(0), TALENT_ROLE_CREATURE);
+        Ability *ability = &talent_battle.abilities[0];
+        StrCopy(ability->key, sizeof(ability->key), "attack_all_chance20_stun_heavyslow_curseboth_powerdrain50");
+        TalentTestHitsAll(0);
+        talent_battle.sim.rng = TalentTestSeed(battle);
+        TalentTestTurn(0);
+        drained += foe->power <= TALENT_TEST_POWER - ranger->power * 40 / 100;
+    }
+    assert(drained == TALENT_TEST_SEEDS);
+}
+
+static void TestTheSecondStrikeOfPinningShotStunsEachEnemyOnce(void) {
+    SimUnit *ranger = TalentTestRepeater(TALENT_ROLE_RANGER, "pinning_shot:1");
+    SimUnit *foe = TalentTestSturdyHero(TALENT_TEST_ENEMY(0), TALENT_ROLE_CREATURE);
+    assert(ranger->talents.effects[TALENT_AGAIN_STUN] == 50);
+    ranger->talents.effects[TALENT_AGAIN_STUN] = 100;
+    TalentTestTurn(0);
+    assert(foe->stunned && TALENT_TEST_HEALTH - foe->health == 2 * TALENT_TEST_POWER);
+    TalentTestTurn(TALENT_TEST_ENEMY(0));
+    assert(!foe->stunned && ranger->health == TALENT_TEST_HEALTH);
+    TalentTestTurn(0);
+    assert(!foe->stunned && TALENT_TEST_HEALTH - foe->health == 4 * TALENT_TEST_POWER);
+
+    int stuns = 0;
+    for (int battle = 0; battle < TALENT_TEST_SEEDS; battle++) {
+        TalentTestRepeater(TALENT_ROLE_RANGER, "pinning_shot:1");
+        foe = TalentTestSturdyHero(TALENT_TEST_ENEMY(0), TALENT_ROLE_GUARDIAN);
+        TalentTestLearn(1, "stand_firm:2");
+        talent_battle.sim.rng = TalentTestSeed(battle);
+        TalentTestTurn(0);
+        stuns += foe->stunned;
+    }
+    assert(TalentTestAbout(stuns, 35));
+}
+
+static void TestTheSecondStrikeOfDrainingShotDrainsPower(void) {
+    SimUnit *ranger = TalentTestRepeater(TALENT_ROLE_RANGER, "draining_shot:1");
+    SimUnit *foe = TalentTestSturdyHero(TALENT_TEST_ENEMY(0), TALENT_ROLE_CREATURE);
+    ranger->power = 500;
+    TalentTestTurn(0);
+    assert(foe->power == TALENT_TEST_POWER - 200);
+    foe->power = 150;
+    TalentTestTurn(0);
+    assert(foe->power == 0);
+    foe->power = TALENT_TEST_POWER;
+    ranger->talents.effects[TALENT_AGAIN_CHANCE] = 0;
+    TalentTestTurn(0);
+    assert(foe->power == TALENT_TEST_POWER);
+}
+
+static void TestTheSecondStrikeOfThroatcutterKillsAnyoneButGiants(void) {
+    SimUnit *ranger = TalentTestRepeater(TALENT_ROLE_RANGER, "throatcutter:1");
+    SimUnit *foe = TalentTestSturdyHero(TALENT_TEST_ENEMY(0), TALENT_ROLE_GUARDIAN);
+    assert(ranger->talents.effects[TALENT_AGAIN_KILL] == 20);
+    ranger->talents.effects[TALENT_AGAIN_KILL] = 100;
+    ranger->talents.effects[TALENT_AGAIN_CHANCE] = 0;
+    TalentTestTurn(0);
+    assert(foe->alive);
+    ranger->talents.effects[TALENT_AGAIN_CHANCE] = 100;
+    TalentTestTurn(0);
+    assert(!foe->alive);
+
+    ranger = TalentTestRepeater(TALENT_ROLE_RANGER, "throatcutter:1");
+    ranger->talents.effects[TALENT_AGAIN_KILL] = 100;
+    SimUnit *giant = TalentTestSturdyHero(TALENT_TEST_ENEMY(SQUAD_SLOT_LARGE), TALENT_ROLE_GIANT);
+    TalentTestTurn(0);
+    assert(giant->alive && TALENT_TEST_HEALTH - giant->health == 2 * TALENT_TEST_POWER);
+
+    int kills = 0;
+    for (int battle = 0; battle < TALENT_TEST_SEEDS; battle++) {
+        TalentTestRepeater(TALENT_ROLE_RANGER, "throatcutter:1");
+        foe = TalentTestSturdyHero(TALENT_TEST_ENEMY(0), TALENT_ROLE_CREATURE);
+        talent_battle.sim.rng = TalentTestSeed(battle);
+        TalentTestTurn(0);
+        kills += !foe->alive;
+    }
+    assert(TalentTestAbout(kills, 20));
+}
+
+static void TestAmbushAlwaysRepeatsTheFirstRangerAttackOnly(void) {
+    int later_repeats = 0;
+    for (int battle = 0; battle < TALENT_TEST_SEEDS; battle++) {
+        BattleSim *s = TalentTestBegin();
+        s->rng = TalentTestSeed(battle);
+        TalentTestSturdyHero(0, TALENT_ROLE_RANGER);
+        TalentTestSturdyHero(1, TALENT_ROLE_RANGER);
+        TalentTestSturdyHero(2, TALENT_ROLE_BERSERKER);
+        SimUnit *foe = TalentTestSturdyHero(TALENT_TEST_ENEMY(0), TALENT_ROLE_CREATURE);
+        TalentTestLearn(0, "ambush:1");
+        TalentTestTurn(2);
+        assert(TalentTestPerkActions("ambush") == 0 && !s->talent_once[0].attacked_again);
+        TalentTestTurn(1);
+        assert(TalentTestPerkActions("ambush") == 1);
+        assert(TALENT_TEST_HEALTH - foe->health == 3 * TALENT_TEST_POWER);
+        TalentTestTurn(0);
+        later_repeats += TalentTestPerkActions("ambush") - 1;
+    }
+    assert(TalentTestAbout(later_repeats, 25));
+}
+
+static void TestArcaneEchoRepeatsTheAttackButNotItsBonuses(void) {
+    GearTestReset();
+    int charm = GearTestDef(GEAR_STAT_CRIT, 3, GEAR_ON_SELF_ATTACK, PASSIVE_SCOPE_SELF, GEAR_BASIS_BASE);
+    SimUnit *mage = TalentTestRepeater(TALENT_ROLE_ARCANE, "arcane_echo:1");
+    talent_battle.chars[0].gear.defs[0] = (short)(charm + 1);
+    Ability *spell = &talent_battle.abilities[0];
+    StrCopy(spell->key, sizeof(spell->key), "ABILITY_DAMAGE_ALL_GAINPOWER");
+    TalentTestHitsAll(0);
+    SimUnit *foes[2] = {
+        TalentTestSturdyHero(TALENT_TEST_ENEMY(0), TALENT_ROLE_CREATURE),
+        TalentTestSturdyHero(TALENT_TEST_ENEMY(1), TALENT_ROLE_CREATURE)
+    };
+    TalentTestTurn(0);
+    assert(TalentTestOnlyPerkAction("arcane_echo")->target_count == 2);
+    for (int i = 0; i < 2; i++) assert(TALENT_TEST_HEALTH - foes[i]->health == 1000 + 1250);
+    assert(mage->power == 1250 && mage->crit_pct == 3.0f);
+    GearTestReset();
+}
+
+static void TestARepeatedAttackGivesNoPerHitHealOrCrit(void) {
+    float crit_pct[2];
+    int health[2];
+    for (int repeats = 0; repeats < 2; repeats++) {
+        SimUnit *ranger = TalentTestRepeater(TALENT_ROLE_RANGER, "ambush:1");
+        SimUnit *foe = TalentTestSturdyHero(TALENT_TEST_ENEMY(0), TALENT_ROLE_CREATURE);
+        Ability *flurry = &talent_battle.abilities[0];
+        StrCopy(flurry->key, sizeof(flurry->key), "damage_one_10x_heal5_crit2_small_chance_neg_ailment");
+        if (!repeats) memset(&ranger->talents, 0, sizeof(ranger->talents));
+        ranger->health = 10000;
+        TalentTestTurn(0);
+        assert(TalentTestPerkActions("ambush") == repeats && foe->health < TALENT_TEST_HEALTH);
+        crit_pct[repeats] = ranger->crit_pct;
+        health[repeats] = ranger->health;
+    }
+    assert(crit_pct[0] > 0.0f && crit_pct[0] == crit_pct[1] && health[0] > 10000 && health[0] == health[1]);
+}
+
+static void TestFistOfTheMakerStunsTheStrongestEnemyItCan(void) {
+    BattleSim *s = TalentTestBegin();
+    TalentTestSturdyHero(0, TALENT_ROLE_ARCANE);
+    TalentTestHitsAll(0);
+    SimUnit *weak = TalentTestHero(TALENT_TEST_ENEMY(0), TALENT_ROLE_CREATURE, 300, TALENT_TEST_HEALTH);
+    SimUnit *strong = TalentTestHero(TALENT_TEST_ENEMY(1), TALENT_ROLE_GUARDIAN, 500, TALENT_TEST_HEALTH);
+    SimUnit *immune = TalentTestHero(TALENT_TEST_ENEMY(2), TALENT_ROLE_CREATURE, 900, TALENT_TEST_HEALTH);
+    TalentTestLearn(0, "fist_of_the_maker:1");
+    TalentTestLearn(1, "stand_firm:3");
+    weak->gear.stun_immune = strong->gear.stun_immune = immune->gear.stun_immune = true;
+    TalentTestTurn(0);
+    assert(!weak->stunned && !strong->stunned && !immune->stunned && TalentTestPerkActions("fist_of_the_maker") == 0);
+
+    weak->gear.stun_immune = strong->gear.stun_immune = false;
+    TalentTestTurn(0);
+    assert(strong->stunned && !weak->stunned && !immune->stunned);
+    const BattleSimAction *stun = TalentTestOnlyPerkAction("fist_of_the_maker");
+    assert(stun->ailments == AIL_STUNNED && stun->target_count == 1 && stun->targets[0].unit == TALENT_TEST_ENEMY(1));
+    strong->stunned = false;
+    TalentTestTurn(0);
+    assert(!strong->stunned && !weak->stunned && TalentTestPerkActions("fist_of_the_maker") == 1);
+    assert(s->talent_once[0].stunned && !s->talent_once[1].stunned);
+}
+
+static void TestADeadMageStunsNoOne(void) {
+    BattleSim *s = TalentTestBegin();
+    SimUnit *mage = TalentTestHero(0, TALENT_ROLE_ARCANE, TALENT_TEST_POWER, 1);
+    TalentTestHitsAll(0);
+    SimUnit *foe = TalentTestSturdyHero(TALENT_TEST_ENEMY(0), TALENT_ROLE_CREATURE);
+    TalentTestLearn(0, "fist_of_the_maker:1");
+    mage->alive = false;
+    const AttackRecipe hit = {0};
+    SimTalentStun(s, 0, &hit, &(BattleSimTarget){.unit = TALENT_TEST_ENEMY(0)}, 1);
+    assert(!foe->stunned && !s->talent_once[0].stunned);
+    mage->alive = true;
+    SimTalentStun(s, 0, &hit, &(BattleSimTarget){.unit = TALENT_TEST_ENEMY(0)}, 1);
+    assert(foe->stunned && s->talent_once[0].stunned);
+}
+
+static void TestWalkingBombHurtsTheRestOnceAndNeverChains(void) {
+    BattleSim *s = TalentTestBegin();
+    TalentTestSturdyHero(0, TALENT_ROLE_ARCANE);
+    TalentTestHitsRow(0);
+    SimUnit *struck = TalentTestHero(TALENT_TEST_ENEMY(0), TALENT_ROLE_CREATURE, TALENT_TEST_POWER, 900);
+    SimUnit *caught = TalentTestHero(TALENT_TEST_ENEMY(2), TALENT_ROLE_CREATURE, TALENT_TEST_POWER, 1500);
+    SimUnit *giant = TalentTestSturdyHero(TALENT_TEST_ENEMY(SQUAD_SLOT_LARGE), TALENT_ROLE_GIANT);
+    TalentTestLearn(0, "walking_bomb:1 arcane_might:5");
+    TalentTestTurn(0);
+    const BattleSimAction *blast = TalentTestOnlyPerkAction("walking_bomb");
+    assert(!struck->alive && !caught->alive && blast->target_count == 2);
+    assert(TALENT_TEST_HEALTH - giant->health == 1100 && s->fallen[1] == 2);
+    TalentTestTurn(0);
+    assert(TALENT_TEST_HEALTH - giant->health == 2200 && TalentTestPerkActions("walking_bomb") == 1);
+    giant->gear.damage_resist_pct = 50;
+    TalentTestHero(TALENT_TEST_ENEMY(0), TALENT_ROLE_CREATURE, TALENT_TEST_POWER, 900);
+    int before = giant->health;
+    TalentTestTurn(0);
+    assert(before - giant->health == 550);
+}
+
+static void TestAvengersGainPowerWhenOneOfThePackFalls(void) {
+    enum { FOE = TALENT_TEST_ENEMY(0) };
+    TalentTestBegin();
+    SimUnit *creatures[2] = {
+        TalentTestSturdyHero(0, TALENT_ROLE_CREATURE), TalentTestSturdyHero(1, TALENT_ROLE_CREATURE)
+    };
+    SimUnit *mage = TalentTestSturdyHero(2, TALENT_ROLE_ARCANE);
+    SimUnit *cursed = TalentTestSturdyHero(3, TALENT_ROLE_CREATURE);
+    SimUnit *giant = TalentTestSturdyHero(SQUAD_SLOT_LARGE, TALENT_ROLE_GIANT);
+    SimUnit *foe = TalentTestSturdyHero(FOE, TALENT_ROLE_CREATURE);
+    TalentTestHitsAll(FOE);
+    TalentTestLearn(0, "avenge_the_pack:1");
+    TalentTestLearn(1, "avenge_the_pack:1");
+    creatures[0]->power = 1200;
+    mage->health = 1;
+    TalentTestTurn(FOE);
+    assert(!mage->alive && creatures[0]->power == 1200 && TalentTestPerkActions("avenge_the_pack") == 0);
+    creatures[1]->health = 1;
+    cursed->curse_power = true;
+    TalentTestTurn(FOE);
+    assert(!creatures[1]->alive && creatures[0]->power == 1700 && giant->power == 1500);
+    assert(cursed->power == TALENT_TEST_POWER && foe->power == TALENT_TEST_POWER);
+    assert(TalentTestOnlyPerkAction("avenge_the_pack")->target_count == 2);
+    creatures[0]->health = cursed->health = 1;
+    TalentTestTurn(FOE);
+    assert(giant->alive && giant->power == 2500);
+}
+
+static void TestFeastingBeastsHealAndGrowWhenAnEnemyFalls(void) {
+    BattleSim *s = TalentTestBegin();
+    SimUnit *mage = TalentTestSturdyHero(0, TALENT_ROLE_ARCANE);
+    SimUnit *creature = TalentTestSturdyHero(1, TALENT_ROLE_CREATURE);
+    SimUnit *cursed = TalentTestSturdyHero(3, TALENT_ROLE_CREATURE);
+    SimUnit *giant = TalentTestSturdyHero(SQUAD_SLOT_LARGE, TALENT_ROLE_GIANT);
+    TalentTestHero(TALENT_TEST_ENEMY(0), TALENT_ROLE_CREATURE, TALENT_TEST_POWER, 10);
+    TalentTestHero(TALENT_TEST_ENEMY(1), TALENT_ROLE_CREATURE, TALENT_TEST_POWER, 10);
+    TalentTestSturdyHero(TALENT_TEST_ENEMY(2), TALENT_ROLE_CREATURE);
+    TalentTestHitsAll(0);
+    TalentTestLearn(0, "feast:1");
+    mage->health = creature->health = cursed->health = 10000;
+    giant->health = TALENT_TEST_HEALTH - 5;
+    cursed->curse_health = cursed->curse_power = true;
+    TalentTestTurn(0);
+    assert(s->fallen[1] == 2 && TalentTestOnlyPerkAction("feast")->target_count == 2);
+    assert(creature->health == 60000 && creature->power == 1500);
+    assert(giant->health == TALENT_TEST_HEALTH && giant->power == 1500);
+    assert(cursed->health == 10000 && cursed->power == TALENT_TEST_POWER);
+    assert(mage->health == 10000 && mage->power == TALENT_TEST_POWER);
+}
+
+static void TestHeroesWhoNeverAttackGetNoAttackFromTalents(void) {
+    enum { FOE = TALENT_TEST_ENEMY(0) };
+    TalentTestBegin();
+    SimUnit *healer = TalentTestSturdyHero(0, TALENT_ROLE_ARCANE);
+    SimUnit *banner = TalentTestSturdyHero(1, TALENT_ROLE_GUARDIAN);
+    SimUnit *foe = TalentTestSturdyHero(FOE, TALENT_ROLE_CREATURE);
+    talent_battle.abilities[0].mechanics = talent_battle.abilities[1].mechanics = ABILITY_ATTACK_NONE;
+    StrCopy(talent_battle.abilities[0].key, sizeof(talent_battle.abilities[0].key), "damage_all_drainpower_cursepower");
+    TalentTestHitsAll(FOE);
+    TalentTestLearn(0, "arcane_echo:1 fist_of_the_maker:1 riposte:1");
+    healer->talents.effects[TALENT_AGAIN_CHANCE] = banner->talents.effects[TALENT_COUNTER_CHANCE] = 100;
+    TalentTestTurn(0);
+    assert(foe->curse_power && !foe->stunned && !talent_battle.sim.talent_once[0].stunned);
+    TalentTestTurn(FOE);
+    assert(foe->health == TALENT_TEST_HEALTH);
+}
+
+static void TestGuardiansCannotAnswerAHiddenAttacker(void) {
+    enum { FOE = TALENT_TEST_ENEMY(0) };
+    TalentTestBegin();
+    SimUnit *guardian = TalentTestSturdyHero(0, TALENT_ROLE_GUARDIAN);
+    SimUnit *foe = TalentTestSturdyHero(FOE, TALENT_ROLE_CREATURE);
+    TalentTestLearn(0, "riposte:1 spiked_armor:1 second_wind:5");
+    guardian->talents.effects[TALENT_COUNTER_CHANCE] = 100;
+    foe->gear.stealth = true;
+    TalentTestTurn(FOE);
+    assert(TALENT_TEST_HEALTH - guardian->health == TALENT_TEST_POWER && foe->health == TALENT_TEST_HEALTH);
+    guardian->gear.perceptive = true;
+    TalentTestTurn(FOE);
+    assert(TALENT_TEST_HEALTH - foe->health == 150 + 1500);
+}
+
+static void TestOnlyStatTalentsWorkAgainstAGuildBoss(void) {
+    static BattleRoster player, boss;
+    static BattleSim sim;
+    memset(&player, 0, sizeof(player));
+    for (int slot = 0; slot < 2; slot++) {
+        TestCharacter(
+            &player.chars[slot], &player.abilities[slot], "pack", "ABILITY_DAMAGE_ONE", TARGET_ONE, 1000, 1000
+        );
+        player.present[slot] = true;
+    }
+    player.talents = TalentTestBuild("feral_might:5 pack_bond:5 keen_senses:5 nine_lives:1 avenge_the_pack:1");
+    assert(GuildBossRoster(&boss, GuildBossAt(0)) && boss.stat_talents_only);
+    RenownTestSetUp(&sim, &player, &boss);
+    SimTalents kept = sim.units[0].talents;
+    assert(kept.effects[TALENT_POWER] == 25 && kept.effects[TALENT_HEALTH] == 20 && kept.versus_count == 0);
+    assert(kept.effects[TALENT_SURVIVE_HEALTH] == 0 && kept.effects[TALENT_ALLY_FALL_POWER] == 0);
+    int boss_power = sim.units[TALENT_TEST_ENEMY(SQUAD_SLOT_LARGE)].power, powered = sim.units[0].power;
+
+    boss.stat_talents_only = false;
+    RenownTestSetUp(&sim, &player, &boss);
+    assert(sim.units[0].talents.effects[TALENT_SURVIVE_HEALTH] == 40 && sim.units[0].talents.versus_count == 1);
+    assert(sim.units[0].power == powered && sim.units[TALENT_TEST_ENEMY(SQUAD_SLOT_LARGE)].power == boss_power);
+
+    TalentBuild stats = TalentStatsOnly(&player.talents);
+    TalentBuild expected = TalentTestBuild("feral_might:5 pack_bond:5");
+    assert(!memcmp(&stats, &expected, sizeof(stats)));
+}
+
+static BattlePlay *TalentTestStage(void) {
+    static BattlePlay bp;
+    memset(&bp, 0, sizeof(bp));
+    bp.state = BP_ACT_DELAY;
+    bp.speed_mult = bp.slowmo = 1.0f;
+    for (int idx = 0; idx < SIM_UNIT_COUNT; idx++) {
+        const SimUnit *u = &talent_battle.sim.units[idx];
+        const BattleSpot *spot = BpSpot(idx / SQUAD_SLOT_COUNT, idx % SQUAD_SLOT_COUNT);
+        Vector3 home = {spot->x, BATTLE_MARKER_Y, spot->z};
+        *BpUnitAt(&bp, idx) = (BpUnit){
+            .health = u->health,
+            .max_health = u->max_health,
+            .power = u->power,
+            .start_power = u->power,
+            .pos = home,
+            .home = home,
+        };
+    }
+    return &bp;
+}
+
+static Battle *TalentTestSilentBattle(void) {
+    static Battle b;
+    static BattleSfx silent[3];
+    static const char *const names[] = {"gui_fx_heal", "gui_fx_power_up", "vfx_critical_hit"};
+    memset(&b, 0, sizeof(b));
+    for (int i = 0; i < 3; i++) {
+        silent[i] = (BattleSfx){0};
+        StrCopy(silent[i].name, sizeof(silent[i].name), names[i]);
+    }
+    b.sfx = silent;
+    b.sfx_count = b.sfx_capacity = 3;
+    for (int side = 0; side < 2; side++)
+        for (int slot = 0; slot < SQUAD_SLOT_COUNT; slot++) b.unit_audio[side][slot].bound = true;
+    return &b;
+}
+
+static void TalentTestWatchToTheEnd(BattlePlay *bp, Battle *b) {
+    enum { MOST_FRAMES = 20000 };
+    bp->sim = talent_battle.sim;
+    for (int frame = 0; bp->state != BP_ACT_DELAY || bp->action < bp->sim.action_count; frame++) {
+        assert(frame < MOST_FRAMES);
+        BattlePlayUpdate(bp, b, 0.02f);
+    }
+}
+
+static void TestTalentHealsShowOnlyASmallNumber(void) {
+    enum { FOE = TALENT_TEST_ENEMY(0), WOUNDED = 10000 };
+    const struct {
+        TalentRole role;
+        const char *group, *ranks;
+        int attacker, healed;
+    } cases[] = {
+        {TALENT_ROLE_GUARDIAN, NULL, "second_wind:5", FOE, 5000},
+        {TALENT_ROLE_BERSERKER, "Reavers", "reavers_hunger:3", 0, 172},
+        {TALENT_ROLE_ARCANE, "Blood_Mage", "blood_magic:3", 0, 163},
+    };
+    for (int i = 0; i < 3; i++) {
+        BattleSim *s = TalentTestBegin();
+        SimUnit *hero = TalentTestSturdyHero(0, cases[i].role);
+        if (cases[i].group) TestAddGroup(&talent_battle.chars[0], cases[i].group);
+        TalentTestSturdyHero(FOE, TALENT_ROLE_CREATURE);
+        TalentTestLearn(0, cases[i].ranks);
+        hero->health = WOUNDED;
+        BattlePlay *bp = TalentTestStage();
+        Battle *b = TalentTestSilentBattle();
+        TalentTestTurn(cases[i].attacker);
+        bp->sim = *s;
+        assert(s->action_count == 2 && s->actions[0].replay_attack && BpIsQuietHeal(&s->actions[1]));
+
+        BpApplyCurrentAction(bp, b);
+        assert(bp->action == 1 && bp->units[0][0].health == hero->health);
+        assert(bp->message_count == 1 && ShownMessage(bp, BP_MSG_DAMAGE) && !ShownMessage(bp, BP_MSG_HEAL));
+        assert(bp->callout_count == 1 && bp->callouts[0].unit == 0 && !bp->callouts[0].perk);
+        assert(bp->callouts[0].health_delta == cases[i].healed && !BpCalloutIsName(&bp->callouts[0]));
+        char text[16];
+        BattleUiCalloutText(&bp->callouts[0], text, sizeof(text));
+        assert(!strcmp(text, TextFormat("+%d", cases[i].healed)));
+    }
+}
+
+static BpUnit *TalentTestWatchASavingBlow(BattlePlay **played, Battle **stage, TalentRole role, const char *ranks) {
+    enum { FOE = TALENT_TEST_ENEMY(0), HEALTH = 5000 };
+    static ModelAnimation clips[2];
+    static const char *const clip_names[2] = {"death", "hit"};
+    for (int i = 0; i < 2; i++) {
+        clips[i] = (ModelAnimation){.frameCount = 30};
+        StrCopy(clips[i].name, sizeof(clips[i].name), clip_names[i]);
+    }
+    TalentTestBegin();
+    SimUnit *hero = TalentTestHero(0, role, TALENT_TEST_POWER, HEALTH);
+    TalentTestSturdyHero(FOE, TALENT_ROLE_CREATURE);
+    TalentTestLearn(0, ranks);
+    hero->health = 10;
+    BattlePlay *bp = *played = TalentTestStage();
+    Battle *b = *stage = TalentTestSilentBattle();
+    b->squads.clips[0][0] = clips;
+    b->squads.clip_counts[0][0] = 2;
+    TalentTestTurn(FOE);
+    bp->sim = talent_battle.sim;
+    BpApplyCurrentAction(bp, b);
+    BpUnit *shown = &bp->units[0][0];
+    assert(hero->alive && shown->health == SIM_HEALTH_LEFT_BY_SURVIVAL && !shown->dying);
+    return shown;
+}
+
+static void TestNineLivesFallAndStandUpWhileTheUnyieldingNeverFall(void) {
+    BattlePlay *bp;
+    Battle *b;
+    BpUnit *creature = TalentTestWatchASavingBlow(&bp, &b, TALENT_ROLE_CREATURE, "nine_lives:1");
+    assert(creature->down && creature->clip_hold && !strcmp(creature->clip->name, "death"));
+    BpAdvanceClip(creature, 5.0f);
+    assert(creature->clip && creature->clip_time == 29.0f);
+    BpAfterMessages(bp, b);
+    assert(!creature->down && !creature->clip_hold && creature->health == 2000 && !creature->dying);
+    assert(!strcmp(creature->clip->name, "death") && creature->clip_speed < 0.0f);
+    assert(bp->callout_count == 1 && bp->callouts[0].perk == TalentTestDef("nine_lives"));
+    BpAdvanceClip(creature, 5.0f);
+    assert(!creature->clip && !creature->dead);
+
+    BpUnit *guardian = TalentTestWatchASavingBlow(&bp, &b, TALENT_ROLE_GUARDIAN, "unyielding:1");
+    assert(!guardian->down && !strcmp(guardian->clip->name, "hit"));
+    BpAfterMessages(bp, b);
+    assert(!guardian->down && guardian->health == 1000 && !strcmp(guardian->clip->name, "hit"));
+    assert(bp->callout_count == 1 && bp->callouts[0].perk == TalentTestDef("unyielding"));
+}
+
+static void TestAHeroWhoCountersStaysSlowedOrHasted(void) {
+    enum { FOE = TALENT_TEST_ENEMY(0), HASTED = 40, SLOWED = -40 };
+    const int states[] = {HASTED, SLOWED};
+    for (int i = 0; i < 2; i++) {
+        TalentTestBegin();
+        SimUnit *guardian = TalentTestSturdyHero(0, TALENT_ROLE_GUARDIAN);
+        TalentTestSturdyHero(FOE, TALENT_ROLE_CREATURE);
+        TalentTestLearn(0, "riposte:1");
+        guardian->talents.effects[TALENT_COUNTER_CHANCE] = 100;
+        BattlePlay *bp = TalentTestStage();
+        Battle *b = TalentTestSilentBattle();
+        BpUnitAt(bp, 0)->current_initiative = BpUnitAt(bp, FOE)->current_initiative = states[i];
+        TalentTestTurn(FOE);
+        assert(TalentTestPerkActions("riposte") == 1);
+        TalentTestWatchToTheEnd(bp, b);
+        assert(BpUnitAt(bp, 0)->current_initiative == states[i] && BpUnitAt(bp, FOE)->current_initiative == 0);
+
+        TalentTestTurn(0);
+        TalentTestWatchToTheEnd(bp, b);
+        assert(BpUnitAt(bp, 0)->current_initiative == 0);
+    }
+}
+
+static void TestBattleLabelsNeverCoverEachOther(void) {
+    enum { CROWDS = 400, LABELS = BP_MAX_CALLOUTS + 1 };
+    const float touching = 0.01f;
+    BattleSim *dice = TalentTestBegin();
+    for (int crowd = 0; crowd < CROWDS; crowd++) {
+        Rectangle taken[LABELS];
+        float spread = (float)(crowd % 8) * 60.0f;
+        for (int placed = 0; placed < LABELS; placed++) {
+            float across = (float)SimRange(dice, 0, 1000) / 1000.0f;
+            float down = (float)SimRange(dice, 0, 1000) / 1000.0f;
+            Rectangle plate = {300.0f + across * spread, CALLOUT_TOP_LIMIT + down * spread, 180.3f, 48.64f};
+            plate.y += BattleUiCalloutClearShift(plate, taken, placed);
+            assert(plate.y >= CALLOUT_TOP_LIMIT - touching);
+            Rectangle inside = {
+                plate.x + touching, plate.y + touching, plate.width - 2.0f * touching, plate.height - 2.0f * touching
+            };
+            for (int i = 0; i < placed; i++) assert(!CheckCollisionRecs(inside, taken[i]));
+            taken[placed] = plate;
+        }
+    }
+    Rectangle alone = {300.0f, 400.0f, 180.0f, 50.0f};
+    assert(BattleUiCalloutClearShift(alone, NULL, 0) == 0.0f);
 }
 
 static void TestARenownRankUpGetsItsOwnResultsStage(void) {
@@ -14420,6 +15865,7 @@ int main(void) {
     TestSystemLocalesPickTheirOriginalLocalization();
     TestFontCoversEveryGlyphOfTheLoadedLanguage();
     TestLocalizationLayersProjectStringsOverTheOriginalTable();
+    TestTalentsAreOffUntilTheirFileLoads();
     TestRenownIsOffUntilItsTableLoads();
     TestRenownRanksFollowTheXpCurvePastTheLevelCap();
     TestRenownPointsBuyPerksUpToTheirMaxRank();
@@ -14429,6 +15875,61 @@ int main(void) {
     TestRenownBattleBonusStrengthensOnlyItsOwnSide();
     TestBattleSidesNameTheirRenownBonus();
     TestRenownSurvivesSaveAndLoad();
+    TestEveryTalentKnowsWhomItHelps();
+    TestABrokenTalentFileTurnsTalentsOff();
+    TestTalentPointsComeFromRawXp();
+    TestTalentPointsOpenRowsAndPerksAreFree();
+    TestTakingPointsBackDropsPerksButNeverStrandsALaterRow();
+    TestIllegalTalentBuildsAreRefused();
+    TestTalentBuildsSurviveSaveAndLoadPerSquad();
+    TestSavedBuildsOutliveAStartWithoutTheTalentFile();
+    TestThePanelCountsTheHeroesATalentHelps();
+    TestTalentsRetireTheRenownBattlePerks();
+    TestTheRenownStarCountsOnlyPointsThatCanStillBeSpent();
+    TestABattleSideCarriesTheBuildOfTheSquadThatFights();
+    TestADuelIsFoughtAgainstTheRivalsTalents();
+    TestTalentStatsAddUpAndRoundOnce();
+    TestPackBondCountsOnlyTheOtherCreatures();
+    TestTalentDamageAddsUpAndGrowsTheCrit();
+    TestVersusTalentsLookAtTheRoleOfTheTarget();
+    TestGroupTalentsReachHeroesOfAnyRole();
+    TestFocusedCastingLeavesOutMagesWhoHitEveryone();
+    TestOpportunistsPunishStunnedSlowedAndCursedEnemies();
+    TestASlowedEnemyStaysAilingUntilTheirOwnTurnEnds();
+    TestTalentResistStopsAtTheUsualLimit();
+    TestLastStandHardensAGuardianAtHalfHealth();
+    TestShieldBrothersCoverTheOthersWhileAGuardianStands();
+    TestStandFirmAddsToTheStunResist();
+    TestSecondWindHealsOnlyWhenAnEnemyHits();
+    TestRiposteAnswersAnAttackersTurnOnce();
+    TestSpikedArmorReturnsTheHealthReallyLost();
+    TestOnlyTheFirstFallingGuardianIsUnyielding();
+    TestNineLivesRaiseOneCreatureOnceAndCountAsNoFall();
+    TestRelentlessGrowsWithEveryTurnSpentAttacking();
+    TestRampageGrantsOneMoreAttackATurn();
+    TestBloodFrenzyDoublesDamageAtHalfHealth();
+    TestLifestealFollowsTheHealthReallyTaken();
+    TestRepeatPerksRollTheirStatedChance();
+    TestAGiantWispNeverAttacksWithTitansFury();
+    TestDrainingShotAlwaysDrainsForAHeroWithARarerDrainOfTheirOwn();
+    TestTheSecondStrikeOfPinningShotStunsEachEnemyOnce();
+    TestTheSecondStrikeOfDrainingShotDrainsPower();
+    TestTheSecondStrikeOfThroatcutterKillsAnyoneButGiants();
+    TestAmbushAlwaysRepeatsTheFirstRangerAttackOnly();
+    TestArcaneEchoRepeatsTheAttackButNotItsBonuses();
+    TestARepeatedAttackGivesNoPerHitHealOrCrit();
+    TestFistOfTheMakerStunsTheStrongestEnemyItCan();
+    TestADeadMageStunsNoOne();
+    TestWalkingBombHurtsTheRestOnceAndNeverChains();
+    TestAvengersGainPowerWhenOneOfThePackFalls();
+    TestFeastingBeastsHealAndGrowWhenAnEnemyFalls();
+    TestHeroesWhoNeverAttackGetNoAttackFromTalents();
+    TestGuardiansCannotAnswerAHiddenAttacker();
+    TestOnlyStatTalentsWorkAgainstAGuildBoss();
+    TestTalentHealsShowOnlyASmallNumber();
+    TestNineLivesFallAndStandUpWhileTheUnyieldingNeverFall();
+    TestAHeroWhoCountersStaysSlowedOrHasted();
+    TestBattleLabelsNeverCoverEachOther();
     TestARenownRankUpGetsItsOwnResultsStage();
     TestLadderRowsCarryEachRivalsRenownRank();
     TestGuildListsAndChatCarryEachPlayersRenownRank();
