@@ -4764,6 +4764,22 @@ static void TestCampaignProgressionRewards(void) {
     assert(player.campaign_progress.node_index == 0);
 }
 
+static void TestLevelPacePaintingsFillEveryWindowShape(void) {
+    const Texture2D painting = {.id = 1, .width = 1024, .height = 512};
+    const float window_widths[] = {960.0f, 1114.0f, 1280.0f, 1560.0f, 1720.0f};
+    for (int i = 0; i < (int)(sizeof(window_widths) / sizeof(window_widths[0])); i++) {
+        for (int index = 0; index < LEVEL_PACE_SIDE_COUNT; index++) {
+            const LevelPaceSide *side = &LEVEL_PACE_SIDES[index];
+            Rectangle rect = {0.0f, 0.0f, window_widths[i] * 0.5f, 720.0f};
+            Rectangle crop = LevelPacePaintingCrop(painting, side, rect, side->zoom);
+            assert(crop.x >= 0.0f && crop.x + crop.width <= (float)painting.width + 0.01f);
+            assert(crop.y >= 0.0f && crop.y + crop.height <= (float)painting.height + 0.01f);
+            assert(fabsf(crop.width / crop.height - rect.width / rect.height) < 0.001f);
+        }
+    }
+    assert(LEVEL_PACE_SIDES[0].pace == LEVEL_PACE_ACCELERATED && LEVEL_PACE_SIDES[1].pace == LEVEL_PACE_CLASSIC);
+}
+
 static void TestClassicLevelsCostWhatTheOriginalGameRecorded(void) {
     const int recorded[][2] = {{5, 760}, {7, 1300}, {10, 2400}, {14, 5850}, {16, 9830}, {56, 406390}};
     for (int i = 0; i < (int)(sizeof(recorded) / sizeof(recorded[0])); i++)
@@ -14978,6 +14994,7 @@ int main(void) {
     TestChallengeDropAwardReadsTheServerReply();
     TestChallengeDropPreviewsCycleLikeTheOriginal();
     TestChallengeNodeStaysHiddenUntilTheBossFalls();
+    TestLevelPacePaintingsFillEveryWindowShape();
     TestClassicLevelsCostWhatTheOriginalGameRecorded();
     TestOnlyClassicLevelsPayGoldAndPacks();
     TestTheLevelPaceIsChosenOnce();

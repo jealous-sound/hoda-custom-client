@@ -3108,6 +3108,7 @@ void GameDraw(Game *g) {
 }
 
 void GameDestroy(Game *g) {
+    LevelPacePromptClose(&g->level_pace_prompt);
     if (g->battle_is_intro) PlayerUnloadRoster(&g->intro_player);
     ConsumeCatalogUnload();
     FortifyDestroy(&g->fortify);
