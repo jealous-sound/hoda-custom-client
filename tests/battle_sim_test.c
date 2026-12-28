@@ -1444,9 +1444,9 @@ static void TestBoostsMarksAndResistsAreShown(void) {
     BattleSimAction faction_hit = {
         .actor = 0,
         .target_count = 1,
-        .targets = {
-            {.unit = SQUAD_SLOT_COUNT, .health_delta = -10, .health_faction_delta = -2, .resisted_effect = true}
-        },
+        .targets = {{
+            .unit = SQUAD_SLOT_COUNT, .health_delta = -10, .health_faction_delta = -2, .resisted_effect = true
+        }},
     };
     BpApplyAction(&bp, &b, &faction_hit);
     assert(!strcmp(ShownMessage(&bp, BP_MSG_DAMAGE)->bonus, "+2") && ShownMessage(&bp, BP_MSG_RESISTED));
@@ -2968,7 +2968,6 @@ static void TestBattlesGrantTheirXpToEverySquadHero(void) {
         assert(hero->post.xp == hero->pre.xp && hero->post.level == hero->pre.level);
     }
 
-    player.experience = AccountXpToReachLevel(2) - NODE_XP;
     BattleRewardResult win = CampaignResolveBattle(&player, campaign, 0, 0, true, 0);
     assert(win.resolved && win.xp_reward == NODE_XP && win.squad_leveling.count == squad_size);
     for (int i = 0; i < win.squad_leveling.count; i++) {
@@ -4549,16 +4548,16 @@ static void TestCampaignProgressionRewards(void) {
     const int historical_mastery[] = {3, 5, 7, 10, 12, 3, 5, 7, 10, 12};
     for (int node = 0; node < 10; node++) assert(CampaignOfflineWinsToMaster(node) == historical_mastery[node]);
 
-    assert(ProgressionXpForNextLevel(1) == 80);
-    assert(ProgressionXpForCurrentLevel(4) == 350);
-    assert(ProgressionXpForNextLevel(4) == 540);
+    assert(ProgressionXpForNextLevel(LEVEL_PACE_ACCELERATED, 1) == 20);
+    assert(ProgressionXpForCurrentLevel(LEVEL_PACE_ACCELERATED, 4) == 90);
+    assert(ProgressionXpForNextLevel(LEVEL_PACE_ACCELERATED, 4) == 140);
     assert(ProgressionEnergyMaxForLevel(1) == 12);
     assert(ProgressionEnergyMaxForLevel(4) == 15);
     Player max_level_player = {0};
     ProgressionInitializePlayerDefaults(&max_level_player);
     max_level_player.level = 100;
-    max_level_player.experience_min = ProgressionXpForCurrentLevel(max_level_player.level);
-    max_level_player.experience_max = ProgressionXpForNextLevel(max_level_player.level);
+    max_level_player.experience_min = ProgressionXpForCurrentLevel(LEVEL_PACE_ACCELERATED, max_level_player.level);
+    max_level_player.experience_max = ProgressionXpForNextLevel(LEVEL_PACE_ACCELERATED, max_level_player.level);
     max_level_player.experience = max_level_player.experience_max;
     assert(max_level_player.experience_min == max_level_player.experience_max);
     assert(HudDisplayedXpMinimum(&max_level_player) == 0);
@@ -4602,12 +4601,12 @@ static void TestCampaignProgressionRewards(void) {
     assert(player.gold == 1835 && player.gems == 44 && player.experience == 10);
 
     BattleRewardResult levels = CampaignResolveBattle(&player, &campaign, 0, 1, true, 0);
-    assert(levels.first_win && levels.levels_gained == 1);
-    assert(levels.player_level_pre == 1 && levels.player_level_post == 2);
+    assert(levels.first_win && levels.levels_gained == 3);
+    assert(levels.player_level_pre == 1 && levels.player_level_post == 4);
     assert(levels.player_xp_pre == 10 && levels.player_xp_post == 110);
-    assert(levels.player_xp_min_post == 80 && levels.player_xp_max_post == 200);
-    assert(levels.energy_max_pre == 12 && levels.energy_max_post == 13);
-    assert(levels.energy_post == 13 && levels.stamina_post == 8);
+    assert(levels.player_xp_min_post == 90 && levels.player_xp_max_post == 140);
+    assert(levels.energy_max_pre == 12 && levels.energy_max_post == 15);
+    assert(levels.energy_post == 15 && levels.stamina_post == 8);
     assert(levels.first_win_gems_reward == 4 && levels.gems_reward == 4);
     assert(player.gems == 48);
     assert(player.campaign_progress.node_index == 2);
@@ -4765,6 +4764,110 @@ static void TestCampaignProgressionRewards(void) {
     assert(player.campaign_progress.node_index == 0);
 }
 
+static void TestClassicLevelsCostWhatTheOriginalGameRecorded(void) {
+    const int recorded[][2] = {{5, 760}, {7, 1300}, {10, 2400}, {14, 5850}, {16, 9830}, {56, 406390}};
+    for (int i = 0; i < (int)(sizeof(recorded) / sizeof(recorded[0])); i++)
+        assert(ProgressionXpForNextLevel(LEVEL_PACE_CLASSIC, recorded[i][0]) == recorded[i][1]);
+    int previous_cost = 0;
+    for (int level = 1; level < PLAYER_MAX_LEVEL; level++) {
+        int cost = ClassicXpToFinishLevel(level) - ClassicXpToFinishLevel(level - 1);
+        assert(cost > previous_cost);
+        previous_cost = cost;
+    }
+    assert(ProgressionXpForNextLevel(LEVEL_PACE_CHOOSING, 1) == ProgressionXpForNextLevel(LEVEL_PACE_ACCELERATED, 1));
+}
+
+static Player LevelPaceTestPlayer(LevelPace pace, int experience) {
+    Player player = {0};
+    ProgressionInitializePlayerDefaults(&player);
+    player.level_pace = pace;
+    ProgressionAwardAccountXp(&player, experience);
+    player.energy_max = ProgressionEnergyMax(player.level, &player.renown);
+    return player;
+}
+
+static void TestOnlyClassicLevelsPayGoldAndPacks(void) {
+    assert(ClassicLevelPayout(7, 7).gold == 0 && ClassicLevelPayout(7, 7).prize_count == 0);
+    PvpPayout plain = ClassicLevelPayout(1, 2), two = ClassicLevelPayout(8, 10);
+    assert(plain.gold == 200 && plain.prize_count == 0);
+    assert(two.gold == 1900 && two.prize_count == 1);
+    for (int level = 2; level <= PLAYER_MAX_LEVEL; level++)
+        assert((ClassicLevelPayout(level - 1, level).prize_count > 0) == (level % 10 == 0));
+
+    Player classic = LevelPaceTestPlayer(LEVEL_PACE_CLASSIC, ClassicXpToFinishLevel(9) - 1);
+    int gold = classic.gold, voucher = two.prizes[0]->index, held = classic.pack_vouchers[voucher];
+    assert(classic.level == 9);
+    ProgressionAwardBattleXp(&classic, 1);
+    assert(
+        classic.level == 10 && classic.gold == gold + 1000 && classic.energy_max == ProgressionEnergyMaxForLevel(10)
+    );
+    assert(classic.pack_vouchers[voucher] == held + two.prizes[0]->count);
+    ProgressionAwardBattleXp(&classic, 1);
+    assert(classic.level == 10 && classic.gold == gold + 1000);
+
+    Player accelerated = LevelPaceTestPlayer(LEVEL_PACE_ACCELERATED, 0);
+    gold = accelerated.gold;
+    ProgressionAwardBattleXp(&accelerated, ClassicXpToFinishLevel(9));
+    assert(accelerated.level > 10 && accelerated.gold == gold && accelerated.pack_vouchers[voucher] == held);
+}
+
+static void TestTheLevelPaceIsChosenOnce(void) {
+    enum { XP_AFTER_THE_TUTORIAL = 90 };
+    Player classic = LevelPaceTestPlayer(LEVEL_PACE_CHOOSING, XP_AFTER_THE_TUTORIAL), accelerated = classic;
+    classic.energy = classic.energy_max;
+    assert(classic.level == 4 && !ProgressionChooseLevelPace(&classic, LEVEL_PACE_CHOOSING));
+    int gold = classic.gold;
+    assert(ProgressionChooseLevelPace(&classic, LEVEL_PACE_CLASSIC));
+    assert(classic.level == 2 && classic.experience == XP_AFTER_THE_TUTORIAL && classic.gold == gold + 200);
+    assert(classic.experience_min == 80 && classic.experience_max == 200);
+    assert(classic.energy_max == 13 && classic.energy == 13);
+    assert(!ProgressionChooseLevelPace(&classic, LEVEL_PACE_ACCELERATED) && classic.level_pace == LEVEL_PACE_CLASSIC);
+
+    assert(ProgressionChooseLevelPace(&accelerated, LEVEL_PACE_ACCELERATED));
+    assert(accelerated.level == 4 && accelerated.gold == gold && accelerated.experience_max == 140);
+    assert(!ProgressionChooseLevelPace(&accelerated, LEVEL_PACE_CLASSIC));
+}
+
+static void TestClassicPlayersFightPvpAndRankUpLikeAccelerated(void) {
+    const int samples[] = {0, 90, 5000, 49490, 60000, 3000000};
+    for (int i = 0; i < (int)(sizeof(samples) / sizeof(samples[0])); i++) {
+        Player classic = LevelPaceTestPlayer(LEVEL_PACE_CLASSIC, samples[i]);
+        Player accelerated = LevelPaceTestPlayer(LEVEL_PACE_ACCELERATED, samples[i]);
+        assert(classic.level <= accelerated.level && PlayerPvpLevel(&classic) == accelerated.level);
+        assert(PlayerPvpLevel(&accelerated) == accelerated.level);
+        assert(RenownRank(classic.experience) == RenownRank(accelerated.experience));
+    }
+}
+
+static void TestOnlyAClassicPlayerAtTheCapHoldsTheTitle(void) {
+    int cap = ClassicXpToFinishLevel(PLAYER_MAX_LEVEL - 1);
+    Player classic = LevelPaceTestPlayer(LEVEL_PACE_CLASSIC, cap);
+    Player almost = LevelPaceTestPlayer(LEVEL_PACE_CLASSIC, cap - 1);
+    Player accelerated = LevelPaceTestPlayer(LEVEL_PACE_ACCELERATED, cap);
+    assert(classic.level == PLAYER_MAX_LEVEL && PlayerHasLevelCapTitle(&classic));
+    assert(almost.level == PLAYER_MAX_LEVEL - 1 && !PlayerHasLevelCapTitle(&almost));
+    assert(accelerated.level == PLAYER_MAX_LEVEL && !PlayerHasLevelCapTitle(&accelerated));
+}
+
+static void TestTheLevelPaceSurvivesSaveAndLoad(void) {
+    const char *path = "tests/level_pace_save_test.dat";
+    const LevelPace paces[] = {LEVEL_PACE_ACCELERATED, LEVEL_PACE_CLASSIC, LEVEL_PACE_CHOOSING};
+    for (int i = 0; i < LEVEL_PACE_COUNT; i++) {
+        Player source = LevelPaceTestPlayer(paces[i], 5000), loaded = {0};
+        assert(ProgressionSaveToPath(&source, path));
+        char *json = LoadFileText(path);
+        bool written = strstr(json, "\"" PROGRESSION_LEVEL_PACE_KEY "\"") != NULL;
+        assert(written == (paces[i] != LEVEL_PACE_ACCELERATED));
+        UnloadFileText(json);
+        ProgressionInitializePlayerDefaults(&loaded);
+        loaded.level_pace = LEVEL_PACE_CLASSIC;
+        assert(ProgressionLoadFromPath(&loaded, path));
+        assert(loaded.level_pace == paces[i] && loaded.level == source.level && loaded.experience == 5000);
+        assert(loaded.experience_min == source.experience_min && loaded.experience_max == source.experience_max);
+    }
+    remove(path);
+}
+
 static void TestProgressionPersistence(void) {
     const char *path = "tests/progression_save_test.dat";
     const char *temporary = "tests/progression_save_test.dat.tmp";
@@ -4774,9 +4877,9 @@ static void TestProgressionPersistence(void) {
     Player source = {0};
     ProgressionInitializePlayerDefaults(&source);
     source.level = 4;
-    source.experience = 409;
-    source.experience_min = ProgressionXpForCurrentLevel(source.level);
-    source.experience_max = ProgressionXpForNextLevel(source.level);
+    source.experience = 109;
+    source.experience_min = ProgressionXpForCurrentLevel(LEVEL_PACE_ACCELERATED, source.level);
+    source.experience_max = ProgressionXpForNextLevel(LEVEL_PACE_ACCELERATED, source.level);
     source.energy_max = ProgressionEnergyMaxForLevel(source.level);
     source.energy = 7;
     source.energy_regen_timer = 123.5f;
@@ -4818,8 +4921,8 @@ static void TestProgressionPersistence(void) {
     Player loaded = {.roster = &sentinel_roster, .roster_count = 1};
     assert(ProgressionLoadFromPath(&loaded, path));
     assert(loaded.roster == &sentinel_roster && loaded.roster_count == 1);
-    assert(loaded.level == 4 && loaded.experience == 409);
-    assert(loaded.experience_min == 350 && loaded.experience_max == 540);
+    assert(loaded.level == 4 && loaded.experience == 109);
+    assert(loaded.experience_min == 90 && loaded.experience_max == 140);
     assert(loaded.energy == 7 && loaded.energy_max == 15);
     assert(fabsf(loaded.energy_regen_timer - 123.5f) < 0.001f);
     assert(loaded.stamina == 5 && fabsf(loaded.stamina_regen_timer - 42.25f) < 0.001f);
@@ -5454,9 +5557,6 @@ static void TestAllCampaignMapsAdvance(void) {
 }
 
 static void TestEnergyAndStaminaPools(void) {
-    const long long now = 0;
-    int energy_cost = AccountRefillGemCost(PLAYER_REFILL_ENERGY, 0);
-    int stamina_cost = AccountRefillGemCost(PLAYER_REFILL_STAMINA, 0);
     Player player = {
         .energy = 1,
         .energy_max = 3,
@@ -5464,7 +5564,7 @@ static void TestEnergyAndStaminaPools(void) {
         .stamina_max = 4,
         .energy_regen_timer = 299.0f,
         .stamina_regen_timer = 298.0f,
-        .gems = energy_cost + stamina_cost,
+        .gems = ENERGY_REFILL_GEM_COST + STAMINA_REFILL_GEM_COST,
     };
 
     assert(fabsf(PlayerEnergyRegenRemaining(&player) - 1.0f) < 0.001f);
@@ -5473,106 +5573,17 @@ static void TestEnergyAndStaminaPools(void) {
     assert(player.energy == 2 && fabsf(player.energy_regen_timer - 1.0f) < 0.001f);
     assert(player.stamina == 3 && fabsf(player.stamina_regen_timer) < 0.001f);
 
-    assert(PlayerRefillEnergy(&player, now));
+    assert(PlayerRefillEnergy(&player));
     assert(player.energy == player.energy_max && player.energy_regen_timer == 0.0f);
-    assert(PlayerRefillStamina(&player, now));
+    assert(PlayerRefillStamina(&player));
     assert(player.stamina == player.stamina_max && player.stamina_regen_timer == 0.0f);
     assert(player.gems == 0);
-    assert(!PlayerRefillEnergy(&player, now) && !PlayerRefillStamina(&player, now));
-    assert(player.refills.used[PLAYER_REFILL_ENERGY] == 1 && player.refills.used[PLAYER_REFILL_STAMINA] == 1);
+    assert(!PlayerRefillEnergy(&player) && !PlayerRefillStamina(&player));
     assert(PlayerEnergyRegenRemaining(&player) == 0.0f);
     assert(PlayerStaminaRegenRemaining(&player) == 0.0f);
     player.stamina = 0;
-    player.gems = PlayerRefillGemCost(&player, PLAYER_REFILL_STAMINA, now) - 1;
-    int gems = player.gems;
-    assert(!PlayerRefillStamina(&player, now) && player.stamina == 0 && player.gems == gems);
-    assert(player.refills.used[PLAYER_REFILL_STAMINA] == 1);
-}
-
-static void TestRefillsCostMoreEachTimeUntilTheNextDay(void) {
-    enum { SECONDS_PER_DAY = 86400 };
-    const long long late_today = 20000LL * SECONDS_PER_DAY - 1;
-    const int energy_prices[] = {3, 3, 5, 8, 12, 16, 16};
-    Player player = {.energy_max = 10, .stamina_max = 10, .gems = 1000};
-    for (int refill = 0; refill < (int)(sizeof(energy_prices) / sizeof(energy_prices[0])); refill++) {
-        int gems = player.gems;
-        player.energy = 0;
-        assert(PlayerRefillGemCost(&player, PLAYER_REFILL_ENERGY, late_today) == energy_prices[refill]);
-        assert(PlayerRefillEnergy(&player, late_today) && player.gems == gems - energy_prices[refill]);
-    }
-    assert(PlayerRefillGemCost(&player, PLAYER_REFILL_STAMINA, late_today) == 6);
-    assert(
-        PlayerRefillStamina(&player, late_today) && PlayerRefillGemCost(&player, PLAYER_REFILL_STAMINA, late_today) == 6
-    );
-    assert(PlayerRefillGemCost(&player, PLAYER_REFILL_ENERGY, late_today + 1) == 3);
-    player.stamina = 0;
-    assert(PlayerRefillStamina(&player, late_today + 1));
-    assert(player.refills.used[PLAYER_REFILL_ENERGY] == 0 && player.refills.used[PLAYER_REFILL_STAMINA] == 1);
-}
-
-static void TestLevelsCostWhatTheOriginalGameRecorded(void) {
-    const int recorded[][2] = {{5, 760}, {7, 1300}, {10, 2400}, {14, 5850}, {16, 9830}, {56, 406390}};
-    for (int i = 0; i < (int)(sizeof(recorded) / sizeof(recorded[0])); i++)
-        assert(ProgressionXpForNextLevel(recorded[i][0]) == recorded[i][1]);
-    int previous_cost = 0;
-    for (int level = 2; level <= PLAYER_MAX_LEVEL; level++) {
-        int reached = AccountXpToReachLevel(level), cost = reached - AccountXpToReachLevel(level - 1);
-        assert(cost > previous_cost);
-        previous_cost = cost;
-        assert(AccountLevelForXp(reached) == level && AccountLevelForXp(reached - 1) == level - 1);
-    }
-    assert(AccountLevelForXp(-1) == 1 && AccountLevelForXp(INT_MAX) == PLAYER_MAX_LEVEL);
-}
-
-static void TestReleasedXpKeepsItsLevelAndRankOnTheOriginalCurve(void) {
-    const struct {
-        int released, level, original;
-    } samples[] = {
-        {0, 1, 0},
-        {19, 1, 76},
-        {20, 2, 80},
-        {109, 4, 422},
-        {540, 10, 2000},
-        {18290, 60, 476270},
-        {25000, 70, 773026},
-        {50489, 99, 2272111},
-        {50490, 100, 2272180},
-        {55765, 100, 2397180},
-        {61040, 100, 2522180},
-        {500000, 100, 7664493},
-        {2147483647, 100, 517867238},
-    };
-    for (int i = 0; i < (int)(sizeof(samples) / sizeof(samples[0])); i++) {
-        int original = AccountXpFromReleasedCurve(samples[i].released);
-        assert(original == samples[i].original && AccountLevelForXp(original) == samples[i].level);
-    }
-    int previous = -1;
-    for (int released = 0; released < 80000; released++) {
-        int original = AccountXpFromReleasedCurve(released);
-        assert(original >= previous);
-        assert(RenownRank(original) == ReleasedCurveLevel(released) / RELEASED_CURVE_LEVELS_PER_RANK);
-        previous = original;
-    }
-}
-
-static void TestLevelUpsPayGoldAndAPackEveryTenLevels(void) {
-    assert(AccountLevelPayout(7, 7).gold == 0 && AccountLevelPayout(7, 7).prize_count == 0);
-    PvpPayout plain = AccountLevelPayout(1, 2), two = AccountLevelPayout(8, 10);
-    assert(plain.gold == 200 && plain.prize_count == 0);
-    assert(two.gold == 1900 && two.prize_count == 1);
-    for (int level = 2; level <= PLAYER_MAX_LEVEL; level++)
-        assert((AccountLevelPayout(level - 1, level).prize_count > 0) == (level % 10 == 0));
-
-    Player player = {0};
-    ProgressionInitializePlayerDefaults(&player);
-    player.level = 9;
-    player.experience = AccountXpToReachLevel(10) - 1;
-    int gold = player.gold, voucher = two.prizes[0]->index, held = player.pack_vouchers[voucher];
-    ProgressionAwardBattleXp(&player, 1);
-    assert(player.level == 10 && player.gold == gold + 1000);
-    assert(player.pack_vouchers[voucher] == held + two.prizes[0]->count);
-    ProgressionAwardBattleXp(&player, 1);
-    assert(player.level == 10 && player.gold == gold + 1000);
+    player.gems = STAMINA_REFILL_GEM_COST - 1;
+    assert(!PlayerRefillStamina(&player) && player.stamina == 0 && player.gems == STAMINA_REFILL_GEM_COST - 1);
 }
 
 static void TestFxKeyoutPreservesSourceTransparency(void) {
@@ -7391,9 +7402,7 @@ static void TestAnAttackerKilledByReflectedDamageStaysDown(void) {
     assert(!s.units[2].alive && s.units[2].health == 0 && s.units[2].power == 1000);
     assert(s.units[3].alive && s.units[3].health > 40000);
     const BattleSimAction *secondary = &s.actions[s.action_count - 1];
-    assert(
-        secondary->target_count == 1 && secondary->targets[0].unit == 3 && secondary->targets[0].health_delta == 100
-    );
+    assert(secondary->target_count == 1 && secondary->targets[0].unit == 3 && secondary->targets[0].health_delta == 100);
     GearTestReset();
 }
 
@@ -12482,7 +12491,7 @@ static void TestPvpMatchAsksTheServerForTheOpponent(void) {
 }
 
 #define TEST_MATCHED_PLAYER_REPLY                                                                                      \
-    "{\"match\":{\"id\":9,\"bot\":0,\"squad\":0,\"level\":40,\"trophies\":900,\"seed\":77,\"player\":\"champion\"},"   \
+    "{\"match\":{\"id\":9,\"bot\":0,\"squad\":0,\"level\":40,\"trophies\":900,\"seed\":77,\"player\":\"champion\"},"        \
     "\"rival\":" TEST_GROWN_RIVAL_REPLY "}"
 
 static void TestAMatchedPlayerIsFoughtThroughTheMatch(void) {
@@ -13214,8 +13223,9 @@ static void TestStoreRevealsExpeditionRewardsHeroesThenGearThenRunes(void) {
 }
 
 static void RenownTestSetRank(Player *player, int rank) {
-    player->experience = RenownXpToReachRank(rank);
-    player->level = AccountLevelForXp(player->experience);
+    player->experience = ProgressionRenownRankXp(rank);
+    int virtual_level = ProgressionVirtualLevel(player->experience);
+    player->level = virtual_level < PLAYER_MAX_LEVEL ? virtual_level : PLAYER_MAX_LEVEL;
     ProgressionSyncXpBounds(player);
     player->energy = player->energy_max = ProgressionEnergyMax(player->level, &player->renown);
     player->stamina = player->stamina_max = ProgressionStaminaMax(&player->renown);
@@ -13238,11 +13248,17 @@ static void TestRenownIsOffUntilItsTableLoads(void) {
     static Player capped;
     capped = RenownTestPlayer(0);
     capped.level = PLAYER_MAX_LEVEL;
-    capped.experience = ProgressionXpForCurrentLevel(PLAYER_MAX_LEVEL);
+    capped.experience = ProgressionXpForCurrentLevel(LEVEL_PACE_ACCELERATED, PLAYER_MAX_LEVEL);
     assert(RenownPointsFree(&capped.renown, capped.experience) == 0);
     assert(!ProgressionRenownUpgrade(&capped, RENOWN_PERK_POWER) && !HudShowsRenownRank(&capped));
-    assert(ProgressionXpFloor(capped.level, INT_MAX) == ProgressionXpForCurrentLevel(PLAYER_MAX_LEVEL));
-    assert(ProgressionXpCeiling(capped.level, INT_MAX) == ProgressionXpForNextLevel(PLAYER_MAX_LEVEL));
+    assert(
+        ProgressionXpFloor(LEVEL_PACE_ACCELERATED, capped.level, INT_MAX) ==
+        ProgressionXpForCurrentLevel(LEVEL_PACE_ACCELERATED, PLAYER_MAX_LEVEL)
+    );
+    assert(
+        ProgressionXpCeiling(LEVEL_PACE_ACCELERATED, capped.level, INT_MAX) ==
+        ProgressionXpForNextLevel(LEVEL_PACE_ACCELERATED, PLAYER_MAX_LEVEL)
+    );
 
     int gems = capped.gems, experience = capped.experience;
     ProgressionAwardBattleXp(&capped, 100000);
@@ -13260,33 +13276,27 @@ static void TestRenownIsOffUntilItsTableLoads(void) {
 }
 
 static void TestRenownRanksFollowTheXpCurvePastTheLevelCap(void) {
-    enum {
-        LEVEL_TEN_XP = 2000,
-        LEVEL_99_XP = 2203840,
-        LEVEL_CAP_XP = 2272180,
-        RANK_11_XP = LEVEL_CAP_XP + 250000,
-        RANK_12_XP = RANK_11_XP + 250000,
-    };
+    enum { LEVEL_TEN_XP = 540, LEVEL_99_XP = 49490, LEVEL_CAP_XP = 50490, RANK_11_XP = 61040, RANK_12_XP = 72590 };
     assert(RenownLevelsPerRank() == 10);
-    assert(RenownRank(-5) == 0 && RenownRank(0) == 0);
-    assert(RenownRank(LEVEL_TEN_XP - 1) == 0 && RenownRank(LEVEL_TEN_XP) == 1);
-    assert(RenownRank(LEVEL_CAP_XP - 1) == 9 && RenownRank(LEVEL_CAP_XP) == 10);
-    assert(RenownRank(RANK_11_XP - 1) == 10 && RenownRank(RANK_11_XP) == 11);
-    assert(RenownXpToReachRank(0) == 0 && RenownXpToReachRank(1) == LEVEL_TEN_XP);
-    assert(RenownXpToReachRank(10) == LEVEL_CAP_XP && RenownXpToReachRank(11) == RANK_11_XP);
-    assert(RenownXpToReachRank(INT_MAX) == INT_MAX);
-    for (int rank = 1; rank <= 45; rank++) {
-        assert(RenownRank(RenownXpToReachRank(rank)) == rank);
-        assert(RenownRank(RenownXpToReachRank(rank) - 1) == rank - 1);
+    assert(ProgressionVirtualLevel(-5) == 1 && ProgressionVirtualLevel(0) == 1 && ProgressionVirtualLevel(19) == 1);
+    assert(ProgressionVirtualLevel(20) == 2 && ProgressionVirtualLevel(RANK_11_XP) == 110);
+    for (int level = 1; level < 400; level++) {
+        assert(ProgressionVirtualLevel(ProgressionCumulativeXpThroughLevel(level - 1)) == level);
+        assert(ProgressionVirtualLevel(ProgressionCumulativeXpThroughLevel(level) - 1) == level);
     }
-    assert(!RenownRankShowsLevelCap(9) && RenownRankShowsLevelCap(10) && RenownRankShowsLevelCap(11));
+    assert(RenownRank(LEVEL_TEN_XP - 1) == 0 && RenownRank(LEVEL_TEN_XP) == 1);
+    assert(RenownRank(LEVEL_CAP_XP) == 10 && RenownRank(RANK_11_XP - 1) == 10 && RenownRank(RANK_11_XP) == 11);
+    assert(RenownRank(INT_MAX) == 2072);
+    assert(ProgressionRenownRankXp(0) == 0 && ProgressionRenownRankXp(1) == LEVEL_TEN_XP);
+    assert(ProgressionRenownRankXp(10) == LEVEL_CAP_XP && ProgressionRenownRankXp(11) == RANK_11_XP);
+    assert(ProgressionRenownRankXp(INT_MAX) == INT_MAX);
 
-    assert(ProgressionXpFloor(99, LEVEL_CAP_XP - 1) == LEVEL_99_XP);
-    assert(ProgressionXpCeiling(99, LEVEL_CAP_XP - 1) == LEVEL_CAP_XP);
-    assert(ProgressionXpFloor(PLAYER_MAX_LEVEL, LEVEL_CAP_XP) == LEVEL_CAP_XP);
-    assert(ProgressionXpCeiling(PLAYER_MAX_LEVEL, LEVEL_CAP_XP) == RANK_11_XP);
-    assert(ProgressionXpFloor(PLAYER_MAX_LEVEL, RANK_11_XP) == RANK_11_XP);
-    assert(ProgressionXpCeiling(PLAYER_MAX_LEVEL, RANK_11_XP) == RANK_12_XP);
+    assert(ProgressionXpFloor(LEVEL_PACE_ACCELERATED, 99, LEVEL_CAP_XP - 1) == LEVEL_99_XP);
+    assert(ProgressionXpCeiling(LEVEL_PACE_ACCELERATED, 99, LEVEL_CAP_XP - 1) == LEVEL_CAP_XP);
+    assert(ProgressionXpFloor(LEVEL_PACE_ACCELERATED, PLAYER_MAX_LEVEL, LEVEL_CAP_XP) == LEVEL_CAP_XP);
+    assert(ProgressionXpCeiling(LEVEL_PACE_ACCELERATED, PLAYER_MAX_LEVEL, LEVEL_CAP_XP) == RANK_11_XP);
+    assert(ProgressionXpFloor(LEVEL_PACE_ACCELERATED, PLAYER_MAX_LEVEL, RANK_11_XP) == RANK_11_XP);
+    assert(ProgressionXpCeiling(LEVEL_PACE_ACCELERATED, PLAYER_MAX_LEVEL, RANK_11_XP) == RANK_12_XP);
 
     assert(RenownTierForRank(0) == RENOWN_TIER_NONE && RenownTierForRank(INT_MAX) == RENOWN_TIER_ROYAL);
     for (int tier = RENOWN_TIER_BRONZE; tier < RENOWN_TIER_COUNT; tier++) {
@@ -13342,20 +13352,24 @@ static void TestXpPastTheLevelCapEarnsRanksGemsAndARefill(void) {
     assert(player.level == PLAYER_MAX_LEVEL);
     player.energy = player.stamina = 1;
     player.gems = 0;
-    ProgressionAwardBattleXp(&player, RenownXpToReachRank(11) - player.experience - 1);
+    ProgressionAwardBattleXp(&player, ProgressionRenownRankXp(11) - player.experience - 1);
     assert(player.level == PLAYER_MAX_LEVEL && RenownRank(player.experience) == 10);
     assert(player.gems == 0 && player.energy == 1 && player.stamina == 1);
-    assert(player.experience_min == RenownXpToReachRank(10) && player.experience_max == RenownXpToReachRank(11));
+    assert(
+        player.experience_min == ProgressionRenownRankXp(10) && player.experience_max == ProgressionRenownRankXp(11)
+    );
 
     ProgressionAwardBattleXp(&player, 1);
     assert(player.level == PLAYER_MAX_LEVEL && RenownRank(player.experience) == 11);
     assert(player.gems == RenownRankGems() && RenownPointsFree(&player.renown, player.experience) == 11);
     assert(player.energy == player.energy_max && player.stamina == player.stamina_max);
-    assert(player.experience_min == RenownXpToReachRank(11) && player.experience_max == RenownXpToReachRank(12));
+    assert(
+        player.experience_min == ProgressionRenownRankXp(11) && player.experience_max == ProgressionRenownRankXp(12)
+    );
 
     RenownTestBuy(&player, RENOWN_PERK_ENERGY, 2);
     player.energy = 1;
-    ProgressionAwardBattleXp(&player, RenownXpToReachRank(14) - player.experience);
+    ProgressionAwardBattleXp(&player, ProgressionRenownRankXp(14) - player.experience);
     assert(RenownRank(player.experience) == 14 && player.gems == 4 * RenownRankGems());
     assert(
         player.energy ==
@@ -13364,7 +13378,7 @@ static void TestXpPastTheLevelCapEarnsRanksGemsAndARefill(void) {
 
     climbing = RenownTestPlayer(0);
     climbing.level = 9;
-    climbing.experience = RenownXpToReachRank(1) - 1;
+    climbing.experience = ProgressionRenownRankXp(1) - 1;
     ProgressionSyncXpBounds(&climbing);
     climbing.gems = 0;
     ProgressionAwardBattleXp(&climbing, 1);
@@ -13373,7 +13387,7 @@ static void TestXpPastTheLevelCapEarnsRanksGemsAndARefill(void) {
     enum { NODE_XP = 20 };
     fighter = TestStarterPlayer();
     RenownTestSetRank(&fighter, 10);
-    fighter.experience = RenownXpToReachRank(11) - NODE_XP;
+    fighter.experience = ProgressionRenownRankXp(11) - NODE_XP;
     ProgressionSyncXpBounds(&fighter);
     int gems = fighter.gems;
     Campaign *campaign = TestOneNodeCampaign(NODE_XP);
@@ -13614,43 +13628,6 @@ static bool RenownTestLoadJson(Player *player, const cJSON *root) {
     return loaded;
 }
 
-static void TestASaveOnTheReleasedCurveIsConvertedOnce(void) {
-    enum { LEVEL = 60, RELEASED_LEVEL_60_XP = 18290, RELEASED_LEVEL_61_XP = 18900 };
-    static Player saved, loaded;
-    saved = RenownTestPlayer(LEVEL / 10);
-    saved.refills = (PlayerRefills){.day = 20000, .used = {4, 2}};
-    RenownTestBuy(&saved, RENOWN_PERK_POWER, 5);
-    cJSON *root = RenownTestSavedJson(&saved);
-    assert(RenownTestLoadJson(&loaded, root));
-    assert(loaded.experience == AccountXpToReachLevel(LEVEL));
-    assert(!memcmp(&loaded.refills, &saved.refills, sizeof(saved.refills)));
-
-    cJSON *account = cJSON_GetObjectItemCaseSensitive(root, "account");
-    cJSON_DeleteItemFromObjectCaseSensitive(account, PROGRESSION_LEVEL_CURVE_KEY);
-    cJSON_ReplaceItemInObjectCaseSensitive(account, "experience", cJSON_CreateNumber(RELEASED_LEVEL_60_XP));
-    cJSON_ReplaceItemInObjectCaseSensitive(account, "experience_min", cJSON_CreateNumber(RELEASED_LEVEL_60_XP));
-    cJSON_ReplaceItemInObjectCaseSensitive(account, "experience_max", cJSON_CreateNumber(RELEASED_LEVEL_61_XP));
-    assert(RenownTestLoadJson(&loaded, root));
-    assert(loaded.level == LEVEL && loaded.experience == AccountXpToReachLevel(LEVEL));
-    assert(loaded.experience_max == AccountXpToReachLevel(LEVEL + 1));
-    assert(!memcmp(&loaded.renown, &saved.renown, sizeof(saved.renown)));
-
-    cJSON_AddNumberToObject(account, PROGRESSION_LEVEL_CURVE_KEY, PROGRESSION_ORIGINAL_LEVEL_CURVE);
-    assert(RenownTestLoadJson(&loaded, root) && loaded.experience == AccountXpToReachLevel(LEVEL));
-    cJSON_Delete(root);
-
-    root = RenownTestSavedJson(&loaded);
-    int converted = loaded.experience;
-    assert(RenownTestLoadJson(&loaded, root) && loaded.experience == converted);
-    cJSON_ReplaceItemInObjectCaseSensitive(
-        cJSON_GetObjectItemCaseSensitive(root, "account"),
-        PROGRESSION_LEVEL_CURVE_KEY,
-        cJSON_CreateNumber(PROGRESSION_ORIGINAL_LEVEL_CURVE + 1)
-    );
-    assert(!RenownTestLoadJson(&loaded, root));
-    cJSON_Delete(root);
-}
-
 static void TestRenownSurvivesSaveAndLoad(void) {
     enum { RANK = 11, PAST_RANK_XP = 700 };
     static Player saved, loaded;
@@ -13666,18 +13643,18 @@ static void TestRenownSurvivesSaveAndLoad(void) {
     assert(RenownTestLoadJson(&loaded, root));
     assert(!memcmp(&loaded.renown, &saved.renown, sizeof(saved.renown)));
     assert(loaded.level == PLAYER_MAX_LEVEL && loaded.experience == saved.experience);
-    assert(loaded.experience_min == RenownXpToReachRank(RANK));
-    assert(loaded.experience_max == RenownXpToReachRank(RANK + 1));
+    assert(loaded.experience_min == ProgressionRenownRankXp(RANK));
+    assert(loaded.experience_max == ProgressionRenownRankXp(RANK + 1));
     assert(loaded.energy_max == saved.energy_max && loaded.stamina_max == saved.stamina_max);
     assert(RenownPointsFree(&loaded.renown, loaded.experience) == RANK - 6);
 
     cJSON *account = cJSON_GetObjectItemCaseSensitive(root, "account");
-    int level_cap_xp = ProgressionXpForCurrentLevel(PLAYER_MAX_LEVEL);
+    int level_cap_xp = ProgressionXpForCurrentLevel(LEVEL_PACE_ACCELERATED, PLAYER_MAX_LEVEL);
     cJSON_ReplaceItemInObjectCaseSensitive(account, "experience_min", cJSON_CreateNumber(level_cap_xp));
     cJSON_ReplaceItemInObjectCaseSensitive(account, "experience_max", cJSON_CreateNumber(level_cap_xp));
     assert(RenownTestLoadJson(&loaded, root));
-    assert(loaded.experience_min == RenownXpToReachRank(RANK));
-    assert(loaded.experience_max == RenownXpToReachRank(RANK + 1));
+    assert(loaded.experience_min == ProgressionRenownRankXp(RANK));
+    assert(loaded.experience_max == ProgressionRenownRankXp(RANK + 1));
 
     assert(!RenownCatalogLoad("data/missing_renown.json"));
     assert(RenownTestLoadJson(&loaded, root));
@@ -13989,7 +13966,7 @@ static void TestANameShrinksBesideItsRenownStar(void) {
 
 static void TestRankZeroAndAMissingRenownTableDrawNoStar(void) {
     const int gold_rank = 24;
-    int gold_rank_xp = RenownXpToReachRank(gold_rank);
+    int gold_rank_xp = ProgressionRenownRankXp(gold_rank);
     assert(RenownAvailable() && RenownRank(gold_rank_xp) == gold_rank);
     assert(RenownTierForRank(gold_rank) == RENOWN_TIER_GOLD && RenownTierForRank(0) == RENOWN_TIER_NONE);
     assert(!RenownNameHasStar(0));
@@ -14306,8 +14283,7 @@ static void TestGauntletWinsPayAtOnceAndOpenTheNextNode(void) {
     int gold = player.gold, roster = player.roster_count;
     BattleRewardResult win = GauntletResolveBattle(&player, origins, 1, true, 0, GAUNTLET_LOOT_ROLLED_HERE);
     assert(win.resolved && win.advanced && win.default_gold_reward == GauntletNodeAt(origins, 1)->gold);
-    int level_gold = AccountLevelPayout(win.player_level_pre, win.player_level_post).gold;
-    assert(player.gold == gold + win.gold_reward + level_gold && player.roster_count == roster + 1);
+    assert(player.gold == gold + win.gold_reward && player.roster_count == roster + 1);
     assert(win.event_payout.prizes[0]->kind == PVP_PRIZE_UNIT);
     assert(!strcmp(player.roster[roster].id, win.event_payout.prizes[0]->id));
     assert(player.gauntlet.run.current_node_step == 2 && player.gauntlet.remaining_runs == 2);
@@ -15002,6 +14978,12 @@ int main(void) {
     TestChallengeDropAwardReadsTheServerReply();
     TestChallengeDropPreviewsCycleLikeTheOriginal();
     TestChallengeNodeStaysHiddenUntilTheBossFalls();
+    TestClassicLevelsCostWhatTheOriginalGameRecorded();
+    TestOnlyClassicLevelsPayGoldAndPacks();
+    TestTheLevelPaceIsChosenOnce();
+    TestClassicPlayersFightPvpAndRankUpLikeAccelerated();
+    TestOnlyAClassicPlayerAtTheCapHoldsTheTitle();
+    TestTheLevelPaceSurvivesSaveAndLoad();
     TestProgressionPersistence();
     TestRosterInstancesAndPersistence();
     TestFullRosterSurvivesASave();
@@ -15014,11 +14996,6 @@ int main(void) {
     TestSimUsesConsumedCritChance();
     TestAllCampaignMapsAdvance();
     TestEnergyAndStaminaPools();
-    TestRefillsCostMoreEachTimeUntilTheNextDay();
-    TestLevelsCostWhatTheOriginalGameRecorded();
-    TestReleasedXpKeepsItsLevelAndRankOnTheOriginalCurve();
-    TestLevelUpsPayGoldAndAPackEveryTenLevels();
-    TestASaveOnTheReleasedCurveIsConvertedOnce();
     TestUnitPoolReusesReleasedUnits();
     TestWispIdleDriftsLikeTheOriginalFx();
     TestFxKeyoutPreservesSourceTransparency();

@@ -38,6 +38,7 @@ typedef struct {
     int renown_gems;
     int energy_max_delta;
     PvpPayout level_payout;
+    bool level_cap_title;
     int xp;
     int gold;
     int completion_gold;
@@ -542,7 +543,7 @@ static void BattleResultsDrawLevelUp(const BattleResultsFlow *flow) {
         false
     );
 
-    if (p->player_level_post == PLAYER_MAX_LEVEL)
+    if (p->level_cap_title)
         BattleResultsDrawLevelCapTitle(panel, fade);
     else
         BattleResultsDrawLevelRefreshed(panel, fade);

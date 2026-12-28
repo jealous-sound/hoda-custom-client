@@ -5,24 +5,58 @@
 #define PROGRESSION_FIRST_PVP_VERSION 8
 #define PROGRESSION_FIRST_FULL_ROSTER_VERSION 7
 #define PROGRESSION_STAR_RANK_KEY "star_rank"
-#define PROGRESSION_LEVEL_CURVE_KEY "level_curve"
-#define PROGRESSION_RELEASED_LEVEL_CURVE 0
-#define PROGRESSION_ORIGINAL_LEVEL_CURVE 1
-#define PROGRESSION_REFILL_DAY_KEY "refill_day"
 #define PROGRESSION_LOCAL_MAX_LEVEL PLAYER_MAX_LEVEL
 #define PROGRESSION_START_ENERGY_MAX 12
 #define PROGRESSION_START_STAMINA_MAX 8
+#define PROGRESSION_XP_CURVE_SQUARE 5
+#define PROGRESSION_XP_CURVE_LINEAR 15
+#define PROGRESSION_XP_CURVE_LAST_LEVEL 1000000
 #define PROGRESSION_JSON_MAX_SAFE_INTEGER PLAYER_INSTANCE_ID_MAX
 #define PROGRESSION_PACK_PITY_KEY "packs_since_legendary"
 #define PROGRESSION_RELEASED_CLIENT_PITY_KEY "champion_since_legendary"
 #define PROGRESSION_STAR_GUARANTEE_KEY "packs_since_star_guarantee"
+#define PROGRESSION_LEVEL_PACE_KEY "level_pace"
 
-int ProgressionXpForCurrentLevel(int level) {
-    return AccountXpToReachLevel(level);
+static long long ProgressionCumulativeXp(long long level) {
+    if (level <= 0) return 0;
+    if (level > PROGRESSION_XP_CURVE_LAST_LEVEL) level = PROGRESSION_XP_CURVE_LAST_LEVEL;
+    return PROGRESSION_XP_CURVE_SQUARE * level * level + PROGRESSION_XP_CURVE_LINEAR * level;
 }
 
-int ProgressionXpForNextLevel(int level) {
-    return AccountXpToReachLevel(level + 1);
+static int ProgressionCumulativeXpThroughLevel(int level) {
+    long long xp = ProgressionCumulativeXp(level);
+    return xp > INT_MAX ? INT_MAX : (int)xp;
+}
+
+int ProgressionVirtualLevel(int experience) {
+    if (experience <= 0) return 1;
+    double discriminant = (double)PROGRESSION_XP_CURVE_LINEAR * PROGRESSION_XP_CURVE_LINEAR +
+                          4.0 * PROGRESSION_XP_CURVE_SQUARE * (double)experience;
+    long long completed =
+        (long long)((sqrt(discriminant) - PROGRESSION_XP_CURVE_LINEAR) / (2.0 * PROGRESSION_XP_CURVE_SQUARE));
+    while (completed > 0 && ProgressionCumulativeXp(completed) > experience) completed--;
+    while (ProgressionCumulativeXp(completed + 1) <= experience) completed++;
+    return (int)completed + 1;
+}
+
+static int ProgressionXpToFinishLevel(LevelPace pace, int level) {
+    return pace == LEVEL_PACE_CLASSIC ? ClassicXpToFinishLevel(level) : ProgressionCumulativeXpThroughLevel(level);
+}
+
+int ProgressionXpForCurrentLevel(LevelPace pace, int level) {
+    level = Clamp(level, 1, PROGRESSION_LOCAL_MAX_LEVEL);
+    return ProgressionXpToFinishLevel(pace, level - 1);
+}
+
+int ProgressionXpForNextLevel(LevelPace pace, int level) {
+    level = Clamp(level, 1, PROGRESSION_LOCAL_MAX_LEVEL);
+    if (level == PROGRESSION_LOCAL_MAX_LEVEL) return ProgressionXpForCurrentLevel(pace, level);
+    return ProgressionXpToFinishLevel(pace, level);
+}
+
+int PlayerPvpLevel(const Player *player) {
+    if (player->level_pace != LEVEL_PACE_CLASSIC) return player->level;
+    return Clamp(ProgressionVirtualLevel(player->experience), 1, PROGRESSION_LOCAL_MAX_LEVEL);
 }
 
 int ProgressionEnergyMaxForLevel(int level) {
@@ -38,37 +72,41 @@ int ProgressionStaminaMax(const PlayerRenown *renown) {
     return PROGRESSION_START_STAMINA_MAX + RenownPerkValue(renown, RENOWN_PERK_STAMINA);
 }
 
+int ProgressionRenownRankXp(int rank) {
+    return ProgressionCumulativeXpThroughLevel(RenownRankFirstLevel(rank) - 1);
+}
+
 static bool ProgressionXpTracksRenown(int level) {
     return level == PROGRESSION_LOCAL_MAX_LEVEL && RenownAvailable();
 }
 
-int ProgressionXpFloor(int level, int experience) {
-    if (!ProgressionXpTracksRenown(level)) return ProgressionXpForCurrentLevel(level);
-    return RenownXpToReachRank(RenownRank(experience));
+int ProgressionXpFloor(LevelPace pace, int level, int experience) {
+    if (!ProgressionXpTracksRenown(level)) return ProgressionXpForCurrentLevel(pace, level);
+    return ProgressionRenownRankXp(RenownRank(experience));
 }
 
-int ProgressionXpCeiling(int level, int experience) {
-    if (!ProgressionXpTracksRenown(level)) return ProgressionXpForNextLevel(level);
-    return RenownXpToReachRank(RenownRank(experience) + 1);
+int ProgressionXpCeiling(LevelPace pace, int level, int experience) {
+    if (!ProgressionXpTracksRenown(level)) return ProgressionXpForNextLevel(pace, level);
+    return ProgressionRenownRankXp(RenownRank(experience) + 1);
 }
 
 static void ProgressionSyncXpBounds(Player *p) {
-    p->experience_min = ProgressionXpFloor(p->level, p->experience);
-    p->experience_max = ProgressionXpCeiling(p->level, p->experience);
+    p->experience_min = ProgressionXpFloor(p->level_pace, p->level, p->experience);
+    p->experience_max = ProgressionXpCeiling(p->level_pace, p->level, p->experience);
 }
 
 void ProgressionInitializePlayerDefaults(Player *p) {
     p->level = 1;
+    p->level_pace = LEVEL_PACE_ACCELERATED;
     p->experience = 0;
-    p->experience_min = ProgressionXpForCurrentLevel(1);
-    p->experience_max = ProgressionXpForNextLevel(1);
+    p->experience_min = ProgressionXpForCurrentLevel(p->level_pace, p->level);
+    p->experience_max = ProgressionXpForNextLevel(p->level_pace, p->level);
     p->energy = PROGRESSION_START_ENERGY_MAX;
     p->energy_max = PROGRESSION_START_ENERGY_MAX;
     p->stamina = PROGRESSION_START_STAMINA_MAX;
     p->stamina_max = PROGRESSION_START_STAMINA_MAX;
     p->energy_regen_timer = 0.0f;
     p->stamina_regen_timer = 0.0f;
-    p->refills = (PlayerRefills){0};
     p->gold = 1725;
     p->gems = 41;
     p->store_rng_state = 0x9e3779b9u;
@@ -93,11 +131,6 @@ void ProgressionInitializePlayerDefaults(Player *p) {
     p->tutorial = (PlayerTutorial){.main_complete = true, .consume_complete = true};
     p->fast_battles = false;
 }
-
-static const char *const PROGRESSION_REFILLS_USED_KEYS[PLAYER_REFILL_COUNT] = {
-    [PLAYER_REFILL_ENERGY] = "energy_refills",
-    [PLAYER_REFILL_STAMINA] = "stamina_refills",
-};
 
 typedef struct {
     int level, xp, power, health;
@@ -261,13 +294,49 @@ static void BattleRewardSnapshotPost(BattleRewardResult *result, const Player *p
     result->renown_gems_reward = ProgressionRenownRankUpGems(result->renown_rank_post - result->renown_rank_pre);
 }
 
+static void PvpGrantItems(Player *player, const PvpPayout *payout) {
+    for (int i = 0; i < payout->prize_count; i++) {
+        const PvpPrize *prize = payout->prizes[i];
+        if (prize->kind == PVP_PRIZE_GEAR)
+            for (int n = 0; n < prize->count; n++) GearGrant(&player->gear, prize->index);
+        if (prize->kind == PVP_PRIZE_TOME) player->gear.tomes += prize->count;
+        if (prize->kind == PVP_PRIZE_VOUCHER)
+            player->pack_vouchers[prize->index] =
+                ProgressionSaturatingAdd(player->pack_vouchers[prize->index], prize->count);
+    }
+}
+
+PvpPayout ProgressionLevelPayout(const Player *player, int level_before, int level_after) {
+    if (player->level_pace != LEVEL_PACE_CLASSIC) return (PvpPayout){0};
+    return ClassicLevelPayout(level_before, level_after);
+}
+
+static void ProgressionClimbToEarnedLevel(Player *player) {
+    int level_before = player->level;
+    while (player->level < PROGRESSION_LOCAL_MAX_LEVEL &&
+           player->experience >= ProgressionXpForNextLevel(player->level_pace, player->level))
+        player->level++;
+    ProgressionSyncXpBounds(player);
+    PvpPayout payout = ProgressionLevelPayout(player, level_before, player->level);
+    player->gold = ProgressionSaturatingAdd(player->gold, payout.gold);
+    PvpGrantItems(player, &payout);
+}
+
 static void ProgressionAwardAccountXp(Player *player, int xp) {
     if (xp <= 0) return;
     player->experience = ProgressionSaturatingAdd(player->experience, xp);
-    while (player->level < PROGRESSION_LOCAL_MAX_LEVEL &&
-           player->experience >= ProgressionXpForNextLevel(player->level))
-        player->level++;
-    ProgressionSyncXpBounds(player);
+    ProgressionClimbToEarnedLevel(player);
+}
+
+bool ProgressionChooseLevelPace(Player *player, LevelPace pace) {
+    if (player->level_pace != LEVEL_PACE_CHOOSING || pace == LEVEL_PACE_CHOOSING) return false;
+    player->level_pace = pace;
+    if (pace != LEVEL_PACE_CLASSIC) return true;
+    player->level = 1;
+    ProgressionClimbToEarnedLevel(player);
+    player->energy_max = ProgressionEnergyMax(player->level, &player->renown);
+    if (player->energy > player->energy_max) player->energy = player->energy_max;
+    return true;
 }
 
 static void ProgressionAwardSquadXp(Player *player, int xp) {
@@ -278,15 +347,6 @@ static void ProgressionAwardSquadXp(Player *player, int xp) {
     }
 }
 
-static void PvpGrantItems(Player *player, const PvpPayout *payout);
-
-static void ProgressionGrantLevelRewards(Player *player, int level_before) {
-    PvpPayout payout = AccountLevelPayout(level_before, player->level);
-    player->gold = ProgressionSaturatingAdd(player->gold, payout.gold);
-    player->gems = ProgressionSaturatingAdd(player->gems, payout.gems);
-    PvpGrantItems(player, &payout);
-}
-
 static void ProgressionAwardBattleXp(Player *player, int xp) {
     int level_pre = player->level;
     int rank_pre = RenownRank(player->experience);
@@ -295,7 +355,6 @@ static void ProgressionAwardBattleXp(Player *player, int xp) {
     int ranks_gained = RenownRank(player->experience) - rank_pre;
     player->gems = ProgressionSaturatingAdd(player->gems, ProgressionRenownRankUpGems(ranks_gained));
     if (player->level == level_pre && ranks_gained <= 0) return;
-    ProgressionGrantLevelRewards(player, level_pre);
     player->energy_max = ProgressionEnergyMax(player->level, &player->renown);
     player->energy = player->energy_max;
     player->stamina = player->stamina_max;
@@ -518,18 +577,6 @@ static bool PvpGrantUnits(Player *player, const PvpPayout *payout) {
     MemFree((void *)definitions);
     cJSON_Delete(root);
     return granted;
-}
-
-static void PvpGrantItems(Player *player, const PvpPayout *payout) {
-    for (int i = 0; i < payout->prize_count; i++) {
-        const PvpPrize *prize = payout->prizes[i];
-        if (prize->kind == PVP_PRIZE_GEAR)
-            for (int n = 0; n < prize->count; n++) GearGrant(&player->gear, prize->index);
-        if (prize->kind == PVP_PRIZE_TOME) player->gear.tomes += prize->count;
-        if (prize->kind == PVP_PRIZE_VOUCHER)
-            player->pack_vouchers[prize->index] =
-                ProgressionSaturatingAdd(player->pack_vouchers[prize->index], prize->count);
-    }
 }
 
 static int PvpRosterRoom(const Player *player) {
@@ -1213,19 +1260,18 @@ char *ProgressionSerialize(const Player *player) {
     PROGRESSION_SAVE_NUMBER(account, "experience", player->experience);
     PROGRESSION_SAVE_NUMBER(account, "experience_min", player->experience_min);
     PROGRESSION_SAVE_NUMBER(account, "experience_max", player->experience_max);
-    PROGRESSION_SAVE_NUMBER(account, PROGRESSION_LEVEL_CURVE_KEY, PROGRESSION_ORIGINAL_LEVEL_CURVE);
     PROGRESSION_SAVE_NUMBER(account, "energy", player->energy);
     PROGRESSION_SAVE_NUMBER(account, "energy_max", player->energy_max);
     PROGRESSION_SAVE_NUMBER(account, "stamina", player->stamina);
     PROGRESSION_SAVE_NUMBER(account, "stamina_max", player->stamina_max);
     PROGRESSION_SAVE_NUMBER(account, "energy_regen_timer", player->energy_regen_timer);
     PROGRESSION_SAVE_NUMBER(account, "stamina_regen_timer", player->stamina_regen_timer);
-    PROGRESSION_SAVE_NUMBER(account, PROGRESSION_REFILL_DAY_KEY, (double)player->refills.day);
-    for (int kind = 0; kind < PLAYER_REFILL_COUNT; kind++)
-        PROGRESSION_SAVE_NUMBER(account, PROGRESSION_REFILLS_USED_KEYS[kind], player->refills.used[kind]);
     PROGRESSION_SAVE_NUMBER(account, "gold", player->gold);
     PROGRESSION_SAVE_NUMBER(account, "gems", player->gems);
     if (player->name[0] && !cJSON_AddStringToObject(account, "name", player->name)) goto save_json_failed;
+    if (player->level_pace != LEVEL_PACE_ACCELERATED &&
+        !cJSON_AddStringToObject(account, PROGRESSION_LEVEL_PACE_KEY, LevelPaceId(player->level_pace)))
+        goto save_json_failed;
 
     PROGRESSION_SAVE_NUMBER(store, "rng_state", player->store_rng_state);
     PROGRESSION_SAVE_NUMBER(store, "opened_total", player->store_opened_total);
@@ -1717,9 +1763,17 @@ static bool ProgressionLoadGallery(const cJSON *json, PlayerGallery *gallery) {
     return true;
 }
 
-static bool ProgressionSavedXpValid(int level, int experience, int saved_min, int saved_max) {
-    if (level == PROGRESSION_LOCAL_MAX_LEVEL) return experience >= ProgressionXpForCurrentLevel(level);
-    return saved_min == ProgressionXpForCurrentLevel(level) && saved_max == ProgressionXpForNextLevel(level) &&
+static LevelPace ProgressionSavedLevelPace(const cJSON *account) {
+    const char *saved = cJSON_GetStringValue(cJSON_GetObjectItemCaseSensitive(account, PROGRESSION_LEVEL_PACE_KEY));
+    for (int pace = 0; saved && pace < LEVEL_PACE_COUNT; pace++)
+        if (strcmp(saved, LevelPaceId(pace)) == 0) return pace;
+    return LEVEL_PACE_ACCELERATED;
+}
+
+static bool ProgressionSavedXpValid(LevelPace pace, int level, int experience, int saved_min, int saved_max) {
+    int level_starts = ProgressionXpForCurrentLevel(pace, level);
+    if (level == PROGRESSION_LOCAL_MAX_LEVEL) return experience >= level_starts;
+    return saved_min == level_starts && saved_max == ProgressionXpForNextLevel(pace, level) &&
            experience >= saved_min && experience < saved_max;
 }
 
@@ -1727,33 +1781,6 @@ static bool ProgressionSavedEnergyMaxValid(int level, int energy_max, const Play
     bool perk_value_unknown = !RenownAvailable() && RenownPerkRank(renown, RENOWN_PERK_ENERGY) > 0;
     if (perk_value_unknown) return energy_max > ProgressionEnergyMaxForLevel(level);
     return energy_max == ProgressionEnergyMax(level, renown);
-}
-
-static bool ProgressionLoadLevelCurve(const cJSON *account, int level, int *experience, int *low, int *high) {
-    int curve = PROGRESSION_RELEASED_LEVEL_CURVE;
-    if (cJSON_GetObjectItemCaseSensitive(account, PROGRESSION_LEVEL_CURVE_KEY) && !ProgressionJsonInt(
-                                                                                      account,
-                                                                                      PROGRESSION_LEVEL_CURVE_KEY,
-                                                                                      PROGRESSION_RELEASED_LEVEL_CURVE,
-                                                                                      PROGRESSION_ORIGINAL_LEVEL_CURVE,
-                                                                                      &curve
-                                                                                  ))
-        return false;
-    bool bounds_on_original_curve = *high >= ProgressionXpForNextLevel(level);
-    if (curve == PROGRESSION_ORIGINAL_LEVEL_CURVE && bounds_on_original_curve) return true;
-    *experience = AccountXpFromReleasedCurve(*experience);
-    *low = ProgressionXpForCurrentLevel(level);
-    *high = ProgressionXpForNextLevel(level);
-    return true;
-}
-
-static PlayerRefills ProgressionLoadRefills(const cJSON *account) {
-    PlayerRefills refills = {.day = (long long)JsonFloat(account, PROGRESSION_REFILL_DAY_KEY)};
-    for (int kind = 0; kind < PLAYER_REFILL_COUNT; kind++) {
-        int used = JsonInt(account, PROGRESSION_REFILLS_USED_KEYS[kind]);
-        refills.used[kind] = used > 0 ? used : 0;
-    }
-    return refills;
 }
 
 bool ProgressionLoadFromText(Player *player, const char *text, const char *origin) {
@@ -1835,12 +1862,11 @@ bool ProgressionLoadFromText(Player *player, const char *text, const char *origi
             }
         }
     }
-    valid = valid && ProgressionLoadLevelCurve(account, level, &experience, &experience_min, &experience_max);
-    PlayerRefills loaded_refills = ProgressionLoadRefills(account);
     PlayerRenown loaded_renown;
     RenownLoad(cJSON_GetObjectItemCaseSensitive(root, "renown"), &loaded_renown);
     if (RenownOverspent(&loaded_renown, experience)) loaded_renown = (PlayerRenown){0};
-    valid = valid && ProgressionSavedXpValid(level, experience, experience_min, experience_max) &&
+    LevelPace level_pace = ProgressionSavedLevelPace(account);
+    valid = valid && ProgressionSavedXpValid(level_pace, level, experience, experience_min, experience_max) &&
             ProgressionSavedEnergyMaxValid(level, energy_max, &loaded_renown) && energy <= energy_max &&
             stamina <= stamina_max;
 
@@ -2150,6 +2176,7 @@ bool ProgressionLoadFromText(Player *player, const char *text, const char *origi
     }
 
     player->level = level;
+    player->level_pace = level_pace;
     player->experience = experience;
     ProgressionSyncXpBounds(player);
     player->renown = loaded_renown;
@@ -2159,7 +2186,6 @@ bool ProgressionLoadFromText(Player *player, const char *text, const char *origi
     player->stamina_max = stamina_max;
     player->energy_regen_timer = energy == energy_max ? 0.0f : energy_timer;
     player->stamina_regen_timer = stamina == stamina_max ? 0.0f : stamina_timer;
-    player->refills = loaded_refills;
     player->gold = gold;
     player->gems = gems;
     StrCopy(player->name, sizeof(player->name), loaded_name);

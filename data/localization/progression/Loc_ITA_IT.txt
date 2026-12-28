@@ -17,4 +17,9 @@ HODA_EVENT_NEXUS_NIGHTMARE_TITLE|Incubo
 HODA_NEXUS_GAME_CHANGER_PLUS100HEALTH_PLUS100POWER_TO_COWS|Le mucche ottengono 100% Salute e Potere.
 HODA_LEVEL_CAP_TITLE|Campione del Thedas
 HODA_LEVEL_CAP_TITLE_EARNED|Hai raggiunto il livello massimo!\nIl tuo nuovo titolo: Campione del Thedas
-HODA_REFILL_PRICE_NOTE|Ogni ricarica del giorno aumenta il prezzo. Si azzera alle 00:00 UTC.
+HODA_LEVEL_PACE_TITLE|Scegli la velocità di livello
+HODA_LEVEL_PACE_ACCELERATED|Accelerata
+HODA_LEVEL_PACE_ACCELERATED_BODY|La velocità normale. Sali di livello in fretta.
+HODA_LEVEL_PACE_CLASSIC|Classica
+HODA_LEVEL_PACE_CLASSIC_BODY|Molto più lenta, vicina al gioco originale. Ogni livello dà oro e ogni 10 livelli ricevi dei pacchetti.
+HODA_LEVEL_PACE_NOTE|Non potrai cambiarla in seguito.

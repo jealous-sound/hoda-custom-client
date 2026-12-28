@@ -376,7 +376,7 @@ static void ProfileDrawLevelCapTitle(Font font) {
 static void ProfileDrawCard(ProfilePopup *p, Player *player, const char *guild_name, bool interactive) {
     Font font = GuiFont(FNT_MENU);
     int renown_rank = RenownRank(player->experience);
-    bool titled = RenownRankShowsLevelCap(renown_rank);
+    bool titled = PlayerHasLevelCapTitle(player);
     if (titled) ProfileDrawLevelCapTitle(font);
     UiDrawTextLeftMiddle(
         font,

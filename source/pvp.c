@@ -1045,6 +1045,8 @@ static bool PvpLadderSquadHolds(const Player *player, const PvpOpponent *attacke
     return sim.player_won;
 }
 
+int PlayerPvpLevel(const Player *player);
+
 int PvpSimulateDefense(Player *player, long long now) {
     PlayerPvp *pvp = &player->pvp;
     if (pvp->wins + pvp->losses == 0) return 0;
@@ -1059,7 +1061,7 @@ int PvpSimulateDefense(Player *player, long long now) {
     for (int i = 0; i < attacks; i++) {
         long long at = now - (long long)(attacks - 1 - i) * r->attack_interval_seconds;
         unsigned seed = PvpMix((unsigned)at, PVP_DEFENSE_SALT + (unsigned)i);
-        PvpOpponent o = PvpOpponentGenerate(player->level, pvp->trophies, PvpDay(at), seed);
+        PvpOpponent o = PvpOpponentGenerate(PlayerPvpLevel(player), pvp->trophies, PvpDay(at), seed);
         PvpRecordDefense(pvp, &o, PvpLadderSquadHolds(player, &o), at);
     }
     pvp->defense_checked_at += due * r->attack_interval_seconds;

@@ -17,4 +17,9 @@ HODA_EVENT_NEXUS_NIGHTMARE_TITLE|Pesadilla
 HODA_NEXUS_GAME_CHANGER_PLUS100HEALTH_PLUS100POWER_TO_COWS|Las vacas consiguen 100% a la Salud y la Fuerza.
 HODA_LEVEL_CAP_TITLE|Paragón de Thedas
 HODA_LEVEL_CAP_TITLE_EARNED|¡Alcanzaste el nivel máximo!\nTu nuevo título: Paragón de Thedas
-HODA_REFILL_PRICE_NOTE|Cada recarga del día sube el precio. Se reinicia a las 00:00 UTC.
+HODA_LEVEL_PACE_TITLE|Elige tu velocidad de nivel
+HODA_LEVEL_PACE_ACCELERATED|Acelerada
+HODA_LEVEL_PACE_ACCELERATED_BODY|La velocidad habitual. Subes de nivel rápido.
+HODA_LEVEL_PACE_CLASSIC|Clásica
+HODA_LEVEL_PACE_CLASSIC_BODY|Mucho más lenta, parecida al juego original. Cada nivel da oro y cada 10 niveles da paquetes.
+HODA_LEVEL_PACE_NOTE|No podrás cambiarlo después.

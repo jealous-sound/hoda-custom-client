@@ -549,6 +549,10 @@ static BattleSquadLeveling DebugSquadLeveling(const Player *player, int xp) {
     return leveling;
 }
 
+static LevelPace DebugLevelPace(void) {
+    return EnvFlag("HOD_CLASSIC") ? LEVEL_PACE_CLASSIC : LEVEL_PACE_ACCELERATED;
+}
+
 static BattleResultsPresentation DebugResultsPresentation(const DebugShot *shot, const Player *player) {
     bool loss = DebugShotIs(shot, "results_loss");
     BattleResultsPresentation presentation = {
@@ -562,10 +566,14 @@ static BattleResultsPresentation DebugResultsPresentation(const DebugShot *shot,
         .squad = DebugSquadLeveling(player, loss ? 0 : DEBUG_RESULTS_XP),
     };
     if (DebugShotIs(shot, "levelup")) {
+        bool classic = DebugLevelPace() == LEVEL_PACE_CLASSIC;
         presentation.player_level_post = EnvInt("HOD_LEVEL", 2);
         presentation.player_level_pre = presentation.player_level_post - 1;
         presentation.energy_max_delta = 1;
-        presentation.level_payout = AccountLevelPayout(presentation.player_level_pre, presentation.player_level_post);
+        if (classic)
+            presentation.level_payout =
+                ClassicLevelPayout(presentation.player_level_pre, presentation.player_level_post);
+        presentation.level_cap_title = classic && presentation.player_level_post == PLAYER_MAX_LEVEL;
     } else if (DebugShotIs(shot, "renown_rankup")) {
         presentation.renown_rank_post = EnvInt("HOD_RENOWN_RANK", DEBUG_RENOWN_RANK);
         presentation.renown_rank_pre = presentation.renown_rank_post - 1;
@@ -708,8 +716,9 @@ static void DebugPreparePvp(Game *game, DebugShot *shot) {
             if (*event_tab == PVP_EVENT_TAB_BATTLES) {
                 long long now = ServerNow();
                 PlayerPvp *pvp = &game->player.pvp;
-                PvpOpponent opponent =
-                    PvpEventOpponentGenerate(game->player.level, pvp->trophies, pvp->event.banners, now, 0, 1);
+                PvpOpponent opponent = PvpEventOpponentGenerate(
+                    PlayerPvpLevel(&game->player), pvp->trophies, pvp->event.banners, now, 0, 1
+                );
                 PvpRecordEventAttack(pvp, &opponent, true, now);
                 DebugSeedPlayerAttacks(pvp, true);
             }
@@ -920,7 +929,7 @@ static void DebugSeedGoals(Game *game, DebugShot *shot) {
         long long now = (long long)time(NULL);
         pvp->trophies = DEBUG_PVP_TROPHIES;
         for (unsigned seed = 1; seed <= DEBUG_PVP_BATTLES; seed++) {
-            PvpOpponent o = PvpOpponentGenerate(game->player.level, pvp->trophies, PvpDay(now), seed);
+            PvpOpponent o = PvpOpponentGenerate(PlayerPvpLevel(&game->player), pvp->trophies, PvpDay(now), seed);
             PvpRecordAttack(pvp, &o, seed % 3 != 0, now - seed * DEBUG_PVP_BATTLE_SPACING);
         }
         PvpSimulateDefense(&game->player, now + DEBUG_PVP_DEFENSE_DELAY);
@@ -1286,6 +1295,15 @@ static bool DebugPrepareNamePrompt(Game *game, DebugShot *shot) {
     return true;
 }
 
+static bool DebugPrepareLevelPacePrompt(Game *game, DebugShot *shot) {
+    if (!DebugShotIs(shot, "level_pace_prompt")) return false;
+    game->screen = SCREEN_HOME;
+    if (shot->frames_drawn > 0) return true;
+    LevelPacePromptOpen(&game->level_pace_prompt);
+    if (getenv("HOD_CLASSIC")) game->level_pace_prompt.selected = DebugLevelPace();
+    return true;
+}
+
 static void DebugSeedClientRelease(const char *json) {
     ClientRelease release;
     ClientReleaseParse(json, &release);
@@ -1458,10 +1476,12 @@ static void DebugSeedRenown(Player *player, int rank, int free_points) {
         RENOWN_PERK_HERO_XP,
     };
     const int favourite_count = (int)(sizeof(favourites) / sizeof(favourites[0]));
-    int rank_xp = RenownXpToReachRank(rank);
-    int rank_span = RenownXpToReachRank(rank + 1) - rank_xp;
+    int rank_xp = ProgressionRenownRankXp(rank);
+    int rank_span = ProgressionRenownRankXp(rank + 1) - rank_xp;
     player->experience = rank_xp + (int)((float)rank_span * DEBUG_RENOWN_RANK_PROGRESS);
-    player->level = AccountLevelForXp(player->experience);
+    player->level_pace = DebugLevelPace();
+    player->level = 1;
+    ProgressionClimbToEarnedLevel(player);
     player->renown = (PlayerRenown){0};
     for (int point = 0; point < rank - free_points; point++)
         for (int attempt = 0; attempt < favourite_count; attempt++)
@@ -2069,7 +2089,9 @@ static void DebugPrepareNotice(Game *game) {
 static void DebugShotPrepare(Game *game, DebugShot *shot) {
     DebugPrepareNotice(game);
     DebugSeedKeys(&game->player);
-    if (DebugPrepareTutorial(game, shot) || DebugPrepareNamePrompt(game, shot)) return;
+    if (DebugPrepareTutorial(game, shot) || DebugPrepareNamePrompt(game, shot) ||
+        DebugPrepareLevelPacePrompt(game, shot))
+        return;
     if (DebugPrepareOptions(game, shot) || DebugPrepareClientUpdate(game, shot)) return;
     if (DebugPrepareProfile(game, shot) || DebugPrepareRenown(game, shot)) return;
     if (DebugPrepareMaintenance(game, shot)) return;

@@ -17,4 +17,9 @@ HODA_EVENT_NEXUS_NIGHTMARE_TITLE|Nightmare
 HODA_NEXUS_GAME_CHANGER_PLUS100HEALTH_PLUS100POWER_TO_COWS|Cows gain 100% Health and Power.
 HODA_LEVEL_CAP_TITLE|Paragon of Thedas
 HODA_LEVEL_CAP_TITLE_EARNED|You reached the highest level!\nYour new title: Paragon of Thedas
-HODA_REFILL_PRICE_NOTE|Each refill today raises the price. It resets at 00:00 UTC.
+HODA_LEVEL_PACE_TITLE|Choose Your Leveling Speed
+HODA_LEVEL_PACE_ACCELERATED|Accelerated
+HODA_LEVEL_PACE_ACCELERATED_BODY|The usual speed. Levels come quickly.
+HODA_LEVEL_PACE_CLASSIC|Classic
+HODA_LEVEL_PACE_CLASSIC_BODY|Much slower, close to the original game. Every level gives gold and every 10 levels gives packs.
+HODA_LEVEL_PACE_NOTE|You can't change this later.

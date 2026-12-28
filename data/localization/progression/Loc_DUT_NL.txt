@@ -17,4 +17,9 @@ HODA_EVENT_NEXUS_NIGHTMARE_TITLE|Nachtmerrie
 HODA_NEXUS_GAME_CHANGER_PLUS100HEALTH_PLUS100POWER_TO_COWS|Koeien krijgen 100% energie en kracht.
 HODA_LEVEL_CAP_TITLE|Paragon van Thedas
 HODA_LEVEL_CAP_TITLE_EARNED|Je hebt het hoogste level bereikt!\nJe nieuwe titel: Paragon van Thedas
-HODA_REFILL_PRICE_NOTE|Elke aanvulling per dag verhoogt de prijs. Reset om 00:00 UTC.
+HODA_LEVEL_PACE_TITLE|Kies je levelsnelheid
+HODA_LEVEL_PACE_ACCELERATED|Versneld
+HODA_LEVEL_PACE_ACCELERATED_BODY|De gewone snelheid. Je stijgt snel in level.
+HODA_LEVEL_PACE_CLASSIC|Klassiek
+HODA_LEVEL_PACE_CLASSIC_BODY|Veel langzamer, bijna zoals in het oorspronkelijke spel. Elk level geeft goud en elke 10 levels geven pakketten.
+HODA_LEVEL_PACE_NOTE|Je kunt dit later niet wijzigen.
