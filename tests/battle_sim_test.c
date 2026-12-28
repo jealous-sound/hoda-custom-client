@@ -5345,6 +5345,7 @@ static void TestSquadTabsScrollToEverySquad(void) {
         {.view = {8.0f, 644.0f, 246.0f, 64.0f}, .tab_width = 64.0f, .stride = 61.0f},
         {.view = {8.0f, 612.0f, 216.0f, 64.0f}, .tab_width = 64.0f, .stride = 61.0f},
         {.view = {26.0f, 504.0f, 240.0f, 60.0f}, .tab_width = 60.0f, .stride = 60.0f},
+        TalentsViewSquadTabs(TALENTS_VIEW_SQUADS),
     };
     for (int i = 0; i < (int)(sizeof(layouts) / sizeof(layouts[0])); i++) {
         const SquadTabsLayout *layout = &layouts[i];
@@ -14017,9 +14018,13 @@ static void TestIllegalTalentBuildsAreRefused(void) {
 }
 
 static void TestTalentBuildsSurviveSaveAndLoadPerSquad(void) {
-    enum { POINTS = 11 };
+    enum { POINTS = 11, LAST_SQUAD = PLAYER_MAX_SQUADS - 1 };
     const char *builds[PLAYER_MAX_SQUADS] = {
-        "thick_plate:5 second_wind:5 riposte:1 battle_fury:1", "", "sharp_arrows:5 deadly_aim:2", "feral_might:1"
+        "thick_plate:5 second_wind:5 riposte:1 battle_fury:1",
+        "",
+        "sharp_arrows:5 deadly_aim:2",
+        "feral_might:1",
+        [LAST_SQUAD] = "arcane_might:5 fade_shield:5 fist_of_the_maker:1",
     };
     static Player saved, loaded;
     saved = RenownTestPlayer(0);
@@ -14028,7 +14033,7 @@ static void TestTalentBuildsSurviveSaveAndLoadPerSquad(void) {
     ProgressionSyncXpBounds(&saved);
     saved.energy = saved.energy_max = ProgressionEnergyMax(saved.level, &saved.renown);
     for (int squad = 0; squad < PLAYER_MAX_SQUADS; squad++)
-        saved.talents.squads[squad] = TalentTestBuild(builds[squad]);
+        saved.talents.squads[squad] = TalentTestBuild(builds[squad] ? builds[squad] : "");
     cJSON *root = RenownTestSavedJson(&saved);
     cJSON *squads =
         cJSON_GetObjectItemCaseSensitive(cJSON_GetObjectItemCaseSensitive(root, "talents"), TALENT_SQUADS_FIELD);
@@ -14043,11 +14048,31 @@ static void TestTalentBuildsSurviveSaveAndLoadPerSquad(void) {
     assert(RenownTestLoadJson(&loaded, root));
     for (int squad = 0; squad < 3; squad++) assert(TalentBuildEmpty(&loaded.talents.squads[squad]));
     assert(TalentRank(&loaded.talents.squads[3], TalentFromId("feral_might")) == 1);
+    assert(TalentRank(&loaded.talents.squads[LAST_SQUAD], TalentFromId("fist_of_the_maker")) == 1);
 
     cJSON_DeleteItemFromObjectCaseSensitive(root, "talents");
     assert(RenownTestLoadJson(&loaded, root) && loaded.experience == saved.experience);
     for (int squad = 0; squad < PLAYER_MAX_SQUADS; squad++) assert(TalentBuildEmpty(&loaded.talents.squads[squad]));
     cJSON_Delete(root);
+}
+
+static void TestBothLevelPacesEarnTheSameTalentPoints(void) {
+    enum { POINTS = 10, LAST_SQUAD = PLAYER_MAX_SQUADS - 1 };
+    static Player saved, loaded;
+    int levels[LEVEL_PACE_COUNT];
+    for (LevelPace pace = 0; pace < LEVEL_PACE_COUNT; pace++) {
+        saved = LevelPaceTestPlayer(pace, TalentPointXp(POINTS));
+        saved.talents.squads[LAST_SQUAD] = TalentTestBuild("arcane_might:5 fade_shield:5 fist_of_the_maker:1");
+        levels[pace] = saved.level;
+        cJSON *root = RenownTestSavedJson(&saved);
+        assert(RenownTestLoadJson(&loaded, root) && loaded.level_pace == pace);
+        cJSON_Delete(root);
+        assert(TalentPointsFree(&loaded.talents.squads[0], loaded.experience) == POINTS);
+        assert(!memcmp(&loaded.talents, &saved.talents, sizeof(saved.talents)));
+        saved.experience--;
+        assert(TalentPointsEarned(saved.experience) == POINTS - 1);
+    }
+    assert(levels[LEVEL_PACE_CLASSIC] < levels[LEVEL_PACE_ACCELERATED]);
 }
 
 static void TestSavedBuildsOutliveAStartWithoutTheTalentFile(void) {
@@ -14152,7 +14177,7 @@ static void TestTheRenownStarCountsOnlyPointsThatCanStillBeSpent(void) {
 }
 
 static void TestABattleSideCarriesTheBuildOfTheSquadThatFights(void) {
-    enum { FIGHTING_SQUAD = 2 };
+    enum { FIGHTING_SQUAD = PLAYER_MAX_SQUADS - 1 };
     static Player player;
     player = RenownTestPlayer(RenownPerkMaxRank());
     player.talents.squads[0] = TalentTestBuild("battle_fury:3");
@@ -16113,6 +16138,7 @@ int main(void) {
     TestTakingPointsBackDropsPerksButNeverStrandsALaterRow();
     TestIllegalTalentBuildsAreRefused();
     TestTalentBuildsSurviveSaveAndLoadPerSquad();
+    TestBothLevelPacesEarnTheSameTalentPoints();
     TestSavedBuildsOutliveAStartWithoutTheTalentFile();
     TestThePanelCountsTheHeroesATalentHelps();
     TestTalentsRetireTheRenownBattlePerks();

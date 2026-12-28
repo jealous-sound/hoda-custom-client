@@ -69,13 +69,13 @@ static const Rectangle TALENTS_VIEW_SIGN_BAR_FACE = {34.0f, 57.0f, 57.0f, 17.0f}
 static const float TALENTS_VIEW_SIGN_PLATE = 128.0f;
 
 typedef enum {
-    TALENTS_TAP_SQUAD,
     TALENTS_TAP_TREE,
     TALENTS_TAP_TALENT,
 } TalentsTapKind;
 
 typedef struct {
     int squad;
+    SquadTabs squad_tabs;
     int tree;
     int selected;
     int copy_from;
@@ -258,6 +258,7 @@ void TalentsViewOpen(TalentsView *v, const Player *player) {
     v->unsent = false;
     v->copy_from = TALENTS_VIEW_NONE;
     v->squad = player->current_squad;
+    SquadTabsFollowCurrent(&v->squad_tabs);
     TalentsViewShowTree(v, player, TalentsViewMainTree(player, v->squad));
 }
 
@@ -317,19 +318,20 @@ static void TalentsViewTapTalent(TalentsView *v, Player *player, int talent) {
         GuiSoundPlay(SND_UI_TAB);
 }
 
+static SquadTabsLayout TalentsViewSquadTabs(Rectangle strip) {
+    float size = strip.height;
+    return (SquadTabsLayout){
+        .view = strip,
+        .tab_width = size,
+        .stride = size + TALENTS_VIEW_SQUAD_GAP,
+        .number_size = size * TALENTS_VIEW_SQUAD_NUMBER,
+    };
+}
+
 static void TalentsViewDrawSquads(TalentsView *v, Rectangle panel, Player *player, bool interactive) {
-    Rectangle strip = RenownPanelPlace(panel, TALENTS_VIEW_SQUADS);
-    float size = (strip.width - TALENTS_VIEW_SQUAD_GAP * (PLAYER_MAX_SQUADS - 1)) / PLAYER_MAX_SQUADS;
-    int tapped = v->squad;
-    for (int squad = 0; squad < PLAYER_MAX_SQUADS; squad++) {
-        Rectangle badge = {strip.x + squad * (size + TALENTS_VIEW_SQUAD_GAP), strip.y, size, size};
-        if (TalentsViewTapped(v, TALENTS_TAP_SQUAD, squad, badge, interactive)) tapped = squad;
-        SquadBadgeDrawTab(squad, squad == v->squad, badge);
-        UiDrawTextCentered(
-            GuiFont(FNT_COOL), TextFormat("%d", squad + 1), badge, size * TALENTS_VIEW_SQUAD_NUMBER, WHITE
-        );
-    }
-    if (tapped != v->squad) TalentsViewShowSquad(v, player, tapped);
+    SquadTabsLayout layout = TalentsViewSquadTabs(RenownPanelPlace(panel, TALENTS_VIEW_SQUADS));
+    int requested = SquadTabsDraw(&v->squad_tabs, &layout, v->squad, interactive);
+    if (requested >= 0) TalentsViewShowSquad(v, player, requested);
 }
 
 static void TalentsViewDrawNextPoint(Rectangle panel, const Player *player) {
@@ -343,7 +345,7 @@ static void TalentsViewDrawNextPoint(Rectangle panel, const Player *player) {
         );
         return;
     }
-    if (earned == 0) {
+    if (earned == 0 && player->level_pace != LEVEL_PACE_CLASSIC) {
         RenownPanelTextWrapped(
             body,
             LocGet("HODA_TALENTS_FIRST_POINT"),

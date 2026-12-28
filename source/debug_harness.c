@@ -1506,9 +1506,9 @@ static void DebugSeedTalentExperience(Player *player, int earned) {
     int reached = earned > 0 ? TalentPointXp(earned) : 0;
     int next = earned < TalentPointsMax() ? TalentPointXp(earned + 1) : reached;
     player->experience = reached + (int)((float)(next - reached) * DEBUG_TALENTS_NEXT_POINT_PROGRESS);
-    int virtual_level = ProgressionVirtualLevel(player->experience);
-    player->level = virtual_level < PLAYER_MAX_LEVEL ? virtual_level : PLAYER_MAX_LEVEL;
-    ProgressionSyncXpBounds(player);
+    player->level_pace = DebugLevelPace();
+    player->level = 1;
+    ProgressionClimbToEarnedLevel(player);
 }
 
 static void DebugSpendTalentPoints(TalentBuild *build, int points, int first_tree, int second_tree) {

@@ -178,7 +178,7 @@ static void TestAFetchOvertakenByANewerReplyIsDiscarded(void) {
 }
 
 static void TestATalentBuildIsSentWholeForItsSquad(void) {
-    enum { SQUAD = 2, EMPTY_SQUAD = 3 };
+    enum { SQUAD = PLAYER_MAX_SQUADS - 1, EMPTY_SQUAD = 3 };
     assert(TalentCatalogLoad(TALENT_PATH));
     TalentBuild build = {0};
     build.ranks[TalentFromId("battle_fury")] = 3;
@@ -257,7 +257,7 @@ static void TestAChangedBuildIsSentOnceThePlayerPauses(void) {
 }
 
 static void TestABuildChangedBeforeAFightIsSentAheadOfIt(void) {
-    enum { SQUAD = 3 };
+    enum { SQUAD = PLAYER_MAX_SQUADS - 1 };
     TestStartOnlineWithoutANetworkWorker();
     static Game game;
     game.player = TestPlayerWithTalentPoints(1);
