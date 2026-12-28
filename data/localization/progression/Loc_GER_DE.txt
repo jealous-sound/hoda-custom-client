@@ -15,3 +15,11 @@ HODA_PVP_WEEKLY_REWARD_RANK|Du hast die Woche auf Rang {0} im Tornei-Gelände be
 HODA_NEXUS_EVENT_SECRET_COW_LEVEL_TITLE|Das geheime Kuhlevel
 HODA_EVENT_NEXUS_NIGHTMARE_TITLE|Albtraum
 HODA_NEXUS_GAME_CHANGER_PLUS100HEALTH_PLUS100POWER_TO_COWS|Kühe erhalten 100 % Gesundheit & Stärke.
+HODA_LEVEL_CAP_TITLE|Paragon von Thedas
+HODA_LEVEL_CAP_TITLE_EARNED|Du hast die höchste Stufe erreicht!\nDein neuer Titel: Paragon von Thedas
+HODA_LEVEL_PACE_TITLE|Wähle dein Leveltempo
+HODA_LEVEL_PACE_ACCELERATED|Beschleunigt
+HODA_LEVEL_PACE_ACCELERATED_BODY|Das übliche Tempo. Du steigst schnell auf.
+HODA_LEVEL_PACE_CLASSIC|Klassisch
+HODA_LEVEL_PACE_CLASSIC_BODY|Viel langsamer, fast wie im Originalspiel. Jede Stufe bringt Gold und alle 10 Stufen gibt es Packs.
+HODA_LEVEL_PACE_NOTE|Du kannst das später nicht ändern.

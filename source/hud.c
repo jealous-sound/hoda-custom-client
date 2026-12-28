@@ -19,6 +19,8 @@ typedef struct {
     float change_time;
 } HudChangingValue;
 
+#define HUD_XP_AMOUNT_FONT 15.0f
+#define HUD_XP_AMOUNT_WIDTH 0.9f
 #define HUD_PROFILE_ART EXTRA_ASSET_DIR "gui/hud/profile.png"
 #define HUD_PROFILE_STEP 0.9f
 #define HUD_XP_STAR_SCALE 1.02f
@@ -345,13 +347,11 @@ static void HudDrawXp(const Hud *hud, const Player *player, const HudLayout *lay
     int shown_number = HudShowsRenownRank(player) ? rank : player->level;
     UiDrawTextCentered(hud->font, TextFormat("%d", shown_number), layout->xp_level_label, 20.0f, WHITE);
     int label_origin = HudXpLabelOrigin(player);
-    UiDrawTextCentered(
-        hud->font,
-        TextFormat("%d/%d", HudDisplayedXp(player) - label_origin, player->experience_max - label_origin),
-        layout->xp_amount_label,
-        15.0f,
-        WHITE
-    );
+    const char *amount =
+        TextFormat("%d/%d", HudDisplayedXp(player) - label_origin, player->experience_max - label_origin);
+    float amount_width = layout->xp_bar.width * HUD_XP_AMOUNT_WIDTH;
+    float amount_size = RenownFittedTextSize(hud->font, amount, amount_width, HUD_XP_AMOUNT_FONT);
+    UiDrawTextCentered(hud->font, amount, layout->xp_amount_label, amount_size, WHITE);
     ButtonDrawBadge(star, RenownPointsFree(&player->renown, player->experience));
 }
 
