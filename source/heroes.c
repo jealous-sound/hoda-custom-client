@@ -189,11 +189,7 @@ typedef struct {
     int selected;
     Roster roster;
 
-    float tab_scroll;
-    float tab_drag_start, tab_scroll_start;
-    bool tab_dragging;
-    bool tab_dragged;
-    bool tab_snap;
+    SquadTabs squad_tabs;
 
     int press_card;
     Vector2 press_pos;
@@ -784,10 +780,7 @@ void HeroesInitialize(Heroes *h, const Player *p) {
     h->cards = (HeroCard *)MemAlloc((size_t)h->card_capacity * sizeof(HeroCard));
     h->card_count = p->roster_count;
     h->selected = -1;
-    h->tab_scroll = 0.0f;
-    h->tab_dragging = false;
-    h->tab_dragged = false;
-    h->tab_snap = true;
+    h->squad_tabs = (SquadTabs){.followed_squad = -1};
     h->press_card = -1;
     h->details_close_armed = false;
     h->drag_request = -1;
@@ -1332,57 +1325,10 @@ HeroesButton HeroesDrawNav(Heroes *h, HeroesButton active, bool interactive, int
 }
 
 int HeroesDrawSquadTabs(Heroes *h, const Player *p, Rectangle view) {
-    int requested = -1;
-    Font font = GuiFont(FNT_MENU);
-    float size = view.height, stride = size - 3.0f;
-    float content = size + (PLAYER_MAX_SQUADS - 1) * stride;
-    float max_scroll = content > view.width ? content - view.width : 0.0f;
-
-    Vector2 mouse = UiMouse();
-    bool over = CheckCollisionPointRec(mouse, view);
-    bool ui_input = !UiInputBlocked();
-    if (ui_input && over && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
-        h->tab_dragging = true;
-        h->tab_dragged = false;
-        h->tab_drag_start = mouse.x;
-        h->tab_scroll_start = h->tab_scroll;
-    }
-    if (h->tab_dragging) {
-        float dx = mouse.x - h->tab_drag_start;
-        if (fabsf(dx) > 10.0f) h->tab_dragged = true;
-        if (h->tab_dragged) h->tab_scroll = h->tab_scroll_start - dx;
-    }
-    if (ui_input && over) h->tab_scroll -= GetMouseWheelMove() * stride;
-    if (h->tab_snap) {
-        float ax = p->current_squad * stride;
-        if (ax < h->tab_scroll) h->tab_scroll = ax;
-        if (ax + size > h->tab_scroll + view.width) h->tab_scroll = ax + size - view.width;
-        h->tab_snap = false;
-    }
-    if (h->tab_scroll > max_scroll) h->tab_scroll = max_scroll;
-    if (h->tab_scroll < 0.0f) h->tab_scroll = 0.0f;
-
-    bool released = ui_input && IsMouseButtonReleased(MOUSE_BUTTON_LEFT);
-    float ui = UiScale();
-    BeginScissorMode((int)(view.x * ui), (int)(view.y * ui), (int)(view.width * ui), (int)(view.height * ui));
-    for (int q = 0; q < PLAYER_MAX_SQUADS; q++) {
-        Rectangle r = {view.x + q * stride - h->tab_scroll, view.y, size, size};
-        bool active = p->current_squad == q;
-
-        SquadBadgeDrawTab(q, active, r);
-
-        char num[4];
-        snprintf(num, sizeof(num), "%d", q + 1);
-        float fs = size * 0.55f;
-        UiDrawTextCentered(font, num, (Rectangle){r.x, r.y, size, size}, fs, WHITE);
-
-        if (released && h->tab_dragging && !h->tab_dragged && !active && CheckCollisionPointRec(mouse, r)) {
-            GuiClickSoundPlay();
-            requested = q;
-        }
-    }
-    EndScissorMode();
-    if (released) h->tab_dragging = false;
+    float size = view.height;
+    SquadTabsLayout layout = {.view = view, .tab_width = size, .stride = size - 3.0f, .number_size = size * 0.55f};
+    int requested = SquadTabsDraw(&h->squad_tabs, &layout, p->current_squad, !UiInputBlocked());
+    if (requested >= 0) GuiClickSoundPlay();
     return requested;
 }
 

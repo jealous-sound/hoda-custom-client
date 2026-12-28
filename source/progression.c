@@ -4,6 +4,9 @@
 #define NEXUS_WISP_ID_TAG STORE_DEFAULT_POOL_EXCLUDED_TAG
 #define PROGRESSION_FIRST_PVP_VERSION 8
 #define PROGRESSION_FIRST_FULL_ROSTER_VERSION 7
+#define PROGRESSION_EXTRA_SQUADS_KEY "extra_squads"
+#define PROGRESSION_CURRENT_SQUAD_KEY "current_squad"
+#define PROGRESSION_SELECTED_SQUAD_KEY "selected_squad"
 #define PROGRESSION_STAR_RANK_KEY "star_rank"
 #define PROGRESSION_LOCAL_MAX_LEVEL PLAYER_MAX_LEVEL
 #define PROGRESSION_START_ENERGY_MAX 12
@@ -15,6 +18,7 @@
 #define PROGRESSION_PACK_PITY_KEY "packs_since_legendary"
 #define PROGRESSION_RELEASED_CLIENT_PITY_KEY "champion_since_legendary"
 #define PROGRESSION_STAR_GUARANTEE_KEY "packs_since_star_guarantee"
+#define PROGRESSION_LEVEL_PACE_KEY "level_pace"
 
 static long long ProgressionCumulativeXp(long long level) {
     if (level <= 0) return 0;
@@ -38,15 +42,24 @@ int ProgressionVirtualLevel(int experience) {
     return (int)completed + 1;
 }
 
-int ProgressionXpForCurrentLevel(int level) {
-    level = Clamp(level, 1, PROGRESSION_LOCAL_MAX_LEVEL);
-    return ProgressionCumulativeXpThroughLevel(level - 1);
+static int ProgressionXpToFinishLevel(LevelPace pace, int level) {
+    return pace == LEVEL_PACE_CLASSIC ? ClassicXpToFinishLevel(level) : ProgressionCumulativeXpThroughLevel(level);
 }
 
-int ProgressionXpForNextLevel(int level) {
+int ProgressionXpForCurrentLevel(LevelPace pace, int level) {
     level = Clamp(level, 1, PROGRESSION_LOCAL_MAX_LEVEL);
-    if (level == PROGRESSION_LOCAL_MAX_LEVEL) return ProgressionXpForCurrentLevel(level);
-    return ProgressionCumulativeXpThroughLevel(level);
+    return ProgressionXpToFinishLevel(pace, level - 1);
+}
+
+int ProgressionXpForNextLevel(LevelPace pace, int level) {
+    level = Clamp(level, 1, PROGRESSION_LOCAL_MAX_LEVEL);
+    if (level == PROGRESSION_LOCAL_MAX_LEVEL) return ProgressionXpForCurrentLevel(pace, level);
+    return ProgressionXpToFinishLevel(pace, level);
+}
+
+int PlayerPvpLevel(const Player *player) {
+    if (player->level_pace != LEVEL_PACE_CLASSIC) return player->level;
+    return Clamp(ProgressionVirtualLevel(player->experience), 1, PROGRESSION_LOCAL_MAX_LEVEL);
 }
 
 int ProgressionEnergyMaxForLevel(int level) {
@@ -70,26 +83,27 @@ static bool ProgressionXpTracksRenown(int level) {
     return level == PROGRESSION_LOCAL_MAX_LEVEL && RenownAvailable();
 }
 
-int ProgressionXpFloor(int level, int experience) {
-    if (!ProgressionXpTracksRenown(level)) return ProgressionXpForCurrentLevel(level);
+int ProgressionXpFloor(LevelPace pace, int level, int experience) {
+    if (!ProgressionXpTracksRenown(level)) return ProgressionXpForCurrentLevel(pace, level);
     return ProgressionRenownRankXp(RenownRank(experience));
 }
 
-int ProgressionXpCeiling(int level, int experience) {
-    if (!ProgressionXpTracksRenown(level)) return ProgressionXpForNextLevel(level);
+int ProgressionXpCeiling(LevelPace pace, int level, int experience) {
+    if (!ProgressionXpTracksRenown(level)) return ProgressionXpForNextLevel(pace, level);
     return ProgressionRenownRankXp(RenownRank(experience) + 1);
 }
 
 static void ProgressionSyncXpBounds(Player *p) {
-    p->experience_min = ProgressionXpFloor(p->level, p->experience);
-    p->experience_max = ProgressionXpCeiling(p->level, p->experience);
+    p->experience_min = ProgressionXpFloor(p->level_pace, p->level, p->experience);
+    p->experience_max = ProgressionXpCeiling(p->level_pace, p->level, p->experience);
 }
 
 void ProgressionInitializePlayerDefaults(Player *p) {
     p->level = 1;
+    p->level_pace = LEVEL_PACE_ACCELERATED;
     p->experience = 0;
-    p->experience_min = ProgressionXpForCurrentLevel(1);
-    p->experience_max = ProgressionXpForNextLevel(1);
+    p->experience_min = ProgressionXpForCurrentLevel(p->level_pace, p->level);
+    p->experience_max = ProgressionXpForNextLevel(p->level_pace, p->level);
     p->energy = PROGRESSION_START_ENERGY_MAX;
     p->energy_max = PROGRESSION_START_ENERGY_MAX;
     p->stamina = PROGRESSION_START_STAMINA_MAX;
@@ -284,13 +298,49 @@ static void BattleRewardSnapshotPost(BattleRewardResult *result, const Player *p
     result->renown_gems_reward = ProgressionRenownRankUpGems(result->renown_rank_post - result->renown_rank_pre);
 }
 
+static void PvpGrantItems(Player *player, const PvpPayout *payout) {
+    for (int i = 0; i < payout->prize_count; i++) {
+        const PvpPrize *prize = payout->prizes[i];
+        if (prize->kind == PVP_PRIZE_GEAR)
+            for (int n = 0; n < prize->count; n++) GearGrant(&player->gear, prize->index);
+        if (prize->kind == PVP_PRIZE_TOME) player->gear.tomes += prize->count;
+        if (prize->kind == PVP_PRIZE_VOUCHER)
+            player->pack_vouchers[prize->index] =
+                ProgressionSaturatingAdd(player->pack_vouchers[prize->index], prize->count);
+    }
+}
+
+PvpPayout ProgressionLevelPayout(const Player *player, int level_before, int level_after) {
+    if (player->level_pace != LEVEL_PACE_CLASSIC) return (PvpPayout){0};
+    return ClassicLevelPayout(level_before, level_after);
+}
+
+static void ProgressionClimbToEarnedLevel(Player *player) {
+    int level_before = player->level;
+    while (player->level < PROGRESSION_LOCAL_MAX_LEVEL &&
+           player->experience >= ProgressionXpForNextLevel(player->level_pace, player->level))
+        player->level++;
+    ProgressionSyncXpBounds(player);
+    PvpPayout payout = ProgressionLevelPayout(player, level_before, player->level);
+    player->gold = ProgressionSaturatingAdd(player->gold, payout.gold);
+    PvpGrantItems(player, &payout);
+}
+
 static void ProgressionAwardAccountXp(Player *player, int xp) {
     if (xp <= 0) return;
     player->experience = ProgressionSaturatingAdd(player->experience, xp);
-    while (player->level < PROGRESSION_LOCAL_MAX_LEVEL &&
-           player->experience >= ProgressionXpForNextLevel(player->level))
-        player->level++;
-    ProgressionSyncXpBounds(player);
+    ProgressionClimbToEarnedLevel(player);
+}
+
+bool ProgressionChooseLevelPace(Player *player, LevelPace pace) {
+    if (player->level_pace != LEVEL_PACE_CHOOSING || pace == LEVEL_PACE_CHOOSING) return false;
+    player->level_pace = pace;
+    if (pace != LEVEL_PACE_CLASSIC) return true;
+    player->level = 1;
+    ProgressionClimbToEarnedLevel(player);
+    player->energy_max = ProgressionEnergyMax(player->level, &player->renown);
+    if (player->energy > player->energy_max) player->energy = player->energy_max;
+    return true;
 }
 
 static void ProgressionAwardSquadXp(Player *player, int xp) {
@@ -531,18 +581,6 @@ static bool PvpGrantUnits(Player *player, const PvpPayout *payout) {
     MemFree((void *)definitions);
     cJSON_Delete(root);
     return granted;
-}
-
-static void PvpGrantItems(Player *player, const PvpPayout *payout) {
-    for (int i = 0; i < payout->prize_count; i++) {
-        const PvpPrize *prize = payout->prizes[i];
-        if (prize->kind == PVP_PRIZE_GEAR)
-            for (int n = 0; n < prize->count; n++) GearGrant(&player->gear, prize->index);
-        if (prize->kind == PVP_PRIZE_TOME) player->gear.tomes += prize->count;
-        if (prize->kind == PVP_PRIZE_VOUCHER)
-            player->pack_vouchers[prize->index] =
-                ProgressionSaturatingAdd(player->pack_vouchers[prize->index], prize->count);
-    }
 }
 
 static int PvpRosterRoom(const Player *player) {
@@ -983,7 +1021,9 @@ static cJSON *ProgressionSaveRunes(const PlayerRunes *runes) {
     cJSON *root = cJSON_CreateObject();
     cJSON *items = cJSON_AddArrayToObject(root, "items");
     cJSON *squads = cJSON_AddArrayToObject(root, "squads");
-    bool ok = root && items && squads && cJSON_AddNumberToObject(root, "next_uuid", (double)runes->next_uuid) &&
+    cJSON *extra_squads = cJSON_AddArrayToObject(root, PROGRESSION_EXTRA_SQUADS_KEY);
+    bool ok = root && items && squads && extra_squads &&
+              cJSON_AddNumberToObject(root, "next_uuid", (double)runes->next_uuid) &&
               cJSON_AddNumberToObject(root, "seen", runes->seen);
     for (int i = 0; ok && i < runes->count; i++) {
         const PlayerRune *rune = &runes->items[i];
@@ -997,7 +1037,8 @@ static cJSON *ProgressionSaveRunes(const PlayerRunes *runes) {
     for (int squad = 0; ok && squad < PLAYER_MAX_SQUADS; squad++) {
         cJSON *entry = cJSON_CreateObject();
         cJSON *slots = cJSON_AddArrayToObject(entry, "slots");
-        ok = entry && slots && cJSON_AddItemToArray(squads, entry) &&
+        cJSON *list = squad < PLAYER_SQUADS_EVERY_CLIENT_READS ? squads : extra_squads;
+        ok = entry && slots && cJSON_AddItemToArray(list, entry) &&
              cJSON_AddBoolToObject(entry, "prestige_unlocked", runes->prestige_unlocked[squad]);
         for (int slot = 0; ok && slot < RUNE_SLOT_COUNT; slot++)
             ok = ProgressionJsonAddArrayNumber(slots, (double)runes->squad_slots[squad][slot]);
@@ -1161,6 +1202,7 @@ char *ProgressionSerialize(const Player *player) {
     cJSON *starters_owner = cJSON_CreateArray();
     cJSON *additions_owner = cJSON_CreateArray();
     cJSON *squads_owner = cJSON_CreateArray();
+    cJSON *extra_squads_owner = cJSON_CreateArray();
     cJSON *nexus_owner = cJSON_CreateObject();
     cJSON *nexus_keys_owner = cJSON_CreateArray();
     cJSON *run_owner = cJSON_CreateObject();
@@ -1180,6 +1222,7 @@ char *ProgressionSerialize(const Player *player) {
     cJSON *starters = starters_owner;
     cJSON *additions = additions_owner;
     cJSON *squads = squads_owner;
+    cJSON *extra_squads = extra_squads_owner;
     cJSON *nexus = nexus_owner;
     cJSON *nexus_keys = nexus_keys_owner;
     cJSON *run = run_owner;
@@ -1191,8 +1234,8 @@ char *ProgressionSerialize(const Player *player) {
     cJSON *remaining_runs = remaining_runs_owner;
     char *serialized = NULL;
     if (!root || !account || !campaign || !completions || !pending || !store || !opened || !roster || !starters ||
-        !additions || !squads || !nexus || !nexus_keys || !run || !run_nodes || !escrow_units || !events ||
-        !event_completions || !unlocked_at || !remaining_runs)
+        !additions || !squads || !extra_squads || !nexus || !nexus_keys || !run || !run_nodes || !escrow_units ||
+        !events || !event_completions || !unlocked_at || !remaining_runs)
         goto save_json_failed;
 
     if (!ProgressionJsonTakeObject(root, "account", &account_owner) ||
@@ -1205,6 +1248,7 @@ char *ProgressionSerialize(const Player *player) {
         !ProgressionJsonTakeObject(roster, "starters", &starters_owner) ||
         !ProgressionJsonTakeObject(roster, "additions", &additions_owner) ||
         !ProgressionJsonTakeObject(root, "squads", &squads_owner) ||
+        !ProgressionJsonTakeObject(root, PROGRESSION_EXTRA_SQUADS_KEY, &extra_squads_owner) ||
         !ProgressionJsonTakeObject(root, "nexus", &nexus_owner) ||
         !ProgressionJsonTakeObject(nexus, "keys", &nexus_keys_owner) ||
         !ProgressionJsonTakeObject(nexus, "run", &run_owner) ||
@@ -1235,6 +1279,9 @@ char *ProgressionSerialize(const Player *player) {
     PROGRESSION_SAVE_NUMBER(account, "gold", player->gold);
     PROGRESSION_SAVE_NUMBER(account, "gems", player->gems);
     if (player->name[0] && !cJSON_AddStringToObject(account, "name", player->name)) goto save_json_failed;
+    if (player->level_pace != LEVEL_PACE_ACCELERATED &&
+        !cJSON_AddStringToObject(account, PROGRESSION_LEVEL_PACE_KEY, LevelPaceId(player->level_pace)))
+        goto save_json_failed;
 
     PROGRESSION_SAVE_NUMBER(store, "rng_state", player->store_rng_state);
     PROGRESSION_SAVE_NUMBER(store, "opened_total", player->store_opened_total);
@@ -1298,12 +1345,15 @@ char *ProgressionSerialize(const Player *player) {
             if (slots_valid)
                 slots_valid = ProgressionJsonAddArrayNumber(slots, (double)player->roster[index].instance_id);
         }
-        if (!slots_valid || !ProgressionJsonAddArrayItem(squads, slots)) {
+        cJSON *list = squad < PLAYER_SQUADS_EVERY_CLIENT_READS ? squads : extra_squads;
+        if (!slots_valid || !ProgressionJsonAddArrayItem(list, slots)) {
             if (!slots_valid) cJSON_Delete(slots);
             goto save_json_failed;
         }
     }
-    PROGRESSION_SAVE_NUMBER(root, "current_squad", current_squad);
+    PROGRESSION_SAVE_NUMBER(root, PROGRESSION_SELECTED_SQUAD_KEY, current_squad);
+    if (current_squad >= PLAYER_SQUADS_EVERY_CLIENT_READS) current_squad = 0;
+    PROGRESSION_SAVE_NUMBER(root, PROGRESSION_CURRENT_SQUAD_KEY, current_squad);
 
     PROGRESSION_SAVE_NUMBER(campaign, "map_index", player->campaign_progress.campaign_index);
     PROGRESSION_SAVE_NUMBER(campaign, "node_index", player->campaign_progress.node_index);
@@ -1482,6 +1532,7 @@ save_json_failed:
     cJSON_Delete(starters_owner);
     cJSON_Delete(additions_owner);
     cJSON_Delete(squads_owner);
+    cJSON_Delete(extra_squads_owner);
     cJSON_Delete(nexus_owner);
     cJSON_Delete(nexus_keys_owner);
     cJSON_Delete(run_owner);
@@ -1545,12 +1596,70 @@ static int ProgressionFutureRosterIndex(
     return -1;
 }
 
+typedef struct {
+    const Player *player;
+    const ProgressionRosterAddition *additions;
+    int starter_count, addition_count;
+} ProgressionSquadRoster;
+
+static int ProgressionSquadCellHero(const ProgressionSquadRoster *roster, const cJSON *cell, int slot) {
+    uint64_t instance_id = 0;
+    if (!ProgressionJsonItemU64(cell, 1, PROGRESSION_JSON_MAX_SAFE_INTEGER, &instance_id)) return -1;
+    int index = ProgressionFutureRosterIndex(
+        roster->player, roster->starter_count, roster->additions, roster->addition_count, instance_id
+    );
+    if (index < 0) return -1;
+    const Character *hero = index < roster->starter_count ? &roster->player->roster[index]
+                                                          : &roster->additions[index - roster->starter_count].character;
+    return hero->giant == (slot == SQUAD_SLOT_LARGE) ? index : -1;
+}
+
+static bool ProgressionLoadSquad(const ProgressionSquadRoster *roster, const cJSON *slots, int *squad) {
+    bool readable = cJSON_IsArray(slots) && cJSON_GetArraySize(slots) == SQUAD_SLOT_COUNT;
+    for (int slot = 0; slot < SQUAD_SLOT_COUNT; slot++) {
+        squad[slot] = -1;
+        const cJSON *cell = cJSON_GetArrayItem(slots, slot);
+        if (!cell || cJSON_IsNull(cell)) continue;
+        int hero = ProgressionSquadCellHero(roster, cell, slot);
+        for (int previous = 0; previous < slot; previous++)
+            if (squad[previous] == hero) hero = -1;
+        squad[slot] = hero;
+        readable = readable && hero >= 0;
+    }
+    return readable;
+}
+
+static bool ProgressionLoadCurrentSquad(const cJSON *root, int *current_squad) {
+    const int last_of_every_client = PLAYER_SQUADS_EVERY_CLIENT_READS - 1;
+    if (!ProgressionJsonInt(root, PROGRESSION_CURRENT_SQUAD_KEY, 0, last_of_every_client, current_squad)) return false;
+    int selected = 0;
+    if (ProgressionJsonInt(root, PROGRESSION_SELECTED_SQUAD_KEY, 0, PLAYER_MAX_SQUADS - 1, &selected))
+        *current_squad = selected;
+    return true;
+}
+
+static bool ProgressionLoadRuneSquad(const cJSON *entry, PlayerRunes *runes, int squad) {
+    const cJSON *slots = cJSON_GetObjectItemCaseSensitive((cJSON *)entry, "slots");
+    const cJSON *unlocked = cJSON_GetObjectItemCaseSensitive((cJSON *)entry, "prestige_unlocked");
+    if (!cJSON_IsArray(slots) || cJSON_GetArraySize(slots) != RUNE_SLOT_COUNT || !cJSON_IsBool(unlocked)) return false;
+    runes->prestige_unlocked[squad] = cJSON_IsTrue(unlocked);
+    for (int slot = 0; slot < RUNE_SLOT_COUNT; slot++) {
+        uint64_t uuid = 0;
+        if (!ProgressionJsonItemU64(cJSON_GetArrayItem(slots, slot), 0, PROGRESSION_JSON_MAX_SAFE_INTEGER, &uuid))
+            return false;
+        runes->squad_slots[squad][slot] = RuneByUuid(runes, uuid) ? uuid : 0;
+    }
+    return true;
+}
+
 static bool ProgressionLoadRunes(const cJSON *json, PlayerRunes *runes) {
     RuneCatalogEnsure();
     memset(runes, 0, sizeof(*runes));
     const cJSON *items = cJSON_GetObjectItemCaseSensitive((cJSON *)json, "items");
     const cJSON *squads = cJSON_GetObjectItemCaseSensitive((cJSON *)json, "squads");
-    if (!cJSON_IsArray(items) || !cJSON_IsArray(squads) || cJSON_GetArraySize(squads) != PLAYER_MAX_SQUADS ||
+    const cJSON *extra_squads = cJSON_GetObjectItemCaseSensitive((cJSON *)json, PROGRESSION_EXTRA_SQUADS_KEY);
+    if (!cJSON_IsArray(items) || !cJSON_IsArray(squads) ||
+        cJSON_GetArraySize(squads) != PLAYER_SQUADS_EVERY_CLIENT_READS ||
         !ProgressionJsonU64(json, "next_uuid", 0, PROGRESSION_JSON_MAX_SAFE_INTEGER, &runes->next_uuid) ||
         !ProgressionJsonInt(json, "seen", 0, RUNE_INVENTORY_CAPACITY, &runes->seen))
         return false;
@@ -1573,18 +1682,9 @@ static bool ProgressionLoadRunes(const cJSON *json, PlayerRunes *runes) {
         runes->items[runes->count++] = rune;
     }
     for (int squad = 0; squad < PLAYER_MAX_SQUADS; squad++) {
-        const cJSON *entry = cJSON_GetArrayItem(squads, squad);
-        const cJSON *slots = cJSON_GetObjectItemCaseSensitive((cJSON *)entry, "slots");
-        const cJSON *unlocked = cJSON_GetObjectItemCaseSensitive((cJSON *)entry, "prestige_unlocked");
-        if (!cJSON_IsArray(slots) || cJSON_GetArraySize(slots) != RUNE_SLOT_COUNT || !cJSON_IsBool(unlocked))
-            return false;
-        runes->prestige_unlocked[squad] = cJSON_IsTrue(unlocked);
-        for (int slot = 0; slot < RUNE_SLOT_COUNT; slot++) {
-            uint64_t uuid = 0;
-            if (!ProgressionJsonItemU64(cJSON_GetArrayItem(slots, slot), 0, PROGRESSION_JSON_MAX_SAFE_INTEGER, &uuid))
-                return false;
-            runes->squad_slots[squad][slot] = RuneByUuid(runes, uuid) ? uuid : 0;
-        }
+        int extra = squad - PLAYER_SQUADS_EVERY_CLIENT_READS;
+        const cJSON *entry = cJSON_GetArrayItem(extra < 0 ? squads : extra_squads, extra < 0 ? squad : extra);
+        if (!ProgressionLoadRuneSquad(entry, runes, squad) && extra < 0) return false;
     }
     return true;
 }
@@ -1732,9 +1832,17 @@ static bool ProgressionLoadGallery(const cJSON *json, PlayerGallery *gallery) {
     return true;
 }
 
-static bool ProgressionSavedXpValid(int level, int experience, int saved_min, int saved_max) {
-    if (level == PROGRESSION_LOCAL_MAX_LEVEL) return experience >= ProgressionXpForCurrentLevel(level);
-    return saved_min == ProgressionXpForCurrentLevel(level) && saved_max == ProgressionXpForNextLevel(level) &&
+static LevelPace ProgressionSavedLevelPace(const cJSON *account) {
+    const char *saved = cJSON_GetStringValue(cJSON_GetObjectItemCaseSensitive(account, PROGRESSION_LEVEL_PACE_KEY));
+    for (int pace = 0; saved && pace < LEVEL_PACE_COUNT; pace++)
+        if (strcmp(saved, LevelPaceId(pace)) == 0) return pace;
+    return LEVEL_PACE_ACCELERATED;
+}
+
+static bool ProgressionSavedXpValid(LevelPace pace, int level, int experience, int saved_min, int saved_max) {
+    int level_starts = ProgressionXpForCurrentLevel(pace, level);
+    if (level == PROGRESSION_LOCAL_MAX_LEVEL) return experience >= level_starts;
+    return saved_min == level_starts && saved_max == ProgressionXpForNextLevel(pace, level) &&
            experience >= saved_min && experience < saved_max;
 }
 
@@ -1828,7 +1936,8 @@ bool ProgressionLoadFromText(Player *player, const char *text, const char *origi
     if (RenownOverspent(&loaded_renown, experience)) loaded_renown = (PlayerRenown){0};
     PlayerTalents loaded_talents;
     TalentsLoad(cJSON_GetObjectItemCaseSensitive(root, "talents"), experience, &loaded_talents);
-    valid = valid && ProgressionSavedXpValid(level, experience, experience_min, experience_max) &&
+    LevelPace level_pace = ProgressionSavedLevelPace(account);
+    valid = valid && ProgressionSavedXpValid(level_pace, level, experience, experience_min, experience_max) &&
             ProgressionSavedEnergyMaxValid(level, energy_max, &loaded_renown) && energy <= energy_max &&
             stamina <= stamina_max;
 
@@ -1976,34 +2085,18 @@ bool ProgressionLoadFromText(Player *player, const char *text, const char *origi
         valid = valid && loaded_next_instance_id > max_instance_id;
         cJSON_Delete(catalog_root);
 
+        ProgressionSquadRoster squad_roster = {
+            player, loaded_additions, target_managed ? saved_starter_count : 0, target_managed ? addition_count : 0
+        };
         cJSON *squads = cJSON_GetObjectItemCaseSensitive(root, "squads");
-        valid = valid && cJSON_IsArray(squads) && cJSON_GetArraySize(squads) == PLAYER_MAX_SQUADS &&
-                ProgressionJsonInt(root, "current_squad", 0, PLAYER_MAX_SQUADS - 1, &loaded_current_squad);
+        cJSON *extra_squads = cJSON_GetObjectItemCaseSensitive(root, PROGRESSION_EXTRA_SQUADS_KEY);
+        valid = valid && cJSON_IsArray(squads) && cJSON_GetArraySize(squads) == PLAYER_SQUADS_EVERY_CLIENT_READS &&
+                ProgressionLoadCurrentSquad(root, &loaded_current_squad);
         for (int squad = 0; squad < PLAYER_MAX_SQUADS && valid; squad++) {
-            cJSON *slots = cJSON_GetArrayItem(squads, squad);
-            valid = cJSON_IsArray(slots) && cJSON_GetArraySize(slots) == SQUAD_SLOT_COUNT;
-            for (int slot = 0; slot < SQUAD_SLOT_COUNT && valid; slot++) {
-                cJSON *cell = cJSON_GetArrayItem(slots, slot);
-                loaded_squads[squad][slot] = -1;
-                if (cJSON_IsNull(cell)) continue;
-                uint64_t instance_id = 0;
-                valid = ProgressionJsonItemU64(cell, 1, PROGRESSION_JSON_MAX_SAFE_INTEGER, &instance_id);
-                int index = valid && target_managed
-                                ? ProgressionFutureRosterIndex(
-                                      player, saved_starter_count, loaded_additions, addition_count, instance_id
-                                  )
-                                : -1;
-                valid = valid && index >= 0;
-                if (valid) {
-                    const Character *ch = index < saved_starter_count
-                                              ? &player->roster[index]
-                                              : &loaded_additions[index - saved_starter_count].character;
-                    valid = ch->giant == (slot == SQUAD_SLOT_LARGE);
-                }
-                for (int previous = 0; previous < slot && valid; previous++)
-                    valid = loaded_squads[squad][previous] != index;
-                if (valid) loaded_squads[squad][slot] = index;
-            }
+            int extra = squad - PLAYER_SQUADS_EVERY_CLIENT_READS;
+            cJSON *slots = cJSON_GetArrayItem(extra < 0 ? squads : extra_squads, extra < 0 ? squad : extra);
+            bool readable = ProgressionLoadSquad(&squad_roster, slots, loaded_squads[squad]);
+            valid = readable || extra >= 0;
         }
     }
 
@@ -2138,6 +2231,7 @@ bool ProgressionLoadFromText(Player *player, const char *text, const char *origi
     }
 
     player->level = level;
+    player->level_pace = level_pace;
     player->experience = experience;
     ProgressionSyncXpBounds(player);
     player->renown = loaded_renown;

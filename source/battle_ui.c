@@ -2,6 +2,7 @@
 #define MM_SX (1280.0f / 1003.0f)
 #define MM_SY (648.0f / 564.0f)
 #define MM_X(v) ((v) * MM_SX)
+#define BATTLE_UI_VISIBLE_SQUAD_TABS 4
 #define MM_Y(v) (72.0f + (v) * MM_SY)
 #define MM_BOTTOM_Y(v) UiBottomY(MM_Y(v))
 #define BATTLE_BOSS_COUNTER_INSET 44.0f
@@ -80,6 +81,7 @@ typedef struct {
     int detail_gear_slot;
     int detail_gear_pressed;
     bool detail_item_close_armed;
+    SquadTabs squad_tabs;
 } BattleUi;
 
 static void BattleUiParseColored(const char *src, char *out, int cap, Color *col) {
@@ -1604,27 +1606,20 @@ BattleUiAction BattleUiDraw(BattleUi *ui, const Player *player, Battle *battle, 
         Rectangle frame_dst = {MM_X(23), MM_BOTTOM_Y(502), MM_X(248), 62 * MM_SY};
         UiDrawTexture(frame, frame_dst, WHITE);
 
-        Font tab_font = GuiFont(FNT_MENU);
         float size = 60 * MM_SY, stride = MM_X(60);
-        bool tab_released = input_ok && IsMouseButtonReleased(MOUSE_BUTTON_LEFT);
-        for (int q = 0; q < PLAYER_MAX_SQUADS; q++) {
-            Rectangle r = {MM_X(26) + q * stride, MM_BOTTOM_Y(504), stride, size};
-            bool active = player->current_squad == q;
-            if (tab_released && !active && CheckCollisionPointRec(UiMouse(), r)) {
-                if (PlayerSquadCount(player, q) > 0) {
-                    GuiClickSoundPlay();
-                    ui->requested_squad = q;
-                    result = BATTLE_UI_SQUAD;
-                } else {
-                    GuiSoundPlay(SND_STORE_ERROR);
-                }
-            }
-            SquadBadgeDrawTab(q, active, r);
-
-            char num[4];
-            snprintf(num, sizeof(num), "%d", q + 1);
-            float fs = size * 0.5f;
-            UiDrawTextCentered(tab_font, num, (Rectangle){r.x, r.y, r.width, size}, fs, WHITE);
+        SquadTabsLayout tabs = {
+            .view = {MM_X(26), MM_BOTTOM_Y(504), BATTLE_UI_VISIBLE_SQUAD_TABS * stride, size},
+            .tab_width = stride,
+            .stride = stride,
+            .number_size = size * 0.5f,
+        };
+        int squad = SquadTabsDraw(&ui->squad_tabs, &tabs, player->current_squad, input_ok);
+        if (squad >= 0 && PlayerSquadCount(player, squad) > 0) {
+            GuiClickSoundPlay();
+            ui->requested_squad = squad;
+            result = BATTLE_UI_SQUAD;
+        } else if (squad >= 0) {
+            GuiSoundPlay(SND_STORE_ERROR);
         }
 
         Rectangle retreat_dst = {right - MM_X(480), MM_BOTTOM_Y(497), MM_X(240), 60 * MM_SY};

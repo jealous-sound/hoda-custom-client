@@ -114,8 +114,20 @@ typedef struct {
     int packs_since_fired;
 } PlayerStarGuarantee;
 
+typedef enum { LEVEL_PACE_ACCELERATED, LEVEL_PACE_CLASSIC, LEVEL_PACE_CHOOSING, LEVEL_PACE_COUNT } LevelPace;
+
+static const char *LevelPaceId(LevelPace pace) {
+    static const char *const ids[LEVEL_PACE_COUNT] = {
+        [LEVEL_PACE_ACCELERATED] = "accelerated",
+        [LEVEL_PACE_CLASSIC] = "classic",
+        [LEVEL_PACE_CHOOSING] = "choosing",
+    };
+    return ids[pace];
+}
+
 typedef struct {
     int level;
+    LevelPace level_pace;
     int experience;
     int experience_min;
     int experience_max;
@@ -170,6 +182,10 @@ typedef struct {
     PlayerTutorial tutorial;
     bool fast_battles;
 } Player;
+
+static bool PlayerHasLevelCapTitle(const Player *player) {
+    return player->level_pace == LEVEL_PACE_CLASSIC && player->level >= PLAYER_MAX_LEVEL;
+}
 
 static int PlayerNameNextCodepoint(const unsigned char **cursor) {
     const unsigned char *c = *cursor;

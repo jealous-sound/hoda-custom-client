@@ -4548,16 +4548,16 @@ static void TestCampaignProgressionRewards(void) {
     const int historical_mastery[] = {3, 5, 7, 10, 12, 3, 5, 7, 10, 12};
     for (int node = 0; node < 10; node++) assert(CampaignOfflineWinsToMaster(node) == historical_mastery[node]);
 
-    assert(ProgressionXpForNextLevel(1) == 20);
-    assert(ProgressionXpForCurrentLevel(4) == 90);
-    assert(ProgressionXpForNextLevel(4) == 140);
+    assert(ProgressionXpForNextLevel(LEVEL_PACE_ACCELERATED, 1) == 20);
+    assert(ProgressionXpForCurrentLevel(LEVEL_PACE_ACCELERATED, 4) == 90);
+    assert(ProgressionXpForNextLevel(LEVEL_PACE_ACCELERATED, 4) == 140);
     assert(ProgressionEnergyMaxForLevel(1) == 12);
     assert(ProgressionEnergyMaxForLevel(4) == 15);
     Player max_level_player = {0};
     ProgressionInitializePlayerDefaults(&max_level_player);
     max_level_player.level = 100;
-    max_level_player.experience_min = ProgressionXpForCurrentLevel(max_level_player.level);
-    max_level_player.experience_max = ProgressionXpForNextLevel(max_level_player.level);
+    max_level_player.experience_min = ProgressionXpForCurrentLevel(LEVEL_PACE_ACCELERATED, max_level_player.level);
+    max_level_player.experience_max = ProgressionXpForNextLevel(LEVEL_PACE_ACCELERATED, max_level_player.level);
     max_level_player.experience = max_level_player.experience_max;
     assert(max_level_player.experience_min == max_level_player.experience_max);
     assert(HudDisplayedXpMinimum(&max_level_player) == 0);
@@ -4764,6 +4764,126 @@ static void TestCampaignProgressionRewards(void) {
     assert(player.campaign_progress.node_index == 0);
 }
 
+static void TestLevelPacePaintingsFillEveryWindowShape(void) {
+    const Texture2D painting = {.id = 1, .width = 1024, .height = 512};
+    const float window_widths[] = {960.0f, 1114.0f, 1280.0f, 1560.0f, 1720.0f};
+    for (int i = 0; i < (int)(sizeof(window_widths) / sizeof(window_widths[0])); i++) {
+        for (int index = 0; index < LEVEL_PACE_SIDE_COUNT; index++) {
+            const LevelPaceSide *side = &LEVEL_PACE_SIDES[index];
+            Rectangle rect = {0.0f, 0.0f, window_widths[i] * 0.5f, 720.0f};
+            Rectangle crop = LevelPacePaintingCrop(painting, side, rect, side->zoom);
+            assert(crop.x >= 0.0f && crop.x + crop.width <= (float)painting.width + 0.01f);
+            assert(crop.y >= 0.0f && crop.y + crop.height <= (float)painting.height + 0.01f);
+            assert(fabsf(crop.width / crop.height - rect.width / rect.height) < 0.001f);
+        }
+    }
+    assert(LEVEL_PACE_SIDES[0].pace == LEVEL_PACE_ACCELERATED && LEVEL_PACE_SIDES[1].pace == LEVEL_PACE_CLASSIC);
+}
+
+static void TestClassicLevelsCostWhatTheOriginalGameRecorded(void) {
+    const int recorded[][2] = {{5, 760}, {7, 1300}, {10, 2400}, {14, 5850}, {16, 9830}, {56, 406390}};
+    for (int i = 0; i < (int)(sizeof(recorded) / sizeof(recorded[0])); i++)
+        assert(ProgressionXpForNextLevel(LEVEL_PACE_CLASSIC, recorded[i][0]) == recorded[i][1]);
+    int previous_cost = 0;
+    for (int level = 1; level < PLAYER_MAX_LEVEL; level++) {
+        int cost = ClassicXpToFinishLevel(level) - ClassicXpToFinishLevel(level - 1);
+        assert(cost > previous_cost);
+        previous_cost = cost;
+    }
+    assert(ProgressionXpForNextLevel(LEVEL_PACE_CHOOSING, 1) == ProgressionXpForNextLevel(LEVEL_PACE_ACCELERATED, 1));
+}
+
+static Player LevelPaceTestPlayer(LevelPace pace, int experience) {
+    Player player = {0};
+    ProgressionInitializePlayerDefaults(&player);
+    player.level_pace = pace;
+    ProgressionAwardAccountXp(&player, experience);
+    player.energy_max = ProgressionEnergyMax(player.level, &player.renown);
+    return player;
+}
+
+static void TestOnlyClassicLevelsPayGoldAndPacks(void) {
+    assert(ClassicLevelPayout(7, 7).gold == 0 && ClassicLevelPayout(7, 7).prize_count == 0);
+    PvpPayout plain = ClassicLevelPayout(1, 2), two = ClassicLevelPayout(8, 10);
+    assert(plain.gold == 200 && plain.prize_count == 0);
+    assert(two.gold == 1900 && two.prize_count == 1);
+    for (int level = 2; level <= PLAYER_MAX_LEVEL; level++)
+        assert((ClassicLevelPayout(level - 1, level).prize_count > 0) == (level % 10 == 0));
+
+    Player classic = LevelPaceTestPlayer(LEVEL_PACE_CLASSIC, ClassicXpToFinishLevel(9) - 1);
+    int gold = classic.gold, voucher = two.prizes[0]->index, held = classic.pack_vouchers[voucher];
+    assert(classic.level == 9);
+    ProgressionAwardBattleXp(&classic, 1);
+    assert(
+        classic.level == 10 && classic.gold == gold + 1000 && classic.energy_max == ProgressionEnergyMaxForLevel(10)
+    );
+    assert(classic.pack_vouchers[voucher] == held + two.prizes[0]->count);
+    ProgressionAwardBattleXp(&classic, 1);
+    assert(classic.level == 10 && classic.gold == gold + 1000);
+
+    Player accelerated = LevelPaceTestPlayer(LEVEL_PACE_ACCELERATED, 0);
+    gold = accelerated.gold;
+    ProgressionAwardBattleXp(&accelerated, ClassicXpToFinishLevel(9));
+    assert(accelerated.level > 10 && accelerated.gold == gold && accelerated.pack_vouchers[voucher] == held);
+}
+
+static void TestTheLevelPaceIsChosenOnce(void) {
+    enum { XP_AFTER_THE_TUTORIAL = 90 };
+    Player classic = LevelPaceTestPlayer(LEVEL_PACE_CHOOSING, XP_AFTER_THE_TUTORIAL), accelerated = classic;
+    classic.energy = classic.energy_max;
+    assert(classic.level == 4 && !ProgressionChooseLevelPace(&classic, LEVEL_PACE_CHOOSING));
+    int gold = classic.gold;
+    assert(ProgressionChooseLevelPace(&classic, LEVEL_PACE_CLASSIC));
+    assert(classic.level == 2 && classic.experience == XP_AFTER_THE_TUTORIAL && classic.gold == gold + 200);
+    assert(classic.experience_min == 80 && classic.experience_max == 200);
+    assert(classic.energy_max == 13 && classic.energy == 13);
+    assert(!ProgressionChooseLevelPace(&classic, LEVEL_PACE_ACCELERATED) && classic.level_pace == LEVEL_PACE_CLASSIC);
+
+    assert(ProgressionChooseLevelPace(&accelerated, LEVEL_PACE_ACCELERATED));
+    assert(accelerated.level == 4 && accelerated.gold == gold && accelerated.experience_max == 140);
+    assert(!ProgressionChooseLevelPace(&accelerated, LEVEL_PACE_CLASSIC));
+}
+
+static void TestClassicPlayersFightPvpAndRankUpLikeAccelerated(void) {
+    const int samples[] = {0, 90, 5000, 49490, 60000, 3000000};
+    for (int i = 0; i < (int)(sizeof(samples) / sizeof(samples[0])); i++) {
+        Player classic = LevelPaceTestPlayer(LEVEL_PACE_CLASSIC, samples[i]);
+        Player accelerated = LevelPaceTestPlayer(LEVEL_PACE_ACCELERATED, samples[i]);
+        assert(classic.level <= accelerated.level && PlayerPvpLevel(&classic) == accelerated.level);
+        assert(PlayerPvpLevel(&accelerated) == accelerated.level);
+        assert(RenownRank(classic.experience) == RenownRank(accelerated.experience));
+    }
+}
+
+static void TestOnlyAClassicPlayerAtTheCapHoldsTheTitle(void) {
+    int cap = ClassicXpToFinishLevel(PLAYER_MAX_LEVEL - 1);
+    Player classic = LevelPaceTestPlayer(LEVEL_PACE_CLASSIC, cap);
+    Player almost = LevelPaceTestPlayer(LEVEL_PACE_CLASSIC, cap - 1);
+    Player accelerated = LevelPaceTestPlayer(LEVEL_PACE_ACCELERATED, cap);
+    assert(classic.level == PLAYER_MAX_LEVEL && PlayerHasLevelCapTitle(&classic));
+    assert(almost.level == PLAYER_MAX_LEVEL - 1 && !PlayerHasLevelCapTitle(&almost));
+    assert(accelerated.level == PLAYER_MAX_LEVEL && !PlayerHasLevelCapTitle(&accelerated));
+}
+
+static void TestTheLevelPaceSurvivesSaveAndLoad(void) {
+    const char *path = "tests/level_pace_save_test.dat";
+    const LevelPace paces[] = {LEVEL_PACE_ACCELERATED, LEVEL_PACE_CLASSIC, LEVEL_PACE_CHOOSING};
+    for (int i = 0; i < LEVEL_PACE_COUNT; i++) {
+        Player source = LevelPaceTestPlayer(paces[i], 5000), loaded = {0};
+        assert(ProgressionSaveToPath(&source, path));
+        char *json = LoadFileText(path);
+        bool written = strstr(json, "\"" PROGRESSION_LEVEL_PACE_KEY "\"") != NULL;
+        assert(written == (paces[i] != LEVEL_PACE_ACCELERATED));
+        UnloadFileText(json);
+        ProgressionInitializePlayerDefaults(&loaded);
+        loaded.level_pace = LEVEL_PACE_CLASSIC;
+        assert(ProgressionLoadFromPath(&loaded, path));
+        assert(loaded.level_pace == paces[i] && loaded.level == source.level && loaded.experience == 5000);
+        assert(loaded.experience_min == source.experience_min && loaded.experience_max == source.experience_max);
+    }
+    remove(path);
+}
+
 static void TestProgressionPersistence(void) {
     const char *path = "tests/progression_save_test.dat";
     const char *temporary = "tests/progression_save_test.dat.tmp";
@@ -4774,8 +4894,8 @@ static void TestProgressionPersistence(void) {
     ProgressionInitializePlayerDefaults(&source);
     source.level = 4;
     source.experience = 109;
-    source.experience_min = ProgressionXpForCurrentLevel(source.level);
-    source.experience_max = ProgressionXpForNextLevel(source.level);
+    source.experience_min = ProgressionXpForCurrentLevel(LEVEL_PACE_ACCELERATED, source.level);
+    source.experience_max = ProgressionXpForNextLevel(LEVEL_PACE_ACCELERATED, source.level);
     source.energy_max = ProgressionEnergyMaxForLevel(source.level);
     source.energy = 7;
     source.energy_regen_timer = 123.5f;
@@ -5143,6 +5263,111 @@ static void TestRosterInstancesAndPersistence(void) {
     PlayerUnloadRoster(&source);
     remove(path);
     remove(temporary);
+}
+
+static Player SquadTestLoadedStarter(void) {
+    Player player = {0};
+    ProgressionInitializePlayerDefaults(&player);
+    PlayerLoadRoster(&player, HOD_CACHE "characters.json", HOD_CACHE "player_starter.json");
+    return player;
+}
+
+static int SquadTestSmallHero(const Player *player) {
+    for (int i = 0; i < player->roster_count; i++)
+        if (!player->roster[i].giant) return i;
+    return -1;
+}
+
+static void TestEverySquadSurvivesASaveOlderClientsCanRead(void) {
+    enum { LAST_SQUAD = PLAYER_MAX_SQUADS - 1, OLDER_CLIENT_SQUADS = 4 };
+    Player source = SquadTestLoadedStarter(), loaded = SquadTestLoadedStarter();
+    int hero = SquadTestSmallHero(&source);
+    assert(PLAYER_MAX_SQUADS == 12 && PlayerSquadPlace(&source, LAST_SQUAD, 0, hero));
+    PlayerSquadSelect(&source, LAST_SQUAD);
+    source.runes.prestige_unlocked[LAST_SQUAD] = true;
+    char *json = ProgressionSerialize(&source);
+    cJSON *root = cJSON_Parse(json);
+    cJSON *runes = cJSON_GetObjectItemCaseSensitive(root, "runes");
+    assert(cJSON_GetArraySize(cJSON_GetObjectItemCaseSensitive(root, "squads")) == OLDER_CLIENT_SQUADS);
+    assert(cJSON_GetArraySize(cJSON_GetObjectItemCaseSensitive(runes, "squads")) == OLDER_CLIENT_SQUADS);
+    assert(JsonInt(root, "current_squad") < OLDER_CLIENT_SQUADS);
+    assert(ProgressionLoadFromText(&loaded, json, "twelve squads"));
+    assert(loaded.current_squad == LAST_SQUAD && loaded.squads[LAST_SQUAD][0] == hero);
+    assert(loaded.runes.prestige_unlocked[LAST_SQUAD] && !loaded.runes.prestige_unlocked[0]);
+    assert(memcmp(loaded.squads, source.squads, sizeof(loaded.squads)) == 0);
+
+    cJSON_DeleteItemFromObjectCaseSensitive(root, "extra_squads");
+    cJSON_DeleteItemFromObjectCaseSensitive(root, "selected_squad");
+    cJSON_DeleteItemFromObjectCaseSensitive(runes, "extra_squads");
+    cJSON_ReplaceItemInObjectCaseSensitive(root, "current_squad", cJSON_CreateNumber(2));
+    char *older = cJSON_Print(root);
+    assert(ProgressionLoadFromText(&loaded, older, "a save of an older client"));
+    assert(loaded.current_squad == 2 && PlayerSquadCount(&loaded, LAST_SQUAD) == 0);
+    assert(!loaded.runes.prestige_unlocked[LAST_SQUAD]);
+    assert(memcmp(loaded.squads, source.squads, OLDER_CLIENT_SQUADS * sizeof(loaded.squads[0])) == 0);
+
+    cJSON_free(older);
+    cJSON_free(json);
+    cJSON_Delete(root);
+    PlayerUnloadRoster(&loaded);
+    PlayerUnloadRoster(&source);
+}
+
+static void TestAHeroSpentOnAnOlderClientOnlyLeavesItsExtraSquad(void) {
+    enum { EXTRA_SQUAD = 6, SPENT_HERO = 900000 };
+    Player source = SquadTestLoadedStarter(), loaded = SquadTestLoadedStarter();
+    int hero = SquadTestSmallHero(&source);
+    assert(PlayerSquadPlace(&source, EXTRA_SQUAD, 0, hero) && PlayerSquadPlace(&source, EXTRA_SQUAD, 1, hero + 1));
+    int kept_slot = PlayerSquadFindUnit(&source, EXTRA_SQUAD, hero);
+    char *json = ProgressionSerialize(&source);
+    cJSON *root = cJSON_Parse(json);
+    cJSON *extra = cJSON_GetObjectItemCaseSensitive(root, "extra_squads");
+    cJSON *cells = cJSON_GetArrayItem(extra, EXTRA_SQUAD - PLAYER_SQUADS_EVERY_CLIENT_READS);
+    cJSON_ReplaceItemInArray(cells, 1, cJSON_CreateNumber(SPENT_HERO));
+    char *stale = cJSON_Print(root);
+    assert(ProgressionLoadFromText(&loaded, stale, "a spent hero in squad 7"));
+    assert(loaded.squads[EXTRA_SQUAD][kept_slot] == hero && loaded.squads[EXTRA_SQUAD][1] == -1);
+    cJSON_free(stale);
+
+    cJSON *first = cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(root, "squads"), 0);
+    cJSON_ReplaceItemInArray(first, 0, cJSON_CreateNumber(SPENT_HERO));
+    char *corrupt = cJSON_Print(root);
+    assert(!ProgressionLoadFromText(&loaded, corrupt, "a spent hero in squad 1"));
+    cJSON_free(corrupt);
+    cJSON_free(json);
+    cJSON_Delete(root);
+    PlayerUnloadRoster(&loaded);
+    PlayerUnloadRoster(&source);
+}
+
+static void TestSquadTabsScrollToEverySquad(void) {
+    const SquadTabsLayout layouts[] = {
+        {.view = {8.0f, 644.0f, 246.0f, 64.0f}, .tab_width = 64.0f, .stride = 61.0f},
+        {.view = {8.0f, 612.0f, 216.0f, 64.0f}, .tab_width = 64.0f, .stride = 61.0f},
+        {.view = {26.0f, 504.0f, 240.0f, 60.0f}, .tab_width = 60.0f, .stride = 60.0f},
+    };
+    for (int i = 0; i < (int)(sizeof(layouts) / sizeof(layouts[0])); i++) {
+        const SquadTabsLayout *layout = &layouts[i];
+        float width = layout->view.width;
+        assert(SquadTabsClampScroll(layout, -50.0f) == 0.0f);
+        assert(SquadTabsArrowZone(layout, 0.0f, -1).width == 0.0f && SquadTabsArrowZone(layout, 0.0f, 1).width > 0.0f);
+        float end = SquadTabsMaxScroll(layout);
+        assert(SquadTabsArrowZone(layout, end, -1).width > 0.0f && SquadTabsArrowZone(layout, end, 1).width == 0.0f);
+        for (int squad = 0; squad < PLAYER_MAX_SQUADS; squad++) {
+            float left = squad * layout->stride;
+            float from_start = SquadTabsScrollShowing(layout, 0.0f, squad);
+            float from_end = SquadTabsScrollShowing(layout, end, squad);
+            assert(left >= from_start && left + layout->tab_width <= from_start + width + 0.01f);
+            assert(left >= from_end && left + layout->tab_width <= from_end + width + 0.01f);
+        }
+        float scroll = 0.0f;
+        int pages = 0;
+        while (scroll < end) {
+            scroll = SquadTabsPage(layout, scroll, 1);
+            pages++;
+        }
+        assert(pages == 2 || pages == 3);
+    }
 }
 
 #define ROSTER_TEST_FULL_CAPACITY 2048
@@ -13151,11 +13376,17 @@ static void TestRenownIsOffUntilItsTableLoads(void) {
     static Player capped;
     capped = RenownTestPlayer(0);
     capped.level = PLAYER_MAX_LEVEL;
-    capped.experience = ProgressionXpForCurrentLevel(PLAYER_MAX_LEVEL);
+    capped.experience = ProgressionXpForCurrentLevel(LEVEL_PACE_ACCELERATED, PLAYER_MAX_LEVEL);
     assert(RenownPointsFree(&capped.renown, capped.experience) == 0);
     assert(!ProgressionRenownUpgrade(&capped, RENOWN_PERK_GOLD) && !HudShowsRenownRank(&capped));
-    assert(ProgressionXpFloor(capped.level, INT_MAX) == ProgressionXpForCurrentLevel(PLAYER_MAX_LEVEL));
-    assert(ProgressionXpCeiling(capped.level, INT_MAX) == ProgressionXpForNextLevel(PLAYER_MAX_LEVEL));
+    assert(
+        ProgressionXpFloor(LEVEL_PACE_ACCELERATED, capped.level, INT_MAX) ==
+        ProgressionXpForCurrentLevel(LEVEL_PACE_ACCELERATED, PLAYER_MAX_LEVEL)
+    );
+    assert(
+        ProgressionXpCeiling(LEVEL_PACE_ACCELERATED, capped.level, INT_MAX) ==
+        ProgressionXpForNextLevel(LEVEL_PACE_ACCELERATED, PLAYER_MAX_LEVEL)
+    );
 
     int gems = capped.gems, experience = capped.experience;
     ProgressionAwardBattleXp(&capped, 100000);
@@ -13188,12 +13419,12 @@ static void TestRenownRanksFollowTheXpCurvePastTheLevelCap(void) {
     assert(ProgressionRenownRankXp(10) == LEVEL_CAP_XP && ProgressionRenownRankXp(11) == RANK_11_XP);
     assert(ProgressionRenownRankXp(INT_MAX) == INT_MAX);
 
-    assert(ProgressionXpFloor(99, LEVEL_CAP_XP - 1) == LEVEL_99_XP);
-    assert(ProgressionXpCeiling(99, LEVEL_CAP_XP - 1) == LEVEL_CAP_XP);
-    assert(ProgressionXpFloor(PLAYER_MAX_LEVEL, LEVEL_CAP_XP) == LEVEL_CAP_XP);
-    assert(ProgressionXpCeiling(PLAYER_MAX_LEVEL, LEVEL_CAP_XP) == RANK_11_XP);
-    assert(ProgressionXpFloor(PLAYER_MAX_LEVEL, RANK_11_XP) == RANK_11_XP);
-    assert(ProgressionXpCeiling(PLAYER_MAX_LEVEL, RANK_11_XP) == RANK_12_XP);
+    assert(ProgressionXpFloor(LEVEL_PACE_ACCELERATED, 99, LEVEL_CAP_XP - 1) == LEVEL_99_XP);
+    assert(ProgressionXpCeiling(LEVEL_PACE_ACCELERATED, 99, LEVEL_CAP_XP - 1) == LEVEL_CAP_XP);
+    assert(ProgressionXpFloor(LEVEL_PACE_ACCELERATED, PLAYER_MAX_LEVEL, LEVEL_CAP_XP) == LEVEL_CAP_XP);
+    assert(ProgressionXpCeiling(LEVEL_PACE_ACCELERATED, PLAYER_MAX_LEVEL, LEVEL_CAP_XP) == RANK_11_XP);
+    assert(ProgressionXpFloor(LEVEL_PACE_ACCELERATED, PLAYER_MAX_LEVEL, RANK_11_XP) == RANK_11_XP);
+    assert(ProgressionXpCeiling(LEVEL_PACE_ACCELERATED, PLAYER_MAX_LEVEL, RANK_11_XP) == RANK_12_XP);
 
     assert(RenownTierForRank(0) == RENOWN_TIER_NONE && RenownTierForRank(INT_MAX) == RENOWN_TIER_ROYAL);
     for (int tier = RENOWN_TIER_BRONZE; tier < RENOWN_TIER_COUNT; tier++) {
@@ -13546,7 +13777,7 @@ static void TestRenownSurvivesSaveAndLoad(void) {
     assert(RenownPointsFree(&loaded.renown, loaded.experience) == RANK - 6);
 
     cJSON *account = cJSON_GetObjectItemCaseSensitive(root, "account");
-    int level_cap_xp = ProgressionXpForCurrentLevel(PLAYER_MAX_LEVEL);
+    int level_cap_xp = ProgressionXpForCurrentLevel(LEVEL_PACE_ACCELERATED, PLAYER_MAX_LEVEL);
     cJSON_ReplaceItemInObjectCaseSensitive(account, "experience_min", cJSON_CreateNumber(level_cap_xp));
     cJSON_ReplaceItemInObjectCaseSensitive(account, "experience_max", cJSON_CreateNumber(level_cap_xp));
     assert(RenownTestLoadJson(&loaded, root));
@@ -16369,8 +16600,18 @@ int main(void) {
     TestChallengeDropAwardReadsTheServerReply();
     TestChallengeDropPreviewsCycleLikeTheOriginal();
     TestChallengeNodeStaysHiddenUntilTheBossFalls();
+    TestLevelPacePaintingsFillEveryWindowShape();
+    TestClassicLevelsCostWhatTheOriginalGameRecorded();
+    TestOnlyClassicLevelsPayGoldAndPacks();
+    TestTheLevelPaceIsChosenOnce();
+    TestClassicPlayersFightPvpAndRankUpLikeAccelerated();
+    TestOnlyAClassicPlayerAtTheCapHoldsTheTitle();
+    TestTheLevelPaceSurvivesSaveAndLoad();
     TestProgressionPersistence();
     TestRosterInstancesAndPersistence();
+    TestEverySquadSurvivesASaveOlderClientsCanRead();
+    TestAHeroSpentOnAnOlderClientOnlyLeavesItsExtraSquad();
+    TestSquadTabsScrollToEverySquad();
     TestFullRosterSurvivesASave();
     TestConsumeTablesAndCurves();
     TestConsumeSeedWorthAndBonuses();

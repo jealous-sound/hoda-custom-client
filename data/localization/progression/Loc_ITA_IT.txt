@@ -15,3 +15,11 @@ HODA_PVP_WEEKLY_REWARD_RANK|Hai concluso la settimana in posizione {0} nel Campo
 HODA_NEXUS_EVENT_SECRET_COW_LEVEL_TITLE|Il livello segreto delle mucche
 HODA_EVENT_NEXUS_NIGHTMARE_TITLE|Incubo
 HODA_NEXUS_GAME_CHANGER_PLUS100HEALTH_PLUS100POWER_TO_COWS|Le mucche ottengono 100% Salute e Potere.
+HODA_LEVEL_CAP_TITLE|Campione del Thedas
+HODA_LEVEL_CAP_TITLE_EARNED|Hai raggiunto il livello massimo!\nIl tuo nuovo titolo: Campione del Thedas
+HODA_LEVEL_PACE_TITLE|Scegli la velocità di livello
+HODA_LEVEL_PACE_ACCELERATED|Accelerata
+HODA_LEVEL_PACE_ACCELERATED_BODY|La velocità normale. Sali di livello in fretta.
+HODA_LEVEL_PACE_CLASSIC|Classica
+HODA_LEVEL_PACE_CLASSIC_BODY|Molto più lenta, vicina al gioco originale. Ogni livello dà oro e ogni 10 livelli ricevi dei pacchetti.
+HODA_LEVEL_PACE_NOTE|Non potrai cambiarla in seguito.

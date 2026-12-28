@@ -16,7 +16,8 @@
 #define NEXUS_EVENT_CAPACITY (NEXUS_MAX_EVENTS + 1)
 #define NEXUS_MAP_NODE_CAPACITY GAUNTLET_MAX_NODES
 
-#define PLAYER_MAX_SQUADS 4
+#define PLAYER_MAX_SQUADS 12
+#define PLAYER_SQUADS_EVERY_CLIENT_READS 4
 
 typedef struct {
     const int game_width;

@@ -159,6 +159,7 @@ typedef struct {
     bool battle_is_intro;
     Player intro_player;
     NamePrompt name_prompt;
+    LevelPacePrompt level_pace_prompt;
 } Game;
 
 static bool GameBattleSelectionValid(const Game *g) {
@@ -299,7 +300,7 @@ static void GameEnterMatchedPvp(Game *g, PvpOpponent opponent, GamePvpMatch matc
 static PvpOpponent GameLocalOpponent(const Game *g, const GamePvpMatchRequest *request, long long now) {
     unsigned seed = (unsigned)GetRandomValue(1, 0x7FFFFFFF);
     const PlayerPvp *pvp = &g->player.pvp;
-    int level = g->player.level;
+    int level = PlayerPvpLevel(&g->player);
     if (request->event && request->bot != GAME_PVP_MATCHMAKING)
         return PvpEventOpponentFromBot(request->bot, level, pvp->trophies, now, request->side, seed);
     if (request->bot != GAME_PVP_MATCHMAKING)
@@ -828,6 +829,9 @@ static BattleResultsPresentation GameBattleResultsSnapshot(const Game *g) {
         .renown_rank_post = g->battle_reward.renown_rank_post,
         .renown_gems = g->battle_reward.renown_gems_reward,
         .energy_max_delta = g->battle_reward.energy_max_post - g->battle_reward.energy_max_pre,
+        .level_payout =
+            ProgressionLevelPayout(&g->player, g->battle_reward.player_level_pre, g->battle_reward.player_level_post),
+        .level_cap_title = PlayerHasLevelCapTitle(&g->player),
         .xp = g->battle_reward.xp_reward,
         .gold = g->battle_reward.gold_reward,
         .completion_gold = g->battle_reward.default_gold_reward,
@@ -1063,6 +1067,7 @@ static void GameStartNewAccount(Game *g) {
     PlayerLoadRoster(&g->player, HOD_CACHE "characters.json", starter && starter[0] ? starter : GAME_NEW_PLAYER_PATH);
     bool skip = EnvFlag(GAME_SKIP_TUTORIAL_ENV);
     g->player.tutorial = (PlayerTutorial){.main_complete = skip, .consume_complete = skip};
+    g->player.level_pace = LEVEL_PACE_CHOOSING;
     ProgressionSave(&g->player);
     TraceLog(LOG_INFO, "Account: new player, tutorial %s", skip ? "skipped" : "starts");
 }
@@ -1360,6 +1365,28 @@ static void GameDrawNamePrompt(Game *g, float dt) {
     }
 }
 
+static bool GameAwaitingLevelPace(const Game *g) {
+    return g->player.tutorial.main_complete && g->player.level_pace == LEVEL_PACE_CHOOSING &&
+           ProgressionPersistenceEnabled();
+}
+
+static void GameDrawLevelPacePrompt(Game *g) {
+    LevelPacePrompt *prompt = &g->level_pace_prompt;
+    bool wanted = GameAwaitingLevelPace(g) && !GameAwaitingPlayerName(g) && !TutorialActive(&g->tutorial) &&
+                  g->screen == SCREEN_HOME;
+    if (wanted && !LevelPacePromptIsOpen(prompt)) LevelPacePromptOpen(prompt);
+    if (!LevelPacePromptIsOpen(prompt)) return;
+    UiSetInputBlocked(false);
+    UiSetInputWindow(false, (Rectangle){0});
+    UiFrameBegin();
+    LevelPace pace = LevelPacePromptDraw(prompt);
+    UiFrameEnd();
+    if (!ProgressionChooseLevelPace(&g->player, pace)) return;
+    ProgressionSave(&g->player);
+    ServerActionSubmit(LevelPaceChooseAction(pace));
+    TraceLog(LOG_INFO, "Account: level pace %s", LevelPaceId(pace));
+}
+
 #define STARTUP_IMAGE_MANIFEST HOD_CACHE "startup_images.txt"
 #define GAME_BUSY_OVERLAY_DELAY_SECONDS 1.0f
 #define GAME_BUSY_DIM_OPACITY 0.7f
@@ -1447,8 +1474,8 @@ static void GameDrawPvpRuleNotice(Game *g) {
 
 static void GameDrawMaintenance(Game *g) {
     if (BackendEnabled()) ClientUpdateKeepFresh();
-    bool interruptible =
-        g->screen != SCREEN_BATTLE && !TutorialActive(&g->tutorial) && !NamePromptIsOpen(&g->name_prompt);
+    bool interruptible = g->screen != SCREEN_BATTLE && !TutorialActive(&g->tutorial) &&
+                         !NamePromptIsOpen(&g->name_prompt) && !LevelPacePromptIsOpen(&g->level_pace_prompt);
     MaintenanceNoticeUpdate(&g->maintenance, interruptible);
     if (!ClientUpdateOnlineRefused()) MaintenanceNoticeDraw(&g->maintenance);
 }
@@ -1645,6 +1672,7 @@ bool GameInitialize(Game *g) {
     if (!g->player.tutorial.main_complete) TutorialResumeMain(&g->tutorial, &g->player.tutorial);
     g->tutorial_init_signal = true;
     NamePromptInitialize(&g->name_prompt);
+    LevelPacePromptInitialize(&g->level_pace_prompt);
     ResourceRecordImagesEnd(STARTUP_IMAGE_MANIFEST);
     LoadingScreenEnd();
     return true;
@@ -1899,7 +1927,7 @@ static void GameOpenRunes(Game *g) {
 
 static void GameOpenBattleRunes(Game *g) {
     RunesOpenPopup(&g->runes, &g->player);
-    g->heroes.tab_snap = true;
+    SquadTabsFollowCurrent(&g->heroes.squad_tabs);
 }
 
 static void GameKeepSquadChange(Game *g) {
@@ -2312,8 +2340,9 @@ static void GameSyncServerActions(Game *g) {
 void GameDraw(Game *g) {
     float dt = GetFrameTime();
     TutorialHooksBeginFrame();
-    bool overlay_owns_input = NamePromptIsOpen(&g->name_prompt) || ClientUpdateOnlineRefused() ||
-                              MaintenanceNoticeIsOpen(&g->maintenance) || PvpRuleNoticeIsOpen(&g->pvp_rule_notice);
+    bool overlay_owns_input = NamePromptIsOpen(&g->name_prompt) || LevelPacePromptIsOpen(&g->level_pace_prompt) ||
+                              ClientUpdateOnlineRefused() || MaintenanceNoticeIsOpen(&g->maintenance) ||
+                              PvpRuleNoticeIsOpen(&g->pvp_rule_notice);
     if (overlay_owns_input) UiSetInputWindow(true, (Rectangle){0});
     Screen previous_screen = g->screen_drawn;
     bool pvp_battle = g->screen == SCREEN_BATTLE && g->battle_is_pvp;
@@ -2346,7 +2375,7 @@ void GameDraw(Game *g) {
             UiFrameBegin();
             bool news_allowed = !TutorialMainActive(&g->tutorial);
             bool popups_allowed = !TutorialActive(&g->tutorial);
-            bool news_auto_show = popups_allowed && !GameAwaitingPlayerName(g);
+            bool news_auto_show = popups_allowed && !GameAwaitingPlayerName(g) && !GameAwaitingLevelPace(g);
             if (news_auto_show && NewsAutoShow(&g->news, &g->player)) ProgressionSave(&g->player);
             bool news_open = news_allowed && NewsIsOpen(&g->news);
             bool home_interactive = !news_open;
@@ -3078,6 +3107,7 @@ void GameDraw(Game *g) {
     g->screen_drawn = g->screen;
     GameDrawTutorial(g, dt);
     GameDrawNamePrompt(g, dt);
+    GameDrawLevelPacePrompt(g);
     GameDrawMaintenance(g);
     GameDrawClientUpdate(g);
     GameStopUnseenWispLoops(g);
@@ -3092,6 +3122,7 @@ static void GameFlushServerActions(void) {
 }
 
 void GameDestroy(Game *g) {
+    LevelPacePromptClose(&g->level_pace_prompt);
     if (g->battle_is_intro) PlayerUnloadRoster(&g->intro_player);
     ConsumeCatalogUnload();
     FortifyDestroy(&g->fortify);
