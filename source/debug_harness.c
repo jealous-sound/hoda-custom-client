@@ -2065,8 +2065,17 @@ static void DebugPrepareNotice(Game *game) {
     if (strcmp(notice, "revive") == 0) GameOpenNotice(game, "NEXUS_REVIVE_SUCCESS_TITLE", "NEXUS_REVIVE_SUCCESS_BODY");
 }
 
+static void DebugSelectSquad(Player *player) {
+    int squad = EnvInt("HOD_SQUAD", 0) - 1;
+    if (squad < 0 || squad >= PLAYER_MAX_SQUADS) return;
+    if (PlayerSquadCount(player, squad) == 0)
+        memcpy(player->squads[squad], player->squads[0], sizeof(player->squads[0]));
+    PlayerSquadSelect(player, squad);
+}
+
 static void DebugShotPrepare(Game *game, DebugShot *shot) {
     DebugPrepareNotice(game);
+    if (shot->frames_drawn == 0) DebugSelectSquad(&game->player);
     DebugSeedKeys(&game->player);
     if (DebugPrepareTutorial(game, shot) || DebugPrepareNamePrompt(game, shot)) return;
     if (DebugPrepareOptions(game, shot) || DebugPrepareClientUpdate(game, shot)) return;

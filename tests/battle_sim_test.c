@@ -5145,6 +5145,111 @@ static void TestRosterInstancesAndPersistence(void) {
     remove(temporary);
 }
 
+static Player SquadTestLoadedStarter(void) {
+    Player player = {0};
+    ProgressionInitializePlayerDefaults(&player);
+    PlayerLoadRoster(&player, HOD_CACHE "characters.json", HOD_CACHE "player_starter.json");
+    return player;
+}
+
+static int SquadTestSmallHero(const Player *player) {
+    for (int i = 0; i < player->roster_count; i++)
+        if (!player->roster[i].giant) return i;
+    return -1;
+}
+
+static void TestEverySquadSurvivesASaveOlderClientsCanRead(void) {
+    enum { LAST_SQUAD = PLAYER_MAX_SQUADS - 1, OLDER_CLIENT_SQUADS = 4 };
+    Player source = SquadTestLoadedStarter(), loaded = SquadTestLoadedStarter();
+    int hero = SquadTestSmallHero(&source);
+    assert(PLAYER_MAX_SQUADS == 12 && PlayerSquadPlace(&source, LAST_SQUAD, 0, hero));
+    PlayerSquadSelect(&source, LAST_SQUAD);
+    source.runes.prestige_unlocked[LAST_SQUAD] = true;
+    char *json = ProgressionSerialize(&source);
+    cJSON *root = cJSON_Parse(json);
+    cJSON *runes = cJSON_GetObjectItemCaseSensitive(root, "runes");
+    assert(cJSON_GetArraySize(cJSON_GetObjectItemCaseSensitive(root, "squads")) == OLDER_CLIENT_SQUADS);
+    assert(cJSON_GetArraySize(cJSON_GetObjectItemCaseSensitive(runes, "squads")) == OLDER_CLIENT_SQUADS);
+    assert(JsonInt(root, "current_squad") < OLDER_CLIENT_SQUADS);
+    assert(ProgressionLoadFromText(&loaded, json, "twelve squads"));
+    assert(loaded.current_squad == LAST_SQUAD && loaded.squads[LAST_SQUAD][0] == hero);
+    assert(loaded.runes.prestige_unlocked[LAST_SQUAD] && !loaded.runes.prestige_unlocked[0]);
+    assert(memcmp(loaded.squads, source.squads, sizeof(loaded.squads)) == 0);
+
+    cJSON_DeleteItemFromObjectCaseSensitive(root, "extra_squads");
+    cJSON_DeleteItemFromObjectCaseSensitive(root, "selected_squad");
+    cJSON_DeleteItemFromObjectCaseSensitive(runes, "extra_squads");
+    cJSON_ReplaceItemInObjectCaseSensitive(root, "current_squad", cJSON_CreateNumber(2));
+    char *older = cJSON_Print(root);
+    assert(ProgressionLoadFromText(&loaded, older, "a save of an older client"));
+    assert(loaded.current_squad == 2 && PlayerSquadCount(&loaded, LAST_SQUAD) == 0);
+    assert(!loaded.runes.prestige_unlocked[LAST_SQUAD]);
+    assert(memcmp(loaded.squads, source.squads, OLDER_CLIENT_SQUADS * sizeof(loaded.squads[0])) == 0);
+
+    cJSON_free(older);
+    cJSON_free(json);
+    cJSON_Delete(root);
+    PlayerUnloadRoster(&loaded);
+    PlayerUnloadRoster(&source);
+}
+
+static void TestAHeroSpentOnAnOlderClientOnlyLeavesItsExtraSquad(void) {
+    enum { EXTRA_SQUAD = 6, SPENT_HERO = 900000 };
+    Player source = SquadTestLoadedStarter(), loaded = SquadTestLoadedStarter();
+    int hero = SquadTestSmallHero(&source);
+    assert(PlayerSquadPlace(&source, EXTRA_SQUAD, 0, hero) && PlayerSquadPlace(&source, EXTRA_SQUAD, 1, hero + 1));
+    int kept_slot = PlayerSquadFindUnit(&source, EXTRA_SQUAD, hero);
+    char *json = ProgressionSerialize(&source);
+    cJSON *root = cJSON_Parse(json);
+    cJSON *extra = cJSON_GetObjectItemCaseSensitive(root, "extra_squads");
+    cJSON *cells = cJSON_GetArrayItem(extra, EXTRA_SQUAD - PLAYER_SQUADS_EVERY_CLIENT_READS);
+    cJSON_ReplaceItemInArray(cells, 1, cJSON_CreateNumber(SPENT_HERO));
+    char *stale = cJSON_Print(root);
+    assert(ProgressionLoadFromText(&loaded, stale, "a spent hero in squad 7"));
+    assert(loaded.squads[EXTRA_SQUAD][kept_slot] == hero && loaded.squads[EXTRA_SQUAD][1] == -1);
+    cJSON_free(stale);
+
+    cJSON *first = cJSON_GetArrayItem(cJSON_GetObjectItemCaseSensitive(root, "squads"), 0);
+    cJSON_ReplaceItemInArray(first, 0, cJSON_CreateNumber(SPENT_HERO));
+    char *corrupt = cJSON_Print(root);
+    assert(!ProgressionLoadFromText(&loaded, corrupt, "a spent hero in squad 1"));
+    cJSON_free(corrupt);
+    cJSON_free(json);
+    cJSON_Delete(root);
+    PlayerUnloadRoster(&loaded);
+    PlayerUnloadRoster(&source);
+}
+
+static void TestSquadTabsScrollToEverySquad(void) {
+    const SquadTabsLayout layouts[] = {
+        {.view = {8.0f, 644.0f, 246.0f, 64.0f}, .tab_width = 64.0f, .stride = 61.0f},
+        {.view = {8.0f, 612.0f, 216.0f, 64.0f}, .tab_width = 64.0f, .stride = 61.0f},
+        {.view = {26.0f, 504.0f, 240.0f, 60.0f}, .tab_width = 60.0f, .stride = 60.0f},
+    };
+    for (int i = 0; i < (int)(sizeof(layouts) / sizeof(layouts[0])); i++) {
+        const SquadTabsLayout *layout = &layouts[i];
+        float width = layout->view.width;
+        assert(SquadTabsClampScroll(layout, -50.0f) == 0.0f);
+        assert(SquadTabsArrowZone(layout, 0.0f, -1).width == 0.0f && SquadTabsArrowZone(layout, 0.0f, 1).width > 0.0f);
+        float end = SquadTabsMaxScroll(layout);
+        assert(SquadTabsArrowZone(layout, end, -1).width > 0.0f && SquadTabsArrowZone(layout, end, 1).width == 0.0f);
+        for (int squad = 0; squad < PLAYER_MAX_SQUADS; squad++) {
+            float left = squad * layout->stride;
+            float from_start = SquadTabsScrollShowing(layout, 0.0f, squad);
+            float from_end = SquadTabsScrollShowing(layout, end, squad);
+            assert(left >= from_start && left + layout->tab_width <= from_start + width + 0.01f);
+            assert(left >= from_end && left + layout->tab_width <= from_end + width + 0.01f);
+        }
+        float scroll = 0.0f;
+        int pages = 0;
+        while (scroll < end) {
+            scroll = SquadTabsPage(layout, scroll, 1);
+            pages++;
+        }
+        assert(pages == 2 || pages == 3);
+    }
+}
+
 #define ROSTER_TEST_FULL_CAPACITY 2048
 
 static void TestFullRosterSurvivesASave(void) {
@@ -14870,6 +14975,9 @@ int main(void) {
     TestChallengeNodeStaysHiddenUntilTheBossFalls();
     TestProgressionPersistence();
     TestRosterInstancesAndPersistence();
+    TestEverySquadSurvivesASaveOlderClientsCanRead();
+    TestAHeroSpentOnAnOlderClientOnlyLeavesItsExtraSquad();
+    TestSquadTabsScrollToEverySquad();
     TestFullRosterSurvivesASave();
     TestConsumeTablesAndCurves();
     TestConsumeSeedWorthAndBonuses();

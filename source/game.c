@@ -1893,7 +1893,7 @@ static void GameOpenRunes(Game *g) {
 
 static void GameOpenBattleRunes(Game *g) {
     RunesOpenPopup(&g->runes, &g->player);
-    g->heroes.tab_snap = true;
+    SquadTabsFollowCurrent(&g->heroes.squad_tabs);
 }
 
 static void GameKeepSquadChange(Game *g) {
