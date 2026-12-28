@@ -4,6 +4,9 @@
 #define NEXUS_WISP_ID_TAG STORE_DEFAULT_POOL_EXCLUDED_TAG
 #define PROGRESSION_FIRST_PVP_VERSION 8
 #define PROGRESSION_FIRST_FULL_ROSTER_VERSION 7
+#define PROGRESSION_EXTRA_SQUADS_KEY "extra_squads"
+#define PROGRESSION_CURRENT_SQUAD_KEY "current_squad"
+#define PROGRESSION_SELECTED_SQUAD_KEY "selected_squad"
 #define PROGRESSION_STAR_RANK_KEY "star_rank"
 #define PROGRESSION_LOCAL_MAX_LEVEL PLAYER_MAX_LEVEL
 #define PROGRESSION_START_ENERGY_MAX 12
@@ -1017,7 +1020,9 @@ static cJSON *ProgressionSaveRunes(const PlayerRunes *runes) {
     cJSON *root = cJSON_CreateObject();
     cJSON *items = cJSON_AddArrayToObject(root, "items");
     cJSON *squads = cJSON_AddArrayToObject(root, "squads");
-    bool ok = root && items && squads && cJSON_AddNumberToObject(root, "next_uuid", (double)runes->next_uuid) &&
+    cJSON *extra_squads = cJSON_AddArrayToObject(root, PROGRESSION_EXTRA_SQUADS_KEY);
+    bool ok = root && items && squads && extra_squads &&
+              cJSON_AddNumberToObject(root, "next_uuid", (double)runes->next_uuid) &&
               cJSON_AddNumberToObject(root, "seen", runes->seen);
     for (int i = 0; ok && i < runes->count; i++) {
         const PlayerRune *rune = &runes->items[i];
@@ -1031,7 +1036,8 @@ static cJSON *ProgressionSaveRunes(const PlayerRunes *runes) {
     for (int squad = 0; ok && squad < PLAYER_MAX_SQUADS; squad++) {
         cJSON *entry = cJSON_CreateObject();
         cJSON *slots = cJSON_AddArrayToObject(entry, "slots");
-        ok = entry && slots && cJSON_AddItemToArray(squads, entry) &&
+        cJSON *list = squad < PLAYER_SQUADS_EVERY_CLIENT_READS ? squads : extra_squads;
+        ok = entry && slots && cJSON_AddItemToArray(list, entry) &&
              cJSON_AddBoolToObject(entry, "prestige_unlocked", runes->prestige_unlocked[squad]);
         for (int slot = 0; ok && slot < RUNE_SLOT_COUNT; slot++)
             ok = ProgressionJsonAddArrayNumber(slots, (double)runes->squad_slots[squad][slot]);
@@ -1195,6 +1201,7 @@ char *ProgressionSerialize(const Player *player) {
     cJSON *starters_owner = cJSON_CreateArray();
     cJSON *additions_owner = cJSON_CreateArray();
     cJSON *squads_owner = cJSON_CreateArray();
+    cJSON *extra_squads_owner = cJSON_CreateArray();
     cJSON *nexus_owner = cJSON_CreateObject();
     cJSON *nexus_keys_owner = cJSON_CreateArray();
     cJSON *run_owner = cJSON_CreateObject();
@@ -1214,6 +1221,7 @@ char *ProgressionSerialize(const Player *player) {
     cJSON *starters = starters_owner;
     cJSON *additions = additions_owner;
     cJSON *squads = squads_owner;
+    cJSON *extra_squads = extra_squads_owner;
     cJSON *nexus = nexus_owner;
     cJSON *nexus_keys = nexus_keys_owner;
     cJSON *run = run_owner;
@@ -1225,8 +1233,8 @@ char *ProgressionSerialize(const Player *player) {
     cJSON *remaining_runs = remaining_runs_owner;
     char *serialized = NULL;
     if (!root || !account || !campaign || !completions || !pending || !store || !opened || !roster || !starters ||
-        !additions || !squads || !nexus || !nexus_keys || !run || !run_nodes || !escrow_units || !events ||
-        !event_completions || !unlocked_at || !remaining_runs)
+        !additions || !squads || !extra_squads || !nexus || !nexus_keys || !run || !run_nodes || !escrow_units ||
+        !events || !event_completions || !unlocked_at || !remaining_runs)
         goto save_json_failed;
 
     if (!ProgressionJsonTakeObject(root, "account", &account_owner) ||
@@ -1239,6 +1247,7 @@ char *ProgressionSerialize(const Player *player) {
         !ProgressionJsonTakeObject(roster, "starters", &starters_owner) ||
         !ProgressionJsonTakeObject(roster, "additions", &additions_owner) ||
         !ProgressionJsonTakeObject(root, "squads", &squads_owner) ||
+        !ProgressionJsonTakeObject(root, PROGRESSION_EXTRA_SQUADS_KEY, &extra_squads_owner) ||
         !ProgressionJsonTakeObject(root, "nexus", &nexus_owner) ||
         !ProgressionJsonTakeObject(nexus, "keys", &nexus_keys_owner) ||
         !ProgressionJsonTakeObject(nexus, "run", &run_owner) ||
@@ -1335,12 +1344,15 @@ char *ProgressionSerialize(const Player *player) {
             if (slots_valid)
                 slots_valid = ProgressionJsonAddArrayNumber(slots, (double)player->roster[index].instance_id);
         }
-        if (!slots_valid || !ProgressionJsonAddArrayItem(squads, slots)) {
+        cJSON *list = squad < PLAYER_SQUADS_EVERY_CLIENT_READS ? squads : extra_squads;
+        if (!slots_valid || !ProgressionJsonAddArrayItem(list, slots)) {
             if (!slots_valid) cJSON_Delete(slots);
             goto save_json_failed;
         }
     }
-    PROGRESSION_SAVE_NUMBER(root, "current_squad", current_squad);
+    PROGRESSION_SAVE_NUMBER(root, PROGRESSION_SELECTED_SQUAD_KEY, current_squad);
+    if (current_squad >= PLAYER_SQUADS_EVERY_CLIENT_READS) current_squad = 0;
+    PROGRESSION_SAVE_NUMBER(root, PROGRESSION_CURRENT_SQUAD_KEY, current_squad);
 
     PROGRESSION_SAVE_NUMBER(campaign, "map_index", player->campaign_progress.campaign_index);
     PROGRESSION_SAVE_NUMBER(campaign, "node_index", player->campaign_progress.node_index);
@@ -1513,6 +1525,7 @@ save_json_failed:
     cJSON_Delete(starters_owner);
     cJSON_Delete(additions_owner);
     cJSON_Delete(squads_owner);
+    cJSON_Delete(extra_squads_owner);
     cJSON_Delete(nexus_owner);
     cJSON_Delete(nexus_keys_owner);
     cJSON_Delete(run_owner);
@@ -1576,12 +1589,70 @@ static int ProgressionFutureRosterIndex(
     return -1;
 }
 
+typedef struct {
+    const Player *player;
+    const ProgressionRosterAddition *additions;
+    int starter_count, addition_count;
+} ProgressionSquadRoster;
+
+static int ProgressionSquadCellHero(const ProgressionSquadRoster *roster, const cJSON *cell, int slot) {
+    uint64_t instance_id = 0;
+    if (!ProgressionJsonItemU64(cell, 1, PROGRESSION_JSON_MAX_SAFE_INTEGER, &instance_id)) return -1;
+    int index = ProgressionFutureRosterIndex(
+        roster->player, roster->starter_count, roster->additions, roster->addition_count, instance_id
+    );
+    if (index < 0) return -1;
+    const Character *hero = index < roster->starter_count ? &roster->player->roster[index]
+                                                          : &roster->additions[index - roster->starter_count].character;
+    return hero->giant == (slot == SQUAD_SLOT_LARGE) ? index : -1;
+}
+
+static bool ProgressionLoadSquad(const ProgressionSquadRoster *roster, const cJSON *slots, int *squad) {
+    bool readable = cJSON_IsArray(slots) && cJSON_GetArraySize(slots) == SQUAD_SLOT_COUNT;
+    for (int slot = 0; slot < SQUAD_SLOT_COUNT; slot++) {
+        squad[slot] = -1;
+        const cJSON *cell = cJSON_GetArrayItem(slots, slot);
+        if (!cell || cJSON_IsNull(cell)) continue;
+        int hero = ProgressionSquadCellHero(roster, cell, slot);
+        for (int previous = 0; previous < slot; previous++)
+            if (squad[previous] == hero) hero = -1;
+        squad[slot] = hero;
+        readable = readable && hero >= 0;
+    }
+    return readable;
+}
+
+static bool ProgressionLoadCurrentSquad(const cJSON *root, int *current_squad) {
+    const int last_of_every_client = PLAYER_SQUADS_EVERY_CLIENT_READS - 1;
+    if (!ProgressionJsonInt(root, PROGRESSION_CURRENT_SQUAD_KEY, 0, last_of_every_client, current_squad)) return false;
+    int selected = 0;
+    if (ProgressionJsonInt(root, PROGRESSION_SELECTED_SQUAD_KEY, 0, PLAYER_MAX_SQUADS - 1, &selected))
+        *current_squad = selected;
+    return true;
+}
+
+static bool ProgressionLoadRuneSquad(const cJSON *entry, PlayerRunes *runes, int squad) {
+    const cJSON *slots = cJSON_GetObjectItemCaseSensitive((cJSON *)entry, "slots");
+    const cJSON *unlocked = cJSON_GetObjectItemCaseSensitive((cJSON *)entry, "prestige_unlocked");
+    if (!cJSON_IsArray(slots) || cJSON_GetArraySize(slots) != RUNE_SLOT_COUNT || !cJSON_IsBool(unlocked)) return false;
+    runes->prestige_unlocked[squad] = cJSON_IsTrue(unlocked);
+    for (int slot = 0; slot < RUNE_SLOT_COUNT; slot++) {
+        uint64_t uuid = 0;
+        if (!ProgressionJsonItemU64(cJSON_GetArrayItem(slots, slot), 0, PROGRESSION_JSON_MAX_SAFE_INTEGER, &uuid))
+            return false;
+        runes->squad_slots[squad][slot] = RuneByUuid(runes, uuid) ? uuid : 0;
+    }
+    return true;
+}
+
 static bool ProgressionLoadRunes(const cJSON *json, PlayerRunes *runes) {
     RuneCatalogEnsure();
     memset(runes, 0, sizeof(*runes));
     const cJSON *items = cJSON_GetObjectItemCaseSensitive((cJSON *)json, "items");
     const cJSON *squads = cJSON_GetObjectItemCaseSensitive((cJSON *)json, "squads");
-    if (!cJSON_IsArray(items) || !cJSON_IsArray(squads) || cJSON_GetArraySize(squads) != PLAYER_MAX_SQUADS ||
+    const cJSON *extra_squads = cJSON_GetObjectItemCaseSensitive((cJSON *)json, PROGRESSION_EXTRA_SQUADS_KEY);
+    if (!cJSON_IsArray(items) || !cJSON_IsArray(squads) ||
+        cJSON_GetArraySize(squads) != PLAYER_SQUADS_EVERY_CLIENT_READS ||
         !ProgressionJsonU64(json, "next_uuid", 0, PROGRESSION_JSON_MAX_SAFE_INTEGER, &runes->next_uuid) ||
         !ProgressionJsonInt(json, "seen", 0, RUNE_INVENTORY_CAPACITY, &runes->seen))
         return false;
@@ -1604,18 +1675,9 @@ static bool ProgressionLoadRunes(const cJSON *json, PlayerRunes *runes) {
         runes->items[runes->count++] = rune;
     }
     for (int squad = 0; squad < PLAYER_MAX_SQUADS; squad++) {
-        const cJSON *entry = cJSON_GetArrayItem(squads, squad);
-        const cJSON *slots = cJSON_GetObjectItemCaseSensitive((cJSON *)entry, "slots");
-        const cJSON *unlocked = cJSON_GetObjectItemCaseSensitive((cJSON *)entry, "prestige_unlocked");
-        if (!cJSON_IsArray(slots) || cJSON_GetArraySize(slots) != RUNE_SLOT_COUNT || !cJSON_IsBool(unlocked))
-            return false;
-        runes->prestige_unlocked[squad] = cJSON_IsTrue(unlocked);
-        for (int slot = 0; slot < RUNE_SLOT_COUNT; slot++) {
-            uint64_t uuid = 0;
-            if (!ProgressionJsonItemU64(cJSON_GetArrayItem(slots, slot), 0, PROGRESSION_JSON_MAX_SAFE_INTEGER, &uuid))
-                return false;
-            runes->squad_slots[squad][slot] = RuneByUuid(runes, uuid) ? uuid : 0;
-        }
+        int extra = squad - PLAYER_SQUADS_EVERY_CLIENT_READS;
+        const cJSON *entry = cJSON_GetArrayItem(extra < 0 ? squads : extra_squads, extra < 0 ? squad : extra);
+        if (!ProgressionLoadRuneSquad(entry, runes, squad) && extra < 0) return false;
     }
     return true;
 }
@@ -2014,34 +2076,18 @@ bool ProgressionLoadFromText(Player *player, const char *text, const char *origi
         valid = valid && loaded_next_instance_id > max_instance_id;
         cJSON_Delete(catalog_root);
 
+        ProgressionSquadRoster squad_roster = {
+            player, loaded_additions, target_managed ? saved_starter_count : 0, target_managed ? addition_count : 0
+        };
         cJSON *squads = cJSON_GetObjectItemCaseSensitive(root, "squads");
-        valid = valid && cJSON_IsArray(squads) && cJSON_GetArraySize(squads) == PLAYER_MAX_SQUADS &&
-                ProgressionJsonInt(root, "current_squad", 0, PLAYER_MAX_SQUADS - 1, &loaded_current_squad);
+        cJSON *extra_squads = cJSON_GetObjectItemCaseSensitive(root, PROGRESSION_EXTRA_SQUADS_KEY);
+        valid = valid && cJSON_IsArray(squads) && cJSON_GetArraySize(squads) == PLAYER_SQUADS_EVERY_CLIENT_READS &&
+                ProgressionLoadCurrentSquad(root, &loaded_current_squad);
         for (int squad = 0; squad < PLAYER_MAX_SQUADS && valid; squad++) {
-            cJSON *slots = cJSON_GetArrayItem(squads, squad);
-            valid = cJSON_IsArray(slots) && cJSON_GetArraySize(slots) == SQUAD_SLOT_COUNT;
-            for (int slot = 0; slot < SQUAD_SLOT_COUNT && valid; slot++) {
-                cJSON *cell = cJSON_GetArrayItem(slots, slot);
-                loaded_squads[squad][slot] = -1;
-                if (cJSON_IsNull(cell)) continue;
-                uint64_t instance_id = 0;
-                valid = ProgressionJsonItemU64(cell, 1, PROGRESSION_JSON_MAX_SAFE_INTEGER, &instance_id);
-                int index = valid && target_managed
-                                ? ProgressionFutureRosterIndex(
-                                      player, saved_starter_count, loaded_additions, addition_count, instance_id
-                                  )
-                                : -1;
-                valid = valid && index >= 0;
-                if (valid) {
-                    const Character *ch = index < saved_starter_count
-                                              ? &player->roster[index]
-                                              : &loaded_additions[index - saved_starter_count].character;
-                    valid = ch->giant == (slot == SQUAD_SLOT_LARGE);
-                }
-                for (int previous = 0; previous < slot && valid; previous++)
-                    valid = loaded_squads[squad][previous] != index;
-                if (valid) loaded_squads[squad][slot] = index;
-            }
+            int extra = squad - PLAYER_SQUADS_EVERY_CLIENT_READS;
+            cJSON *slots = cJSON_GetArrayItem(extra < 0 ? squads : extra_squads, extra < 0 ? squad : extra);
+            bool readable = ProgressionLoadSquad(&squad_roster, slots, loaded_squads[squad]);
+            valid = readable || extra >= 0;
         }
     }
 

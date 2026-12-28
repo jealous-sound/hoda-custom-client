@@ -79,6 +79,7 @@
 #include "renown_art.c"
 #include "hud.c"
 #include "squad_badge.c"
+#include "squad_tabs.c"
 #include "home_ui.c"
 #include "gltf_joint_bridge.c"
 #include "squad_pad.c"
