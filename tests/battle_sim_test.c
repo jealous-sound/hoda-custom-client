@@ -1444,9 +1444,9 @@ static void TestBoostsMarksAndResistsAreShown(void) {
     BattleSimAction faction_hit = {
         .actor = 0,
         .target_count = 1,
-        .targets = {
-            {.unit = SQUAD_SLOT_COUNT, .health_delta = -10, .health_faction_delta = -2, .resisted_effect = true}
-        },
+        .targets = {{
+            .unit = SQUAD_SLOT_COUNT, .health_delta = -10, .health_faction_delta = -2, .resisted_effect = true
+        }},
     };
     BpApplyAction(&bp, &b, &faction_hit);
     assert(!strcmp(ShownMessage(&bp, BP_MSG_DAMAGE)->bonus, "+2") && ShownMessage(&bp, BP_MSG_RESISTED));
@@ -7523,9 +7523,7 @@ static void TestAnAttackerKilledByReflectedDamageStaysDown(void) {
     assert(!s.units[2].alive && s.units[2].health == 0 && s.units[2].power == 1000);
     assert(s.units[3].alive && s.units[3].health > 40000);
     const BattleSimAction *secondary = &s.actions[s.action_count - 1];
-    assert(
-        secondary->target_count == 1 && secondary->targets[0].unit == 3 && secondary->targets[0].health_delta == 100
-    );
+    assert(secondary->target_count == 1 && secondary->targets[0].unit == 3 && secondary->targets[0].health_delta == 100);
     GearTestReset();
 }
 
@@ -12646,7 +12644,7 @@ static void TestPvpMatchAsksTheServerForTheOpponent(void) {
 }
 
 #define TEST_MATCHED_PLAYER_REPLY                                                                                      \
-    "{\"match\":{\"id\":9,\"bot\":0,\"squad\":0,\"level\":40,\"trophies\":900,\"seed\":77,\"player\":\"champion\"},"   \
+    "{\"match\":{\"id\":9,\"bot\":0,\"squad\":0,\"level\":40,\"trophies\":900,\"seed\":77,\"player\":\"champion\"},"        \
     "\"rival\":" TEST_GROWN_RIVAL_REPLY "}"
 
 static void TestAMatchedPlayerIsFoughtThroughTheMatch(void) {

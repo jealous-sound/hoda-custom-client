@@ -1504,9 +1504,7 @@ static void MessagePlatesCompose(Image *gui_images) {
     Rectangle damage = {0, 0, (float)icons[ICON_DAMAGE].width, (float)icons[ICON_DAMAGE].height};
     MessagePlateSetIcon(&gui_images[GUI_MSG_DAMAGE_UP], icons[ICON_DAMAGE], damage);
     MessagePlateSetIcon(&gui_images[GUI_MSG_MARKED], icons[ICON_SWORDS], MESSAGE_CROSSED_SWORDS);
-    MessagePlateSetIcon(
-        &gui_images[GUI_MSG_RESISTED], icons[ICON_SHIELD], GetImageAlphaBorder(icons[ICON_SHIELD], 0.1f)
-    );
+    MessagePlateSetIcon(&gui_images[GUI_MSG_RESISTED], icons[ICON_SHIELD], GetImageAlphaBorder(icons[ICON_SHIELD], 0.1f));
     for (int i = 0; i < ICON_COUNT; i++) UnloadImage(icons[i]);
 }
 
