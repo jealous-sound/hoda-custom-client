@@ -4,6 +4,14 @@
 #define BATTLE_RESULTS_CLICK_GUARD_SECONDS 0.22f
 #define BATTLE_RESULTS_ESCAPED_NEWLINE "\\n"
 #define BATTLE_RESULTS_VICTORIES_TOKEN "[numberOfVictories]"
+#define BATTLE_RESULTS_RETRY_DUEL_LIMIT 3
+#define BATTLE_RESULTS_TITLE_SIZE 24.0f
+#define BATTLE_RESULTS_TITLE_MARGIN 9.0f
+#define BATTLE_RESULTS_TITLE_CAP 256
+#define BATTLE_RESULTS_ELLIPSIS "..."
+#define UTF8_LEAD_MASK 0xC0
+#define UTF8_CONTINUATION 0x80
+#define BATTLE_RESULTS_DEFEAT_COLOR CLITERAL(Color){232, 43, 43, 255}
 #define HERO_LEVEL_DESIGN_WIDTH 1280.0f
 #define HERO_LEVEL_DESIGN_HEIGHT 720.0f
 #define HERO_LEVEL_XP_EASE_SECONDS 2.0f
@@ -47,6 +55,8 @@ typedef struct {
     bool escrowed;
     bool next_quest;
     bool pvp;
+    bool retry_duel;
+    char opponent[PVP_OPPONENT_NAME_CAP];
     int trophy_delta;
     int banner_delta;
     PvpPayout event_payout;
@@ -72,6 +82,7 @@ typedef enum {
 typedef enum {
     BATTLE_RESULTS_ACTION_NONE,
     BATTLE_RESULTS_ACTION_CONTINUE,
+    BATTLE_RESULTS_ACTION_RETRY_DUEL,
     BATTLE_RESULTS_ACTION_HEROES,
     BATTLE_RESULTS_ACTION_MAP,
     BATTLE_RESULTS_ACTION_STORE,
@@ -264,6 +275,29 @@ static Rectangle BattleResultsRewardsMapRect(void) {
     return BattleResultsPopupRect(404.0f, 535.0f, 120.0f, 60.0f);
 }
 
+static Rectangle BattleResultsRetryDuelRect(void) {
+    return BattleResultsPopupRect(539.0f, 535.0f, 180.0f, 60.0f);
+}
+
+static Rectangle BattleResultsNewDuelRect(void) {
+    return BattleResultsPopupRect(719.0f, 535.0f, 180.0f, 60.0f);
+}
+
+static Rectangle BattleResultsDuelDiamondRect(void) {
+    return BattleResultsPopupRect(704.0f, 550.0f, 30.0f, 30.0f);
+}
+
+static BattleResultsAction BattleResultsActionAt(const BattleResultsPresentation *p, Vector2 point) {
+    Rectangle next = p->pvp ? BattleResultsNewDuelRect() : BattleResultsRewardsContinueRect();
+    if (CheckCollisionPointRec(point, next)) return BATTLE_RESULTS_ACTION_CONTINUE;
+    if (p->retry_duel && CheckCollisionPointRec(point, BattleResultsRetryDuelRect()))
+        return BATTLE_RESULTS_ACTION_RETRY_DUEL;
+    if (CheckCollisionPointRec(point, BattleResultsRewardsHeroesRect())) return BATTLE_RESULTS_ACTION_HEROES;
+    if (CheckCollisionPointRec(point, BattleResultsRewardsMapRect())) return BATTLE_RESULTS_ACTION_MAP;
+    if (CheckCollisionPointRec(point, BattleResultsRewardsStoreRect())) return BATTLE_RESULTS_ACTION_STORE;
+    return BATTLE_RESULTS_ACTION_NONE;
+}
+
 static void BattleResultsEnterStage(BattleResultsFlow *flow, BattleResultsStage stage) {
     flow->stage = stage;
     flow->stage_time = 0.0f;
@@ -390,19 +424,8 @@ BattleResultsAction BattleResultsFlowUpdate(BattleResultsFlow *flow, float dt, b
     }
 
     bool keyboard = interactive && (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE));
-    BattleResultsAction under_mouse = BATTLE_RESULTS_ACTION_NONE;
-    if (flow->stage == BATTLE_RESULTS_REWARDS) {
-        if (CheckCollisionPointRec(UiMouse(), BattleResultsRewardsContinueRect()))
-            under_mouse = BATTLE_RESULTS_ACTION_CONTINUE;
-        else if (CheckCollisionPointRec(UiMouse(), BattleResultsRewardsHeroesRect()))
-            under_mouse = BATTLE_RESULTS_ACTION_HEROES;
-        else if (CheckCollisionPointRec(UiMouse(), BattleResultsRewardsMapRect()))
-            under_mouse = BATTLE_RESULTS_ACTION_MAP;
-        else if (CheckCollisionPointRec(UiMouse(), BattleResultsRewardsStoreRect()))
-            under_mouse = BATTLE_RESULTS_ACTION_STORE;
-    } else {
-        under_mouse = BATTLE_RESULTS_ACTION_CONTINUE;
-    }
+    BattleResultsAction under_mouse = BATTLE_RESULTS_ACTION_CONTINUE;
+    if (flow->stage == BATTLE_RESULTS_REWARDS) under_mouse = BattleResultsActionAt(&flow->presentation, UiMouse());
 
     if (!interactive) flow->armed_action = BATTLE_RESULTS_ACTION_NONE;
     if (interactive && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) flow->armed_action = under_mouse;
@@ -1028,7 +1051,6 @@ BattleResultsDrawCurrencyParticles(Texture2D texture, Vector2 start, Vector2 end
 
 static const char *BattleResultsContinueLabel(const BattleResultsPresentation *p) {
     if (p->boss) return LocGet("HODA_GUILD_BOSS_BACK_BUTTON");
-    if (p->pvp) return LocGet("BUTTON_MATCHMAKING_NEXT");
     if (!p->victory) return LocGet("BUTTON_BATTLERESULTS_RETRYQUEST");
     if (p->first_win || p->mastered || p->next_quest) return LocGet("BUTTON_BATTLERESULTS_NEXTQUEST");
     if (p->wins_to_master > 0 && p->completions_post > p->wins_to_master)
@@ -1048,6 +1070,71 @@ static void BattleResultsDrawContinueButton(Rectangle button, const char *label,
         BattleResultsAlpha((Color){242, 239, 224, 255}, fade),
         true
     );
+}
+
+static void BattleResultsDrawDuelButton(GuiId idle, GuiId active, const char *label_key, Rectangle button, float fade) {
+    bool hot = CheckCollisionPointRec(UiMouse(), button) && IsMouseButtonDown(MOUSE_BUTTON_LEFT);
+    UiDrawTexture(GuiTex(hot ? active : idle), button, BattleResultsAlpha(WHITE, fade));
+    BattleResultsDrawTextInRect(
+        GuiFont(FNT_COOL),
+        LocGet(label_key),
+        button,
+        18.0f * BattleResultsPopupScale(),
+        BattleResultsAlpha((Color){242, 239, 224, 255}, fade),
+        true
+    );
+}
+
+static void BattleResultsDrawDuelButtons(const BattleResultsPresentation *p, float fade) {
+    if (p->retry_duel)
+        BattleResultsDrawDuelButton(
+            GUI_RESULTS_RETRY_DUEL,
+            GUI_RESULTS_RETRY_DUEL_ON,
+            "BUTTON_BATTLERESULTS_RETRYDUEL",
+            BattleResultsRetryDuelRect(),
+            fade
+        );
+    BattleResultsDrawDuelButton(
+        GUI_RESULTS_NEW_DUEL, GUI_RESULTS_NEW_DUEL_ON, "BUTTON_BATTLERESULTS_NEWDUEL", BattleResultsNewDuelRect(), fade
+    );
+    UiDrawTexture(GuiTex(GUI_RESULTS_DUEL_DIAMOND), BattleResultsDuelDiamondRect(), BattleResultsAlpha(WHITE, fade));
+}
+
+static size_t BattleResultsPreviousCharacter(const char *text, size_t end) {
+    if (end > 0) end--;
+    while (end > 0 && ((unsigned char)text[end] & UTF8_LEAD_MASK) == UTF8_CONTINUATION) end--;
+    return end;
+}
+
+static void BattleResultsFitTitle(char title[BATTLE_RESULTS_TITLE_CAP], Font font, float size, float width) {
+    if (MeasureTextEx(font, title, size, 1.0f).x <= width) return;
+    size_t kept = strlen(title);
+    char fitted[BATTLE_RESULTS_TITLE_CAP + sizeof(BATTLE_RESULTS_ELLIPSIS)];
+    do {
+        snprintf(fitted, sizeof(fitted), "%.*s" BATTLE_RESULTS_ELLIPSIS, (int)kept, title);
+        kept = BattleResultsPreviousCharacter(title, kept);
+    } while (kept > 0 && MeasureTextEx(font, fitted, size, 1.0f).x > width);
+    StrCopy(title, BATTLE_RESULTS_TITLE_CAP, fitted);
+}
+
+static void BattleResultsTitle(const BattleResultsPresentation *p, char title[BATTLE_RESULTS_TITLE_CAP]) {
+    if (!p->pvp) {
+        const char *key = p->victory ? "BUTTON_BATTLERESULTS_VICTORY" : "BUTTON_BATTLERESULTS_DEFEATED";
+        StrCopy(title, BATTLE_RESULTS_TITLE_CAP, LocGet(key));
+        return;
+    }
+    const char *key = p->victory ? "BUTTON_BATTLERESULTS_WIN_FORMAT" : "BUTTON_BATTLERESULTS_LOSE_FORMAT";
+    LocFormat2(title, BATTLE_RESULTS_TITLE_CAP, key, p->opponent, "");
+}
+
+static void BattleResultsDrawTitle(const BattleResultsPresentation *p, Rectangle rect, float fade) {
+    char title[BATTLE_RESULTS_TITLE_CAP];
+    BattleResultsTitle(p, title);
+    float scale = BattleResultsPopupScale();
+    float size = BATTLE_RESULTS_TITLE_SIZE * scale;
+    BattleResultsFitTitle(title, GuiFont(FNT_COOL), size, rect.width - 2.0f * BATTLE_RESULTS_TITLE_MARGIN * scale);
+    Color color = p->victory ? WHITE : BATTLE_RESULTS_DEFEAT_COLOR;
+    BattleResultsDrawTextInRect(GuiFont(FNT_COOL), title, rect, size, BattleResultsAlpha(color, fade), false);
 }
 
 static void BattleResultsDrawLeftButton(GuiId idle, GuiId active, Rectangle rect, float fade, bool interactive) {
@@ -1224,14 +1311,7 @@ BattleResultsDrawRewards(const BattleResultsFlow *flow, const Player *player, co
     if (p->boss) {
         BattleResultsDrawBossOutcome(p, result_title, rewards_rect, popup_fade);
     } else {
-        BattleResultsDrawTextInRect(
-            GuiFont(FNT_COOL),
-            LocGet(p->victory ? "BUTTON_BATTLERESULTS_VICTORY" : "BUTTON_BATTLERESULTS_DEFEATED"),
-            result_title,
-            24.0f * BattleResultsPopupScale(),
-            BattleResultsAlpha(p->victory ? WHITE : (Color){205, 53, 43, 255}, popup_fade),
-            false
-        );
+        BattleResultsDrawTitle(p, result_title, popup_fade);
     }
 
     BattleResultsReward rewards[BATTLE_RESULTS_MAX_REWARDS];
@@ -1296,7 +1376,10 @@ BattleResultsDrawRewards(const BattleResultsFlow *flow, const Player *player, co
         GUI_RESULTS_HEROES, GUI_RESULTS_HEROES_ON, BattleResultsRewardsHeroesRect(), popup_fade, true
     );
     BattleResultsDrawLeftButton(GUI_RESULTS_MAP, GUI_RESULTS_MAP_ON, BattleResultsRewardsMapRect(), popup_fade, true);
-    BattleResultsDrawContinueButton(BattleResultsRewardsContinueRect(), BattleResultsContinueLabel(p), popup_fade);
+    if (p->pvp)
+        BattleResultsDrawDuelButtons(p, popup_fade);
+    else
+        BattleResultsDrawContinueButton(BattleResultsRewardsContinueRect(), BattleResultsContinueLabel(p), popup_fade);
 }
 
 void BattleResultsFlowDraw(const BattleResultsFlow *flow, const Player *player, const Heroes *heroes, int squad_index) {

@@ -12712,6 +12712,144 @@ static void TestPvpMatchWaitsForTheServersReply(void) {
     ServerNowShift(0);
 }
 
+static void TestALostDuelIsOfferedAgainThreeTimes(void) {
+    static Game game;
+    Game *g = &game;
+    memset(g, 0, sizeof(*g));
+    ProgressionInitializePlayerDefaults(&g->player);
+    bool backend_was_enabled = backend_state.enabled;
+    backend_state.enabled = true;
+    ServerNowShift(PvpTestEventStart(PvpTestOpenEvent()) + PVP_TEST_EVENT_START_OFFSET - (long long)time(NULL));
+
+    g->screen = SCREEN_BATTLE;
+    g->battle_is_pvp = true;
+    g->pvp_return_screen = SCREEN_MISSIONS;
+    g->pvp_match = (GamePvpMatch){.id = 7, .at = ServerNow(), .side = PVP_RULE_ANY_SIDE};
+    g->pvp_opponent = PvpOpponentGenerate(1, 0, 20000, 11);
+    g->pvp_opponent.from_leaderboard = true;
+    assert(GameBattleResultsSnapshot(g).retry_duel);
+    assert(!strcmp(GameBattleResultsSnapshot(g).opponent, PvpOpponentName(&g->pvp_opponent)));
+
+    GameRetryDuel(g);
+    assert(g->pvp_match_waiting && server_actions.count == 1);
+    const cJSON *fields = server_actions.queue[0].fields;
+    assert(!strcmp(JsonStr(fields, "action"), "pvp_match") && JsonBool(fields, "retry") && !JsonBool(fields, "event"));
+    assert(!cJSON_GetObjectItemCaseSensitive(fields, "next") && !cJSON_GetObjectItemCaseSensitive(fields, "bot"));
+    GameTestSettlePvpMatch(NULL);
+    GamePollPvpMatch(g);
+    assert(!g->pvp_match_waiting && g->screen == SCREEN_MISSIONS);
+
+    g->screen = SCREEN_BATTLE;
+    g->battle_is_pvp = true;
+    const GamePvpMatchRequest retry = g->pvp_match_request;
+    GamePvpMatch offered = {.id = 8, .at = ServerNow()};
+    for (int attempt = 1; attempt <= BATTLE_RESULTS_RETRY_DUEL_LIMIT; attempt++) {
+        GameTakePvpMatch(g, g->pvp_opponent, offered, &retry);
+        assert(g->pvp_retries == attempt && g->pvp_can_next && g->pvp_opponent.from_leaderboard);
+        assert(g->pvp_return_screen == SCREEN_MISSIONS);
+        assert(GameBattleResultsSnapshot(g).retry_duel == (attempt < BATTLE_RESULTS_RETRY_DUEL_LIMIT));
+    }
+    const GamePvpMatchRequest fresh = {.bot = GAME_PVP_MATCHMAKING, .return_screen = SCREEN_MISSIONS};
+    GameTakePvpMatch(g, g->pvp_opponent, offered, &fresh);
+    assert(g->pvp_retries == 0 && !g->pvp_opponent.from_leaderboard);
+    g->battle_reward.won = true;
+    assert(!GameBattleResultsSnapshot(g).retry_duel);
+    g->battle_reward.won = false;
+    g->battle_is_pvp = false;
+    assert(!GameBattleResultsSnapshot(g).retry_duel);
+
+    g->pvp_event = true;
+    g->pvp_match.at = ServerNow() - PvpTableEnsure()->events.duration_seconds;
+    GameRetryDuel(g);
+    assert(!g->pvp_match_waiting && g->screen == SCREEN_MISSIONS && ServerActionsDrained());
+
+    backend_state.enabled = backend_was_enabled;
+    ServerNowShift(0);
+}
+
+static void TestARetriedLeaderboardDuelStartsFromItsNewMatch(void) {
+    static Game game;
+    Game *g = &game;
+    memset(g, 0, sizeof(*g));
+    g->pvp_opponent = PvpOpponentFromDuel("rival", "Rival", 7, 900, 1000, 5);
+    assert(g->pvp_opponent.from_leaderboard);
+    cJSON *fields = cJSON_CreateObject();
+    GameAddPvpOpponent(fields, g);
+    assert(!strcmp(JsonStr(fields, "duel"), "rival") && !cJSON_GetObjectItemCaseSensitive(fields, "match"));
+    cJSON_Delete(fields);
+
+    g->pvp_match.id = 9;
+    fields = cJSON_CreateObject();
+    GameAddPvpOpponent(fields, g);
+    assert(JsonInt(fields, "match") == 9 && !cJSON_GetObjectItemCaseSensitive(fields, "duel"));
+    cJSON_Delete(fields);
+
+    PvpOpponent again = PvpOpponentRematch(g->pvp_opponent, 400);
+    assert(again.gain == PvpTrophyGain(400, 900) && again.loss == PvpTrophyLoss(400, 900));
+    assert(!strcmp(again.duel_id, "rival") && again.seed == g->pvp_opponent.seed);
+}
+
+static void TestDuelResultsNameTheOpponentWithinTheTitle(void) {
+    BattleResultsPresentation duel = {.pvp = true, .victory = true, .opponent = "Isabela"};
+    char title[BATTLE_RESULTS_TITLE_CAP], expected[BATTLE_RESULTS_TITLE_CAP];
+    BattleResultsTitle(&duel, title);
+    LocFormat2(expected, sizeof(expected), "BUTTON_BATTLERESULTS_WIN_FORMAT", "Isabela", "");
+    assert(!strcmp(title, expected));
+    duel.victory = false;
+    BattleResultsTitle(&duel, title);
+    LocFormat2(expected, sizeof(expected), "BUTTON_BATTLERESULTS_LOSE_FORMAT", "Isabela", "");
+    assert(!strcmp(title, expected));
+    BattleResultsPresentation campaign = {.victory = true};
+    BattleResultsTitle(&campaign, title);
+    assert(!strcmp(title, LocGet("BUTTON_BATTLERESULTS_VICTORY")));
+
+    const char cyrillic[] = "a\u0416b";
+    size_t end = strlen(cyrillic);
+    end = BattleResultsPreviousCharacter(cyrillic, end);
+    assert(end == 3);
+    end = BattleResultsPreviousCharacter(cyrillic, end);
+    assert(end == 1);
+    assert(BattleResultsPreviousCharacter(cyrillic, 0) == 0);
+}
+
+static void TestTheTopBarTurnsBetweenBannersAndRank(void) {
+    static const struct {
+        double seconds;
+        float rank;
+    } moments[] = {
+        {0.0, 0.0f}, {4.9, 0.0f}, {5.25, 0.5f}, {5.5, 1.0f}, {9.9, 1.0f}, {10.25, 0.5f}, {11.0, 0.0f}, {16.0, 1.0f}
+    };
+    for (size_t i = 0; i < sizeof(moments) / sizeof(moments[0]); i++)
+        assert(fabsf(HudRankVisibility(moments[i].seconds) - moments[i].rank) < 0.001f);
+}
+
+static void TestTheTopBarArrowFollowsTheLastOwnBattle(void) {
+    static Game game;
+    Game *g = &game;
+    memset(g, 0, sizeof(*g));
+    ProgressionInitializePlayerDefaults(&g->player);
+    PvpEventSync(&g->player.pvp, ServerNow());
+    g->screen = SCREEN_PVP_HUB;
+    g->player.pvp.trophies = 120;
+    g->player.pvp.trophies_seen = 150;
+    GameShowStanding(g);
+    assert(g->hud.show_trophies && !g->hud.show_banners && g->hud.trophy_change == 0);
+    assert(GameHomeTrophyChange(g) < 0);
+
+    g->battle_reward = (BattleRewardResult){.trophy_delta = 12};
+    GameRememberStandingChange(g);
+    g->pvp_event = true;
+    g->battle_reward = (BattleRewardResult){.banner_delta = 8};
+    GameRememberStandingChange(g);
+    GameShowStanding(g);
+    assert(g->hud.trophy_change == 12 && g->hud.banner_change == 8 && GameHomeTrophyChange(g) == 12);
+
+    g->player.pvp.event.cycle++;
+    g->screen = SCREEN_HOME;
+    GameShowStanding(g);
+    assert(!g->hud.show_trophies && !g->hud.show_banners && g->hud.banner_change == 0);
+}
+
 static void TestPvpOpponentFromServerMatchRebuildsTheBot(void) {
     PvpOpponent expected = PvpOpponentFromBot(3, 20, 400, 20000, 0x9E3779B1u);
     cJSON *match = cJSON_CreateObject();
@@ -14745,6 +14883,11 @@ int main(void) {
     TestPvpNextsResetDaily();
     TestPvpMatchAsksTheServerForTheOpponent();
     TestPvpMatchWaitsForTheServersReply();
+    TestALostDuelIsOfferedAgainThreeTimes();
+    TestARetriedLeaderboardDuelStartsFromItsNewMatch();
+    TestDuelResultsNameTheOpponentWithinTheTitle();
+    TestTheTopBarTurnsBetweenBannersAndRank();
+    TestTheTopBarArrowFollowsTheLastOwnBattle();
     TestAMatchedPlayerIsFoughtThroughTheMatch();
     TestPvpOpponentFromServerMatchRebuildsTheBot();
     TestPvpDefenseLogWaitsForFirstBattleAndCapsAttacks();
