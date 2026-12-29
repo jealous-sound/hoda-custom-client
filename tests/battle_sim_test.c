@@ -4277,7 +4277,7 @@ static void TestCriticalGoldCommitOnce(void) {
     assert(g.battle_reward.gold_reward == 55 + BP_CRIT_GOLD_REWARD);
     assert(g.player.gold == gold_before + 55 + BP_CRIT_GOLD_REWARD);
     BattleResultsPresentation snapshot = GameBattleResultsSnapshot(&g);
-    assert(snapshot.gold == 55 + BP_CRIT_GOLD_REWARD);
+    assert(snapshot.gold == 55 + BP_CRIT_GOLD_REWARD && snapshot.bonus_gold == BP_CRIT_GOLD_REWARD);
 
     int committed_gold = g.player.gold;
     GameCommitBattleOutcome(&g, true);
@@ -13832,6 +13832,80 @@ static void TestARenownRankUpGetsItsOwnResultsStage(void) {
     assert(flow.stage == BATTLE_RESULTS_REWARDS);
 }
 
+static bool TestSameLength(float actual, float expected) {
+    return fabsf(actual - expected) < 0.01f;
+}
+
+static void TestBattleResultsCountTheBaseThenTheBonus(void) {
+    BattleResultsReward gold = {.order = BATTLE_RESULTS_REWARD_GOLD, .amount = 309, .bonus = 75};
+    BattleResultsCount half = BattleResultsCountAt(&gold, 0.5f);
+    assert(half.value == 117 && !half.in_bonus);
+    BattleResultsCount base = BattleResultsCountAt(&gold, 1.9f);
+    assert(base.value == 234 && !base.in_bonus);
+    BattleResultsCount counting = BattleResultsCountAt(&gold, 2.25f);
+    assert(counting.value > 234 && counting.value < 309 && counting.in_bonus);
+    BattleResultsCount all = BattleResultsCountAt(&gold, 4.0f);
+    assert(all.value == 309 && all.in_bonus);
+}
+
+static void TestBattleResultsCountABonusWithoutABaseAtOnce(void) {
+    BattleResultsReward gold = {.order = BATTLE_RESULTS_REWARD_GOLD, .amount = 40, .bonus = 40};
+    BattleResultsCount half = BattleResultsCountAt(&gold, 0.25f);
+    assert(half.value == 20 && half.in_bonus);
+    BattleResultsCount all = BattleResultsCountAt(&gold, 0.5f);
+    assert(all.value == 40 && all.in_bonus);
+}
+
+static void TestBattleResultsCountLostTrophiesDown(void) {
+    BattleResultsReward trophies = {.order = BATTLE_RESULTS_REWARD_TROPHY_OR_BANNER, .amount = -18};
+    assert(BattleResultsRewardCounts(&trophies) && !BattleResultsRewardShines(&trophies));
+    assert(BattleResultsCountAt(&trophies, 0.0f).value == 0);
+    assert(BattleResultsCountAt(&trophies, 0.5f).value == -9);
+    BattleResultsCount all = BattleResultsCountAt(&trophies, 5.0f);
+    assert(all.value == -18 && !all.in_bonus);
+}
+
+static void TestBattleResultsShowRewardsInTheOriginalOrder(void) {
+    const PvpPrize gear = {.kind = PVP_PRIZE_GEAR, .count = 1}, unit = {.kind = PVP_PRIZE_UNIT, .count = 1};
+    const PvpPrize voucher = {.kind = PVP_PRIZE_VOUCHER, .count = 1};
+    BattleResultsPresentation p = {
+        .xp = 98,
+        .bonus_xp = 8,
+        .gold = 234,
+        .gems = 1,
+        .banner_delta = 30,
+        .event_payout = {.prize_count = 3, .prizes = {&voucher, &unit, &gear}},
+    };
+    BattleResultsReward rewards[BATTLE_RESULTS_MAX_REWARDS];
+    int count = BattleResultsBuildRewards(&p, rewards);
+    const BattleResultsRewardOrder expected[] = {
+        BATTLE_RESULTS_REWARD_GEAR,
+        BATTLE_RESULTS_REWARD_UNIT,
+        BATTLE_RESULTS_REWARD_GEM,
+        BATTLE_RESULTS_REWARD_TROPHY_OR_BANNER,
+        BATTLE_RESULTS_REWARD_VOUCHER,
+        BATTLE_RESULTS_REWARD_XP,
+        BATTLE_RESULTS_REWARD_GOLD,
+    };
+    assert(count == sizeof(expected) / sizeof(expected[0]) && count == BattleResultsRewardCount(&p));
+    for (int i = 0; i < count; i++) assert(rewards[i].order == expected[i]);
+    assert(rewards[5].amount == 98 && rewards[5].bonus == 8);
+    assert(TestSameLength(BattleResultsRewardEnterTime(rewards, 0), 0.0f));
+    assert(TestSameLength(BattleResultsRewardEnterTime(rewards, 2), 1.6f));
+    assert(TestSameLength(BattleResultsRewardEnterTime(rewards, 4), 3.6f));
+}
+
+static void TestBattleResultsPlaceThreeRewardsPerRow(void) {
+    Rectangle area = {0.0f, 0.0f, 633.0f, 147.0f};
+    Rectangle first = BattleResultsRewardItemRect(area, 0, 3), last = BattleResultsRewardItemRect(area, 2, 3);
+    assert(TestSameLength(first.x + first.width, area.width) && TestSameLength(last.x, 0.0f));
+    assert(TestSameLength(first.height, area.height * 0.7f) && TestSameLength(first.width / first.height, 1.7f));
+    Rectangle upper = BattleResultsRewardItemRect(area, 2, 5), lower = BattleResultsRewardItemRect(area, 3, 5);
+    float slack = area.height - upper.height;
+    assert(TestSameLength(upper.y, 0.0f) && TestSameLength(lower.y, slack / 0.9f));
+    assert(TestSameLength(lower.height, area.height * 0.6f));
+}
+
 #define TEST_RANKED_LADDER_ROWS                                                                                        \
     "\"players\":[{\"id\":\"veteran\",\"name\":\"Varric\",\"level\":40,\"trophies\":1000000,\"banners\":1000000,"      \
     "\"renown_rank\":24},"                                                                                             \
@@ -14661,6 +14735,11 @@ int main(void) {
     TestBattleSidesNameTheirRenownBonus();
     TestRenownSurvivesSaveAndLoad();
     TestARenownRankUpGetsItsOwnResultsStage();
+    TestBattleResultsCountTheBaseThenTheBonus();
+    TestBattleResultsCountABonusWithoutABaseAtOnce();
+    TestBattleResultsCountLostTrophiesDown();
+    TestBattleResultsShowRewardsInTheOriginalOrder();
+    TestBattleResultsPlaceThreeRewardsPerRow();
     TestLadderRowsCarryEachRivalsRenownRank();
     TestGuildListsAndChatCarryEachPlayersRenownRank();
     TestGuildBossLevelsGrowAndCarryDamageLikeTheServer();

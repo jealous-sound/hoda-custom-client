@@ -830,6 +830,8 @@ static BattleResultsPresentation GameBattleResultsSnapshot(const Game *g) {
         .level_cap_title = PlayerHasLevelCapTitle(&g->player),
         .xp = g->battle_reward.xp_reward,
         .gold = g->battle_reward.gold_reward,
+        .bonus_xp = g->battle_reward.bonus_xp_reward,
+        .bonus_gold = ProgressionSaturatingAdd(g->battle_reward.bonus_gold_reward, g->battle_reward.crit_gold_reward),
         .completion_gold = g->battle_reward.default_gold_reward,
         .completion_mastery_gems = g->battle_reward.mastery_gems_reward,
         .gems = g->battle_reward.gems_reward,
