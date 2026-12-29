@@ -330,6 +330,13 @@ static Color HudChangingValueColor(const HudChangingValue *state) {
     return ColorAlpha(delta_color, Clamp(pulse, 0.0f, 1.0f));
 }
 
+static int HudPointsToSpend(const Player *player) {
+    int points = RenownPointsFree(&player->renown, player->experience);
+    if (TalentsAvailable())
+        points += TalentPointsFree(&player->talents.squads[player->current_squad], player->experience);
+    return points;
+}
+
 static void HudDrawXp(const Hud *hud, const Player *player, const HudLayout *layout) {
     UiDrawTexture(hud->xp_frame, layout->xp, WHITE);
     UiDrawTexture(hud->xp_bg, layout->xp_bar, WHITE);
@@ -352,7 +359,7 @@ static void HudDrawXp(const Hud *hud, const Player *player, const HudLayout *lay
     float amount_width = layout->xp_bar.width * HUD_XP_AMOUNT_WIDTH;
     float amount_size = RenownFittedTextSize(hud->font, amount, amount_width, HUD_XP_AMOUNT_FONT);
     UiDrawTextCentered(hud->font, amount, layout->xp_amount_label, amount_size, WHITE);
-    ButtonDrawBadge(star, RenownPointsFree(&player->renown, player->experience));
+    ButtonDrawBadge(star, HudPointsToSpend(player));
 }
 
 static void HudDrawResource(

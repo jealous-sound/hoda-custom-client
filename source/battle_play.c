@@ -26,6 +26,17 @@
 #define BP_GIANT_LANDING_SHAKE_TIME 0.5f
 #define BP_GIANT_LANDING_SHAKE_AMOUNT ((Vector3){0.0f, 0.0f, 1.0f})
 #define BP_GIANT_STUN_LIFT 1.0f
+#define BP_CALLOUT_TIME 1.5f
+#define BP_CALLOUT_FADE_TIME 0.15f
+#define BP_CALLOUT_AFTER_HIT_DELAY 0.35f
+#define BP_CALLOUT_MAX_SPEED 2.0f
+#define BP_MAX_CALLOUTS 16
+#define BP_DEATH_CLIP_SPEED 0.75f
+#define BP_RISE_CLIP_SPEED (-1.5f)
+#define BP_PERK_RISING_AFTER_A_FALL "nine_lives"
+#define BP_BODY_BLAST_SOUND "abi_m_boom"
+#define BP_BODY_BLAST_SHAKE_TIME 0.4f
+#define BP_BODY_BLAST_SHAKE_AMOUNT ((Vector3){0.25f, 0.25f, 0.0f})
 
 typedef enum { BPU_IDLE, BPU_LEAP_OUT, BPU_WINDUP, BPU_RETURN } BpUnitPhase;
 
@@ -43,6 +54,7 @@ typedef struct {
     float hit_timer;
     float damage_shake_left;
     bool dying, dead;
+    bool down;
     float dissolve;
     float ring_pct, ring_from, ring_to, ring_t;
     int health, max_health;
@@ -105,6 +117,15 @@ enum {
 #define BP_MAX_INTRO_EVENTS (2 * RUNE_SLOT_COUNT + 3)
 
 typedef struct {
+    const TalentDef *perk;
+    int unit;
+    int health_delta;
+    float age;
+    float shift;
+    bool placed;
+} BpCallout;
+
+typedef struct {
     int side;
     float value;
     unsigned affected_slots;
@@ -146,6 +167,11 @@ typedef struct {
     BpMessage messages[BP_MAX_MESSAGES];
     int message_count;
     float message_t;
+    BpCallout callouts[BP_MAX_CALLOUTS];
+    int callout_count;
+    bool reflect_named[2];
+    bool alongside;
+    bool countering;
     BpIntroEvent intro_events[BP_MAX_INTRO_EVENTS];
     int intro_event_count, intro_event;
     float shake_t, shake_dur;
@@ -274,6 +300,7 @@ static bool BpMoveToward(BpUnit *u, Vector3 target, float dt, float arrive) {
 static BpMessage *BpQueueMessage(
     BattlePlay *bp, int order_key, int slot, int icon, const char *text, const char *bonus, Color col, float big
 ) {
+    if (bp->alongside) return NULL;
     int at = 0;
     while (at < bp->message_count && bp->messages[at].order_key < order_key) at++;
     if (at >= bp->message_count || bp->messages[at].order_key != order_key) {
@@ -313,6 +340,10 @@ static void BpStartClip(BpUnit *u, const ModelAnimation *clip, float speed, bool
 static void BpAdvanceClip(BpUnit *u, float dt) {
     if (!u->clip) return;
     u->clip_time += dt * BP_CLIP_FPS * u->clip_speed;
+    if (u->clip_time < 0.0f) {
+        u->clip = NULL;
+        return;
+    }
     float last_frame = (float)u->clip->frameCount - 1.0f;
     if (u->clip_time < last_frame) return;
     if (u->clip_hold || u->hit_timer > 0.0f)
@@ -357,6 +388,153 @@ static void BpTelegraphCrits(BattlePlay *bp, Battle *b) {
 static bool BpPassiveHealEntry(const BattleSimTarget *t) {
     return t->health_delta > 0 && t->health_faction_delta == 0 && t->power_delta == 0 && t->initiative_delta == 0 &&
            t->crit_delta == 0.0f && t->damage_bonus_delta == 0.0f;
+}
+
+static bool BpIsCounter(const BattleSimAction *a) {
+    return TalentGrants(a->perk, TALENT_COUNTER_CHANCE);
+}
+
+static bool BpSameTurn(const BattlePlay *bp, int action, int actor) {
+    return action >= 0 && action < bp->sim.action_count && !bp->sim.actions[action].newround &&
+           bp->sim.actions[action].actor == actor;
+}
+
+static bool BpIsQuietHeal(const BattleSimAction *a) {
+    return TalentGrants(a->perk, TALENT_HIT_HEAL) || TalentGrants(a->perk, TALENT_LIFESTEAL);
+}
+
+static bool BpPlaysAlongsideTheHit(const BattleSimAction *a) {
+    if (a->newround || a->replay_attack || a->same_swing || a->ailments) return false;
+    return BpIsQuietHeal(a) || TalentGrants(a->perk, TALENT_REFLECT) || TalentGrants(a->perk, TALENT_ALLY_FALL_POWER) ||
+           TalentGrants(a->perk, TALENT_ENEMY_FALL_POWER);
+}
+
+static void BpAddCallout(BattlePlay *bp, const TalentDef *perk, int unit, int health_delta) {
+    if (bp->callout_count == BP_MAX_CALLOUTS) {
+        memmove(&bp->callouts[0], &bp->callouts[1], sizeof(bp->callouts[0]) * (BP_MAX_CALLOUTS - 1));
+        bp->callout_count--;
+    }
+    bp->callouts[bp->callout_count++] = (BpCallout){
+        .perk = perk,
+        .unit = unit,
+        .health_delta = health_delta,
+        .age = bp->alongside ? -BP_CALLOUT_AFTER_HIT_DELAY : 0.0f,
+    };
+}
+
+static bool BpCalloutIsName(const BpCallout *callout) {
+    return callout->health_delta == 0;
+}
+
+static void BpNamePerk(BattlePlay *bp, const TalentDef *perk, int unit) {
+    if (perk && unit >= 0) BpAddCallout(bp, perk, unit, 0);
+}
+
+static void BpAgeCallouts(BattlePlay *bp, float raw_dt) {
+    float dt = raw_dt * fminf(bp->speed_mult, BP_CALLOUT_MAX_SPEED);
+    int kept = 0;
+    for (int i = 0; i < bp->callout_count; i++) {
+        bp->callouts[i].age += dt;
+        if (bp->callouts[i].age < BP_CALLOUT_TIME) bp->callouts[kept++] = bp->callouts[i];
+    }
+    bp->callout_count = kept;
+}
+
+static int BpReflectingUnit(const BattlePlay *bp, const BattleSimAction *reflect) {
+    int reflecting = -1, most_hurt = 0;
+    for (int i = bp->action - 1; reflecting < 0 && BpSameTurn(bp, i, reflect->actor); i--) {
+        const BattleSimAction *hit = &bp->sim.actions[i];
+        for (int t = 0; t < hit->target_count; t++) {
+            int unit = hit->targets[t].unit, hp = hit->targets[t].health_delta + hit->targets[t].health_faction_delta;
+            if (unit / SQUAD_SLOT_COUNT == reflect->actor / SQUAD_SLOT_COUNT || hp >= most_hurt) continue;
+            if (bp->sim.units[unit].talents.sources[TALENT_REFLECT] != reflect->perk) continue;
+            most_hurt = hp;
+            reflecting = unit;
+        }
+    }
+    return reflecting;
+}
+
+static int BpMiddleTarget(const BattlePlay *bp, const BattleSimAction *a, int side) {
+    Vector3 middle = {0};
+    int count = 0;
+    for (int i = 0; i < a->target_count; i++) {
+        int unit = a->targets[i].unit;
+        if (unit / SQUAD_SLOT_COUNT != side) continue;
+        middle = Vector3Add(middle, bp->units[side][unit % SQUAD_SLOT_COUNT].pos);
+        count++;
+    }
+    if (count > 0) middle = Vector3Scale(middle, 1.0f / count);
+    int nearest = -1;
+    float nearest_distance = 0.0f;
+    for (int i = 0; i < a->target_count; i++) {
+        int unit = a->targets[i].unit;
+        if (unit / SQUAD_SLOT_COUNT != side) continue;
+        float distance = Vector3Distance(bp->units[side][unit % SQUAD_SLOT_COUNT].pos, middle);
+        if (nearest >= 0 && distance >= nearest_distance) continue;
+        nearest = unit;
+        nearest_distance = distance;
+    }
+    return nearest;
+}
+
+static void BpNamePerkOfAction(BattlePlay *bp, const BattleSimAction *a) {
+    if (!a->perk || a->replay_attack || BpIsQuietHeal(a)) return;
+    if (TalentGrants(a->perk, TALENT_REFLECT)) {
+        int reflecting = BpReflectingUnit(bp, a);
+        if (reflecting < 0 || bp->reflect_named[reflecting / SQUAD_SLOT_COUNT]) return;
+        bp->reflect_named[reflecting / SQUAD_SLOT_COUNT] = true;
+        BpNamePerk(bp, a->perk, reflecting);
+    } else if (TalentGrants(a->perk, TALENT_ALLY_FALL_POWER) || TalentGrants(a->perk, TALENT_ENEMY_FALL_POWER)) {
+        for (int side = 0; side < 2; side++) BpNamePerk(bp, a->perk, BpMiddleTarget(bp, a, side));
+    } else if (TalentGrants(a->perk, TALENT_SURVIVE_HEALTH)) {
+        BpNamePerk(bp, a->perk, a->targets[0].unit);
+    } else {
+        BpNamePerk(bp, a->perk, a->actor);
+    }
+}
+
+static bool BpRisesAfterTheFall(const BattlePlay *bp, int unit) {
+    for (int i = bp->action + 1; i < bp->sim.action_count && !bp->sim.actions[i].newround; i++) {
+        const BattleSimAction *a = &bp->sim.actions[i];
+        if (!TalentGrants(a->perk, TALENT_SURVIVE_HEALTH) || a->targets[0].unit != unit) continue;
+        return !strcmp(a->perk->id, BP_PERK_RISING_AFTER_A_FALL);
+    }
+    return false;
+}
+
+static void BpFall(Battle *b, BpUnit *u, int side, int slot) {
+    BpStartClip(u, BattleSquadClip(&b->squads, side, slot, "death"), BP_DEATH_CLIP_SPEED, true);
+    BattleAudioPlayUnit(b, side, slot, UNIT_SFX_DEATH);
+}
+
+static void BpRise(BpUnit *u) {
+    if (!u->down) return;
+    u->down = false;
+    u->clip_hold = false;
+    u->hit_timer = 0.0f;
+    u->clip_speed = BP_RISE_CLIP_SPEED;
+}
+
+static int BpLastFallenEnemy(const BattlePlay *bp, int actor) {
+    int enemy_side = 1 - actor / SQUAD_SLOT_COUNT;
+    for (int i = bp->action - 1; BpSameTurn(bp, i, actor); i--) {
+        const BattleSimAction *a = &bp->sim.actions[i];
+        for (int t = 0; t < a->target_count; t++) {
+            int unit = a->targets[t].unit;
+            if (unit / SQUAD_SLOT_COUNT != enemy_side || a->targets[t].health_delta >= 0) continue;
+            if (bp->units[enemy_side][unit % SQUAD_SLOT_COUNT].health <= 0) return unit;
+        }
+    }
+    return -1;
+}
+
+static void BpBlastFallenBody(BattlePlay *bp, Battle *b, int actor) {
+    int body = BpLastFallenEnemy(bp, actor);
+    if (body < 0) return;
+    BattleFxBurst(b, BATTLE_FX[BATTLE_FX_BODY_BLAST], BpUnitAt(bp, body)->pos);
+    BattleAudioPlayGlobal(b, BP_BODY_BLAST_SOUND);
+    BpShakeCamera(bp, BP_BODY_BLAST_SHAKE_AMOUNT, BP_BODY_BLAST_SHAKE_TIME);
 }
 
 static bool BpSwingChainContinues(const BattleSim *sim, int index, int actor) {
@@ -495,6 +673,8 @@ static void BpApplyAction(BattlePlay *bp, Battle *b, const BattleSimAction *a) {
     const Color red = {232, 43, 43, 255};
     const Color white = {245, 244, 238, 255};
     const char *cursed = LocGet("HODA_HEALTHPOWER_CURSED_DEBUFF");
+    BpNamePerkOfAction(bp, a);
+    if (TalentGrants(a->perk, TALENT_KILL_BLAST)) BpBlastFallenBody(bp, b, a->actor);
 
     for (int i = 0; i < a->target_count; i++) {
         const BattleSimTarget *t = &a->targets[i];
@@ -512,6 +692,8 @@ static void BpApplyAction(BattlePlay *bp, Battle *b, const BattleSimAction *a) {
         if (u->health > u->max_health) u->health = u->max_health;
         BpRingSet(u, u->max_health > 0 ? (float)u->health / (float)u->max_health : 0.0f);
         if (hp < 0) u->damage_shake_left = BP_DAMAGE_SHAKE_TIME;
+        if (bp->alongside && (hp < 0 || regained > 0))
+            BpAddCallout(bp, hp < 0 ? a->perk : NULL, t->unit, hp < 0 ? hp : regained);
 
         if (hp < 0) {
             char text[32], bonus[16] = "";
@@ -606,14 +788,16 @@ static void BpApplyAction(BattlePlay *bp, Battle *b, const BattleSimAction *a) {
         }
 
         if (u->dead || u->dying) continue;
+        if (TalentGrants(a->perk, TALENT_SURVIVE_HEALTH)) BpRise(u);
         if (u->health <= 0) {
             u->dying = true;
             u->dissolve = 1.0f;
             BpClearUnitStatusFx(b, side, slot);
             BattleFxStatusClear(b, FX_AURA_TARGET, side, slot);
-            const ModelAnimation *death = BattleSquadClip(&b->squads, side, slot, "death");
-            BpStartClip(u, death, 0.75f, true);
-            BattleAudioPlayUnit(b, side, slot, UNIT_SFX_DEATH);
+            if (!u->down) BpFall(b, u, side, slot);
+        } else if (hp < 0 && !u->down && u->health <= SIM_HEALTH_LEFT_BY_SURVIVAL && BpRisesAfterTheFall(bp, t->unit)) {
+            u->down = true;
+            BpFall(b, u, side, slot);
         } else if (hp < 0) {
             u->hit_timer = BP_HIT_TIME;
             const ModelAnimation *hit = BattleSquadClip(&b->squads, side, slot, "hit");
@@ -640,6 +824,20 @@ static void BpApplyAction(BattlePlay *bp, Battle *b, const BattleSimAction *a) {
             reward->gold_reward = BP_CRIT_GOLD_REWARD;
         }
     }
+}
+
+static void BpApplyCurrentAction(BattlePlay *bp, Battle *b) {
+    int actor = bp->sim.actions[bp->action].actor;
+    BpApplyAction(bp, b, &bp->sim.actions[bp->action]);
+    bp->alongside = true;
+    while (BpSameTurn(bp, bp->action + 1, actor) && BpPlaysAlongsideTheHit(&bp->sim.actions[bp->action + 1])) {
+        bp->action++;
+        BpApplyAction(bp, b, &bp->sim.actions[bp->action]);
+    }
+    bp->alongside = false;
+    bp->message_t = 0.0f;
+    bp->state = BP_ACT_MESSAGES;
+    bp->t = 0.0f;
 }
 
 static void BpQueueIntroEvent(BattlePlay *bp, int side, float value, unsigned affected_slots, unsigned faction) {
@@ -782,6 +980,8 @@ static void BpEnterAction(BattlePlay *bp, Battle *b) {
         return;
     }
     bp->actor_init_class = BpInitiativeClass(bp, a->actor);
+    bp->countering = BpIsCounter(a);
+    if (a->replay_attack) BpNamePerk(bp, a->perk, a->actor);
     BpStageAction(bp, b, bp->action);
     bp->state = BP_ACT_START;
     bp->t = 0.0f;
@@ -973,10 +1173,7 @@ static void BpFire(BattlePlay *bp, Battle *b) {
         bp->state = BP_ACT_CONE_DELAY;
         return;
     }
-    BpApplyAction(bp, b, a);
-    bp->message_t = 0.0f;
-    bp->state = BP_ACT_MESSAGES;
-    bp->t = 0.0f;
+    BpApplyCurrentAction(bp, b);
 }
 
 static void BpAfterMessages(BattlePlay *bp, Battle *b) {
@@ -988,14 +1185,13 @@ static void BpAfterMessages(BattlePlay *bp, Battle *b) {
     if (bp->action < bp->sim.action_count) {
         const BattleSimAction *next = &bp->sim.actions[bp->action];
         BattleAilment wear = AIL_UNSTUNNED | AIL_UNCURSE_POWER | AIL_UNCURSE_HEALTH;
-        if (!next->newround && next->actor == actor && !(next->ailments & wear)) {
+        bool own_turn_follows = bp->countering && next->replay_attack;
+        if (!next->newround && next->actor == actor && !(next->ailments & wear) && !own_turn_follows) {
             if (!next->replay_attack) {
-                BpApplyAction(bp, b, next);
-                bp->message_t = 0.0f;
-                bp->state = BP_ACT_MESSAGES;
-                bp->t = 0.0f;
+                BpApplyCurrentAction(bp, b);
                 return;
             }
+            BpNamePerk(bp, next->perk, actor);
             BpUnstageAction(b);
             BpStageAction(bp, b, bp->action);
             bp->slowmo = next->crit && !BpCastsFromHome(bp, b, actor) ? BP_CRIT_TIMESCALE : 1.0f;
@@ -1068,6 +1264,7 @@ void BattlePlayUpdate(BattlePlay *bp, Battle *b, float raw_dt) {
             BpAdvanceClip(u, dt);
         }
     }
+    BpAgeCallouts(bp, raw_dt);
     if (bp->shake_dur > 0.0f) {
         bp->shake_t += raw_dt;
         if (bp->shake_t >= bp->shake_dur) bp->shake_dur = 0.0f;
@@ -1150,10 +1347,7 @@ void BattlePlayUpdate(BattlePlay *bp, Battle *b, float raw_dt) {
             bp->t += dt;
             if (bp->t >= bp->cone_impact_at) {
                 bp->cone_impact_at = 0.0f;
-                BpApplyAction(bp, b, &bp->sim.actions[bp->action]);
-                bp->message_t = 0.0f;
-                bp->state = BP_ACT_MESSAGES;
-                bp->t = 0.0f;
+                BpApplyCurrentAction(bp, b);
             }
             break;
         case BP_ACT_FLIGHT: {
@@ -1183,10 +1377,7 @@ void BattlePlayUpdate(BattlePlay *bp, Battle *b, float raw_dt) {
             if (all_done) {
                 int actor = bp->sim.actions[bp->action].actor;
                 BattleAudioPlayUnit(b, actor / SQUAD_SLOT_COUNT, actor % SQUAD_SLOT_COUNT, UNIT_SFX_IMPACT);
-                BpApplyAction(bp, b, &bp->sim.actions[bp->action]);
-                bp->message_t = 0.0f;
-                bp->state = BP_ACT_MESSAGES;
-                bp->t = 0.0f;
+                BpApplyCurrentAction(bp, b);
             }
             break;
         }
@@ -1213,7 +1404,8 @@ void BattlePlayUpdate(BattlePlay *bp, Battle *b, float raw_dt) {
                 }
             }
             if (arrived) {
-                BpResetInitiative(bp, b, bp->returning_actor);
+                if (!bp->countering) BpResetInitiative(bp, b, bp->returning_actor);
+                bp->countering = false;
                 bp->slowmo = 1.0f;
                 bp->state = BP_ACT_DELAY;
                 bp->t = 0.0f;

@@ -1,0 +1,126 @@
+HODA_TALENTS_TITLE|Talents
+HODA_TALENTS_POINTS_LEFT|Points left
+HODA_TALENTS_NEXT_POINT|Next point in {0} XP
+HODA_TALENTS_FIRST_POINT|Your first talent point comes at level 10
+HODA_TALENTS_ALL_POINTS|You have all {0} points
+HODA_TALENTS_SQUAD_NOTE|Each squad has its own build. Changing it is free.
+HODA_TALENTS_RESET|Reset
+HODA_TALENTS_RANK|Rank {0} of {1}
+HODA_TALENTS_PERK|Perk
+HODA_TALENTS_CHOOSE_ONE|Choose one
+HODA_TALENTS_ROW_LOCKED|Opens at {0} points in this tree
+HODA_TALENTS_HELPS|Helps {0} in this squad
+HODA_TALENTS_HELPS_NONE|Helps no one in this squad
+HODA_TALENTS_NEXT_RANK|Next rank
+HODA_TALENTS_ENEMY_PERKS|Enemy perks
+HODA_TALENT_TREE_GUARDIAN|Guardian
+HODA_TALENT_TREE_GUARDIAN_HEROES|Heroes with Taunt or Defender, except giants
+HODA_TALENT_TREE_BERSERKER|Berserker
+HODA_TALENT_TREE_BERSERKER_HEROES|Warriors without Taunt or Defender
+HODA_TALENT_TREE_RANGER|Ranger
+HODA_TALENT_TREE_RANGER_HEROES|Rogues without Taunt or Defender
+HODA_TALENT_TREE_ARCANE|Arcane
+HODA_TALENT_TREE_ARCANE_HEROES|Mages without Taunt or Defender
+HODA_TALENT_TREE_WILDS|Wilds
+HODA_TALENT_TREE_WILDS_HEROES|Creatures and giants
+HODA_TALENT_THICK_PLATE|Thick Plate
+HODA_TALENT_THICK_PLATE_DESCRIPTION|Guardians have {0}% more Health.
+HODA_TALENT_SHIELD_WALL|Shield Wall
+HODA_TALENT_SHIELD_WALL_DESCRIPTION|Guardians take {0}% less damage, up to the usual limit of 75%.
+HODA_TALENT_SECOND_WIND|Second Wind
+HODA_TALENT_SECOND_WIND_DESCRIPTION|Each time an enemy attack hits a Guardian, that Guardian heals {0}% of maximum Health.
+HODA_TALENT_SHIELD_BROTHERS|Shield Brothers
+HODA_TALENT_SHIELD_BROTHERS_DESCRIPTION|While a Guardian stands, your other heroes take {0}% less damage.
+HODA_TALENT_RIPOSTE|Riposte
+HODA_TALENT_RIPOSTE_DESCRIPTION|A Guardian who is hit has a {0}% chance to strike back for {1}% of their Power.
+HODA_TALENT_SPIKED_ARMOR|Spiked Armor
+HODA_TALENT_SPIKED_ARMOR_DESCRIPTION|Anyone who attacks a Guardian takes {0}% of that damage back.
+HODA_TALENT_STAND_FIRM|Stand Firm
+HODA_TALENT_STAND_FIRM_DESCRIPTION|Guardians have {0}% more stun resistance.
+HODA_TALENT_HEAVY_HAND|Heavy Hand
+HODA_TALENT_HEAVY_HAND_DESCRIPTION|Guardians have {0}% more Power. Riposte hits harder too.
+HODA_TALENT_UNYIELDING|Unyielding
+HODA_TALENT_UNYIELDING_DESCRIPTION|Once per battle, the first Guardian who would fall stays up with {0}% Health.
+HODA_TALENT_LAST_STAND|Last Stand
+HODA_TALENT_LAST_STAND_DESCRIPTION|At {0}% Health or less, Guardians take {1}% less damage, up to the usual limit of 75%.
+HODA_TALENT_BATTLE_FURY|Battle Fury
+HODA_TALENT_BATTLE_FURY_DESCRIPTION|Berserkers have {0}% more Power.
+HODA_TALENT_BATTLE_SCARS|Battle Scars
+HODA_TALENT_BATTLE_SCARS_DESCRIPTION|Berserkers have {0}% more Health.
+HODA_TALENT_BRUTAL_BLOWS|Brutal Blows
+HODA_TALENT_BRUTAL_BLOWS_DESCRIPTION|Berserkers have {0}% more critical chance.
+HODA_TALENT_GIANT_SLAYER|Giant Slayer
+HODA_TALENT_GIANT_SLAYER_DESCRIPTION|Berserkers deal {0}% more damage to giants and creatures.
+HODA_TALENT_RAMPAGE|Rampage
+HODA_TALENT_RAMPAGE_DESCRIPTION|When a Berserker defeats an enemy, they attack again at once. Once per turn. If the attack has several parts, only the first repeats.
+HODA_TALENT_BLOOD_FRENZY|Blood Frenzy
+HODA_TALENT_BLOOD_FRENZY_DESCRIPTION|At {0}% Health or less, Berserkers deal {1}% more damage.
+HODA_TALENT_TEMPLAR_ORDER|Templar Order
+HODA_TALENT_TEMPLAR_ORDER_DESCRIPTION|Templars and Seekers deal {0}% more damage to Mages.
+HODA_TALENT_REAVERS_HUNGER|Reaver's Hunger
+HODA_TALENT_REAVERS_HUNGER_DESCRIPTION|Reavers deal {0}% more damage and heal for {1}% of the damage they deal.
+HODA_TALENT_RELENTLESS|Relentless
+HODA_TALENT_RELENTLESS_DESCRIPTION|Each turn a Berserker attacks, they deal {0}% more damage for the rest of the battle, up to {1}%.
+HODA_TALENT_RECKLESS_CHARGE|Reckless Charge
+HODA_TALENT_RECKLESS_CHARGE_DESCRIPTION|Berserkers deal {0}% more damage but take {1}% more.
+HODA_TALENT_SHARP_ARROWS|Sharp Arrows
+HODA_TALENT_SHARP_ARROWS_DESCRIPTION|Rangers have {0}% more Power.
+HODA_TALENT_LIGHT_ARMOR|Light Armor
+HODA_TALENT_LIGHT_ARMOR_DESCRIPTION|Rangers have {0}% more Health.
+HODA_TALENT_DEADLY_AIM|Deadly Aim
+HODA_TALENT_DEADLY_AIM_DESCRIPTION|Rangers have {0}% more critical chance.
+HODA_TALENT_OPPORTUNIST|Opportunist
+HODA_TALENT_OPPORTUNIST_DESCRIPTION|Rangers deal {0}% more damage to stunned, slowed or cursed enemies.
+HODA_TALENT_PINNING_SHOT|Pinning Shot
+HODA_TALENT_PINNING_SHOT_DESCRIPTION|Rangers have a {0}% chance to strike again. The second strike has a {1}% chance to stun, once per enemy.
+HODA_TALENT_DRAINING_SHOT|Draining Shot
+HODA_TALENT_DRAINING_SHOT_DESCRIPTION|Rangers have a {0}% chance to strike again. The second strike also drains Power equal to {1}% of the Ranger's own.
+HODA_TALENT_QUICK_HANDS|Quick Hands
+HODA_TALENT_QUICK_HANDS_DESCRIPTION|Rangers with a perk that lets them strike again do so {0}% more often.
+HODA_TALENT_FROM_THE_SHADOWS|From the Shadows
+HODA_TALENT_FROM_THE_SHADOWS_DESCRIPTION|Heroes with Stealth or Flank deal {0}% more damage.
+HODA_TALENT_THROATCUTTER|Throatcutter
+HODA_TALENT_THROATCUTTER_DESCRIPTION|Rangers have a {0}% chance to strike again (does not add to the first perk's chance). The second strike has a {1}% chance to kill outright. Giants are safe from it.
+HODA_TALENT_AMBUSH|Ambush
+HODA_TALENT_AMBUSH_DESCRIPTION|Rangers have a {0}% chance to strike again (does not add to the first perk's chance). Your first Ranger attack in every battle always does.
+HODA_TALENT_ARCANE_MIGHT|Arcane Might
+HODA_TALENT_ARCANE_MIGHT_DESCRIPTION|Mages have {0}% more Power.
+HODA_TALENT_FADE_SHIELD|Fade Shield
+HODA_TALENT_FADE_SHIELD_DESCRIPTION|Mages have {0}% more Health.
+HODA_TALENT_FOCUSED_CASTING|Focused Casting
+HODA_TALENT_FOCUSED_CASTING_DESCRIPTION|Mages whose main attack does not hit every enemy deal {0}% more damage.
+HODA_TALENT_SHATTER|Shatter
+HODA_TALENT_SHATTER_DESCRIPTION|Mages deal {0}% more damage to stunned, slowed or cursed enemies.
+HODA_TALENT_TEVINTER_DOMINION|Tevinter Dominion
+HODA_TALENT_TEVINTER_DOMINION_DESCRIPTION|Mages of Tevinter deal {0}% more damage.
+HODA_TALENT_FIST_OF_THE_MAKER|Fist of the Maker
+HODA_TALENT_FIST_OF_THE_MAKER_DESCRIPTION|Once per battle, your first Mage attack stuns the strongest enemy it hits. It fails only on enemies who are immune.
+HODA_TALENT_BLOOD_MAGIC|Blood Magic
+HODA_TALENT_BLOOD_MAGIC_DESCRIPTION|Blood Mages deal {0}% more damage and heal for {1}% of the damage they deal.
+HODA_TALENT_MELT_ARMOR|Melt Armor
+HODA_TALENT_MELT_ARMOR_DESCRIPTION|Mages deal {0}% more damage to heroes with Taunt or Defender.
+HODA_TALENT_ARCANE_ECHO|Arcane Echo
+HODA_TALENT_ARCANE_ECHO_DESCRIPTION|Mages have a {0}% chance to cast their attack a second time. If the attack has several parts, only the first repeats.
+HODA_TALENT_WALKING_BOMB|Walking Bomb
+HODA_TALENT_WALKING_BOMB_DESCRIPTION|When a Mage defeats an enemy, the body explodes and hurts every other enemy for {0}% of the Mage's Power. Once per turn.
+HODA_TALENT_FERAL_MIGHT|Feral Might
+HODA_TALENT_FERAL_MIGHT_DESCRIPTION|Creatures have {0}% more Power and Health. A creature is any hero without a class, Taunt or Defender.
+HODA_TALENT_TITANS_BULK|Titan's Bulk
+HODA_TALENT_TITANS_BULK_DESCRIPTION|Your giant has {0}% more Power and Health.
+HODA_TALENT_PACK_BOND|Pack Bond
+HODA_TALENT_PACK_BOND_DESCRIPTION|Each creature gains {0}% Power for every other creature in the squad.
+HODA_TALENT_KEEN_SENSES|Keen Senses
+HODA_TALENT_KEEN_SENSES_DESCRIPTION|Creatures and your giant deal {0}% more damage to Rogues.
+HODA_TALENT_AVENGE_THE_PACK|Avenge the Pack
+HODA_TALENT_AVENGE_THE_PACK_DESCRIPTION|When one of your creatures or your giant falls, the rest of them gain {0}% Power.
+HODA_TALENT_TITANS_FURY|Titan's Fury
+HODA_TALENT_TITANS_FURY_DESCRIPTION|Your giant has a {0}% chance to attack a second time. If the attack has several parts, only the first repeats.
+HODA_TALENT_FADE_TOUCHED|Fade-Touched
+HODA_TALENT_FADE_TOUCHED_DESCRIPTION|Demons and Spirits deal {0}% more damage.
+HODA_TALENT_THE_TAINT|The Taint
+HODA_TALENT_THE_TAINT_DESCRIPTION|Darkspawn and other Blighted heroes have {0}% more Power and Health.
+HODA_TALENT_NINE_LIVES|Nine Lives
+HODA_TALENT_NINE_LIVES_DESCRIPTION|Once per battle, the first creature or giant to fall gets back up with {0}% Health.
+HODA_TALENT_FEAST|Feast
+HODA_TALENT_FEAST_DESCRIPTION|When an enemy falls, your creatures and giant heal {0}% and gain {1}% Power.
+HODA_TALENTS_COPY|Copy Squad {0}

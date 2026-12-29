@@ -53,6 +53,8 @@ static cJSON *BattleReplaySideJson(const BattleSimSide *side, bool player_side, 
     if (hero_builds && !player_side) cJSON_AddBoolToObject(json, BATTLE_HERO_BUILDS_FIELD, true);
     if (RenownBattleBonusActive(&side->renown))
         cJSON_AddItemToObject(json, BATTLE_RENOWN_FIELD, RenownBattleBonusJson(&side->renown));
+    if (!TalentBuildEmpty(&side->talents))
+        cJSON_AddItemToObject(json, TALENT_BUILD_FIELD, TalentBuildJson(&side->talents));
     return json;
 }
 
@@ -156,7 +158,8 @@ bool BattleReplayRosterLoad(BattleRoster *roster, const cJSON *catalog, const cJ
         if (def < 0 || roster->rune_def_count == RUNE_SLOT_COUNT) return false;
         roster->rune_defs[roster->rune_def_count++] = def;
     }
-    return RenownBattleBonusLoad(cJSON_GetObjectItemCaseSensitive(side, BATTLE_RENOWN_FIELD), &roster->renown);
+    return TalentBuildParse(cJSON_GetObjectItemCaseSensitive(side, TALENT_BUILD_FIELD), &roster->talents) &&
+           RenownBattleBonusLoad(cJSON_GetObjectItemCaseSensitive(side, BATTLE_RENOWN_FIELD), &roster->renown);
 }
 
 cJSON *BattleReplayCatalogLoad(void) {
@@ -239,6 +242,7 @@ bool BattleReplaySimulate(const cJSON *catalog, const cJSON *replay, BattleSim *
         return false;
     enemy.game_changer = cJSON_IsObject(changer_json) ? &changer : NULL;
     enemy.stat_budget = JsonBool(replay, "stat_budget") ? StatBudgetEnsure() : NULL;
+    enemy.stat_talents_only = JsonBool(replay, "stat_talents_only");
     const cJSON *seed = cJSON_GetObjectItemCaseSensitive(replay, "seed");
     if (!cJSON_IsNumber(seed) || seed->valuedouble < 0 || seed->valuedouble > UINT32_MAX) return false;
     BattleSimRunRosters(sim, &player, &enemy, (unsigned)seed->valuedouble);

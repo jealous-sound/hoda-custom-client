@@ -39,6 +39,8 @@ typedef struct {
     int rune_defs[RUNE_SLOT_COUNT];
     int rune_def_count;
     RenownBattleBonus renown;
+    TalentBuild talents;
+    bool stat_talents_only;
 } BattleRoster;
 
 bool BattleGearDefsLoad(short defs[GEAR_SLOT_CAPACITY], const cJSON *worn) {
@@ -219,7 +221,8 @@ static void BattleUnitModelsResolve(
     }
 }
 
-static void BattleFilesFetch(const BattleUnitModel models[2][SQUAD_SLOT_COUNT]) {
+static void
+BattleFilesFetch(const BattleUnitModel models[2][SQUAD_SLOT_COUNT], const Player *player, const BattleRoster *enemy) {
     ResourceFileBatch files = {0};
     for (int side = 0; side < 2; side++) {
         for (int s = 0; s < SQUAD_SLOT_COUNT; s++) {
@@ -230,6 +233,8 @@ static void BattleFilesFetch(const BattleUnitModel models[2][SQUAD_SLOT_COUNT]) 
     int model_count = files.count;
     for (int i = 0; i < (int)(sizeof(BATTLE_RULE_TABLE_PATHS) / sizeof(BATTLE_RULE_TABLE_PATHS[0])); i++)
         ResourceFileBatchAdd(&files, BATTLE_RULE_TABLE_PATHS[i]);
+    TalentPerkPictureFilesAdd(&files, &player->talents.squads[player->current_squad]);
+    TalentPerkPictureFilesAdd(&files, &enemy->talents);
     ResourceFileBatchFetch(&files);
 
     ResourceFileBatch textures = {0};
@@ -255,7 +260,7 @@ static void BattleSquadsLoad(
 
     BattleUnitModel models[2][SQUAD_SLOT_COUNT] = {0};
     BattleUnitModelsResolve(models, player, enemy, char_dir);
-    BattleFilesFetch(models);
+    BattleFilesFetch(models, player, enemy);
 
     sq->unit_sh = LoadShaderFromMemory(VS_UNLIT, FS_PLAIN);
     float bright = 1.0f;

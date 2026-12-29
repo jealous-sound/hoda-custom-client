@@ -120,6 +120,7 @@ bool GuildBossRoster(BattleRoster *roster, const GuildBossDef *boss) {
     }
     cJSON_Delete(catalog_root);
     roster->renown = boss->renown;
+    roster->stat_talents_only = true;
     roster->game_changer = boss->favoured.effect_count > 0 ? &boss->favoured : NULL;
     return def != NULL;
 }

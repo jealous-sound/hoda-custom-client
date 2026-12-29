@@ -1,5 +1,14 @@
 [
   {
+    "id": "talents",
+    "starts_at": 1798329600,
+    "ends_at": 1800748800,
+    "title": "HODA_NEWS_TALENTS_TITLE",
+    "subtitle": "HODA_NEWS_TALENTS_SUBTITLE",
+    "summary": "HODA_NEWS_TALENTS_SUMMARY",
+    "message": "HODA_NEWS_TALENTS_MESSAGE"
+  },
+  {
     "id": "pvp_stakes",
     "starts_at": 1798070400,
     "ends_at": 1800489600,

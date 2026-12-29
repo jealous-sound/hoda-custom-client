@@ -16,6 +16,8 @@
 
 static const GuiId BATTLE_UI_FACTION_INTRO_ICON = GUI_DETAILS_POWER;
 
+#define BATTLE_PERKS_SHOWN_MAX 3
+
 typedef enum {
     BATTLE_UI_NONE,
     BATTLE_UI_FIGHT,
@@ -48,6 +50,8 @@ typedef struct {
     int pvp_nexts;
     int pvp_gain;
     GuiId pvp_stake_icon;
+    int opponent_perks[BATTLE_PERKS_SHOWN_MAX];
+    int opponent_perk_count;
     char player_name[64];
     NameBadges player_badges;
     NameBadges opponent_badges;
@@ -246,6 +250,7 @@ void BattleUiEnterNode(
     ui->node = node;
     ui->pvp = false;
     ui->boss = false;
+    ui->opponent_perk_count = 0;
     ui->energy_cost = node ? node->energy_cost : 1;
     ui->gold = node ? node->gold : 0;
     ui->xp = node ? node->xp : 0;
@@ -303,6 +308,13 @@ void BattleUiHideCountdown(BattleUi *ui, const NexusDifficulty *difficulty) {
     StrCopy(ui->title, sizeof(ui->title), NexusDifficultyTitle(difficulty));
 }
 
+static int BattleUiPerksOf(const TalentBuild *build, int *perks) {
+    int count = 0;
+    for (int talent = 0; talent < TalentCount() && count < BATTLE_PERKS_SHOWN_MAX; talent++)
+        if (TalentIsPerk(talent) && TalentRank(build, talent) > 0) perks[count++] = talent;
+    return count;
+}
+
 void BattleUiEnterPvp(
     BattleUi *ui,
     const Player *player,
@@ -323,6 +335,7 @@ void BattleUiEnterPvp(
     ui->xp = PvpXpReward(opponent, true);
     StrCopy(ui->title, sizeof(ui->title), PvpOpponentName(opponent));
     ui->opponent_badges = PvpOpponentBadges(opponent);
+    ui->opponent_perk_count = BattleUiPerksOf(&enemy->talents, ui->opponent_perks);
     snprintf(ui->next_label, sizeof(ui->next_label), "%s (%d)", LocGet("BUTTON_MATCHMAKING_NEXT"), nexts);
 }
 
@@ -489,15 +502,20 @@ static void BattleUiDrawDetail(BattleUi *ui, float right) {
     }
 }
 
-static bool BattleUiDrawPlate(const BattlePlate *p, const Camera3D *cam, bool interactive) {
-    float k = MM_SY;
-    float w = 135 * k, h = 75 * k;
-
+static Rectangle BattleUiPlateRect(const BattlePlate *p, const Camera3D *cam) {
+    float w = 135 * MM_SY, h = 75 * MM_SY;
     Vector2 sp = GetWorldToScreen(p->world, *cam);
     float x = sp.x / UiScale() - w * 0.5f;
     float y = sp.y / UiScale() - h * 1.5f;
     x = fminf(fmaxf(x, 2.4f), UiWidth() - w - 2.4f);
     y = fminf(fmaxf(y, 74.0f), UiHeight() - h - 2.4f);
+    return (Rectangle){x, y, w, h};
+}
+
+static bool BattleUiDrawPlate(const BattlePlate *p, const Camera3D *cam, bool interactive) {
+    float k = MM_SY;
+    Rectangle plate = BattleUiPlateRect(p, cam);
+    float x = plate.x, y = plate.y, w = plate.width, h = plate.height;
 
     Texture2D bg = GuiTex(GUI_MM_PLATE);
     UiDrawTexture(bg, (Rectangle){x, y, w, 35 * k}, WHITE);
@@ -917,6 +935,9 @@ static void BattleUiDrawIntroBanner(const BpIntroEvent *event, float cx, Font co
     UiDrawTexture(icon, (Rectangle){cx - 36.0f, 252.0f, 72.0f, 72.0f}, WHITE);
 }
 
+static const float COMBAT_MESSAGE_RISE = 72.0f;
+static const Rectangle COMBAT_MESSAGE_PLATE = {43.0f, 57.0f, 310.0f, 95.0f};
+
 static Rectangle BattleUiCombatMessageRect(float canvas_width, int slot, float rise) {
     float cx = canvas_width * 0.5f;
     float x = slot == 1 ? cx - 468.0f : slot == 0 ? cx - 216.0f : cx + 36.0f;
@@ -924,7 +945,7 @@ static Rectangle BattleUiCombatMessageRect(float canvas_width, int slot, float r
 }
 
 static Vector2 BattleUiRewardCoinStart(float canvas_width) {
-    Rectangle actor = BattleUiCombatMessageRect(canvas_width, 0, 72.0f);
+    Rectangle actor = BattleUiCombatMessageRect(canvas_width, 0, COMBAT_MESSAGE_RISE);
     float x_max = actor.x + actor.width;
     float y_max = actor.y + actor.height;
     return (Vector2){0.75f * x_max, 0.625f * y_max};
@@ -938,7 +959,169 @@ static float BattleUiRewardCoinAlpha(float age) {
     return 1.0f;
 }
 
-static void BattleUiDrawCombat(BattleUi *ui, BattlePlay *bp) {
+typedef struct {
+    float height, text_size, icon_size;
+} BattleCalloutStyle;
+
+static const BattleCalloutStyle CALLOUT_NAME = {64.0f, 22.0f, 40.0f};
+static const BattleCalloutStyle CALLOUT_HEALTH = {50.0f, 20.0f, 27.0f};
+static const float CALLOUT_PLATE_DESIGN_HEIGHT = 128.0f;
+static const float CALLOUT_LEFT_CAP = 60.0f;
+static const float CALLOUT_RIGHT_CAP = 92.0f;
+static const float CALLOUT_ICON_CENTER = 56.0f;
+static const float CALLOUT_TEXT_PAD = 6.0f;
+static const float CALLOUT_SETTLE_RATE = 12.0f;
+static const float CALLOUT_RISE = 24.0f;
+static const float CALLOUT_ABOVE_HEAD = 4.0f;
+static const float CALLOUT_TOP_LIMIT = 172.0f;
+static const float CALLOUT_SIDE_MARGIN = 6.0f;
+static const float CALLOUT_PLATE_INSET = 0.12f;
+static const Color CALLOUT_NAME_COLOR = {244, 204, 99, 255};
+static const Color CALLOUT_DAMAGE_COLOR = {240, 72, 60, 255};
+static const Color CALLOUT_HEAL_COLOR = {150, 230, 120, 255};
+
+static void BattleUiDrawCalloutPlate(Rectangle dst, Color tint) {
+    Texture2D plate = GuiTex(GUI_COMBAT_BANNER);
+    float width = (float)plate.width, height = (float)plate.height;
+    float in_texture = height / CALLOUT_PLATE_DESIGN_HEIGHT, on_screen = dst.height / CALLOUT_PLATE_DESIGN_HEIGHT;
+    float cuts[] = {0.0f, CALLOUT_LEFT_CAP * in_texture, width - CALLOUT_RIGHT_CAP * in_texture, width};
+    float right = dst.x + dst.width;
+    float edges[] = {dst.x, dst.x + CALLOUT_LEFT_CAP * on_screen, right - CALLOUT_RIGHT_CAP * on_screen, right};
+    for (int i = 0; i < 3; i++) {
+        Rectangle src = {cuts[i], 0.0f, cuts[i + 1] - cuts[i], height};
+        Rectangle part = {edges[i], dst.y, edges[i + 1] - edges[i], dst.height};
+        DrawTexturePro(plate, src, part, (Vector2){0}, 0.0f, tint);
+    }
+}
+
+static Vector2 BattleUiAboveHead(const BattlePlay *bp, const Battle *battle, int unit) {
+    int side = unit / SQUAD_SLOT_COUNT, slot = unit % SQUAD_SLOT_COUNT;
+    Vector3 head = bp->units[side][slot].pos;
+    head.y += battle->squads.figure_height[side][slot];
+    Vector2 screen = GetWorldToScreen(head, battle->cam);
+    return (Vector2){screen.x / UiScale(), screen.y / UiScale()};
+}
+
+static float BattleUiCalloutAlpha(float age) {
+    if (age < BP_CALLOUT_FADE_TIME) return Clamp(age / BP_CALLOUT_FADE_TIME, 0.0f, 1.0f);
+    return Clamp((BP_CALLOUT_TIME - age) / BP_CALLOUT_FADE_TIME, 0.0f, 1.0f);
+}
+
+static void BattleUiCalloutText(const BpCallout *callout, char *out, size_t size) {
+    if (BpCalloutIsName(callout))
+        StrCopy(out, size, TalentName(TalentFromId(callout->perk->id)));
+    else
+        snprintf(out, size, "%+d", callout->health_delta);
+}
+
+static const BattleCalloutStyle *BattleUiCalloutStyle(const BpCallout *callout) {
+    return BpCalloutIsName(callout) ? &CALLOUT_NAME : &CALLOUT_HEALTH;
+}
+
+static void BattleUiDrawCallout(const BpCallout *callout, const char *text, Rectangle dst, float alpha) {
+    const BattleCalloutStyle *style = BattleUiCalloutStyle(callout);
+    Color tint = Fade(WHITE, alpha);
+    BattleUiDrawCalloutPlate(dst, tint);
+    float scale = dst.height / CALLOUT_PLATE_DESIGN_HEIGHT;
+    Color ink = BpCalloutIsName(callout)    ? CALLOUT_NAME_COLOR
+                : callout->health_delta < 0 ? CALLOUT_DAMAGE_COLOR
+                                            : CALLOUT_HEAL_COLOR;
+    Rectangle label = {dst.x + CALLOUT_LEFT_CAP * scale, dst.y, 0.0f, dst.height};
+    label.width = dst.width - (CALLOUT_LEFT_CAP + CALLOUT_RIGHT_CAP) * scale;
+    UiDrawTextCentered(GuiFont(FNT_COOL), text, label, style->text_size, Fade(ink, alpha));
+    Rectangle icon = {
+        dst.x + dst.width - CALLOUT_ICON_CENTER * scale - style->icon_size * 0.5f,
+        dst.y + (dst.height - style->icon_size) * 0.5f,
+        style->icon_size,
+        style->icon_size,
+    };
+    if (callout->perk)
+        TalentDrawIcon(TalentFromId(callout->perk->id), icon, tint);
+    else
+        UiDrawTexture(GuiTex(GUI_MM_HEALTH), icon, tint);
+}
+
+static float BattleUiCalloutShift(Rectangle plate, const Rectangle *taken, int taken_count, bool up) {
+    float from = plate.y;
+    for (int pass = 0; pass < taken_count; pass++) {
+        for (int i = 0; i < taken_count; i++) {
+            if (!CheckCollisionRecs(plate, taken[i])) continue;
+            plate.y = up ? fminf(plate.y, taken[i].y - plate.height) : fmaxf(plate.y, taken[i].y + taken[i].height);
+        }
+    }
+    return plate.y - from;
+}
+
+static float BattleUiCalloutClearShift(Rectangle plate, const Rectangle *taken, int taken_count) {
+    float up = BattleUiCalloutShift(plate, taken, taken_count, true);
+    float down = BattleUiCalloutShift(plate, taken, taken_count, false);
+    bool up_fits = plate.y + up >= CALLOUT_TOP_LIMIT;
+    return up_fits && -up <= down ? up : down;
+}
+
+static bool BattleUiMessagePlate(const BattlePlay *bp, Rectangle *plate) {
+    int shown = (int)(bp->message_t / BP_MESSAGE_TIME);
+    if (bp->state != BP_ACT_MESSAGES || shown < 0 || shown >= bp->message_count) return false;
+    Rectangle cell = BattleUiCombatMessageRect(UiWidth(), bp->messages[shown].slot, COMBAT_MESSAGE_RISE);
+    *plate = (Rectangle){
+        cell.x + COMBAT_MESSAGE_PLATE.x,
+        cell.y + COMBAT_MESSAGE_PLATE.y,
+        COMBAT_MESSAGE_PLATE.width,
+        COMBAT_MESSAGE_PLATE.height,
+    };
+    return true;
+}
+
+static Rectangle
+BattleUiCalloutRect(const BattlePlay *bp, const Battle *battle, const BpCallout *callout, const char *text) {
+    const BattleCalloutStyle *style = BattleUiCalloutStyle(callout);
+    float caps = (CALLOUT_LEFT_CAP + CALLOUT_RIGHT_CAP) * style->height / CALLOUT_PLATE_DESIGN_HEIGHT;
+    float text_width = MeasureTextEx(GuiFont(FNT_COOL), text, style->text_size, 1.0f).x;
+    float width = text_width + 2.0f * CALLOUT_TEXT_PAD + caps;
+    Vector2 head = BattleUiAboveHead(bp, battle, callout->unit);
+    return (Rectangle){
+        Clamp(head.x - width * 0.5f, CALLOUT_SIDE_MARGIN, UiWidth() - width - CALLOUT_SIDE_MARGIN),
+        fmaxf(head.y - CALLOUT_ABOVE_HEAD - style->height, CALLOUT_TOP_LIMIT),
+        width,
+        style->height,
+    };
+}
+
+static void BattleUiPlaceCallout(BpCallout *callout, Rectangle dst, Rectangle *taken, int *taken_count) {
+    Rectangle plate = dst;
+    plate.y += CALLOUT_PLATE_INSET * dst.height;
+    plate.height *= 1.0f - 2.0f * CALLOUT_PLATE_INSET;
+    float shift = BattleUiCalloutClearShift(plate, taken, *taken_count);
+    plate.y += shift;
+    taken[(*taken_count)++] = plate;
+    float settle = callout->placed ? 1.0f - expf(-CALLOUT_SETTLE_RATE * GetFrameTime()) : 1.0f;
+    callout->shift += (shift - callout->shift) * settle;
+    callout->placed = true;
+}
+
+static void
+BattleUiDrawCalloutsOfKind(BattlePlay *bp, const Battle *battle, bool names, Rectangle *taken, int *taken_count) {
+    for (int i = 0; i < bp->callout_count; i++) {
+        BpCallout *callout = &bp->callouts[i];
+        if (callout->age < 0.0f || BpCalloutIsName(callout) != names) continue;
+        char text[64];
+        BattleUiCalloutText(callout, text, sizeof(text));
+        Rectangle dst = BattleUiCalloutRect(bp, battle, callout, text);
+        BattleUiPlaceCallout(callout, dst, taken, taken_count);
+        float risen = Clamp(callout->age / BP_CALLOUT_FADE_TIME, 0.0f, 1.0f);
+        dst.y += (1.0f - risen) * CALLOUT_RISE + callout->shift;
+        BattleUiDrawCallout(callout, text, dst, BattleUiCalloutAlpha(callout->age));
+    }
+}
+
+static void BattleUiDrawCallouts(BattlePlay *bp, const Battle *battle) {
+    Rectangle taken[BP_MAX_CALLOUTS + 1];
+    int taken_count = BattleUiMessagePlate(bp, &taken[0]) ? 1 : 0;
+    BattleUiDrawCalloutsOfKind(bp, battle, true, taken, &taken_count);
+    BattleUiDrawCalloutsOfKind(bp, battle, false, taken, &taken_count);
+}
+
+static void BattleUiDrawCombat(BattleUi *ui, const Battle *battle, BattlePlay *bp) {
     Font cool = GuiFont(FNT_COOL);
     Color off_white = {230, 230, 230, 255};
     const Color style_red = {232, 43, 43, 255};
@@ -1044,7 +1227,7 @@ static void BattleUiDrawCombat(BattleUi *ui, BattlePlay *bp) {
             float alpha = within < 0.15f ? within / 0.15f : within > 0.91f ? (BP_MESSAGE_TIME - within) / 0.15f : 1.0f;
             if (alpha < 0) alpha = 0;
             if (alpha > 1) alpha = 1;
-            float rise = (within < 0.15f ? within / 0.15f : 1.0f) * 72.0f;
+            float rise = (within < 0.15f ? within / 0.15f : 1.0f) * COMBAT_MESSAGE_RISE;
             Rectangle cell = BattleUiCombatMessageRect(W, m->slot, rise);
             if (m->icon >= 0) {
                 Texture2D icon = GuiTex((GuiId)m->icon);
@@ -1073,6 +1256,8 @@ static void BattleUiDrawCombat(BattleUi *ui, BattlePlay *bp) {
             }
         }
     }
+
+    if (bp->state != BP_END_SPLASH && bp->state != BP_SUMMARY) BattleUiDrawCallouts(bp, battle);
 
     if (bp->reward_anim_active) {
         Texture2D coin = GuiTex(GUI_HUD_GOLD);
@@ -1137,6 +1322,88 @@ static void BattleUiDrawOpponentRuneSlots(const BattleRoster *enemy) {
         Rectangle rect = {UiWidth() - width, MM_Y(4) + slot * 97 * MM_SY, width, 98 * MM_SY};
         Texture2D texture = RuneIconLoad(RuneDefAt(enemy->rune_defs[slot])->icon);
         UiDrawTexture(texture.id != 0 ? texture : GuiTex(GUI_MM_RUNE_SLOT), rect, WHITE);
+    }
+}
+
+static const char VS_PERKS_CAPTION_KEY[] = "HODA_TALENTS_ENEMY_PERKS";
+static const float VS_PERKS_TOP = 85.0f;
+static const float VS_PERKS_CAPTION_HEIGHT = 25.0f;
+static const float VS_PERKS_CAPTION_SIZE = 17.0f;
+static const float VS_PERKS_ROW_HEIGHT = 32.0f;
+static const float VS_PERKS_ROW_STRIDE = 34.0f;
+static const float VS_PERKS_NAME_SIZE = 19.0f;
+static const float VS_PERKS_WIDTH_MAX = 186.0f;
+static const float VS_PERKS_TEXT_GAP = 8.0f;
+static const float VS_PERKS_ONE_LINE_SHRINK_MIN = 0.75f;
+static const float VS_PERKS_TWO_LINE_SIZE = 0.44f;
+static const float VS_PERKS_TAG_LEFT_PAD = 26.0f;
+static const float VS_PERKS_SCREEN_GAP = 9.0f;
+static const Color VS_PERKS_CAPTION_COLOR = {244, 204, 99, 255};
+static const Color VS_PERKS_NAME_COLOR = {245, 244, 238, 255};
+
+static float BattleUiPerksLeftLimit(const BattleUi *ui, const Battle *battle, Rectangle area) {
+    float limit = area.x;
+    for (int s = 0; ui->tactical && s < SQUAD_SLOT_COUNT; s++) {
+        if (!ui->plates[1][s].ch) continue;
+        Rectangle plate = BattleUiPlateRect(&ui->plates[1][s], &battle->cam);
+        if (CheckCollisionRecs(plate, area)) limit = fmaxf(limit, plate.x + plate.width);
+    }
+    return limit;
+}
+
+static int BattleUiMiddleSpace(const char *text) {
+    int length = (int)strlen(text), nearest = -1;
+    for (int i = 0; i < length; i++)
+        if (text[i] == ' ' && (nearest < 0 || abs(2 * i - length) < abs(2 * nearest - length))) nearest = i;
+    return nearest;
+}
+
+static void BattleUiDrawPerkTag(Rectangle row, const char *text, float text_right, float size, Color color) {
+    Font font = GuiFont(FNT_COOL);
+    float room = text_right - row.x - VS_PERKS_TAG_LEFT_PAD;
+    float fitted = UiFitTextSize(font, text, size, 1.0f, room);
+    int split = fitted < size * VS_PERKS_ONE_LINE_SHRINK_MIN ? BattleUiMiddleSpace(text) : -1;
+    char lines[2][64] = {0};
+    int line_count = split < 0 ? 1 : 2;
+    StrCopy(lines[0], sizeof(lines[0]), text);
+    if (split >= 0) {
+        lines[0][split] = 0;
+        StrCopy(lines[1], sizeof(lines[1]), text + split + 1);
+        fitted = fminf(size, row.height * VS_PERKS_TWO_LINE_SIZE);
+        for (int i = 0; i < line_count; i++) fitted = UiFitTextSize(font, lines[i], fitted, 1.0f, room);
+    }
+    float width = 0.0f;
+    for (int i = 0; i < line_count; i++) width = fmaxf(width, MeasureTextEx(font, lines[i], fitted, 1.0f).x);
+    float left = text_right - width - VS_PERKS_TAG_LEFT_PAD;
+    UiDrawTexture(GuiTex(GUI_MM_TAG), (Rectangle){left, row.y, row.x + row.width - left, row.height}, WHITE);
+    float line_height = row.height / (float)line_count;
+    for (int i = 0; i < line_count; i++) {
+        Rectangle line = {0.0f, row.y + line_height * (float)i, text_right, line_height};
+        UiDrawTextRight(font, lines[i], line, fitted, color);
+    }
+}
+
+static void BattleUiDrawOpponentPerks(const BattleUi *ui, const Battle *battle) {
+    if (ui->opponent_perk_count == 0) return;
+    float runes_width = battle->enemy_roster.rune_def_count > 0 ? 76.0f : 0.0f;
+    float right = UiWidth() - MM_X(runes_width + VS_PERKS_SCREEN_GAP);
+    float icon_size = VS_PERKS_ROW_HEIGHT * MM_SY;
+    float rows_height = (VS_PERKS_CAPTION_HEIGHT + VS_PERKS_ROW_STRIDE * (float)ui->opponent_perk_count) * MM_SY;
+    Rectangle area = {right - MM_X(VS_PERKS_WIDTH_MAX), MM_Y(VS_PERKS_TOP), MM_X(VS_PERKS_WIDTH_MAX), rows_height};
+    float left = BattleUiPerksLeftLimit(ui, battle, area);
+    Rectangle row = {left, area.y, right - left, VS_PERKS_CAPTION_HEIGHT * MM_SY};
+    BattleUiDrawPerkTag(
+        row, LocGet(VS_PERKS_CAPTION_KEY), right - VS_PERKS_TEXT_GAP, VS_PERKS_CAPTION_SIZE, VS_PERKS_CAPTION_COLOR
+    );
+    row.y += row.height + (VS_PERKS_ROW_STRIDE - VS_PERKS_ROW_HEIGHT) * MM_SY;
+    row.height = icon_size;
+    for (int i = 0; i < ui->opponent_perk_count; i++) {
+        Rectangle icon = {right - icon_size, row.y, icon_size, icon_size};
+        BattleUiDrawPerkTag(
+            row, TalentName(ui->opponent_perks[i]), icon.x - VS_PERKS_TEXT_GAP, VS_PERKS_NAME_SIZE, VS_PERKS_NAME_COLOR
+        );
+        TalentDrawIcon(ui->opponent_perks[i], icon, WHITE);
+        row.y += VS_PERKS_ROW_STRIDE * MM_SY;
     }
 }
 
@@ -1225,7 +1492,7 @@ BattleUiAction BattleUiDraw(BattleUi *ui, const Player *player, Battle *battle, 
     if (BattlePlayActive(bp)) {
         ui->detail_open = false;
         if (ui->tactical) BattleUiSetTacticalEx(ui, battle, false, false);
-        BattleUiDrawCombat(ui, bp);
+        BattleUiDrawCombat(ui, battle, bp);
         BattleUiDrawCombatRunes(bp, &battle->enemy_roster);
         return BATTLE_UI_NONE;
     }
@@ -1310,6 +1577,7 @@ BattleUiAction BattleUiDraw(BattleUi *ui, const Player *player, Battle *battle, 
 
     if (BattleUiDrawRuneSlots(player, input_ok)) result = BATTLE_UI_RUNES;
     BattleUiDrawOpponentRuneSlots(&battle->enemy_roster);
+    BattleUiDrawOpponentPerks(ui, battle);
 
     if (!ui->tactical) {
         float row_h = 44 * MM_SY, stride = 40 * MM_SY;

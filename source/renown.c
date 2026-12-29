@@ -180,8 +180,22 @@ int RenownPointsSpent(const PlayerRenown *renown) {
     return spent > INT_MAX ? INT_MAX : (int)spent;
 }
 
+bool RenownPerkRetired(RenownPerk perk) {
+    bool replaced_by_talents = perk == RENOWN_PERK_POWER || perk == RENOWN_PERK_HEALTH || perk == RENOWN_PERK_CRIT;
+    return replaced_by_talents && TalentsAvailable();
+}
+
+static int RenownPointsPerksCanTake(const PlayerRenown *renown) {
+    int room = 0;
+    for (int perk = 0; perk < RENOWN_PERK_COUNT; perk++)
+        if (!RenownPerkRetired((RenownPerk)perk)) room += renown_catalog.perk_max_rank - renown->perks[perk];
+    return room;
+}
+
 int RenownPointsFree(const PlayerRenown *renown, int experience) {
     int free_points = RenownRank(experience) - RenownPointsSpent(renown);
+    int room = RenownPointsPerksCanTake(renown);
+    if (free_points > room) free_points = room;
     return free_points > 0 ? free_points : 0;
 }
 
@@ -194,8 +208,8 @@ bool RenownPerkMaxed(const PlayerRenown *renown, RenownPerk perk) {
 }
 
 bool RenownCanUpgrade(const PlayerRenown *renown, int experience, RenownPerk perk) {
-    return renown_catalog.loaded && perk >= 0 && perk < RENOWN_PERK_COUNT && !RenownPerkMaxed(renown, perk) &&
-           RenownPointsFree(renown, experience) > 0;
+    return renown_catalog.loaded && perk >= 0 && perk < RENOWN_PERK_COUNT && !RenownPerkRetired(perk) &&
+           !RenownPerkMaxed(renown, perk) && RenownPointsFree(renown, experience) > 0;
 }
 
 RenownBattleBonus RenownBattleBonusOf(const PlayerRenown *renown) {
@@ -247,6 +261,7 @@ void RenownLoad(const cJSON *json, PlayerRenown *renown) {
     cJSON_ArrayForEach(entry, cJSON_GetObjectItemCaseSensitive(json, "perks")) {
         int perk = RenownPerkFromId(entry->string);
         if (perk == RENOWN_NONE || !cJSON_IsNumber(entry) || entry->valuedouble < 1.0) continue;
+        if (RenownPerkRetired((RenownPerk)perk)) continue;
         renown->perks[perk] = entry->valuedouble > limit ? limit : entry->valueint;
     }
 }

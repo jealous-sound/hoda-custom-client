@@ -175,6 +175,7 @@ typedef struct {
     PlayerExpeditions expeditions;
     PlayerTimedQuests timed_quests;
     PlayerRenown renown;
+    PlayerTalents talents;
     PlayerVault vault;
 
     char name[PLAYER_NAME_CAPACITY];
@@ -454,14 +455,18 @@ void PlayerLoadRoster(Player *p, const char *catalog_path, const char *player_pa
     p->campaign_progress = (PlayerCampaignProgress){0};
 }
 
-const Character *PlayerSquadCharacter(const Player *p, int slot) {
-    if (slot < 0 || slot >= SQUAD_SLOT_COUNT || p->squads[p->current_squad][slot] < 0) return NULL;
-    return &p->roster[p->squads[p->current_squad][slot]];
-}
-
 int PlayerSquadUnitAt(const Player *p, int squad, int slot) {
     if (squad < 0 || squad >= PLAYER_MAX_SQUADS || slot < 0 || slot >= SQUAD_SLOT_COUNT) return -1;
     return p->squads[squad][slot];
+}
+
+const Character *PlayerSquadCharacterAt(const Player *p, int squad, int slot) {
+    int unit = PlayerSquadUnitAt(p, squad, slot);
+    return unit >= 0 ? &p->roster[unit] : NULL;
+}
+
+const Character *PlayerSquadCharacter(const Player *p, int slot) {
+    return PlayerSquadCharacterAt(p, p->current_squad, slot);
 }
 
 int PlayerSquadCount(const Player *p, int squad) {

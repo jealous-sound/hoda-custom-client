@@ -72,6 +72,14 @@ static void ServerActionsPop(ServerActions *s) {
     s->count--;
 }
 
+void ServerActionsForget(void) {
+    ServerActions *s = &server_actions;
+    while (s->count > 0) ServerActionsPop(s);
+    cJSON_Delete(s->adopt);
+    cJSON_Delete(s->reply);
+    *s = (ServerActions){.ticket = BACKEND_NO_TICKET};
+}
+
 static void ServerActionsDropAdoption(ServerActions *s) {
     cJSON_Delete(s->adopt);
     s->adopt = NULL;

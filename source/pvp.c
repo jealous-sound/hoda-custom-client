@@ -211,6 +211,7 @@ typedef struct {
     int rune_defs[RUNE_SLOT_COUNT];
     int rune_count;
     RenownBattleBonus renown;
+    TalentBuild talents;
     bool from_leaderboard;
     bool duel;
     char duel_id[PVP_DUEL_ID_CAP];
@@ -885,6 +886,7 @@ void PvpOpponentRoster(BattleRoster *roster, const PvpOpponent *o) {
     cJSON_Delete(catalog_root);
     for (int i = 0; i < o->rune_count; i++) roster->rune_defs[roster->rune_def_count++] = o->rune_defs[i];
     roster->renown = o->renown;
+    roster->talents = o->talents;
     roster->stat_budget = PvpTableEnsure()->rules.stat_budget ? StatBudgetEnsure() : NULL;
 }
 

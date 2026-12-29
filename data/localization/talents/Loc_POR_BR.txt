@@ -1,0 +1,126 @@
+HODA_TALENTS_TITLE|Talentos
+HODA_TALENTS_POINTS_LEFT|Pontos restantes
+HODA_TALENTS_NEXT_POINT|Próximo ponto em {0} XP
+HODA_TALENTS_FIRST_POINT|Você ganha seu primeiro ponto de talento no nível 10
+HODA_TALENTS_ALL_POINTS|Você tem todos os {0} pontos
+HODA_TALENTS_SQUAD_NOTE|Cada esquadrão tem seus próprios talentos. Mudar é grátis.
+HODA_TALENTS_RESET|Redefinir
+HODA_TALENTS_RANK|Rank {0} de {1}
+HODA_TALENTS_PERK|Vantagem
+HODA_TALENTS_CHOOSE_ONE|Escolha uma
+HODA_TALENTS_ROW_LOCKED|Abre com {0} pontos nesta árvore
+HODA_TALENTS_HELPS|Ajuda heróis deste esquadrão: {0}
+HODA_TALENTS_HELPS_NONE|Não ajuda ninguém neste esquadrão
+HODA_TALENTS_NEXT_RANK|Próximo rank
+HODA_TALENTS_ENEMY_PERKS|Vantagens inimigas
+HODA_TALENT_TREE_GUARDIAN|Guardião
+HODA_TALENT_TREE_GUARDIAN_HEROES|Heróis com Provocação ou Defensor, exceto Gigantes
+HODA_TALENT_TREE_BERSERKER|Berserker
+HODA_TALENT_TREE_BERSERKER_HEROES|Guerreiros sem Provocação nem Defensor
+HODA_TALENT_TREE_RANGER|Patrulheiro
+HODA_TALENT_TREE_RANGER_HEROES|Ladinos sem Provocação nem Defensor
+HODA_TALENT_TREE_ARCANE|Arcano
+HODA_TALENT_TREE_ARCANE_HEROES|Magos sem Provocação nem Defensor
+HODA_TALENT_TREE_WILDS|Selvagem
+HODA_TALENT_TREE_WILDS_HEROES|Criaturas e Gigantes
+HODA_TALENT_THICK_PLATE|Placas grossas
+HODA_TALENT_THICK_PLATE_DESCRIPTION|Guardiões têm {0}% mais Saúde.
+HODA_TALENT_SHIELD_WALL|Muralha de escudos
+HODA_TALENT_SHIELD_WALL_DESCRIPTION|Guardiões recebem {0}% menos dano, até o limite normal de 75%.
+HODA_TALENT_SECOND_WIND|Segundo fôlego
+HODA_TALENT_SECOND_WIND_DESCRIPTION|Um Guardião recupera {0}% da Saúde máxima cada vez que o ataque de um inimigo o atinge.
+HODA_TALENT_SHIELD_BROTHERS|Irmãos de escudo
+HODA_TALENT_SHIELD_BROTHERS_DESCRIPTION|Enquanto um Guardião estiver de pé, seus outros heróis recebem {0}% menos dano.
+HODA_TALENT_RIPOSTE|Contra-ataque
+HODA_TALENT_RIPOSTE_DESCRIPTION|Um Guardião atingido tem {0}% de chance de contra-atacar com {1}% do seu Poder.
+HODA_TALENT_SPIKED_ARMOR|Armadura de espinhos
+HODA_TALENT_SPIKED_ARMOR_DESCRIPTION|Quem atacar um Guardião recebe {0}% desse dano de volta.
+HODA_TALENT_STAND_FIRM|Firmeza
+HODA_TALENT_STAND_FIRM_DESCRIPTION|Guardiões têm {0}% mais resistência a atordoamento.
+HODA_TALENT_HEAVY_HAND|Mão pesada
+HODA_TALENT_HEAVY_HAND_DESCRIPTION|Guardiões têm {0}% mais Poder. Contra-ataque também bate mais forte.
+HODA_TALENT_UNYIELDING|Inabalável
+HODA_TALENT_UNYIELDING_DESCRIPTION|Uma vez por batalha, o primeiro Guardião que cairia continua de pé com {0}% de Saúde.
+HODA_TALENT_LAST_STAND|Última resistência
+HODA_TALENT_LAST_STAND_DESCRIPTION|Com {0}% de Saúde ou menos, Guardiões recebem {1}% menos dano, até o limite normal de 75%.
+HODA_TALENT_BATTLE_FURY|Fúria de batalha
+HODA_TALENT_BATTLE_FURY_DESCRIPTION|Berserkers têm {0}% mais Poder.
+HODA_TALENT_BATTLE_SCARS|Cicatrizes de batalha
+HODA_TALENT_BATTLE_SCARS_DESCRIPTION|Berserkers têm {0}% mais Saúde.
+HODA_TALENT_BRUTAL_BLOWS|Golpes brutais
+HODA_TALENT_BRUTAL_BLOWS_DESCRIPTION|Berserkers têm {0}% mais chance de golpe crítico.
+HODA_TALENT_GIANT_SLAYER|Matador de gigantes
+HODA_TALENT_GIANT_SLAYER_DESCRIPTION|Berserkers causam {0}% mais dano a Gigantes e Criaturas.
+HODA_TALENT_RAMPAGE|Carnificina
+HODA_TALENT_RAMPAGE_DESCRIPTION|Quando um Berserker derrota um inimigo, ataca de novo na hora. Uma vez por turno. Se o ataque tiver várias partes, só a primeira se repete.
+HODA_TALENT_BLOOD_FRENZY|Frenesi sangrento
+HODA_TALENT_BLOOD_FRENZY_DESCRIPTION|Com {0}% de Saúde ou menos, Berserkers causam {1}% mais dano.
+HODA_TALENT_TEMPLAR_ORDER|Ordem dos Templários
+HODA_TALENT_TEMPLAR_ORDER_DESCRIPTION|Templários e Investigadores causam {0}% mais dano a Magos.
+HODA_TALENT_REAVERS_HUNGER|Fome do Sicário
+HODA_TALENT_REAVERS_HUNGER_DESCRIPTION|Sicários causam {0}% mais dano e se curam em {1}% do dano que causam.
+HODA_TALENT_RELENTLESS|Implacável
+HODA_TALENT_RELENTLESS_DESCRIPTION|A cada turno em que ataca, um Berserker causa {0}% mais dano pelo resto da batalha, até {1}%.
+HODA_TALENT_RECKLESS_CHARGE|Investida imprudente
+HODA_TALENT_RECKLESS_CHARGE_DESCRIPTION|Berserkers causam {0}% mais dano, mas recebem {1}% mais.
+HODA_TALENT_SHARP_ARROWS|Flechas afiadas
+HODA_TALENT_SHARP_ARROWS_DESCRIPTION|Patrulheiros têm {0}% mais Poder.
+HODA_TALENT_LIGHT_ARMOR|Armadura leve
+HODA_TALENT_LIGHT_ARMOR_DESCRIPTION|Patrulheiros têm {0}% mais Saúde.
+HODA_TALENT_DEADLY_AIM|Mira mortal
+HODA_TALENT_DEADLY_AIM_DESCRIPTION|Patrulheiros têm {0}% mais chance de golpe crítico.
+HODA_TALENT_OPPORTUNIST|Oportunista
+HODA_TALENT_OPPORTUNIST_DESCRIPTION|Patrulheiros causam {0}% mais dano a inimigos atordoados, lentos ou amaldiçoados.
+HODA_TALENT_PINNING_SHOT|Tiro imobilizador
+HODA_TALENT_PINNING_SHOT_DESCRIPTION|Patrulheiros têm {0}% de chance de atacar novamente. O segundo ataque tem {1}% de chance de atordoar, só uma vez por inimigo.
+HODA_TALENT_DRAINING_SHOT|Tiro drenante
+HODA_TALENT_DRAINING_SHOT_DESCRIPTION|Patrulheiros têm {0}% de chance de atacar novamente. O segundo ataque também drena Poder: {1}% do Poder do próprio Patrulheiro.
+HODA_TALENT_QUICK_HANDS|Mãos ligeiras
+HODA_TALENT_QUICK_HANDS_DESCRIPTION|Patrulheiros com uma vantagem que permite atacar novamente fazem isso {0}% mais vezes.
+HODA_TALENT_FROM_THE_SHADOWS|Das sombras
+HODA_TALENT_FROM_THE_SHADOWS_DESCRIPTION|Heróis com Furtividade ou Flanco causam {0}% mais dano.
+HODA_TALENT_THROATCUTTER|Degolador
+HODA_TALENT_THROATCUTTER_DESCRIPTION|Patrulheiros têm {0}% de chance de atacar novamente (não se soma à primeira vantagem). O segundo ataque tem {1}% de chance de matar na hora. Gigantes estão a salvo disso.
+HODA_TALENT_AMBUSH|Emboscada
+HODA_TALENT_AMBUSH_DESCRIPTION|Patrulheiros têm {0}% de chance de atacar novamente (não se soma à primeira vantagem). Em cada batalha, o primeiro ataque dos seus Patrulheiros sempre se repete.
+HODA_TALENT_ARCANE_MIGHT|Força arcana
+HODA_TALENT_ARCANE_MIGHT_DESCRIPTION|Magos têm {0}% mais Poder.
+HODA_TALENT_FADE_SHIELD|Escudo do Imaterial
+HODA_TALENT_FADE_SHIELD_DESCRIPTION|Magos têm {0}% mais Saúde.
+HODA_TALENT_FOCUSED_CASTING|Magia concentrada
+HODA_TALENT_FOCUSED_CASTING_DESCRIPTION|Magos cujo ataque principal não atinge todos os inimigos causam {0}% mais dano.
+HODA_TALENT_SHATTER|Estilhaçar
+HODA_TALENT_SHATTER_DESCRIPTION|Magos causam {0}% mais dano a inimigos atordoados, lentos ou amaldiçoados.
+HODA_TALENT_TEVINTER_DOMINION|Domínio de Tevinter
+HODA_TALENT_TEVINTER_DOMINION_DESCRIPTION|Magos de Tevinter causam {0}% mais dano.
+HODA_TALENT_FIST_OF_THE_MAKER|Punho do Criador
+HODA_TALENT_FIST_OF_THE_MAKER_DESCRIPTION|Uma vez por batalha, o primeiro ataque dos seus Magos atordoa o mais forte dos inimigos atingidos. Só falha contra inimigos imunes.
+HODA_TALENT_BLOOD_MAGIC|Magia de Sangue
+HODA_TALENT_BLOOD_MAGIC_DESCRIPTION|Magos de Sangue causam {0}% mais dano e se curam em {1}% do dano que causam.
+HODA_TALENT_MELT_ARMOR|Derreter armadura
+HODA_TALENT_MELT_ARMOR_DESCRIPTION|Magos causam {0}% mais dano a heróis com Provocação ou Defensor.
+HODA_TALENT_ARCANE_ECHO|Eco arcano
+HODA_TALENT_ARCANE_ECHO_DESCRIPTION|Magos têm {0}% de chance de lançar seu ataque uma segunda vez. Se o ataque tiver várias partes, só a primeira se repete.
+HODA_TALENT_WALKING_BOMB|Bomba ambulante
+HODA_TALENT_WALKING_BOMB_DESCRIPTION|Quando um Mago derrota um inimigo, o corpo explode e causa a todos os outros inimigos dano igual a {0}% do Poder do Mago. Uma vez por turno.
+HODA_TALENT_FERAL_MIGHT|Força selvagem
+HODA_TALENT_FERAL_MIGHT_DESCRIPTION|Criaturas têm {0}% mais Poder e Saúde. Todo herói sem classe, Provocação ou Defensor é uma Criatura.
+HODA_TALENT_TITANS_BULK|Porte de titã
+HODA_TALENT_TITANS_BULK_DESCRIPTION|Seu Gigante tem {0}% mais Poder e Saúde.
+HODA_TALENT_PACK_BOND|Laço da matilha
+HODA_TALENT_PACK_BOND_DESCRIPTION|Cada Criatura ganha {0}% de Poder para cada outra Criatura no esquadrão.
+HODA_TALENT_KEEN_SENSES|Sentidos aguçados
+HODA_TALENT_KEEN_SENSES_DESCRIPTION|Criaturas e seu Gigante causam {0}% mais dano a Ladinos.
+HODA_TALENT_AVENGE_THE_PACK|Vingar a matilha
+HODA_TALENT_AVENGE_THE_PACK_DESCRIPTION|Quando uma das suas Criaturas ou seu Gigante cai, as outras Criaturas e o Gigante ganham {0}% de Poder.
+HODA_TALENT_TITANS_FURY|Fúria do titã
+HODA_TALENT_TITANS_FURY_DESCRIPTION|Seu Gigante tem {0}% de chance de atacar uma segunda vez. Se o ataque tiver várias partes, só a primeira se repete.
+HODA_TALENT_FADE_TOUCHED|Tocado pelo Imaterial
+HODA_TALENT_FADE_TOUCHED_DESCRIPTION|Demônios e Espíritos causam {0}% mais dano.
+HODA_TALENT_THE_TAINT|A mácula
+HODA_TALENT_THE_TAINT_DESCRIPTION|A Prole Negra e outros heróis da Praga têm {0}% mais Poder e Saúde.
+HODA_TALENT_NINE_LIVES|Sete vidas
+HODA_TALENT_NINE_LIVES_DESCRIPTION|Uma vez por batalha, a primeira Criatura ou o Gigante que cair se levanta com {0}% de Saúde.
+HODA_TALENT_FEAST|Banquete
+HODA_TALENT_FEAST_DESCRIPTION|Quando um inimigo cai, suas Criaturas e seu Gigante recuperam {0}% de Saúde e ganham {1}% de Poder.
+HODA_TALENTS_COPY|Copiar esquadrão {0}

@@ -381,6 +381,7 @@ typedef struct {
     char runes[GUILD_DUEL_RUNE_CAP][GUILD_RUNE_ID_CAP];
     int rune_count;
     RenownBattleBonus renown;
+    TalentBuild talents;
 } GuildDuel;
 
 typedef struct {
@@ -1107,6 +1108,8 @@ void GuildDuelLoad(GuildDuel *d, const cJSON *json) {
     }
     if (!RenownBattleBonusLoad(cJSON_GetObjectItemCaseSensitive(json, BATTLE_RENOWN_FIELD), &d->renown))
         d->renown = (RenownBattleBonus){0};
+    if (!TalentBuildParse(cJSON_GetObjectItemCaseSensitive(json, TALENT_BUILD_FIELD), &d->talents))
+        d->talents = (TalentBuild){0};
 }
 
 static void GuildHandleDuel(Guild *g, const cJSON *json) {
