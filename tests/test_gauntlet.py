@@ -19,10 +19,11 @@ SCENES = {
     for scene in json.loads(build_gauntlet_scenes.OUTPUT.read_text(encoding="utf-8"))["scenes"]
 }
 MAPS = GAUNTLETS["later_maps"] + GAUNTLETS["maps"]
-NEWEST_FIRST = ["lonely_path", "metas_ii", "origins", "civil_war"]
-ORIGINAL_NODE_COUNTS = {"origins": 15, "civil_war": 40, "lonely_path": 20, "metas_ii": 20}
-ORIGINAL_FULL_RUN_ENERGY = {"origins": 75, "civil_war": 200, "lonely_path": 200, "metas_ii": 400}
+NEWEST_FIRST = ["lonely_path", "metas_ii", "metas", "origins", "civil_war"]
+ORIGINAL_NODE_COUNTS = {"origins": 15, "civil_war": 40, "lonely_path": 20, "metas_ii": 20, "metas": 30}
+ORIGINAL_FULL_RUN_ENERGY = {"origins": 75, "civil_war": 200, "lonely_path": 200, "metas_ii": 400, "metas": 180}
 UNSEEN_LEVELS = {("origins", 14), ("origins", 15), ("civil_war", 29), *(("lonely_path", step) for step in range(17, 21))}
+SQUADS_REBUILT_FROM_LOOT = {("metas", step) for step in range(2, 31)}
 RELEASED_CLIENT_NODE_GEAR = 8
 NODE_ITEM_CAPACITY = 12
 BLENDS = {map_prefab.OPAQUE, map_prefab.CUTOUT, map_prefab.ALPHA, map_prefab.ADDITIVE}
@@ -103,6 +104,7 @@ class GauntletTest(unittest.TestCase):
         self.assertEqual(rewarded["civil_war"], [10, 15, 20, 25, 30, 35, 40])
         self.assertEqual(rewarded["lonely_path"], [4, 8, 12, 16, 20])
         self.assertEqual(rewarded["metas_ii"], [5, 10, 15, 18, 20])
+        self.assertEqual(rewarded["metas"], [5, 10, 15, 20, 25, 30])
 
     def test_voucher_prizes_share_their_id_with_the_pack_they_open(self) -> None:
         packs = {pack["id"]: pack["name_key"] for pack in STORE["packs"]}
@@ -117,14 +119,26 @@ class GauntletTest(unittest.TestCase):
             prizes = gauntlet["nodes"][-1]["first_clear"]["prizes"]
             self.assertEqual([prize["kind"] for prize in prizes], ["unit"])
 
-    def test_every_node_has_a_squad_and_says_where_its_levels_come_from(self) -> None:
+    def test_every_node_has_a_squad_and_says_what_is_guessed(self) -> None:
         squads = {(campaign["campaign"], node["step"]): node for campaign in ROSTERS for node in campaign["nodes"]}
         self.assertEqual(set(squads), {(name, node["step"]) for name, node in nodes()})
-        guessed = {key for key, node in squads.items() if node["authenticity"] != "sourced"}
-        self.assertEqual(guessed, UNSEEN_LEVELS)
-        self.assertEqual({squads[key]["authenticity"] for key in guessed}, {"level_inferred"})
+        guessed = {key: node["authenticity"] for key, node in squads.items() if node["authenticity"] != "sourced"}
+        self.assertEqual(
+            guessed,
+            dict.fromkeys(UNSEEN_LEVELS, "level_inferred") | dict.fromkeys(SQUADS_REBUILT_FROM_LOOT, "squad_inferred"),
+        )
         for node in squads.values():
             self.assertTrue(any(node["roster"]))
+
+    def test_rebuilt_squads_field_only_heroes_their_battle_drops(self) -> None:
+        drops = {(name, node["step"]): set(node["heroes"]) for name, node in nodes()}
+        for campaign in ROSTERS:
+            for node in campaign["nodes"]:
+                if node["authenticity"] == "squad_inferred":
+                    with self.subTest(map=campaign["campaign"], step=node["step"]):
+                        fielded = {unit["id"] for unit in node["roster"]}
+                        self.assertEqual(len(node["roster"]), 5)
+                        self.assertLessEqual(fielded, drops[campaign["campaign"], node["step"]])
 
     def test_every_map_has_a_scene_whose_doors_enclose_its_nodes(self) -> None:
         self.assertEqual({gauntlet["scene"] for gauntlet in MAPS}, set(SCENES))

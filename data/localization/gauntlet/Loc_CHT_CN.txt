@@ -2,6 +2,7 @@ HODA_GAUNTLET_TITLE|挑戰
 HODA_GAUNTLET_CIVIL_WAR_TITLE|內戰
 HODA_GAUNTLET_ORIGINS_TITLE|原點
 HODA_GAUNTLET_METAS_II_TITLE|最有效策略隊伍II
+HODA_GAUNTLET_METAS_TITLE|最有效策略隊伍
 HODA_GAUNTLET_LONELY_PATH_TITLE|孤寂之路
 HODA_GAUNTLET_DESCRIPTION|只有意志最堅強的人才能通過挑戰。不允許使用復活藥水！如果戰敗，您可以消耗能量重試，但敵人的生命值會恢復。\n每場戰鬥後立即發放獎勵。時間寶貴……請把握每一秒！
 HODA_GAUNTLET_EXPIRY_NOTE|* 時間或挑戰次數用完時，活動即結束。
@@ -9,6 +10,7 @@ HODA_GAUNTLET_LOOT_HINT|贏得戰鬥，獲取戰利品！
 HODA_GAUNTLET_CIVIL_WAR_INFO|內戰延燒到了Thedas，演變成人類對抗精靈、矮人對抗Qunari族，以及野獸對抗大災厄的戰爭。在40個回合中死地求生，存活以見證明日的到來。
 HODA_GAUNTLET_ORIGINS_INFO|在Nexus尚未出現的日子裡，有著名為「挑戰節點」的活動。每個在某張主要任務地圖上的挑戰都不同，是考驗技術的最高殿堂。回歸原點，再次挑戰自我吧！
 HODA_GAUNTLET_METAS_II_INFO|有效策略隊伍不斷轉變，從英雄技能轉移到他們裝備的配件。有時一個簡單的墜飾就能攸關生死。透過對付全副武裝的敵人、挑戰最強大的隊伍，考驗你的技巧水準！
+HODA_GAUNTLET_METAS_INFO|綜觀歷史，英雄們崛起征服並支配這塊土地。隨著時間的推移，新的英雄出現，改變玩遊戲的方式。你能擊敗曾躋身榜首的隊伍嗎？
 HODA_GAUNTLET_LONELY_PATH_INFO|拉維蘭族被指責為害維康姆人民感染瘟疫的始作俑者，因而面臨受政治陰謀所滅族的危機。公爵的勢力和該族之間的緊張關係逐間升溫，在此同時審判組織則努力揭發瘟疫背後隱藏的真相。
 HODA_GAUNTLET_MILESTONES|首次達成獎勵：
 HODA_GAUNTLET_ROUND_REWARD|第 {0} 回合 - {1}

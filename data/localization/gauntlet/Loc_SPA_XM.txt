@@ -2,6 +2,7 @@ HODA_GAUNTLET_TITLE|El desafío
 HODA_GAUNTLET_CIVIL_WAR_TITLE|Guerra civil
 HODA_GAUNTLET_ORIGINS_TITLE|Orígenes
 HODA_GAUNTLET_METAS_II_TITLE|Metas II
+HODA_GAUNTLET_METAS_TITLE|Metas
 HODA_GAUNTLET_LONELY_PATH_TITLE|La senda solitaria
 HODA_GAUNTLET_DESCRIPTION|Solo los de voluntad más fuerte sobreviven al desafío. ¡No se permiten pociones de resurrección! Si mueres, puedes reintentarlo gastando energía, pero la salud de los enemigos se restablece.\nLos premios se entregan justo después de cada batalla. El tiempo es oro... ¡aprovecha cada segundo!
 HODA_GAUNTLET_EXPIRY_NOTE|* El acontecimiento termina cuando se acaba el tiempo o los intentos.
@@ -9,6 +10,7 @@ HODA_GAUNTLET_LOOT_HINT|¡Gana batallas para conseguir botín!
 HODA_GAUNTLET_CIVIL_WAR_INFO|La guerra civil estalló en Thedas. Los hombres contra los elfos. Los enanos contra los qunari. Las bestias contra los infectados. Resiste 40 rondas y vivirás para contarlo.
 HODA_GAUNTLET_ORIGINS_INFO|Hace mucho tiempo, antes de que existiera un nexo, había nodos de desafío. Cada uno de los mapas de misiones principales contaba con su propio desafío, que era la prueba de destreza definitiva. ¡Regresa a tus orígenes y ponte a prueba de nuevo!
 HODA_GAUNTLET_METAS_II_INFO|El Meta evoluciona y el enfoque cambia de las habilidades de héroe al equipamiento que usas. A veces, la diferencia entre la vida y la muerte es un simple colgante. ¡Prueba tus habilidades contra enemigos equipados y desafía a los equipos más fuertes!
+HODA_GAUNTLET_METAS_INFO|A lo largo de la historia, los héroes se alzan para conquistar y dominar el campo de batalla. Con el tiempo aparecen nuevos héroes y cambian las reglas del juego. ¿Podrás derrotar los equipos que han llegado a lo más alto?
 HODA_GAUNTLET_LONELY_PATH_INFO|Acusado de traer una plaga a los habitantes de Wycome, el clan Lavellan corre el riesgo de ser aniquilado por medio de una peligrosa conspiración política. Las tensiones aumentan entre las fuerzas del Duque y el clan, mientras que la Inquisición busca descubrir la verdad detrás de la plaga.
 HODA_GAUNTLET_MILESTONES|Recompensas por llegar por primera vez:
 HODA_GAUNTLET_ROUND_REWARD|Ronda {0} - {1}

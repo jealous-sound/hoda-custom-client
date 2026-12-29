@@ -2,6 +2,7 @@ HODA_GAUNTLET_TITLE|ガントレット
 HODA_GAUNTLET_CIVIL_WAR_TITLE|内乱
 HODA_GAUNTLET_ORIGINS_TITLE|オリジンズ
 HODA_GAUNTLET_METAS_II_TITLE|メタ II
+HODA_GAUNTLET_METAS_TITLE|メタ
 HODA_GAUNTLET_LONELY_PATH_TITLE|寂しき道
 HODA_GAUNTLET_DESCRIPTION|ガントレットを 生き残れるのは 強い意志を 持つ者だけです。 復活の薬は 使えません！ 敗北しても エネルギーを 使って 再挑戦 できますが、 敵の体力は 元に戻ります。\n報酬は 各バトルの 直後に 受け取れます。 時間は貴重です… 一秒も 無駄にしないで ください！
 HODA_GAUNTLET_EXPIRY_NOTE|* 制限時間または 挑戦回数が なくなると イベントは 終了します。
@@ -9,6 +10,7 @@ HODA_GAUNTLET_LOOT_HINT|バトルに勝って 戦利品を 手に入れよう！
 HODA_GAUNTLET_CIVIL_WAR_INFO|セダスに 内乱の 嵐が 吹き荒れます。 人間と エルフが、 ドワーフと クナリ族が、 野獣と ブライトが 互いに 争うのです。 40ラウンドを 戦い抜いて 生き残り ましょう。
 HODA_GAUNTLET_ORIGINS_INFO|ネクサスが 登場する 前は チャレンジ ノードが ありました。 各チャレンジは メイン クエストの マップの 1つを 舞台にした 究極の スキルの 試練でした。 あなたの オリジンズに 戻り 再び 自らに 挑戦 しましょう！
 HODA_GAUNTLET_METAS_II_INFO|メタは進化し、 ヒーローの アビリティから 装備するギアへと 注目が 移りつつあります。 シンプルな ペンダントで 生と死が 分かれることも あります。 装備した敵に 自分のスキルを 試して、 最強のチームを 相手に挑戦しましょう！!
+HODA_GAUNTLET_METAS_INFO|歴史を通して 英雄が 現れては 戦場を 征服し 支配してきました。時が 経てば 新たな 英雄が 現れ 戦闘の 様相は 変化します。あなたは 頂点に 登り詰めた チームを 倒すことが できますか？
 HODA_GAUNTLET_LONELY_PATH_INFO|ワイカムの 人々に 疫病を もたらしたという 非難に 晒されている クラン・レヴェランは 危険な 政治的陰謀に よって 排除される 危機にある。公爵の軍と クランの 間の 緊張が 高まる中、審問会は 疫病の 後ろにある 真実を 暴こうとする。
 HODA_GAUNTLET_MILESTONES|初回 達成 報酬：
 HODA_GAUNTLET_ROUND_REWARD|ラウンド{0} - {1}

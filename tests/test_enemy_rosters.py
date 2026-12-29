@@ -23,7 +23,7 @@ class EnemyRostersTest(unittest.TestCase):
         )
 
     def test_sourced_squad_keeps_its_evidence(self):
-        for authenticity in ("sourced", "level_inferred"):
+        for authenticity in ("sourced", "level_inferred", "squad_inferred"):
             document = rosters("UNIT_SHIELDED", authenticity=authenticity)
             self.assertEqual(enemy_rosters.problems(document, FLAT_RESIST), [])
 

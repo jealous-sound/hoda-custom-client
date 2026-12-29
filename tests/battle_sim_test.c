@@ -14348,7 +14348,9 @@ static void TestGauntletCatalogMatchesTheOriginalMaps(void) {
     static const struct {
         const char *id;
         int node_count, node_energy;
-    } originals[] = {{"lonely_path", 20, 10}, {"metas_ii", 20, 20}, {"origins", 15, 5}, {"civil_war", 40, 5}};
+    } originals[] = {
+        {"lonely_path", 20, 10}, {"metas_ii", 20, 20}, {"metas", 30, 6}, {"origins", 15, 5}, {"civil_war", 40, 5}
+    };
     assert(catalog->map_count == (int)(sizeof(originals) / sizeof(originals[0])));
     for (int i = 0; i < catalog->map_count; i++) {
         const GauntletMap *map = &catalog->maps[i];
@@ -14356,7 +14358,7 @@ static void TestGauntletCatalogMatchesTheOriginalMaps(void) {
         assert(map->node_energy == originals[i].node_energy);
     }
     const GauntletMap *origins = GauntletMapFind("origins");
-    assert(!GauntletMapFind("metas") && !GauntletMapFind(NULL));
+    assert(!GauntletMapFind("metas_iii") && !GauntletMapFind(NULL));
     assert(!GauntletNodeAt(origins, 0) && !GauntletNodeAt(origins, 16));
     for (int m = 0; m < catalog->map_count; m++) {
         const GauntletMap *map = &catalog->maps[m];
@@ -14393,6 +14395,7 @@ static void TestGauntletRollsMatchTheServer(void) {
         {"lonely_path", 1, 681, "UNIT_ARIANE", "rune-power-3", true, 2548211301u},
         {"lonely_path", 20, 32, "UNIT_KEEPERZATHRIAN", "rune-knowledge-4", true, 1058741401u},
         {"metas_ii", 20, 8908, "UNIT_EPICBLACKWISP", "first_enchanters_robes", true, 3957147900u},
+        {"metas", 30, 943, "UNIT_PHANTASMALWARRIOR", "prowler_mail", true, 693327000u},
     };
     for (size_t i = 0; i < sizeof(pinned) / sizeof(pinned[0]); i++) {
         uint32_t rng = pinned[i].seed;
@@ -14492,6 +14495,7 @@ static void TestGauntletMapsEndInAHeroTheyCanShow(void) {
         {"civil_war", "UNIT_QUNARIDEFENDER"},
         {"lonely_path", "UNIT_KEEPERDESHANNA"},
         {"metas_ii", "UNIT_THEMADHERMIT"},
+        {"metas", "UNIT_PHANTASMALWARRIOR"},
     };
     for (int i = 0; i < (int)(sizeof(tops) / sizeof(tops[0])); i++) {
         const GauntletMap *map = GauntletMapFind(tops[i].map);
@@ -14528,6 +14532,9 @@ static void TestGauntletInfoListsEveryMilestone(void) {
     assert(strstr(text, "Accused of bringing a plague to the people of Wycome") == text);
     assert(strstr(text, "Round 12 - 30 gems\nRound 16 - "));
     assert(strstr(text, ">Keeper Deshanna</color>"));
+    GauntletInfoText(text, sizeof(text), GauntletMapFind("metas"));
+    assert(strstr(text, "Round 15 - ") && strstr(text, "500000 gold\nRound 20 - "));
+    assert(strstr(text, "Round 25 - 30 gems\nRound 30 - ") && strstr(text, ">Phantasmal Warrior</color>"));
     LocUnload();
     LocLoad(ORIGINAL_LOCALIZATION_DIR "/Loc_RUS_RU.txt");
 }
@@ -14636,7 +14643,7 @@ static void TestGauntletEventFollowsItsTimerAndRuns(void) {
     NexusGauntletLoad(&nexus);
     const NexusEvent *event = NexusEventAt(&nexus, NEXUS_GAUNTLET_EVENT);
     assert(event && NexusEventCount(&nexus) == 0 && NexusFindEvent(&nexus, "Gauntlet") == NEXUS_GAUNTLET_EVENT);
-    static const int full_run_energy[] = {200, 400, 75, 200};
+    static const int full_run_energy[] = {200, 400, 180, 75, 200};
     for (int i = 0; i < event->difficulty_count; i++) assert(event->difficulties[i].energy_cost == full_run_energy[i]);
     long long now = 5000000;
     assert(NexusEventScheduled(&nexus, &player, NEXUS_GAUNTLET_EVENT, now));
@@ -14653,7 +14660,7 @@ static void TestGauntletEventFollowsItsTimerAndRuns(void) {
     assert(NexusRunExpired(&nexus, &player, run, now + 2701));
     assert(NexusRunBlocking(&nexus, &player, NEXUS_GAUNTLET_EVENT) && !NexusRunBlocking(&nexus, &player, 0));
     nexus.active_event = NEXUS_GAUNTLET_EVENT;
-    static const int battle_energy[] = {10, 20, 5, 5};
+    static const int battle_energy[] = {10, 20, 6, 5, 5};
     for (nexus.active_difficulty = 0; nexus.active_difficulty < event->difficulty_count; nexus.active_difficulty++)
         assert(NexusSelectedEnergyCost(&nexus, &player) == battle_energy[nexus.active_difficulty]);
     nexus.active_difficulty = (int)(origins - GauntletCatalogGet()->maps);

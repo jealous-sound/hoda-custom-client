@@ -12,12 +12,13 @@ ENEMY_ROSTERS = (
     ROOT / "data/gauntlet_rosters.json",
 )
 FLAT_RESIST_STAT = "raw_damage_resist"
-EVIDENCED_AUTHENTICITIES = {"sourced", "level_inferred"}
+EVIDENCED_AUTHENTICITIES = {"sourced", "level_inferred", "squad_inferred"}
 CLI_DESCRIPTION = (
     "Check that no reconstructed enemy squad fields a hero whose aura resists a flat amount of every hit. 4.4.0 "
     "tuned those auras (1500 to 5000 damage per hit) for fortified late-game power that the reconstructed level "
-    "ladders never reach, so every hit on the heroes they cover lands for 1. Squads marked sourced, or level_inferred "
-    "when only the level is a guess, keep what the evidence shows."
+    "ladders never reach, so every hit on the heroes they cover lands for 1. Squads marked sourced, level_inferred "
+    "when only the level is a guess, or squad_inferred when the heroes come from the original loot list of the "
+    "battle, keep what the evidence shows."
 )
 
 
