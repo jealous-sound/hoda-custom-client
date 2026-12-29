@@ -6214,6 +6214,48 @@ static void TestQuestsEnterMapNeedsRosterRoom(void) {
     assert(q.dialog.kind == QUESTS_DIALOG_NONE && q.selected_event == 3 && q.selected_difficulty == 1);
 }
 
+static void TestQuestLadderDescriptionAddsTheEventRule(void) {
+    static Quests q;
+    static Nexus nexus;
+    static Player player;
+    if (loc.count == 0) LocLoad(ORIGINAL_LOCALIZATION_DIR "/Loc_RUS_RU.txt");
+    if (NexusEventCount(&nexus) == 0) NexusInitialize(&nexus, "data/nexus_maps.json");
+    char text[QUESTS_LADDER_DESCRIPTION_CAPACITY];
+    q = (Quests){.ladder_event = NexusFindEvent(&nexus, "Danarius")};
+    const char *rule = NexusGameChangerText(NexusEventGameChanger(&nexus, q.ladder_event));
+    QuestsLadderDescription(text, sizeof(text), &q, &nexus);
+    assert(TextIsEqual(text, TextFormat("<color=orange>%s</color>", rule)));
+    QuestsDescribeEvent(&q, q.ladder_event, "Nexus_Event_Danarius_Chase_Desc_Key");
+    QuestsLadderDescription(text, sizeof(text), &q, &nexus);
+    assert(strstr(text, LocGet("Nexus_Event_Danarius_Chase_Desc_Key")) == text);
+    assert(strstr(text, rule));
+
+    q.ladder_event = NexusFindEvent(&nexus, "WitchWilds");
+    const char *repeats_the_rule = LocGet("Nexus_Event_Witch_Of_The_Wilds_Gauntlet_Desc_Key");
+    QuestsDescribeEvent(&q, q.ladder_event, "Nexus_Event_Witch_Of_The_Wilds_Gauntlet_Desc_Key");
+    QuestsLadderDescription(text, sizeof(text), &q, &nexus);
+    int first_paragraph = QuestsFirstParagraphLength(repeats_the_rule);
+    assert(first_paragraph > 0 && first_paragraph < (int)strlen(repeats_the_rule));
+    assert(strncmp(text, repeats_the_rule, first_paragraph) == 0);
+    assert(!strstr(text, repeats_the_rule + first_paragraph));
+    assert(QuestsFirstParagraphLength("one\ntwo") == 3 && QuestsFirstParagraphLength("one") == 3);
+    assert(strstr(text, NexusGameChangerText(NexusEventGameChanger(&nexus, q.ladder_event))));
+
+    memset(&player, 0, sizeof(player));
+    assert(!QuestsLadderShowsExpiryNote(&nexus, &player, q.ladder_event));
+}
+
+static void TestQuestLadderRowsFitTheOriginalPanel(void) {
+    Rectangle panel = {170.0f, 73.8f, 940.0f, 597.0f};
+    Rectangle rows = QuestsLadderPart(panel, QUESTS_LADDER_ROWS);
+    Rectangle prompt = QuestsLadderPart(panel, QUESTS_LADDER_PROMPT);
+    assert(rows.x > panel.x && rows.x + rows.width < panel.x + panel.width);
+    assert(rows.y + rows.height < panel.y + panel.height);
+    assert(prompt.y + prompt.height <= rows.y);
+    Rectangle value = QuestsRowPart(rows, QUESTS_ROW_COST_VALUE);
+    assert(value.x + value.width < rows.x + rows.width);
+}
+
 static void TestNexusAwardGrantsHeroesAtTheRarityTheyShow(void) {
     static Player player;
     memset(&player, 0, sizeof(player));
@@ -8875,6 +8917,33 @@ static void TestDueStarGuaranteeTakesThePitySlot(void) {
             assert(StorePackSlotLowestStars(&grand, slot, 0) == STORE_LEGENDARY_STAR_MIN);
         }
     }
+}
+
+static void TestHiddenItemsShowTheTileOfTheirOwnRarity(void) {
+    Texture2D loaded[GUI_COUNT];
+    memcpy(loaded, gui_tex, sizeof(loaded));
+    for (int id = 0; id < GUI_COUNT; id++) gui_tex[id].id = (unsigned)id + 1;
+    int loaded_gear_icons = gear_icon_count;
+    unsigned mythic_gear = GUI_COUNT + 1;
+    gear_icons[gear_icon_count].texture = (Texture2D){.id = mythic_gear};
+    StrCopy(gear_icons[gear_icon_count].ref, sizeof(gear_icons[0].ref), "gui/gear/tex.shadow_gear_mythic.png");
+    gear_icon_count++;
+
+    assert(HeroRarityTile(RARITY_LEGENDARY).id == GUI_STORE_UNIT_RARITY_LEGENDARY + 1u);
+    assert(HeroRarityTile(RARITY_MYTHIC).id == GUI_STORE_UNIT_RARITY_MYTHIC + 1u);
+    assert(HeroRarityTile(RUNE_PRESTIGE_RARITY).id == GUI_STORE_UNIT_RARITY_MYTHIC + 1u);
+    assert(RuneRarityTile(RARITY_COMMON - 1).id == GUI_STORE_RUNE_RARITY_COMMON + 1u);
+    assert(RuneRarityTile(RARITY_MYTHIC).id == GUI_STORE_RUNE_RARITY_MYTHIC + 1u);
+    assert(RuneRarityTile(RUNE_PRESTIGE_RARITY).id == GUI_STORE_RUNE_RARITY_PRESTIGE + 1u);
+    assert(StoreRarityTile(STORE_KIND_GEAR, RARITY_MYTHIC).id == mythic_gear);
+    assert(StoreRarityTile(STORE_KIND_RUNE, RARITY_EPIC).id == GUI_STORE_RUNE_RARITY_EPIC + 1u);
+    assert(StoreRarityTile(STORE_KIND_HERO, RARITY_EPIC).id == GUI_STORE_UNIT_RARITY_EPIC + 1u);
+    assert(PortraitHiddenTile(RARITY_MYTHIC) == GUI_GALLERY_SHADOW_MYTHIC);
+    ExpeditionDrop gear_drop = {.kind = EXPEDITION_DROP_GEAR, .max_rarity = RARITY_MYTHIC};
+    assert(ExpeditionsDropIcon(&gear_drop).id == mythic_gear);
+
+    gear_icon_count = loaded_gear_icons;
+    memcpy(gui_tex, loaded, sizeof(loaded));
 }
 
 static void TestShippedStarGuaranteesWaitLongerThanThePity(void) {
@@ -15172,6 +15241,7 @@ int main(void) {
     TestStarGuaranteesRollOnlyTheirTiers();
     TestStarGuaranteesFireEveryNthPackAndDeferTheLesserOne();
     TestDueStarGuaranteeTakesThePitySlot();
+    TestHiddenItemsShowTheTileOfTheirOwnRarity();
     TestShippedStarGuaranteesWaitLongerThanThePity();
     TestStarGuaranteeCountersSurviveASave();
     TestAscendedHeroLoadsAboveTheOldLevelCap();
@@ -15216,6 +15286,8 @@ int main(void) {
     TestNexusRecapTapOpensOnlyARevealedHeroCard();
     TestMessagePopupBackArrowStraddlesTheTopLeftCorner();
     TestQuestsEnterMapNeedsRosterRoom();
+    TestQuestLadderDescriptionAddsTheEventRule();
+    TestQuestLadderRowsFitTheOriginalPanel();
     TestFactionDailiesOnlyAwardHeroesOfTheirFaction();
     TestTheWispDailyAwardsOnlyWispsLegendaryIncluded();
     TestLegendaryCowsDropOnlyFromTheHardestBossesAndRarely();

@@ -61,6 +61,7 @@
 #include "passive.c"
 #include "rune.c"
 #include "gear.c"
+#include "rarity_tiles.c"
 #include "hero_stars.c"
 #include "gallery.c"
 #include "mission.c"

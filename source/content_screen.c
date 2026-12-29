@@ -197,7 +197,7 @@ static void ContentArtUnload(ContentArt *art) {
 static void ContentArtLoad(ContentArt *art) {
     art->attempted = true;
     LocLoadPreferred();
-    art->splash = LoadingScreenTexture(LOADING_SCREEN_SPLASH);
+    art->splash = LoadingScreenSplashTexture();
     art->plate = LoadingScreenTexture(LOADING_SCREEN_PLATE);
     art->ring = LoadingScreenRingTexture();
     art->track = LoadingScreenTexture(CONTENT_TRACK_TEXTURE);

@@ -1655,6 +1655,7 @@ bool GameInitialize(Game *g) {
     g->map.effects = &g->battle;
     g->nexus.effects = &g->battle;
     NewsInitialize(&g->news, &g->nexus, "data/news_feed.json");
+    NewsDescribeEvents(&g->news, &g->nexus, &g->quests);
     NexusRecapInitialize(&g->nexus_recap);
     EnergyDialogInitialize(&g->energy_dialog);
     StaminaDialogInitialize(&g->stamina_dialog);

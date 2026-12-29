@@ -129,6 +129,7 @@ static const Rectangle STORE_LANDING_TILES[STORE_TILE_COUNT] = {
 #define STORE_5X_FEATURED_FRAME_OPENING                                                                                \
     ((Rectangle){29.0f / 512.0f, 55.0f / 1024.0f, 455.0f / 512.0f, 833.0f / 1024.0f})
 #define STORE_5X_FEATURED_FRAME_LABEL_BAR_CENTRE (954.0f / 1024.0f)
+#define STORE_5X_FEATURED_ART_ABOVE_LETTERING (940.0f / 1024.0f)
 
 typedef struct {
     Rectangle art;
@@ -2262,11 +2263,21 @@ static StoreTileLayout StoreTileLayoutIn5xFeaturedFrame(Rectangle rect) {
     return (StoreTileLayout){art, StoreTileLabelRect(rect, bar_centre - 0.5f * STORE_TILE_LABEL_HEIGHT)};
 }
 
+static void StoreDrawTileArt(const Store *store, int tile, Rectangle dst) {
+    Texture2D art = store->category_art[tile];
+    if (tile != STORE_TILE_FEATURED || !GuiTexFrom5x(GUI_STORE_CATEGORY_FEATURED)) {
+        StoreDrawTextureCover(art, dst, WHITE);
+        return;
+    }
+    Rectangle above_lettering = {0.0f, 0.0f, (float)art.width, art.height * STORE_5X_FEATURED_ART_ABOVE_LETTERING};
+    DrawTexturePro(art, above_lettering, dst, (Vector2){0}, 0.0f, WHITE);
+}
+
 static bool StoreDrawCategoryTile(
-    Store *store, Rectangle rect, Texture2D art, const char *label, Texture2D frame, Color tint, StoreTileLayout layout
+    Store *store, Rectangle rect, int tile, const char *label, Texture2D frame, Color tint, StoreTileLayout layout
 ) {
     bool hover = !StoreInputBlocked(store) && CheckCollisionPointRec(UiMouse(), rect);
-    StoreDrawTextureCover(art, layout.art, WHITE);
+    StoreDrawTileArt(store, tile, layout.art);
     UiDrawTexture(frame, rect, hover ? ColorBrightness(tint, 0.12f) : tint);
     StoreDrawCenteredFit(store->title_font, label, layout.label, STORE_TILE_LABEL_SIZE, (Color){244, 241, 225, 255});
     return StoreReleasedOn(store, rect);
@@ -2305,7 +2316,7 @@ static StoreAction StoreDrawLanding(Store *store) {
                 : StoreTileLayoutIn44Frame(
                       rect, featured ? STORE_TILE_LABEL_BOTTOM_OF_FEATURED_TILE : STORE_TILE_LABEL_BOTTOM_OF_SQUARE_TILE
                   );
-        if (StoreDrawCategoryTile(store, rect, store->category_art[tile], labels[tile], frame, tint, layout)) {
+        if (StoreDrawCategoryTile(store, rect, tile, labels[tile], frame, tint, layout)) {
             StoreEnterPage(store, targets[tile]);
             GuiSoundPlay(SND_UI_TAB);
             break;
@@ -2342,14 +2353,19 @@ static void StoreDrawBuyPrice(Store *store, StoreOffer offer, const Player *play
     UiDrawTexture(icon, (Rectangle){left + text_width + gap, middle - icon_size * 0.5f, icon_size, icon_size}, WHITE);
 }
 
-static Texture2D StoreRarityBackdrop(StorePackKind kind, int rarity) {
-    int tier = rarity < RARITY_COMMON ? 0 : (rarity > RARITY_LEGENDARY ? RARITY_LEGENDARY : rarity) - RARITY_COMMON;
-    if (kind != STORE_KIND_RUNE) return GuiTex(GUI_STORE_UNIT_RARITY_COMMON + tier);
-    return GuiTex(GUI_STORE_RUNE_RARITY_COMMON + tier);
+static Texture2D StoreRarityTile(StorePackKind kind, int rarity) {
+    switch (kind) {
+        case STORE_KIND_RUNE:
+            return RuneRarityTile(rarity);
+        case STORE_KIND_GEAR:
+            return GearRarityTile(rarity);
+        default:
+            return HeroRarityTile(rarity);
+    }
 }
 
 static void StoreDrawRarityIcon(StorePackKind kind, Rectangle rect, int rarity, Color tint) {
-    UiDrawTexture(StoreRarityBackdrop(kind, rarity), rect, tint);
+    UiDrawTexture(StoreRarityTile(kind, rarity), rect, tint);
 }
 
 static int StoreVoucherBulletCount(const StorePackDef *pack, const Player *player) {

@@ -263,7 +263,7 @@ static void TestALockedHeroShowsTheShadowTileOfItsFrame(void) {
     assert(PortraitHiddenTile(RARITY_COMMON) == GUI_GALLERY_SHADOW_COMMON);
     assert(PortraitHiddenTile(RARITY_EPIC) == GUI_GALLERY_SHADOW_EPIC);
     assert(PortraitHiddenTile(RARITY_LEGENDARY) == GUI_GALLERY_SHADOW_LEGENDARY);
-    assert(PortraitHiddenTile(RARITY_MYTHIC) == GUI_GALLERY_SHADOW_LEGENDARY);
+    assert(PortraitHiddenTile(RARITY_MYTHIC) == GUI_GALLERY_SHADOW_MYTHIC);
 }
 
 static void TestAPortraitOfAnotherSizeKeepsItsPaintedStars(void) {

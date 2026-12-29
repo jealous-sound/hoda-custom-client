@@ -1132,19 +1132,6 @@ typedef struct {
     int count;
 } NexusPreviews;
 
-static Texture2D NexusRarityPortrait(int rarity) {
-    static const GuiId portraits[] = {
-        GUI_STORE_UNIT_RARITY_COMMON,
-        GUI_STORE_UNIT_RARITY_UNCOMMON,
-        GUI_STORE_UNIT_RARITY_RARE,
-        GUI_STORE_UNIT_RARITY_EPIC,
-        GUI_STORE_UNIT_RARITY_LEGENDARY,
-    };
-    int last = (int)(sizeof(portraits) / sizeof(portraits[0])) - 1;
-    int index = rarity - RARITY_COMMON;
-    return GuiTex(portraits[index < 0 ? 0 : index > last ? last : index]);
-}
-
 static void NexusPreviewsAdd(NexusPreviews *previews, Texture2D texture, int count) {
     if (previews->count == NEXUS_PREVIEW_CAPACITY) return;
     previews->textures[previews->count] = texture;
@@ -1158,7 +1145,7 @@ static NexusPreviews NexusNodeChancePreviews(const Nexus *n, const NexusNode *no
         int rarity = node->reward_rarity[i];
         if (rarity < RARITY_COMMON || rarity > RARITY_MYTHIC || listed[rarity]) continue;
         listed[rarity] = true;
-        NexusPreviewsAdd(&previews, NexusRarityPortrait(rarity), 0);
+        NexusPreviewsAdd(&previews, HeroRarityTile(rarity), 0);
     }
     if (previews.count > 0 && node->potion_reward > 0) NexusPreviewsAdd(&previews, n->potion_icon, 0);
     return previews;
@@ -1168,7 +1155,7 @@ static NexusPreviews NexusEscrowUnitPreviews(const PlayerNexusRun *run) {
     NexusPreviews previews = {0};
     for (int rarity = RARITY_COMMON; rarity <= RARITY_MYTHIC; rarity++)
         if (run->escrow_units[rarity] > 0)
-            NexusPreviewsAdd(&previews, NexusRarityPortrait(rarity), run->escrow_units[rarity]);
+            NexusPreviewsAdd(&previews, HeroRarityTile(rarity), run->escrow_units[rarity]);
     return previews;
 }
 
@@ -1225,7 +1212,7 @@ static void NexusDrawLootFlight(const Nexus *n, const PlayerNexusRun *run, Recta
                   : flyer->kind == NEXUS_LOOT_POTIONS ? rows.potions
                                                       : rows.gold;
         if (t < 0.0f || t > flyer->duration || row < 0) continue;
-        Texture2D icon = flyer->kind == NEXUS_LOOT_HEROES    ? NexusRarityPortrait(flyer->rarity)
+        Texture2D icon = flyer->kind == NEXUS_LOOT_HEROES    ? HeroRarityTile(flyer->rarity)
                          : flyer->kind == NEXUS_LOOT_POTIONS ? n->potion_icon
                                                              : n->coin_icon;
         Rectangle target = gold_to_hud ? NexusHudGoldRect() : NexusLootIconRect(lore, row, rows.rows);
