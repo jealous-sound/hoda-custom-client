@@ -184,6 +184,7 @@ static void LoadingDrawBar(const LoadingBar *art, Rectangle root, int percent) {
 static void LoadingDrawPercent(Font font, Rectangle root, int percent) {
     char text[LOADING_PERCENT_TEXT_CAP];
     snprintf(text, sizeof(text), "%d%%", percent);
+    WindowHidePageProgress();
     Rectangle box = UiRect(
         root,
         LOADING_PERCENT_LABEL_X,

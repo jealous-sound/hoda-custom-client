@@ -77,6 +77,7 @@ var Module = {
     });
   }],
   hodLoaderWanted: true,
+  hodProgressDrawn: false,
   hodSetLoaderArt: function (art) {
     if (hodLoaderArt) URL.revokeObjectURL(hodLoaderArt);
     hodLoaderArt = URL.createObjectURL(art);
@@ -183,7 +184,7 @@ function hodWatchLoader(now) {
   if (hodStopped) return;
   var stalled = !(Module.hodFrameShown > 0) || now - Module.hodFrameShown > HOD_STALLED_FRAME_MS;
   var loading = Module.hodLoaderWanted || !(Module.hodFrameShown > 0);
-  var hidden = !(loading || stalled), text = loading ? hodLoadingText() : "";
+  var hidden = !(loading || stalled), text = loading && !Module.hodProgressDrawn ? hodLoadingText() : "";
   if (hodLoader.hidden !== hidden) hodLoader.hidden = hidden;
   if (hodStatus.textContent !== text) hodStatus.textContent = text;
   requestAnimationFrame(hodWatchLoader);

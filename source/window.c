@@ -58,6 +58,7 @@ typedef struct {
 static WindowFrame window_frame;
 static double window_frame_interval_milliseconds;
 static bool window_loader_wanted;
+static bool window_progress_drawn;
 static WindowTextField window_text_fields[WINDOW_TEXT_FIELD_CAP];
 static int window_text_field_count;
 static unsigned int window_typed_sequence;
@@ -67,7 +68,10 @@ EM_JS(int, WindowPageTurned, (void), { return Module.hodPageTurned ? 1 : 0; });
 EM_JS(int, WindowPageWidth, (void), { return Module.canvas.clientWidth; });
 EM_JS(int, WindowPageHeight, (void), { return Module.canvas.clientHeight; });
 EM_JS(double, WindowPageDensity, (void), { return window.devicePixelRatio || 1; });
-EM_JS(void, WindowPagePublishLoader, (int wanted), { Module.hodLoaderWanted = wanted !== 0; });
+EM_JS(void, WindowPagePublishLoader, (int wanted, int progress_drawn), {
+    Module.hodLoaderWanted = wanted !== 0;
+    Module.hodProgressDrawn = progress_drawn !== 0;
+});
 
 EM_JS(void, WindowPagePublishTextFields,
       (const float *boxes, int count, int focused, double field, const char *text, int masked, int digits_only,
@@ -133,6 +137,10 @@ static void WindowSetLoaderArt(Image ring) {
 static bool WindowShowPageLoader(void) {
     window_loader_wanted = true;
     return true;
+}
+
+static void WindowHidePageProgress(void) {
+    window_progress_drawn = true;
 }
 
 static void WindowOfferTextField(WindowTextField field) {
@@ -227,6 +235,7 @@ static void WindowBeginFrame(void) {
     BeginDrawing();
     window_frame_number++;
     window_loader_wanted = false;
+    window_progress_drawn = false;
     if (WindowFrameFit(&window_frame, GetRenderWidth(), GetRenderHeight()))
         glBindFramebuffer(GL_FRAMEBUFFER, window_frame.framebuffer);
 }
@@ -251,7 +260,7 @@ static void WindowEndFrame(void) {
         );
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
     }
-    WindowPagePublishLoader(window_loader_wanted);
+    WindowPagePublishLoader(window_loader_wanted, window_progress_drawn);
     WindowPublishTextFields();
     EndDrawing();
 }
@@ -314,6 +323,9 @@ static void WindowSetLoaderArt(Image ring) {
 
 static bool WindowShowPageLoader(void) {
     return false;
+}
+
+static void WindowHidePageProgress(void) {
 }
 
 static void WindowOfferTextField(WindowTextField field) {
