@@ -1,0 +1,49 @@
+{
+ "id": "UNIT_WYCOMECOUNCILMAN",
+ "based_on": "UNIT_FERELDANARL",
+ "character": {
+  "name": "Wycome Councilman",
+  "name_ru": "Советник из Викома",
+  "stars": 2,
+  "groups": [
+   "Nobility",
+   "Human",
+   "FreeMarches",
+   "Rogue"
+  ],
+  "groups_en": [
+   "Nobility",
+   "Humans",
+   "Free Marches",
+   "Rogues"
+  ],
+  "obtainable": false,
+  "original_rarity": "Legendary",
+  "equipped_rune": "aura_wycome_councilman",
+  "equipped_rune_text": "<color=green>+25% Health and Power for Warriors. +50% slow resist for allies. +35% power drain resist for Nobility. +25% damage resist. Absorbs AOE damage for allies if attacked.</color> <color=orange>More likely to attack the back row.</color>",
+  "speed": "Normal",
+  "specialties": [
+   "STUN",
+   "DEFENDER",
+   "FLANK",
+   "ATTACKROW",
+   "SLOW"
+  ],
+  "ability": {
+   "key": "attack_row_slow50_attacked_stun25column",
+   "text": "Attacks a row with 50% chance to slow, and 25% chance to stun a column.",
+   "target": "Row",
+   "mechanics": [
+    "ATTACK",
+    "STUN",
+    "SLOW"
+   ]
+  },
+  "target_weight": "",
+  "target_weight_text": ""
+ },
+ "stat_scale": {
+  "power": 0.44,
+  "health": 0.99
+ }
+}

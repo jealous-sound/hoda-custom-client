@@ -7,6 +7,19 @@
 #define HEROES_DETAILS_PLAQUE_ASPECT 4.44f
 #define HEROES_DETAILS_PLAQUE_HEIGHT 0.165f
 #define HEROES_DETAILS_PIP_GAP 2.2f
+#define HEROES_PULSE_PEAK_SCALE 1.15f
+#define HEROES_STAT_CONTAINER_ASPECT 3.7f
+#define HEROES_STAT_LABEL_ASPECT 3.5f
+#define HEROES_STAT_LABEL_SLACK (1.0f - HEROES_STAT_LABEL_ASPECT / HEROES_STAT_CONTAINER_ASPECT)
+#define HEROES_POWER_LABEL_X -0.57f
+#define HEROES_HEALTH_LABEL_X 0.06f
+#define HEROES_CRIT_LABEL_X -0.57f
+#define HEROES_POWER_PULSE_X -0.97f
+#define HEROES_HEALTH_PULSE_X -0.53f
+#define HEROES_CRIT_PULSE_X 0.0f
+#define HEROES_POWER_PULSE_SHIFT (HEROES_POWER_PULSE_X - HEROES_POWER_LABEL_X)
+#define HEROES_HEALTH_PULSE_SHIFT (HEROES_HEALTH_PULSE_X - HEROES_HEALTH_LABEL_X)
+#define HEROES_CRIT_PULSE_SHIFT (HEROES_CRIT_PULSE_X - HEROES_CRIT_LABEL_X)
 #define HEROES_GEAR_BUTTON_GAP 6.0f
 #define HEROES_GEAR_BUTTON_X (ROSTER_PANEL_WIDTH + HEROES_GEAR_BUTTON_GAP)
 #define HEROES_DRAG_THRESHOLD 51.0f
@@ -37,6 +50,14 @@ typedef enum {
 } HeroesButton;
 
 typedef struct {
+    bool shown;
+    bool levelled;
+    float gained_frac;
+    float level_pulse;
+    float crit_pulse;
+} HeroCardTraining;
+
+typedef struct {
     const Character *ch;
     FramedPortrait portrait;
     Texture2D coin;
@@ -49,6 +70,7 @@ typedef struct {
     int power, health, crit;
     float xp_frac;
     float desc_fs;
+    HeroCardTraining training;
     bool gallery_preview;
 } HeroCard;
 
@@ -956,7 +978,12 @@ static HeroesRichToken HeroesRichNextToken(const char *text, Color base) {
 
 #define HEROES_RICH_LINE_HEIGHT 1.25f
 
+static bool HeroesRichTrailsWord(const char *word, bool after_space) {
+    return !after_space && word[0] && strchr(",.!?:;)", word[0]);
+}
+
 static float HeroesRichLayout(Font font, const char *text, Rectangle r, float fs, Color base, bool draw) {
+    bool after_space = true;
     Color col = base;
     float x = 0.0f, y = 0.0f, spacing = 1.0f, line_h = fs * HEROES_RICH_LINE_HEIGHT;
     float space_w = MeasureTextEx(font, " ", fs, spacing).x;
@@ -967,6 +994,7 @@ static float HeroesRichLayout(Font font, const char *text, Rectangle r, float fs
         if (token.kind == HEROES_RICH_SPACE) {
             c += token.bytes;
             x += space_w;
+            after_space = true;
             continue;
         }
         if (token.kind == HEROES_RICH_NEWLINE) {
@@ -997,12 +1025,13 @@ static float HeroesRichLayout(Font font, const char *text, Rectangle r, float fs
         word[n] = '\0';
         c += n;
         float w = MeasureTextEx(font, word, fs, spacing).x;
-        if (x > 0.0f && x + w > r.width) {
+        if (x > 0.0f && x + w > r.width && !HeroesRichTrailsWord(word, after_space)) {
             x = 0.0f;
             y += line_h;
         }
         if (draw) DrawTextEx(font, word, (Vector2){r.x + x, r.y + y}, fs, spacing, col);
         x += w;
+        after_space = false;
     }
     return y + line_h;
 }
@@ -1069,6 +1098,17 @@ static void HeroesDrawDetailsHead(const HeroCard *card, Rectangle bounds) {
     HeroesDrawFitted(font, HeroRarityName(card->ch), rarity, 18.0f * scale, HeroRarityColor(card->ch));
 }
 
+static float HeroesPulseScale(float pulse) {
+    return 1.0f + (HEROES_PULSE_PEAK_SCALE - 1.0f) * pulse;
+}
+
+static Rectangle HeroesPulseRect(Rectangle rect, float pulse, float shift) {
+    float scale = HeroesPulseScale(pulse);
+    Rectangle grown = UiRect(rect, 0.5f, 0.5f, rect.width * scale, rect.height * scale);
+    grown.x += rect.width * HEROES_STAT_LABEL_SLACK * shift * pulse;
+    return grown;
+}
+
 static void HeroesDrawDetailsLevel(const HeroCard *card, Rectangle body) {
     Font font = GuiFont(FNT_COOL);
     float scale = HeroesDetailsScale(body);
@@ -1077,7 +1117,7 @@ static void HeroesDrawDetailsLevel(const HeroCard *card, Rectangle body) {
     char text[16];
     snprintf(text, sizeof(text), "%d", card->level);
     float size = UiFitTextSize(font, text, 40.0f * scale, 1.0f, badge.width * HEROES_LEVEL_BADGE_TEXT_WIDTH);
-    UiDrawTextCentered(font, text, badge, size, WHITE);
+    UiDrawTextCentered(font, text, badge, size * HeroesPulseScale(card->training.level_pulse), WHITE);
     if (card->max_level <= 0) return;
     Rectangle max_level = HeroesDetailsPart(body, HEROES_DETAILS_MAX_LEVEL);
     snprintf(text, sizeof(text), "/%d", card->max_level);
@@ -1107,16 +1147,24 @@ static void HeroesDrawDetailsTier(const HeroCard *card, Rectangle body) {
     UiDrawTextRight(font, current, area, size, WHITE);
 }
 
+static void HeroesDrawXpFill(GuiId texture, Rectangle bar, float fraction) {
+    if (fraction <= 0.0f) return;
+    Texture2D fill = GuiTex(texture);
+    Rectangle src = {0, 0, fill.width * fraction, fill.height};
+    Rectangle dst = {bar.x, bar.y, bar.width * fraction, bar.height};
+    DrawTexturePro(fill, src, dst, (Vector2){0, 0}, 0.0f, WHITE);
+}
+
+static bool HeroesShowsMaxedLabel(const HeroCard *card) {
+    return !card->gallery_preview && !card->training.levelled && card->max_level > 0 && card->level >= card->max_level;
+}
+
 static void HeroesDrawDetailsXp(const HeroCard *card, Rectangle body) {
     Rectangle bar = HeroesDetailsPart(body, HEROES_DETAILS_XP_BAR);
     UiDrawTexture(GuiTex(GUI_DETAILS_BAR), bar, (Color){62, 62, 62, 255});
-    if (card->xp_frac > 0.0f) {
-        Texture2D fill = GuiTex(GUI_CARD_BAR_FILL);
-        Rectangle src = {0, 0, fill.width * card->xp_frac, fill.height};
-        Rectangle dst = {bar.x, bar.y, bar.width * card->xp_frac, bar.height};
-        DrawTexturePro(fill, src, dst, (Vector2){0, 0}, 0.0f, WHITE);
-    }
-    if (!card->gallery_preview && card->max_level > 0 && card->level >= card->max_level)
+    if (card->training.shown) HeroesDrawXpFill(GUI_CONSUME_BAR_NEW, bar, card->training.gained_frac);
+    HeroesDrawXpFill(GUI_CARD_BAR_FILL, bar, card->xp_frac);
+    if (HeroesShowsMaxedLabel(card))
         HeroesDrawFitted(GuiFont(FNT_MENU), LocGet("CONSUME_PROGRESS_BAR_MAXED"), bar, bar.height * 0.8f, WHITE);
 }
 
@@ -1128,11 +1176,13 @@ static void HeroesDrawDetailsStats(const HeroCard *card, Rectangle body) {
     const struct {
         Texture2D icon;
         const char *text;
+        float pulse;
+        float pulse_shift;
     } stats[] = {
-        {GuiTex(GUI_DETAILS_POWER), power},
-        {GuiTex(GUI_DETAILS_HEALTH), health},
-        {GuiTex(GUI_DETAILS_CRIT), crit},
-        {card->init_icon, card->speed},
+        {GuiTex(GUI_DETAILS_POWER), power, card->training.level_pulse, HEROES_POWER_PULSE_SHIFT},
+        {GuiTex(GUI_DETAILS_HEALTH), health, card->training.level_pulse, HEROES_HEALTH_PULSE_SHIFT},
+        {GuiTex(GUI_DETAILS_CRIT), crit, card->training.crit_pulse, HEROES_CRIT_PULSE_SHIFT},
+        {card->init_icon, card->speed, 0.0f, 0.0f},
     };
     Font font = GuiFont(FNT_MENU);
     float scale = HeroesDetailsScale(body);
@@ -1141,7 +1191,13 @@ static void HeroesDrawDetailsStats(const HeroCard *card, Rectangle body) {
         float icon = 35.5f * scale;
         UiDrawTexture(stats[i].icon, (Rectangle){cell.x, cell.y + (cell.height - icon) * 0.5f, icon, icon}, WHITE);
         float size = UiFitTextSize(font, stats[i].text, 26.0f * scale, 1.0f, cell.width - icon * 1.1f);
-        UiDrawTextRight(font, stats[i].text, cell, size, HEROES_DETAILS_WHITE);
+        UiDrawTextRight(
+            font,
+            stats[i].text,
+            HeroesPulseRect(cell, stats[i].pulse, stats[i].pulse_shift),
+            size * HeroesPulseScale(stats[i].pulse),
+            HEROES_DETAILS_WHITE
+        );
     }
 }
 

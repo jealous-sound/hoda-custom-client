@@ -2683,6 +2683,18 @@ static void StoreDrawTimerBanner(Store *store, Rectangle cell, long long seconds
     StoreDrawCenteredFit(store->body_font, StoreShortTime(seconds), text, banner.height * 0.62f, WHITE);
 }
 
+static TutorialAnchor StoreTutorialCard(const StorePackDef *pack) {
+    if (!strcmp(pack->id, TUTORIAL_SOLDIER_PACK_ID)) return TUTORIAL_ANCHOR_STORE_SOLDIER_CARD;
+    if (!strcmp(pack->id, TUTORIAL_CHAMPION_PACK_ID)) return TUTORIAL_ANCHOR_STORE_CHAMPION_CARD;
+    return TUTORIAL_ANCHOR_NONE;
+}
+
+static bool StoreTutorialSpotlightsAnotherCard(const StorePackDef *pack) {
+    bool spotlit = TutorialSpotlights(TUTORIAL_ANCHOR_STORE_SOLDIER_CARD) ||
+                   TutorialSpotlights(TUTORIAL_ANCHOR_STORE_CHAMPION_CARD);
+    return spotlit && !TutorialSpotlights(StoreTutorialCard(pack));
+}
+
 static void StorePublishTutorialAnchors(const StorePackDef *pack, Rectangle cell, Rectangle buy) {
     if (!strcmp(pack->id, TUTORIAL_SOLDIER_PACK_ID)) {
         TutorialAnchorSet(TUTORIAL_ANCHOR_STORE_SOLDIER_CARD, cell);
@@ -2721,6 +2733,8 @@ static bool StoreDrawPackCard(
     StoreDrawCardFrame(store, StoreCellPart(cell, STORE_CELL_CARD), pack->gold_frame);
 
     Rectangle top = StoreCellPart(cell, STORE_CELL_HEADER);
+    if (TutorialSpotlights(StoreTutorialCard(pack)))
+        TutorialDrawGlow(GUI_FTUE_GLOW_PACK_HEADER, UiRect(top, 0.5f, 0.5f, 1.055f, 1.25f));
     StoreDrawPackHeader(pack, top);
     StoreDrawCenteredFit(
         store->title_font,
@@ -2746,6 +2760,7 @@ static bool StoreDrawPackCard(
     StorePublishTutorialAnchors(pack, cell, buy);
     bool clicked = ButtonDrawEx(&store->buy[pack_index], buy, !StoreInputBlocked(store) && in_viewport);
     StoreDrawBuyPrice(store, StoreActiveOffer(pack, player), player, buy);
+    if (StoreTutorialSpotlightsAnotherCard(pack)) TutorialDrawDim(cell);
 
     if (in_viewport && StoreReleasedOn(store, StoreCellPart(cell, STORE_CELL_TAP_AREA))) {
         store->info_pack = show_info ? -1 : pack_index;
@@ -3553,10 +3568,7 @@ static void StoreDrawPackBonus(const Store *store, Texture2D icon, int rarity, i
     );
 }
 
-static StoreAction StoreDrawResult(Store *store, Player *player, Heroes *heroes) {
-    HeroCard *card = StoreCurrentCard(store, heroes);
-    bool last = store->reveal_index + 1 >= store->result_count;
-    if (card && store->result_time >= 0.08f) HeroesDrawDetailsAt(card, (Rectangle){17.0f, 91.0f, 433.0f, 555.0f});
+static void StoreDrawPackBonuses(const Store *store, bool last) {
     int first_bonus = store->reveal_index;
     int shown_until = last ? store->pack_bonus_count : first_bonus + 1;
     if (shown_until > store->pack_bonus_count) shown_until = store->pack_bonus_count;
@@ -3566,13 +3578,19 @@ static StoreAction StoreDrawResult(Store *store, Player *player, Heroes *heroes)
         int position = b - first_bonus;
         if (bonus.rune) {
             const RuneDef *rune = RuneDefAt(bonus.def);
+            Rectangle slot = StoreFromRightEdge(STORE_PACK_RUNE_RECT);
+            if (position == 0 && TutorialSpotlights(TUTORIAL_ANCHOR_PACK_RUNE))
+                TutorialDrawGlow(GUI_FTUE_GLOW_RUNE, HudFitRect(slot, 0.5f, 0.5f, 1.1f, 1.1f, 0.828f));
             StoreDrawPackBonus(store, RuneIconLoad(rune->icon), rune->rarity, position);
-            if (position == 0) TutorialAnchorSet(TUTORIAL_ANCHOR_PACK_RUNE, StoreFromRightEdge(STORE_PACK_RUNE_RECT));
+            if (position == 0) TutorialAnchorSet(TUTORIAL_ANCHOR_PACK_RUNE, slot);
         } else {
             const GearDef *gear = GearDefAt(bonus.def);
             StoreDrawPackBonus(store, GearIconLoad(gear), gear->rarity, position);
         }
     }
+}
+
+static StoreAction StoreDrawResultControls(Store *store, Player *player, Heroes *heroes, bool last) {
     bool squad = StoreDrawResultNavigation(store, last);
 
     bool interactive = !StoreInputBlocked(store);
@@ -3614,6 +3632,16 @@ static StoreAction StoreDrawResult(Store *store, Player *player, Heroes *heroes)
     if (again && StoreRequestPurchase(store, player, heroes, store->selected_pack)) return STORE_ACTION_PURCHASED;
     StoreDrawToast(store);
     return STORE_ACTION_NONE;
+}
+
+static StoreAction StoreDrawResult(Store *store, Player *player, Heroes *heroes) {
+    HeroCard *card = StoreCurrentCard(store, heroes);
+    bool last = store->reveal_index + 1 >= store->result_count;
+    if (card && store->result_time >= 0.08f) HeroesDrawDetailsAt(card, (Rectangle){17.0f, 91.0f, 433.0f, 555.0f});
+    StoreAction action = StoreDrawResultControls(store, player, heroes, last);
+    if (TutorialSpotlights(TUTORIAL_ANCHOR_PACK_RUNE)) TutorialDrawDim(UiRoot());
+    StoreDrawPackBonuses(store, last);
+    return action;
 }
 
 static void StoreFormatPackName(char *out, size_t size, const char *format, const char *name) {

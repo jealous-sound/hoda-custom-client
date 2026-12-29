@@ -84,14 +84,110 @@ CREATURE_FAMILY_TOKENS = (
 )
 
 SEMANTIC_FAMILY_DONORS = {
-    "UNIT_HUNTERSHADEDRACOLISK": "UNIT_WYVERN",
-    "UNIT_SHARPTAILDRACOLISK": "UNIT_WYVERN",
-    "UNIT_PRIMAL-TRAINEDLONGMADRACOLISK": "UNIT_WYVERN",
-    "UNIT_MOUNTAINDRACOLISK": "UNIT_WYVERN",
-    "UNIT_WILDHART": "UNIT_GOLDENHALLA",
-    "UNIT_ZITHER": "UNIT_MARYDEN",
+    "UNIT_GUARDIANOFMYTHAL": "UNIT_HIGHDRAGON",
+    "UNIT_HIVERNAL": "UNIT_HAKKONWINTERSBREATH",
+    "UNIT_HUNTERHORNSHRIKE": "UNIT_HIGHDRAGON",
     "UNIT_SPIRITOFSHARTAN": "UNIT_ABELAS",
+    "UNIT_WILDHART": "UNIT_GOLDENHALLA",
 }
+
+MODEL_DONORS = {
+    "UNIT_CARESS": "UNIT_DESIREDEMON",
+    "UNIT_GHOSTOFTHESPIRE": "UNIT_SPIRITOFCOLE",
+    "UNIT_HEROOFRIVERDANE": "UNIT_LOGHAINMACTIR",
+    "UNIT_LIBRARIAN": "UNIT_NIGHTMAREASPECT",
+    "UNIT_MAFERATH": "UNIT_CHASINDGENERAL",
+}
+
+BODY_DONORS = {
+    "UNIT_ALPHAGOAT": "UNIT_AVVARGOATLEGENDARY",
+    "UNIT_AUGUSTRAM": "UNIT_AVVARGOATLEGENDARY",
+    "UNIT_AVVARWARNUG": "UNIT_AVVARGOATLEGENDARY",
+    "UNIT_BLIGHTEDFENNEC": "UNIT_FENNEC",
+    "UNIT_DRUFFALO": "UNIT_BRONTO",
+    "UNIT_ENVYDEMON": "UNIT_TERROR",
+    "UNIT_FORESTSPIRIT": "UNIT_LADYOFTHEFOREST",
+    "UNIT_FORGEMASTER": "UNIT_TEMPLARARCHER",
+    "UNIT_GALLOWSGUARDIAN": "UNIT_GATEGUARDIAN",
+    "UNIT_GIBBERINGHORROR": "UNIT_DEEPSTALKERMATRIARCH",
+    "UNIT_GREATERFROSTBACKELK": "UNIT_HALLA",
+    "UNIT_GURN": "UNIT_BRONTO",
+    "UNIT_KITTY": "UNIT_SERPOUNCE-A-LOT",
+    "UNIT_THADDEUSGIGANTUSCRUMBUM": "UNIT_STONEGOLEM",
+    "UNIT_THEDARKTHEURGE": "UNIT_SHAHWYRD",
+    "UNIT_THEFORMLESSONE": "UNIT_RIFTWRAITH",
+    "UNIT_THEHIGHESTONE": "UNIT_DESPAIRDEMON",
+    "UNIT_TORPOR": "UNIT_SHAHWYRD",
+    "UNIT_WRYME": "UNIT_PRIDEDEMON",
+}
+
+RELATIVE_DONORS = {
+    **{unit: ("model_match", donor) for unit, donor in MODEL_DONORS.items()},
+    **{unit: ("body_match", donor) for unit, donor in BODY_DONORS.items()},
+}
+RELATIVE_REASONS = {
+    "model_match": "5.4.4 prefab built from the model of this hero",
+    "body_match": "5.4.4 prefab with the skeleton or animations of this hero",
+}
+
+EFFECTS_NAMED_AFTER_HERO = {
+    "UNIT_ARCANEGARRETTHAWKE": "vfx_garretthawke_pre",
+    "UNIT_ARCANEMARIANHAWKE": "fx_marianhawke_pre",
+    "UNIT_BATTLEMASTERGARRETTHAWKE": "vfx_garretthawke_pre",
+    "UNIT_BATTLEMASTERMARIANHAWKE": "fx_marianhawke_pre",
+    "UNIT_DALISHBANNER": "fx_banner_pre",
+    "UNIT_FADE-TOUCHEDLURKER": "fx_lurker_pre",
+    "UNIT_FERELDENBANNER": "fx_banner_pre",
+    "UNIT_GAMORDANSTORMRIDERDRAGONLING": "vfx_gamordanstormrider_pre",
+    "UNIT_GRANDENCHANTERVIVIENNE": "vfx_grandenchantervivienne_pre",
+    "UNIT_GREATDRAGON": "vfx_greatdragonfire_pre",
+    "UNIT_GREYWARDENBANNER": "fx_banner_pre",
+    "UNIT_HUNTERSHADEDRACOLISK": "fx_huntershadedracolisk_pre",
+    "UNIT_ICEGIANT": "fx_icegiant_pre",
+    "UNIT_INQUISITORAMERIDAN": "fx_inquisitorameridan_pre",
+    "UNIT_KALTENZAHN": "vfx_kaltenzahn_pre",
+    "UNIT_KALTENZAHNDRAGONLING": "vfx_kaltenzahn_pre",
+    "UNIT_LADYSEEKERCASSANDRA": "fx_ladyseekercassandra_pre",
+    "UNIT_LILY": "fx_lily_pre",
+    "UNIT_LURKER": "fx_lurker_pre",
+    "UNIT_MOUNTAINDRACOLISK": "fx_mountaindracolisk_pre",
+    "UNIT_NIGHTMARE": "vfx_nightmare_demon_attack",
+    "UNIT_ORLESIANBANNER": "fx_banner_pre",
+    "UNIT_PARVOLLENBANNER": "fx_banner_pre",
+    "UNIT_PRIMAL-TRAINEDLONGMADRACOLISK": "fx_primaldracolisk_pre",
+    "UNIT_PROFANE": "fx_profane_pre",
+    "UNIT_REINDEERMABARI": "fx_reindeermabari_pre",
+    "UNIT_SABOTEURGARRETTHAWKE": "vfx_garretthawke_pre",
+    "UNIT_SABOTEURMARIANHAWKE": "fx_marianhawke_pre",
+    "UNIT_SHARPTAILDRACOLISK": "fx_sharptaildracolisk_pre",
+    "UNIT_STONEJAW": "vfx_stonejaw_pre",
+    "UNIT_TEMPLARBANNER": "fx_banner_pre",
+    "UNIT_TEVINTERBANNER": "fx_banner_pre",
+    "UNIT_THEMADHERMIT": "fx_madhermit_imp_pre",
+    "UNIT_TITANHEARTGUARDIAN": "fx_titan_attack_pre",
+    "UNIT_VAEA": "fx_vaea_pre",
+    "UNIT_WINTERSENDHARLEQUIN": "fx_wintersendharlequin_pre",
+    "UNIT_WINTERSENDVIVIENNE": "vfx_wintersendvivienne_pre",
+    "UNIT_ZITHER": "fx_zither_pre",
+}
+
+EXPORTED_JAW = "HighDragon_Jaw"
+DRAGONLING_JAW_MUZZLE = ((-31.9264, 44.3725, 0.4115), (0.62977, -0.322092, -0.630416, -0.319722))
+WIDE_JAW_MUZZLE = ((-39.2041, 39.6577, 0.42), (0.652536, -0.273037, -0.653, -0.270626))
+EXPORTED_JAW_MUZZLES = {
+    "UNIT_GAMORDANSTORMRIDERDRAGONLING": DRAGONLING_JAW_MUZZLE,
+    "UNIT_GREATDRAGON": ((3.0907, -9.0681, -0.0084), (0.685146, -0.17486, -0.685145, -0.17486)),
+    "UNIT_GREATERMISTRALDRAGONLING": DRAGONLING_JAW_MUZZLE,
+    "UNIT_GUARDIANOFMYTHAL": WIDE_JAW_MUZZLE,
+    "UNIT_HIVERNAL": WIDE_JAW_MUZZLE,
+    "UNIT_HUNTERHORNSHRIKE": WIDE_JAW_MUZZLE,
+    "UNIT_KALTENZAHN": ((-43.0, 31.0, 10.0), (0.685005, -0.218128, -0.653974, -0.235599)),
+    "UNIT_KALTENZAHNDRAGONLING": ((-53.0, 20.0, -47.0), (0.666339, -0.269822, -0.634063, -0.284872)),
+    "UNIT_STONEJAW": ((-62.0, 3.0, 0.0), (0.652536, -0.273037, -0.653, -0.270626)),
+    "UNIT_VINSOMERDRAGONLING": DRAGONLING_JAW_MUZZLE,
+}
+EXPORTED_INSTRUMENT_MUZZLES = {"UNIT_ZITHER"}
+SERIALIZED_PROJECTILE_SPEED = 8.0
 
 IDENTITY_STOP_WORDS = {
     "and",
@@ -257,13 +353,18 @@ def transform_of(game_object: Any) -> Any:
     raise ValueError("gameobject_has_no_transform")
 
 
-def rotate_forward_to_gltf(rotation: Any) -> list[float]:
-    x, y, z, w = rotation.x, -rotation.y, -rotation.z, rotation.w
+def rotate_forward_to_gltf(rotation: tuple[float, ...]) -> list[float]:
+    x, y, z, w = rotation[0], -rotation[1], -rotation[2], rotation[3]
     return [
         round(2.0 * (x * z + w * y), 4),
         round(2.0 * (y * z - w * x), 4),
         round(1.0 - 2.0 * (x * x + y * y), 4),
     ]
+
+
+def muzzle_anchor(bone: str, position: tuple[float, ...], rotation: tuple[float, ...]) -> dict[str, Any]:
+    x, y, z = (round(value / UNITY_BONE_UNITS_PER_MODEL_UNIT, 4) for value in (-position[0], *position[1:]))
+    return {"bone": bone, "offset": [x, y, z], "forward": rotate_forward_to_gltf(rotation)}
 
 
 def breath_muzzle_anchor(environment: Any, path_id: int) -> dict[str, Any] | None:
@@ -279,16 +380,12 @@ def breath_muzzle_anchor(environment: Any, path_id: int) -> dict[str, Any] | Non
     bone_name = bone.m_GameObject.read().m_Name
     if not bone_name.endswith(BREATH_MUZZLE_PARENT_SUFFIX):
         return None
-    position = muzzle.m_LocalPosition
-    return {
-        "bone": bone_name,
-        "offset": [
-            round(-position.x / UNITY_BONE_UNITS_PER_MODEL_UNIT, 4),
-            round(position.y / UNITY_BONE_UNITS_PER_MODEL_UNIT, 4),
-            round(position.z / UNITY_BONE_UNITS_PER_MODEL_UNIT, 4),
-        ],
-        "forward": rotate_forward_to_gltf(muzzle.m_LocalRotation),
-    }
+    position, rotation = muzzle.m_LocalPosition, muzzle.m_LocalRotation
+    return muzzle_anchor(
+        bone_name,
+        (position.x, position.y, position.z),
+        (rotation.x, rotation.y, rotation.z, rotation.w),
+    )
 
 
 def extract_prefab(prefab: str, cab_path: str, unitypy: Any) -> dict[str, Any]:
@@ -456,16 +553,13 @@ def catalog_hint_donor(
     return prefab, source_unit, source_tier, matched
 
 
-def approved_family_donor(
-    character: dict[str, Any],
+def serialized_donor(
+    source_unit: str,
     tier: str,
     profiles: dict[str, dict[str, Any]],
     profile_owners: dict[str, list[tuple[str, str]]],
 ) -> tuple[str, str, str]:
 
-    source_unit = SEMANTIC_FAMILY_DONORS.get(character["id"])
-    if not source_unit:
-        raise RuntimeError(f"no approved serialized VFX donor for {character['id']}")
     wanted_index = TIERS.index(tier)
     candidates: list[tuple[int, int, str, str]] = []
     for prefab, owners in profile_owners.items():
@@ -493,6 +587,20 @@ def fallback_action_type(vfx_type: int, target: str) -> int:
     if vfx_type == 0:
         return 5 if target == "All" else 1
     return 4 if target == "All" else 2
+
+
+def named_effect_wire(unit_id: str, target: str) -> dict[str, Any]:
+    vfx_type = 2 if unit_id in EXPORTED_JAW_MUZZLES or unit_id in EXPORTED_INSTRUMENT_MUZZLES else 1
+    return {
+        "ability_type": fallback_action_type(vfx_type, target),
+        "vfx_type": vfx_type,
+        "ability": EFFECTS_NAMED_AFTER_HERO[unit_id],
+        "impact": None,
+        "muzzle": None,
+        "sustained": None,
+        "projectile_speed": SERIALIZED_PROJECTILE_SPEED,
+        "cone_delay": 0.0,
+    }
 
 
 def noncombat_fallback_wire(target: str) -> dict[str, Any]:
@@ -643,6 +751,31 @@ def build_manifest(
                         family=family,
                         reason="reference prefab was renamed; using the exported model family",
                     )
+                elif unit_id in EFFECTS_NAMED_AFTER_HERO:
+                    binding = with_metadata(
+                        named_effect_wire(unit_id, character["ability"]["target"]),
+                        provenance="effect_name_match",
+                        requested=wanted,
+                        source_prefab=wanted,
+                        source_tier=tier,
+                        family=family,
+                        reason="5.4.4 effect named after this hero",
+                    )
+                elif unit_id in RELATIVE_DONORS:
+                    provenance, relative = RELATIVE_DONORS[unit_id]
+                    donor, source_unit, source_tier = serialized_donor(relative, tier, profiles, profile_owners)
+                    wire = dict(profiles[donor])
+                    wire["ability_type"] = fallback_action_type(wire["vfx_type"], character["ability"]["target"])
+                    binding = with_metadata(
+                        wire,
+                        provenance=provenance,
+                        requested=wanted,
+                        source_prefab=donor,
+                        source_tier=source_tier,
+                        source_unit=source_unit,
+                        family=family,
+                        reason=RELATIVE_REASONS[provenance],
+                    )
                 else:
                     hinted = catalog_hint_donor(
                         character,
@@ -684,12 +817,15 @@ def build_manifest(
                             ),
                         )
                     else:
-                        if family in donors:
+                        if family in donors and unit_id not in SEMANTIC_FAMILY_DONORS:
                             donor = donors[family]
                             source_unit, source_tier = sorted(profile_owners[donor])[0]
                         else:
-                            donor, source_unit, source_tier = approved_family_donor(
-                                character,
+                            approved = SEMANTIC_FAMILY_DONORS.get(unit_id)
+                            if not approved:
+                                raise RuntimeError(f"no approved serialized VFX donor for {unit_id}")
+                            donor, source_unit, source_tier = serialized_donor(
+                                approved,
                                 tier,
                                 profiles,
                                 profile_owners,
@@ -708,6 +844,8 @@ def build_manifest(
                             family=family,
                             reason=unavailable.get(wanted, "serialized family prefab unavailable"),
                         )
+            if unit_id in EXPORTED_JAW_MUZZLES and binding["vfx_type"] == 2:
+                binding["muzzle_anchor"] = muzzle_anchor(EXPORTED_JAW, *EXPORTED_JAW_MUZZLES[unit_id])
             counts[binding["provenance"]] += 1
             tier_bindings[tier] = binding
 

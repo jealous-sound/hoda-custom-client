@@ -770,9 +770,17 @@ static unsigned SimHeroFactionMask(const Character *ch) {
     return ch->giant ? 0 : SimFactionMask(ch->faction);
 }
 
-static bool SimHasAdvantage(unsigned attacker, unsigned target) {
+static unsigned SimFirstFaction(unsigned factions) {
+    return factions & (~factions + 1u);
+}
+
+static unsigned SimWinningFactions(unsigned attacker, unsigned target) {
     unsigned ror4 = ((target >> 1) | (target << 3)) & 15u;
-    return (attacker & ror4) != 0;
+    return attacker & ror4;
+}
+
+static bool SimHasAdvantage(unsigned attacker, unsigned target) {
+    return SimWinningFactions(attacker, target) != 0;
 }
 
 static bool SimHasSpec(const Character *ch, Specialty spec) {
@@ -878,7 +886,7 @@ SimUnitsFormationBonus(SimUnit *units, int side, unsigned *faction, float *bonus
     }
     if (count < 4 || mask == 0) return;
 
-    *faction = mask & (~mask + 1u);
+    *faction = SimFirstFaction(mask);
     *bonus_pct = roundf(bonus * 1000.0f) / 10.0f;
     for (int slot = 0; slot < SQUAD_SLOT_COUNT; slot++) {
         SimUnit *u = &units[side * SQUAD_SLOT_COUNT + slot];

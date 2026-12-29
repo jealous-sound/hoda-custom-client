@@ -490,8 +490,55 @@ static void BpShowResisted(BattlePlay *bp, int msg_slot) {
     damage->bonus_color = white;
 }
 
+static const char *BpFactionFx(unsigned faction) {
+    switch (faction) {
+        case 1u:
+            return BATTLE_FX[BATTLE_FX_FACTION_BLACK];
+        case 4u:
+            return BATTLE_FX[BATTLE_FX_FACTION_RED];
+        case 8u:
+            return BATTLE_FX[BATTLE_FX_FACTION_BLUE];
+        default:
+            return BATTLE_FX[BATTLE_FX_FACTION_OTHER];
+    }
+}
+
+static Vector3 BpUnitRootAboveFeet(void) {
+    return (Vector3){0, BATTLE_MARKER_Y - BattleFeetY(1.0f), 0};
+}
+
+static void BpBurstFactionFx(Battle *b, unsigned faction, int side, int slot) {
+    BattleFxUnitBurst(b, BpFactionFx(faction), side, slot, BpUnitRootAboveFeet());
+}
+
+static GuiId BpDamageIcon(unsigned winning_faction, bool crit) {
+    switch (winning_faction) {
+        case 1u:
+            return crit ? GUI_MSG_CRIT_BLACK : GUI_MSG_DAMAGE_BLACK;
+        case 2u:
+            return crit ? GUI_MSG_CRIT_WHITE : GUI_MSG_DAMAGE_WHITE;
+        case 4u:
+            return crit ? GUI_MSG_CRIT_RED : GUI_MSG_DAMAGE_RED;
+        case 8u:
+            return crit ? GUI_MSG_CRIT_BLUE : GUI_MSG_DAMAGE_BLUE;
+        default:
+            return crit ? GUI_MSG_CRIT : GUI_MSG_DAMAGE;
+    }
+}
+
+static unsigned BpWinningFaction(const BattleSim *sim, const BattleSimAction *a, const BattleSimTarget *t) {
+    if (a->actor < 0 || t->health_faction_delta >= 0) return 0;
+    return SimFirstFaction(SimWinningFactions(sim->units[a->actor].faction, sim->units[t->unit].faction));
+}
+
+static void BpBurstWinningFactions(Battle *b, int actor, unsigned factions) {
+    for (unsigned left = factions; left; left &= left - 1u)
+        BpBurstFactionFx(b, SimFirstFaction(left), actor / SQUAD_SLOT_COUNT, actor % SQUAD_SLOT_COUNT);
+}
+
 static void BpApplyAction(BattlePlay *bp, Battle *b, const BattleSimAction *a) {
     int resisted_slot = -1;
+    unsigned factions_won = 0;
     const Color red = {232, 43, 43, 255};
     const Color white = {245, 244, 238, 255};
     const char *cursed = LocGet("HODA_HEALTHPOWER_CURSED_DEBUFF");
@@ -517,11 +564,13 @@ static void BpApplyAction(BattlePlay *bp, Battle *b, const BattleSimAction *a) {
             char text[32], bonus[16] = "";
             snprintf(text, sizeof(text), "%d", -t->health_delta);
             if (t->health_faction_delta < 0) snprintf(bonus, sizeof(bonus), "+%d", -t->health_faction_delta);
+            unsigned winning_faction = BpWinningFaction(&bp->sim, a, t);
+            factions_won |= winning_faction;
             BpQueueMessage(
                 bp,
                 BP_MSG_DAMAGE,
                 msg_slot,
-                a->crit ? GUI_MSG_CRIT : GUI_MSG_DAMAGE,
+                BpDamageIcon(winning_faction, a->crit),
                 text,
                 bonus,
                 red,
@@ -621,6 +670,7 @@ static void BpApplyAction(BattlePlay *bp, Battle *b, const BattleSimAction *a) {
         }
     }
 
+    BpBurstWinningFactions(b, a->actor, factions_won);
     if (resisted_slot >= 0) BpShowResisted(bp, resisted_slot);
 
     if (a->crit && a->replay_attack && BpSwingAwardsCritGold(bp, a)) {
@@ -786,27 +836,6 @@ static void BpEnterAction(BattlePlay *bp, Battle *b) {
     bp->state = BP_ACT_START;
     bp->t = 0.0f;
     bp->slowmo = 1.0f;
-}
-
-static const char *BpFactionFx(unsigned faction) {
-    switch (faction) {
-        case 1u:
-            return BATTLE_FX[BATTLE_FX_FACTION_BLACK];
-        case 4u:
-            return BATTLE_FX[BATTLE_FX_FACTION_RED];
-        case 8u:
-            return BATTLE_FX[BATTLE_FX_FACTION_BLUE];
-        default:
-            return BATTLE_FX[BATTLE_FX_FACTION_OTHER];
-    }
-}
-
-static Vector3 BpUnitRootAboveFeet(void) {
-    return (Vector3){0, BATTLE_MARKER_Y - BattleFeetY(1.0f), 0};
-}
-
-static void BpBurstFactionFx(Battle *b, unsigned faction, int side, int slot) {
-    BattleFxUnitBurst(b, BpFactionFx(faction), side, slot, BpUnitRootAboveFeet());
 }
 
 static void BpPlayIntroEvent(BattlePlay *bp, Battle *b, const BpIntroEvent *event) {

@@ -1,0 +1,46 @@
+{
+ "id": "UNIT_WYCOMEGUARD",
+ "based_on": "UNIT_KIRKWALLGUARD",
+ "character": {
+  "name": "Wycome Guard",
+  "name_ru": "Страж Викома",
+  "stars": 1,
+  "groups": [
+   "Human",
+   "FreeMarches",
+   "Rogue"
+  ],
+  "groups_en": [
+   "Humans",
+   "Free Marches",
+   "Rogues"
+  ],
+  "obtainable": false,
+  "original_rarity": "Legendary",
+  "speed": "Quick",
+  "specialties": [
+   "HEAL",
+   "ATTACKSINGLE",
+   "MULTIATTACK",
+   "POWERGAIN"
+  ],
+  "ability": {
+   "key": "attack_single6x_gain2critall_gain2dmgresall",
+   "text": "Attacks random enemies up to 6 times, granting +2% 2X damage chance and damage resist to allies with each hit.",
+   "target": "One",
+   "mechanics": [
+    "ATTACK",
+    "MULTIATTACK",
+    "GAIN_CRIT_ALLIES"
+   ]
+  },
+  "equipped_rune": "aura_wycome_guard",
+  "equipped_rune_text": "<color=green>+25% Health for allies. Allies gain small Health and Power when an enemy is killed. Allies gain small Power when this hero is attacked</color>",
+  "target_weight": "",
+  "target_weight_text": ""
+ },
+ "stat_scale": {
+  "power": 0.29,
+  "health": 0.48
+ }
+}

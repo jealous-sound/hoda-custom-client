@@ -13,9 +13,9 @@ import build_5x_gui as gui
 import map_prefab as prefab
 
 CLI_DESCRIPTION = (
-    'Build data/gauntlet_scenes.json, the two Gauntlet map scenes: the Civil War panorama of the 5.4.4 cache and the '
-    'swamp map of the 4.4.0 cache for Origins, each closed by a Nexus door at both ends. With --export, also bake the '
-    'panorama, the door plate and the event picture the 4.4.0 cache lacks into extra/gauntlet/'
+    'Build data/gauntlet_scenes.json, the Gauntlet map scenes: the Civil War panorama of the 5.4.4 cache and the '
+    'Nexus maps of the 4.4.0 cache the other Gauntlets reuse, each closed by a Nexus door at both ends. With --export, '
+    'also bake the panorama, the door plate and the event picture the 4.4.0 cache lacks into extra/gauntlet/'
 )
 RUN_COMMAND = (
     'uv run --offline --with UnityPy --with pillow python tools/build_gauntlet_scenes.py --export <export>/Assets'
@@ -31,9 +31,14 @@ EVENT_EMBLEM = gui.UnnamedPicture('tex_565', 'adc57b2e54b898d5')
 CAMPAIGN_DOOR_REF = 'cache:map_transit_pre/PVE_endcap'
 SCENE_VERSION = 1
 
-ORIGINS_SCENE = 'gauntlet_origins'
-ORIGINS_SOURCE = 'nexus_map5_pre'
-ORIGINS_DOORS = (9.97, -14.4)
+SWAMP_MAP = 'nexus_map5_pre'
+VALLEY_MAP = 'nexus_map3_pre'
+NEXUS_MAP_OF_SCENE = {
+    'gauntlet_origins': SWAMP_MAP,
+    'gauntlet_metas_ii': SWAMP_MAP,
+    'gauntlet_lonely_path': VALLEY_MAP,
+}
+NEXUS_MAP_DOORS = (9.97, -14.4)
 
 CIVIL_WAR_SCENE = 'gauntlet_civil_war'
 CIVIL_WAR_DOORS = (6.42, -52.3)
@@ -117,10 +122,14 @@ def both_doors(centres):
     return door_layers(first, 1.0) + door_layers(last, -1.0)
 
 
-def origins_scene(nexus_scenes):
-    scene = copy.deepcopy(next(scene for scene in nexus_scenes if scene['prefab'] == ORIGINS_SOURCE))
-    scene['prefab'] = ORIGINS_SCENE
-    scene['layers'] += both_doors(ORIGINS_DOORS)
+def nexus_scene(nexus_scenes, prefab_name):
+    return next(scene for scene in nexus_scenes if scene['prefab'] == prefab_name)
+
+
+def reused_nexus_scene(nexus_scenes, name, source):
+    scene = copy.deepcopy(nexus_scene(nexus_scenes, source))
+    scene['prefab'] = name
+    scene['layers'] += both_doors(NEXUS_MAP_DOORS)
     return scene
 
 
@@ -152,7 +161,7 @@ def panorama_layers():
 
 
 def civil_war_scene(nexus_scenes):
-    source = next(scene for scene in nexus_scenes if scene['prefab'] == ORIGINS_SOURCE)
+    source = nexus_scene(nexus_scenes, SWAMP_MAP)
     return {
         'prefab': CIVIL_WAR_SCENE,
         'camera': source['camera'],
@@ -168,7 +177,8 @@ def civil_war_scene(nexus_scenes):
 
 def build() -> dict:
     nexus_scenes = json.loads(NEXUS_SCENES.read_text(encoding='utf-8'))['scenes']
-    return {'version': SCENE_VERSION, 'scenes': [civil_war_scene(nexus_scenes), origins_scene(nexus_scenes)]}
+    reused = [reused_nexus_scene(nexus_scenes, name, source) for name, source in NEXUS_MAP_OF_SCENE.items()]
+    return {'version': SCENE_VERSION, 'scenes': [civil_war_scene(nexus_scenes), *reused]}
 
 
 def bake_art(export: Path, out: Path) -> list[Path]:
