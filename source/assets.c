@@ -476,6 +476,7 @@ typedef enum {
     SND_LEVEL_UP,
     SND_PVE_NODE_TRANSITION,
     SND_MAP_TRANSITION,
+    SND_MUSIC_RETURN,
     SND_TALLY_GEM,
     SND_TALLY_START,
     SND_TALLY_HIT,
@@ -514,7 +515,6 @@ typedef enum {
     SND_COIN_BURST_4,
     SND_COIN_BURST_5,
     SND_COIN_BURST_6,
-    SND_MUSIC_RETURN,
     SND_COUNT
 } SoundId;
 
@@ -1223,6 +1223,7 @@ static const char *const sound_paths[SND_COUNT] = {
     [SND_LEVEL_UP] = CACHE_RESOURCE("mus_complete"),
     [SND_PVE_NODE_TRANSITION] = CACHE_RESOURCE("gui_pve_node_trans"),
     [SND_MAP_TRANSITION] = CACHE_RESOURCE("gui_map_transition"),
+    [SND_MUSIC_RETURN] = CACHE_RESOURCE("dae_deep_roads_trans_OUT_03"),
     [SND_TALLY_GEM] = CACHE_RESOURCE("gui_tally_gem"),
     [SND_TALLY_START] = CACHE_RESOURCE("gui_tally_win_start"),
     [SND_TALLY_HIT] = CACHE_RESOURCE("gui_tally_hit"),
@@ -1261,7 +1262,6 @@ static const char *const sound_paths[SND_COUNT] = {
     [SND_COIN_BURST_4] = CACHE_RESOURCE("gui_add_gold4"),
     [SND_COIN_BURST_5] = CACHE_RESOURCE("gui_add_gold5"),
     [SND_COIN_BURST_6] = CACHE_RESOURCE("gui_add_gold6"),
-    [SND_MUSIC_RETURN] = CACHE_RESOURCE("dae_deep_roads_trans_OUT_03"),
 };
 
 static Texture2D gui_tex[GUI_COUNT];
