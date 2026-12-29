@@ -129,6 +129,7 @@ static const Rectangle STORE_LANDING_TILES[STORE_TILE_COUNT] = {
 #define STORE_5X_FEATURED_FRAME_OPENING                                                                                \
     ((Rectangle){29.0f / 512.0f, 55.0f / 1024.0f, 455.0f / 512.0f, 833.0f / 1024.0f})
 #define STORE_5X_FEATURED_FRAME_LABEL_BAR_CENTRE (954.0f / 1024.0f)
+#define STORE_5X_FEATURED_ART_ABOVE_LETTERING (940.0f / 1024.0f)
 
 typedef struct {
     Rectangle art;
@@ -2262,11 +2263,21 @@ static StoreTileLayout StoreTileLayoutIn5xFeaturedFrame(Rectangle rect) {
     return (StoreTileLayout){art, StoreTileLabelRect(rect, bar_centre - 0.5f * STORE_TILE_LABEL_HEIGHT)};
 }
 
+static void StoreDrawTileArt(const Store *store, int tile, Rectangle dst) {
+    Texture2D art = store->category_art[tile];
+    if (tile != STORE_TILE_FEATURED || !GuiTexFrom5x(GUI_STORE_CATEGORY_FEATURED)) {
+        StoreDrawTextureCover(art, dst, WHITE);
+        return;
+    }
+    Rectangle above_lettering = {0.0f, 0.0f, (float)art.width, art.height * STORE_5X_FEATURED_ART_ABOVE_LETTERING};
+    DrawTexturePro(art, above_lettering, dst, (Vector2){0}, 0.0f, WHITE);
+}
+
 static bool StoreDrawCategoryTile(
-    Store *store, Rectangle rect, Texture2D art, const char *label, Texture2D frame, Color tint, StoreTileLayout layout
+    Store *store, Rectangle rect, int tile, const char *label, Texture2D frame, Color tint, StoreTileLayout layout
 ) {
     bool hover = !StoreInputBlocked(store) && CheckCollisionPointRec(UiMouse(), rect);
-    StoreDrawTextureCover(art, layout.art, WHITE);
+    StoreDrawTileArt(store, tile, layout.art);
     UiDrawTexture(frame, rect, hover ? ColorBrightness(tint, 0.12f) : tint);
     StoreDrawCenteredFit(store->title_font, label, layout.label, STORE_TILE_LABEL_SIZE, (Color){244, 241, 225, 255});
     return StoreReleasedOn(store, rect);
@@ -2305,7 +2316,7 @@ static StoreAction StoreDrawLanding(Store *store) {
                 : StoreTileLayoutIn44Frame(
                       rect, featured ? STORE_TILE_LABEL_BOTTOM_OF_FEATURED_TILE : STORE_TILE_LABEL_BOTTOM_OF_SQUARE_TILE
                   );
-        if (StoreDrawCategoryTile(store, rect, store->category_art[tile], labels[tile], frame, tint, layout)) {
+        if (StoreDrawCategoryTile(store, rect, tile, labels[tile], frame, tint, layout)) {
             StoreEnterPage(store, targets[tile]);
             GuiSoundPlay(SND_UI_TAB);
             break;

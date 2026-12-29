@@ -1646,6 +1646,7 @@ bool GameInitialize(Game *g) {
     CampaignProgressSync(&g->map, &g->player.campaign_progress);
     NexusInitialize(&g->nexus, "data/nexus_maps.json");
     NewsInitialize(&g->news, &g->nexus, "data/news_feed.json");
+    NewsDescribeEvents(&g->news, &g->nexus, &g->quests);
     NexusRecapInitialize(&g->nexus_recap);
     EnergyDialogInitialize(&g->energy_dialog);
     StaminaDialogInitialize(&g->stamina_dialog);

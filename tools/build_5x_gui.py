@@ -12,7 +12,12 @@ CLI_DESCRIPTION = (
     'Copy the UI textures of the 5.4.4 cache that sit on a 4.4.0 twin of the same size or role (sharper copies of '
     'icons the 4.4.0 PVRTC cache blurs, the trophy squad badge, the gold Featured store frame, the Prestige Rune pack '
     'header and the selected, locked and tome states of the gear slots), and the ones 5.4.4 re-cut to their true '
-    'aspect where 4.4.0 stretched the same art to a square, from an AssetRipper export into extra/gui/'
+    'aspect where 4.4.0 stretched the same art to a square, from an AssetRipper export into extra/gui/, with the '
+    'original pictures of the store tiles that 4.4.0 lacks and, given --apk, the startup picture of the 5.4.4 APK'
+)
+RUN_COMMAND = (
+    'uv run --offline --with UnityPy --with pillow python tools/build_5x_gui.py <export>/Assets '
+    '--apk client-additional-data/heroes-of-dragon-age-5-4-4.apk'
 )
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUT = ROOT / 'client-additional-data/extra/gui'
@@ -23,6 +28,8 @@ PNG_HEADER = struct.Struct('>8sI4sII')
 PNG_HEADER_CHUNK = b'IHDR'
 GUI_5X_FOLDER = '5x'
 GEAR_FOLDER = 'gear'
+STARTUP_PICTURE = 'Bg_DASplash'
+STARTUP_PICTURE_SIZE = (1024, 576)
 
 SHARPER_THAN_PVRTC = {
     'Button_HUD_Full_Store': (128, 128),
@@ -185,6 +192,10 @@ RECUT_TO_TRUE_ASPECT = {
     'PathOutputBrillFill': (128, 64),
     'FortifyStatsConfirm': (512, 256),
 }
+STORE_TILE_PICTURES = {
+    'tex.StoreCategoryUNITS': (512, 512),
+    'tex.StoreCategoryFEATURED': (512, 1024),
+}
 GEAR_SLOT_STATES = {
     'Gear_Slot_Add_Select': (512, 512),
     'tex.Ico_Gear_Slot_Selected': (256, 256),
@@ -197,6 +208,7 @@ TEXTURES = {
     **{name: (GUI_5X_FOLDER, size) for name, size in SHARPER_THAN_PVRTC.items()},
     **{name: (GUI_5X_FOLDER, size) for name, size in PLACED_ON_A_4_4_ROLE.items()},
     **{name: (GUI_5X_FOLDER, size) for name, size in RECUT_TO_TRUE_ASPECT.items()},
+    **{name: (GUI_5X_FOLDER, size) for name, size in STORE_TILE_PICTURES.items()},
     **{name: (GEAR_FOLDER, size) for name, size in GEAR_SLOT_STATES.items()},
 }
 
@@ -238,13 +250,34 @@ def bake(export: Path, out: Path) -> list[Path]:
     return written
 
 
+def bake_startup_picture(apk: Path, out: Path) -> Path:
+    try:
+        import UnityPy
+    except ImportError as error:
+        raise ValueError(f'--apk needs UnityPy: {RUN_COMMAND}') from error
+    for obj in UnityPy.load(str(apk)).objects:
+        if obj.type.name != 'Texture2D' or obj.peek_name() != STARTUP_PICTURE:
+            continue
+        picture = obj.read().image
+        if picture.size != STARTUP_PICTURE_SIZE:
+            raise ValueError(f'{STARTUP_PICTURE}: {picture.size}, expected {STARTUP_PICTURE_SIZE}')
+        target = out / GUI_5X_FOLDER / f'{STARTUP_PICTURE}{PNG_SUFFIX}'
+        target.parent.mkdir(parents=True, exist_ok=True)
+        picture.convert('RGB').save(target)
+        return target
+    raise ValueError(f'{STARTUP_PICTURE}: missing from {apk.name}')
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=CLI_DESCRIPTION)
     parser.add_argument('export', type=Path, help='the Assets folder of an AssetRipper export of the 5.4.4 cache')
+    parser.add_argument('--apk', type=Path, help='the 5.4.4 APK, for the startup picture')
     parser.add_argument('--out', type=Path, default=DEFAULT_OUT)
     args = parser.parse_args()
     try:
         written = bake(args.export, args.out)
+        if args.apk:
+            written.append(bake_startup_picture(args.apk, args.out))
     except ValueError as error:
         print(f'build_5x_gui: {error}', file=sys.stderr)
         return 1

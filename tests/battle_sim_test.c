@@ -6037,6 +6037,48 @@ static void TestQuestsEnterMapNeedsRosterRoom(void) {
     assert(q.dialog.kind == QUESTS_DIALOG_NONE && q.selected_event == 3 && q.selected_difficulty == 1);
 }
 
+static void TestQuestLadderDescriptionAddsTheEventRule(void) {
+    static Quests q;
+    static Nexus nexus;
+    static Player player;
+    if (loc.count == 0) LocLoad(ORIGINAL_LOCALIZATION_DIR "/Loc_RUS_RU.txt");
+    if (NexusEventCount(&nexus) == 0) NexusInitialize(&nexus, "data/nexus_maps.json");
+    char text[QUESTS_LADDER_DESCRIPTION_CAPACITY];
+    q = (Quests){.ladder_event = NexusFindEvent(&nexus, "Danarius")};
+    const char *rule = NexusGameChangerText(NexusEventGameChanger(&nexus, q.ladder_event));
+    QuestsLadderDescription(text, sizeof(text), &q, &nexus);
+    assert(TextIsEqual(text, TextFormat("<color=orange>%s</color>", rule)));
+    QuestsDescribeEvent(&q, q.ladder_event, "Nexus_Event_Danarius_Chase_Desc_Key");
+    QuestsLadderDescription(text, sizeof(text), &q, &nexus);
+    assert(strstr(text, LocGet("Nexus_Event_Danarius_Chase_Desc_Key")) == text);
+    assert(strstr(text, rule));
+
+    q.ladder_event = NexusFindEvent(&nexus, "WitchWilds");
+    const char *repeats_the_rule = LocGet("Nexus_Event_Witch_Of_The_Wilds_Gauntlet_Desc_Key");
+    QuestsDescribeEvent(&q, q.ladder_event, "Nexus_Event_Witch_Of_The_Wilds_Gauntlet_Desc_Key");
+    QuestsLadderDescription(text, sizeof(text), &q, &nexus);
+    int first_paragraph = QuestsFirstParagraphLength(repeats_the_rule);
+    assert(first_paragraph > 0 && first_paragraph < (int)strlen(repeats_the_rule));
+    assert(strncmp(text, repeats_the_rule, first_paragraph) == 0);
+    assert(!strstr(text, repeats_the_rule + first_paragraph));
+    assert(QuestsFirstParagraphLength("one\ntwo") == 3 && QuestsFirstParagraphLength("one") == 3);
+    assert(strstr(text, NexusGameChangerText(NexusEventGameChanger(&nexus, q.ladder_event))));
+
+    memset(&player, 0, sizeof(player));
+    assert(!QuestsLadderShowsExpiryNote(&nexus, &player, q.ladder_event));
+}
+
+static void TestQuestLadderRowsFitTheOriginalPanel(void) {
+    Rectangle panel = {170.0f, 73.8f, 940.0f, 597.0f};
+    Rectangle rows = QuestsLadderPart(panel, QUESTS_LADDER_ROWS);
+    Rectangle prompt = QuestsLadderPart(panel, QUESTS_LADDER_PROMPT);
+    assert(rows.x > panel.x && rows.x + rows.width < panel.x + panel.width);
+    assert(rows.y + rows.height < panel.y + panel.height);
+    assert(prompt.y + prompt.height <= rows.y);
+    Rectangle value = QuestsRowPart(rows, QUESTS_ROW_COST_VALUE);
+    assert(value.x + value.width < rows.x + rows.width);
+}
+
 static void TestNexusAwardGrantsHeroesAtTheRarityTheyShow(void) {
     static Player player;
     memset(&player, 0, sizeof(player));
@@ -14925,6 +14967,8 @@ int main(void) {
     TestNexusRecapTapOpensOnlyARevealedHeroCard();
     TestMessagePopupBackArrowStraddlesTheTopLeftCorner();
     TestQuestsEnterMapNeedsRosterRoom();
+    TestQuestLadderDescriptionAddsTheEventRule();
+    TestQuestLadderRowsFitTheOriginalPanel();
     TestFactionDailiesOnlyAwardHeroesOfTheirFaction();
     TestTheWispDailyAwardsOnlyWispsLegendaryIncluded();
     TestLegendaryCowsDropOnlyFromTheHardestBossesAndRarely();

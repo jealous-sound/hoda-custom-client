@@ -304,8 +304,9 @@ def hero_packs():
     ]
     seasonal = (
         ('goat', 'GOAT', 'cache:tex.Voucher_Goat', 'goat', ('04-01', '04-14'), None),
-        ('nug', 'NUG', icon + 'GoldenNug', 'nug', ('04-15', '04-30'), 'HODA_STORE_BULLET_NUGS'),
-        ('dragon', 'DRAGON', icon + 'DragonMalvernis', 'dragon', ('08-01', '08-21'), 'HODA_STORE_BULLET_DRAGON_CHANCE'),
+        ('nug', 'NUG', 'gui/store/tex.Voucher_Nug.png', 'nug', ('04-15', '04-30'), 'HODA_STORE_BULLET_NUGS'),
+        ('dragon', 'DRAGON', 'gui/store/tex.Voucher_Dragon.png', 'dragon', ('08-01', '08-21'),
+         'HODA_STORE_BULLET_DRAGON_CHANCE'),
         ('romance', 'ROMANCE', 'gui/store/tex.Voucher_Romance.png', 'romance', ('02-01', '02-20'),
          'HODA_STORE_BULLET_ROMANCE'),
         ('wintersend', 'WINTERSEND', icon + 'WintersEndPack', 'wintersend', ('12-10', '01-15'),

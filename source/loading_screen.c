@@ -1,4 +1,5 @@
-#define LOADING_SCREEN_SPLASH APK_RESOURCE("Bg_DASplash")
+#define LOADING_SCREEN_SPLASH GUI_5X_DIR "Bg_DASplash.png"
+#define LOADING_SCREEN_SPLASH_BEFORE_5X_ART APK_RESOURCE("Bg_DASplash")
 #define LOADING_SCREEN_PLATE APK_RESOURCE("loader_message")
 #define LOADING_INDICATOR_RING APK_RESOURCE("loadingSmooth")
 #define LOADING_SCREEN_MESSAGE_KEY "LOADING_MESSAGE_LOGIN"
@@ -39,6 +40,12 @@ static Texture2D LoadingScreenTexture(const char *ref) {
     return texture;
 }
 
+static Texture2D LoadingScreenSplashTexture(void) {
+    return LoadingScreenTexture(
+        ResourceExists(LOADING_SCREEN_SPLASH) ? LOADING_SCREEN_SPLASH : LOADING_SCREEN_SPLASH_BEFORE_5X_ART
+    );
+}
+
 static Texture2D LoadingScreenRingTexture(void) {
     Image image = ResourceLoadImage(LOADING_INDICATOR_RING);
     WindowSetLoaderArt(image);
@@ -74,7 +81,7 @@ void LoadingScreenDrawRing(Texture2D ring, Rectangle root) {
 }
 
 void LoadingScreenBegin(void) {
-    loading_screen.splash = LoadingScreenTexture(LOADING_SCREEN_SPLASH);
+    loading_screen.splash = LoadingScreenSplashTexture();
     loading_screen.plate = LoadingScreenTexture(LOADING_SCREEN_PLATE);
     loading_screen.ring = LoadingScreenRingTexture();
     loading_screen.message = NULL;

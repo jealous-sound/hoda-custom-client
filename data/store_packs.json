@@ -1097,7 +1097,7 @@
       "category": "UNITS",
       "order": 310,
       "header": "cache:tex.Store_HeaderBGGreenPack",
-      "icon": "cache:tex.Store_IconGoldenNug",
+      "icon": "gui/store/tex.Voucher_Nug.png",
       "offers": [
         {
           "currency": "voucher",
@@ -1154,7 +1154,7 @@
       "category": "UNITS",
       "order": 320,
       "header": "cache:tex.Store_HeaderBGGreenPack",
-      "icon": "cache:tex.Store_IconDragonMalvernis",
+      "icon": "gui/store/tex.Voucher_Dragon.png",
       "offers": [
         {
           "currency": "voucher",

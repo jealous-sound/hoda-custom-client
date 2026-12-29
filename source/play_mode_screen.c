@@ -46,12 +46,13 @@ typedef struct {
 static void PlayModeExpectDownloads(void) {
     LocExpectPreferred();
     PlatformExpectGameFile(ORIGINAL_APK_PATH);
+    PlatformExpectGameFile(LOADING_SCREEN_SPLASH);
 }
 
 static void PlayModeScreenLoad(PlayModeScreen *screen) {
     PlayModeExpectDownloads();
     LocLoadPreferred();
-    screen->splash = LoadingScreenTexture(LOADING_SCREEN_SPLASH);
+    screen->splash = LoadingScreenSplashTexture();
     screen->title_font = LoadGameFont(FNT_COOL);
     screen->menu_font = LoadGameFont(FNT_MENU);
     Texture2D idle = LoadingScreenTexture(PLAY_MODE_BUTTON);

@@ -16,6 +16,7 @@ import build_5x_gui as gui
 
 ASSETS = ROOT / 'source/assets.c'
 GEAR_VIEW = ROOT / 'source/gear_view.c'
+LOADING_SCREEN = ROOT / 'source/loading_screen.c'
 STORE_PACKS = ROOT / 'data/store_packs.json'
 GUI_5X_REF = re.compile(r'GUI_5X_DIR "([^"]+)\.png"')
 GUI_TABLE_ENTRY = re.compile(r'^\s*\[(GUI_\w+)\] = (.+),$', re.MULTILINE)
@@ -130,6 +131,14 @@ class ReferenceTest(unittest.TestCase):
         self.assertEqual(set(recut.values()), set(gui.RECUT_TO_TRUE_ASPECT))
         for gui_id, name in recut.items():
             self.assertEqual(texture_name(old[gui_id]), name, gui_id)
+
+    def test_the_store_tiles_draw_their_original_pictures(self) -> None:
+        tiles = gui_table(GUI_5X_TABLE)
+        drawn = {texture_name(tiles[gui_id]) for gui_id in ('GUI_STORE_CATEGORY_HEROES', 'GUI_STORE_CATEGORY_FEATURED')}
+        self.assertEqual(drawn, set(gui.STORE_TILE_PICTURES))
+
+    def test_the_loading_screen_draws_the_baked_startup_picture(self) -> None:
+        self.assertEqual(GUI_5X_REF.findall(LOADING_SCREEN.read_text()), [gui.STARTUP_PICTURE])
 
     def test_art_that_5x_redrew_keeps_its_4_4_texture(self) -> None:
         self.assertFalse(REDRAWN_IN_5X & set(gui_table(GUI_5X_TABLE)))
