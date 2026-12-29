@@ -85,7 +85,6 @@
 #define NEXUS_LOOT_FLY_MAX 32
 #define NEXUS_LOOT_FLY_RANDOM_STEPS 1000
 #define NEXUS_COMPLETE_BANNER_TIME 2.0f
-#define NEXUS_COMPLETE_BANNER_FADE_TIME 0.3f
 #define NEXUS_TIMER_PLATE_TOP 76.0f
 #define NEXUS_TIMER_PLATE_WIDTH 206.0f
 #define NEXUS_TIMER_PLATE_HEIGHT 48.0f
@@ -1063,19 +1062,8 @@ static NexusAction NexusRequestRecap(Nexus *n, const PlayerNexusRun *run) {
     return NEXUS_SHOW_RECAP;
 }
 
-static void NexusDrawCompleteBanner(const Nexus *n, float elapsed, float screen_w, float screen_h) {
-    float fade = Clamp(elapsed / NEXUS_COMPLETE_BANNER_FADE_TIME, 0.0f, 1.0f);
-    float width = screen_w * 0.92f, height = width * 0.25f, y = screen_h * 0.435f;
-    Rectangle banner = {(screen_w - width) * 0.5f, y - height * 0.5f, width, height};
-    UiDrawTexture(GuiTex(GUI_SPLASH_INKSMEAR), banner, (Color){0, 0, 0, (unsigned char)(255.0f * fade)});
-    UiDrawTexture(
-        GuiTex(GUI_SPLASH_INKSPLAT),
-        (Rectangle){banner.x - width * 0.02f, y - height * 0.6f, width * 1.04f, height * 1.2f},
-        (Color){0, 0, 0, (unsigned char)(205.0f * fade)}
-    );
-    UiDrawTextCentered(
-        n->font, LocGet("NEXUS_MAP_COMPLETE"), banner, 60.0f, (Color){240, 240, 240, (unsigned char)(255.0f * fade)}
-    );
+static void NexusDrawCompleteBanner(float elapsed, float screen_w, float screen_h) {
+    ResultSplashDraw(RESULT_SPLASH_MAP_COMPLETE, LocGet("NEXUS_MAP_COMPLETE"), false, elapsed, screen_w, screen_h);
 }
 
 static Texture2D NexusNodeIcon(const Nexus *n, const NexusNode *node, int current_step, bool selected) {
@@ -1819,9 +1807,9 @@ NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
             action = NexusDrawGauntletComplete(n, player, d);
             if (action != NEXUS_NONE) n->dialog = NEXUS_DIALOG_NONE;
         } else if (gauntlet) {
-            NexusDrawCompleteBanner(n, n->complete_time - banner_delay, screen_w, screen_h);
+            NexusDrawCompleteBanner(n->complete_time - banner_delay, screen_w, screen_h);
         } else if (!n->recap_requested) {
-            NexusDrawCompleteBanner(n, n->complete_time - banner_delay, screen_w, screen_h);
+            NexusDrawCompleteBanner(n->complete_time - banner_delay, screen_w, screen_h);
             if (n->complete_time >= banner_delay + NEXUS_COMPLETE_BANNER_TIME) action = NexusRequestRecap(n, run);
         }
         UiFrameEnd();

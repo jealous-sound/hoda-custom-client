@@ -120,6 +120,7 @@
 #include "store.c"
 #include "challenge_drops.c"
 #include "gauntlet.c"
+#include "result_splash.c"
 #include "campaign.c"
 #include "gauntlet_info.c"
 #include "nexus_background.c"
