@@ -91,6 +91,45 @@ SEMANTIC_FAMILY_DONORS = {
     "UNIT_WILDHART": "UNIT_GOLDENHALLA",
 }
 
+MODEL_DONORS = {
+    "UNIT_CARESS": "UNIT_DESIREDEMON",
+    "UNIT_GHOSTOFTHESPIRE": "UNIT_SPIRITOFCOLE",
+    "UNIT_HEROOFRIVERDANE": "UNIT_LOGHAINMACTIR",
+    "UNIT_LIBRARIAN": "UNIT_NIGHTMAREASPECT",
+    "UNIT_MAFERATH": "UNIT_CHASINDGENERAL",
+}
+
+BODY_DONORS = {
+    "UNIT_ALPHAGOAT": "UNIT_AVVARGOATLEGENDARY",
+    "UNIT_AUGUSTRAM": "UNIT_AVVARGOATLEGENDARY",
+    "UNIT_AVVARWARNUG": "UNIT_AVVARGOATLEGENDARY",
+    "UNIT_BLIGHTEDFENNEC": "UNIT_FENNEC",
+    "UNIT_DRUFFALO": "UNIT_BRONTO",
+    "UNIT_ENVYDEMON": "UNIT_TERROR",
+    "UNIT_FORESTSPIRIT": "UNIT_LADYOFTHEFOREST",
+    "UNIT_FORGEMASTER": "UNIT_TEMPLARARCHER",
+    "UNIT_GALLOWSGUARDIAN": "UNIT_GATEGUARDIAN",
+    "UNIT_GIBBERINGHORROR": "UNIT_DEEPSTALKERMATRIARCH",
+    "UNIT_GREATERFROSTBACKELK": "UNIT_HALLA",
+    "UNIT_GURN": "UNIT_BRONTO",
+    "UNIT_KITTY": "UNIT_SERPOUNCE-A-LOT",
+    "UNIT_THADDEUSGIGANTUSCRUMBUM": "UNIT_STONEGOLEM",
+    "UNIT_THEDARKTHEURGE": "UNIT_SHAHWYRD",
+    "UNIT_THEFORMLESSONE": "UNIT_RIFTWRAITH",
+    "UNIT_THEHIGHESTONE": "UNIT_DESPAIRDEMON",
+    "UNIT_TORPOR": "UNIT_SHAHWYRD",
+    "UNIT_WRYME": "UNIT_PRIDEDEMON",
+}
+
+RELATIVE_DONORS = {
+    **{unit: ("model_match", donor) for unit, donor in MODEL_DONORS.items()},
+    **{unit: ("body_match", donor) for unit, donor in BODY_DONORS.items()},
+}
+RELATIVE_REASONS = {
+    "model_match": "5.4.4 prefab built from the model of this hero",
+    "body_match": "5.4.4 prefab with the skeleton or animations of this hero",
+}
+
 EFFECTS_NAMED_AFTER_HERO = {
     "UNIT_ARCANEGARRETTHAWKE": "vfx_garretthawke_pre",
     "UNIT_ARCANEMARIANHAWKE": "fx_marianhawke_pre",
@@ -514,16 +553,13 @@ def catalog_hint_donor(
     return prefab, source_unit, source_tier, matched
 
 
-def approved_family_donor(
-    character: dict[str, Any],
+def serialized_donor(
+    source_unit: str,
     tier: str,
     profiles: dict[str, dict[str, Any]],
     profile_owners: dict[str, list[tuple[str, str]]],
 ) -> tuple[str, str, str]:
 
-    source_unit = SEMANTIC_FAMILY_DONORS.get(character["id"])
-    if not source_unit:
-        raise RuntimeError(f"no approved serialized VFX donor for {character['id']}")
     wanted_index = TIERS.index(tier)
     candidates: list[tuple[int, int, str, str]] = []
     for prefab, owners in profile_owners.items():
@@ -725,6 +761,21 @@ def build_manifest(
                         family=family,
                         reason="5.4.4 effect named after this hero",
                     )
+                elif unit_id in RELATIVE_DONORS:
+                    provenance, relative = RELATIVE_DONORS[unit_id]
+                    donor, source_unit, source_tier = serialized_donor(relative, tier, profiles, profile_owners)
+                    wire = dict(profiles[donor])
+                    wire["ability_type"] = fallback_action_type(wire["vfx_type"], character["ability"]["target"])
+                    binding = with_metadata(
+                        wire,
+                        provenance=provenance,
+                        requested=wanted,
+                        source_prefab=donor,
+                        source_tier=source_tier,
+                        source_unit=source_unit,
+                        family=family,
+                        reason=RELATIVE_REASONS[provenance],
+                    )
                 else:
                     hinted = catalog_hint_donor(
                         character,
@@ -770,8 +821,11 @@ def build_manifest(
                             donor = donors[family]
                             source_unit, source_tier = sorted(profile_owners[donor])[0]
                         else:
-                            donor, source_unit, source_tier = approved_family_donor(
-                                character,
+                            approved = SEMANTIC_FAMILY_DONORS.get(unit_id)
+                            if not approved:
+                                raise RuntimeError(f"no approved serialized VFX donor for {unit_id}")
+                            donor, source_unit, source_tier = serialized_donor(
+                                approved,
                                 tier,
                                 profiles,
                                 profile_owners,

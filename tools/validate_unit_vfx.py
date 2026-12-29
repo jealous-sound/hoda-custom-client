@@ -15,6 +15,8 @@ from build_unit_vfx import (
     EFFECTS_NAMED_AFTER_HERO,
     EXPORTED_JAW_MUZZLES,
     MODEL_OVERRIDES,
+    RELATIVE_DONORS,
+    RELATIVE_REASONS,
     SEMANTIC_FAMILY_DONORS,
     TIERS,
     WIRE_FIELDS,
@@ -44,10 +46,14 @@ PROVENANCE = {
     "family_fallback",
     "noncombat_fallback",
     "effect_name_match",
+    "model_match",
+    "body_match",
 }
 EXPECTED_RESOLUTION = {
+    "body_match": 76,
     "effect_name_match": 152,
-    "family_fallback": 456,
+    "family_fallback": 360,
+    "model_match": 20,
     "model_override": 12,
     "noncombat_fallback": 24,
     "serialized_exact": 2054,
@@ -190,7 +196,12 @@ def reference_wire_hash(manifest: dict[str, Any]) -> str:
     rows: list[list[Any]] = []
     for unit_id, character in sorted(manifest.items()):
         for tier, wire in sorted(character["tiers"].items()):
-            if wire["provenance"] in {"family_fallback", "noncombat_fallback", "effect_name_match"}:
+            if wire["provenance"] in {
+                "family_fallback",
+                "noncombat_fallback",
+                "effect_name_match",
+                *RELATIVE_REASONS,
+            }:
                 continue
             rows.append([unit_id, tier, *[wire[field] for field in WIRE_FIELDS]])
     payload = json.dumps(rows, ensure_ascii=False, separators=(",", ":")).encode()
@@ -294,6 +305,14 @@ def validate(
                     fail(f"{label}: ability is not the effect named after this hero")
                 if (unit_id in EXPORTED_JAW_MUZZLES) != ("muzzle_anchor" in wire):
                     fail(f"{label}: a breath needs the jaw muzzle of its exported prefab")
+            elif provenance in RELATIVE_REASONS:
+                source_unit = wire.get("source_unit")
+                if RELATIVE_DONORS.get(unit_id) != (provenance, source_unit) or source_tier not in TIERS:
+                    fail(f"{label}: this hero does not take its effect from {source_unit!r}")
+                if source != prefab_key(requested_prefab(references[source_unit], source_tier)):
+                    fail(f"{label}: source prefab does not belong to {source_unit!r}")
+                if wire.get("reason") != RELATIVE_REASONS[provenance]:
+                    fail(f"{label}: the reason does not say how the donor is related")
             else:
                 if provenance == "noncombat_fallback":
                     if not expected_noncombat:
