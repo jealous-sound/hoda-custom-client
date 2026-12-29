@@ -71,6 +71,7 @@ typedef struct {
     HomeUI home_ui;
     HomeBackground scene;
     HeroesBackground heroes_scene;
+    SquadFactionBonus faction_bonus;
     Battle battle;
     BattleUi battle_ui;
     BattlePlay battle_play;
@@ -1972,6 +1973,27 @@ static void GameDrawSceneFx(Game *g, Camera3D camera, float dt) {
     BattleFxPlayOnCamera(&g->battle, camera, dt);
 }
 
+static void GameClearSquadBonuses(Game *g) {
+    HeroesBackgroundClearRowBonus(&g->heroes_scene);
+    SquadFactionBonusClear(&g->faction_bonus);
+}
+
+static void GameStartFactionBonus(Game *g) {
+    SquadFactionBonusClear(&g->faction_bonus);
+    if (!HeroesBackgroundTakePlacement(&g->heroes_scene)) return;
+    bool row_bonus_first = g->heroes_scene.row_bonus_effect != HFX_NONE;
+    SquadFactionBonusStart(&g->faction_bonus, &g->player, row_bonus_first ? HERO_ROW_BONUS_DISPLAY_TIME : 0.0f);
+}
+
+static void GameUpdateFactionBonus(Game *g, float dt) {
+    unsigned faction = g->faction_bonus.faction;
+    int slot = SquadFactionBonusUpdate(&g->faction_bonus, dt);
+    if (slot < 0) return;
+    Vector3 root = HeroesBackgroundSlotPosition(slot);
+    root.y = HERO_PLAYER_POS_Y;
+    BattleFxBurst(&g->battle, BpFactionFx(faction), root);
+}
+
 static void GameOpenConsume(Game *g) {
     if (g->player.tutorial.main_complete && !g->player.tutorial.consume_complete) TutorialStartConsume(&g->tutorial);
     ConsumeOpen(&g->consume, &g->player);
@@ -2474,6 +2496,7 @@ void GameDraw(Game *g) {
         case SCREEN_HEROES: {
             HeroesBackgroundUpdate(&g->heroes_scene, dt);
             HeroesBackgroundDraw(&g->heroes_scene);
+            GameUpdateFactionBonus(g, dt);
             GameDrawSceneFx(g, g->heroes_scene.cam, dt);
 
             UiFrameBegin();
@@ -2485,9 +2508,9 @@ void GameDraw(Game *g) {
             HeroesButton heroes_action = HeroesDraw(&g->heroes, &g->player);
             bool squad_tab_changed = g->player.current_squad != prev_squad;
             bool leaving_for_battle = heroes_action == HEROES_QUEST || heroes_action == HEROES_PVP;
-            if (squad_tab_changed || g->screen != SCREEN_HEROES || leaving_for_battle)
-                HeroesBackgroundClearRowBonus(&g->heroes_scene);
+            if (squad_tab_changed || g->screen != SCREEN_HEROES || leaving_for_battle) GameClearSquadBonuses(g);
             HeroesBackgroundDrawRowBonus(&g->heroes_scene);
+            SquadFactionBonusDraw(&g->faction_bonus);
             if (gallery_modal) GameDrawGalleryPopup(g, resource_modal);
             UiFrameEnd();
 
@@ -2534,6 +2557,7 @@ void GameDraw(Game *g) {
                     int dragged = HeroesBackgroundDragRosterIndex(&g->heroes_scene);
                     bool from_board = HeroesBackgroundDragFromBoard(&g->heroes_scene);
                     squad_changed = HeroesBackgroundDragDrop(&g->heroes_scene, &g->player, over_tray);
+                    if (squad_changed) GameStartFactionBonus(g);
                     if (squad_changed && !from_board) GameRaiseSquadAddition(g, dragged);
                     g->heroes.drag_icon = -1;
                 }
@@ -3074,7 +3098,7 @@ void GameDraw(Game *g) {
     }
     GameHandleHudAction(g, popup_hud_action);
     if (previous_screen == SCREEN_HEROES && g->screen != SCREEN_HEROES && g->screen != SCREEN_RUNES)
-        HeroesBackgroundClearRowBonus(&g->heroes_scene);
+        GameClearSquadBonuses(g);
     if (previous_screen == SCREEN_FORTIFY && g->screen != SCREEN_FORTIFY) {
         FortifyPortraitsUnload(&g->fortify);
         HomeBackgroundMarkSquadStale(&g->scene);

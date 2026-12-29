@@ -115,6 +115,10 @@ static const Vector3 HERO_SUN_GLOW_POSITION = {44.6251f, 13.6060f, 58.3862f};
 #define HERO_ROW_BONUS_MOVE_TIME 0.5f
 #define HERO_ROW_BONUS_DISPLAY_TIME 2.0f
 #define HERO_ROW_BONUS_FADE_TIME 0.375f
+#define HERO_BONUS_PANEL_TOP 73.0f
+#define HERO_BONUS_PANEL_HEIGHT 0.28f
+#define HERO_BONUS_PANEL_ASPECT 2.0f
+#define HERO_BONUS_SCROLL_START 0.43f
 #define HERO_ROW_BONUS_TOTAL_TIME (HERO_ROW_BONUS_DISPLAY_TIME + HERO_ROW_BONUS_FADE_TIME)
 
 typedef enum { HFX_NONE, HFX_HEAL, HFX_CRIT } HeroFxEffect;
@@ -224,6 +228,7 @@ typedef struct {
 
     HeroFxEffect row_bonus_effect;
     float row_bonus_time;
+    bool unit_placed;
 
     Sound snd_pickup[3], snd_place, snd_fail;
     float shake_time;
@@ -430,6 +435,12 @@ static void HeroRowBonusStart(HeroesBackground *scene, int slot) {
     HeroFxStart(scene, bonus.effect, HERO_FORMATION_SLOTS[slot].pos);
     scene->row_bonus_effect = bonus.effect;
     scene->row_bonus_time = 0.0f;
+}
+
+bool HeroesBackgroundTakePlacement(HeroesBackground *scene) {
+    bool placed = scene->unit_placed;
+    scene->unit_placed = false;
+    return placed;
 }
 
 static Vector3 HeroFxSphereJitter(float radius) {
@@ -1046,6 +1057,7 @@ bool HeroesBackgroundDragDrop(HeroesBackground *scene, Player *player, bool over
             placed_slot = slot;
             AudioPlaySound(scene->snd_place, 1.0f);
             HeroRowBonusStart(scene, slot);
+            scene->unit_placed = true;
         } else {
             AudioPlaySound(scene->snd_fail, 1.0f);
             scene->shake_time = 0.5f;
@@ -1559,19 +1571,23 @@ static float HeroRowBonusAlphaAt(float time) {
     return 1.0f - HeroRowBonusEaseOutExpo((time - HERO_ROW_BONUS_DISPLAY_TIME) / HERO_ROW_BONUS_FADE_TIME);
 }
 
-static Rectangle HeroRowBonusRectAt(float time, float width, float height) {
+static Rectangle HeroBonusPanelRect(float y_share, float width, float height) {
     float button_w = ceilf(width * 0.7408673763f);
     float button_x = ceilf(width - button_w);
     float center_w = ceilf(button_w * 0.8799999952f);
-    float instructions_h = ceilf(height * 0.1500000060f);
-    float instructions_w = fminf(center_w, instructions_h * 5.03000021f);
-    float instructions_x = button_x + ceilf((center_w - instructions_w) * 0.5f);
-    float message_h = ceilf(height * 0.2800000012f);
-    float message_w = fminf(center_w, message_h * 2.0f);
-    float target_y = 73.0f;
-    float start_y = target_y + instructions_h + message_h;
-    float move = HeroRowBonusEaseOutExpo(fminf(fmaxf(time / HERO_ROW_BONUS_MOVE_TIME, 0.0f), 1.0f));
-    return (Rectangle){instructions_x, start_y + (target_y - start_y) * move, message_w, message_h};
+    float panel_h = ceilf(height * HERO_BONUS_PANEL_HEIGHT);
+    float panel_w = fminf(center_w, panel_h * HERO_BONUS_PANEL_ASPECT);
+    float panel_x = button_x + ceilf((center_w - panel_w) * 0.5f);
+    return (Rectangle){panel_x, HERO_BONUS_PANEL_TOP + (height - panel_h) * y_share, panel_w, panel_h};
+}
+
+static Rectangle HeroBonusScrollRect(float time, float y_offset, float width, float height) {
+    float move = HeroRowBonusEaseOutExpo(time / HERO_ROW_BONUS_MOVE_TIME);
+    return HeroBonusPanelRect(y_offset + HERO_BONUS_SCROLL_START * (1.0f - move), width, height);
+}
+
+static Rectangle HeroRowBonusRectAt(float time, float width, float height) {
+    return HeroBonusScrollRect(time, 0.0f, width, height);
 }
 
 static Rectangle HeroRowBonusChildRect(Rectangle parent, float x, float y, float w, float h) {

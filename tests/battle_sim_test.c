@@ -181,6 +181,7 @@ static void TestHeroRowBonusReferencePresentation(void) {
     Rectangle target = HeroRowBonusRectAt(0.5f, 1280.0f, 720.0f);
     assert(start.y > target.y && target.y == 73.0f);
     assert(target.width == 404.0f && target.height == 202.0f);
+    assert(target.x == 547.0f);
 
     HeroesBackground scene = {0};
     HeroRowBonusStart(&scene, 1);
@@ -215,6 +216,69 @@ static void TestHeroRowBonusReferencePresentation(void) {
     LocLoad(ORIGINAL_LOCALIZATION_DIR "/Loc_RUS_RU.txt");
     assert(strcmp(LocGet("SQUAD_ROW_BONUS"), "Бонус шеренги!") == 0);
     LocUnload();
+}
+
+static void TestSquadFactionBonusCountsHeroByHero(void) {
+    static const Rarity rarity[SQUAD_FACTION_HEROES] = {RARITY_COMMON, RARITY_RARE, RARITY_EPIC, RARITY_LEGENDARY};
+    Character roster[SQUAD_SLOT_COUNT] = {0};
+    Player player = {.roster = roster, .roster_count = SQUAD_SLOT_COUNT};
+    for (int slot = 0; slot < SQUAD_SLOT_COUNT; slot++) {
+        player.squads[0][slot] = slot;
+        player.roster[slot].faction = FACTION_RED;
+        player.roster[slot].giant = slot == SQUAD_SLOT_LARGE;
+        player.roster[slot].rarity = player.roster[slot].giant ? RARITY_LEGENDARY : rarity[slot];
+    }
+    player.roster[1].faction = FACTION_RED_BLUE;
+
+    SquadFactionBonus bonus;
+    SquadFactionBonusStart(&bonus, &player, HERO_ROW_BONUS_DISPLAY_TIME);
+    assert(bonus.faction == SimFactionMask(FACTION_RED));
+    assert(SquadFactionBonusUpdate(&bonus, HERO_ROW_BONUS_DISPLAY_TIME) == -1 && bonus.time == 0.0f);
+    assert(SquadFactionPercentCounted(&bonus) == 0);
+
+    static const int counted[SQUAD_FACTION_HEROES] = {1, 4, 8, 13};
+    assert(SquadFactionBonusUpdate(&bonus, SQUAD_FACTION_SHARE_TIME) == 0);
+    for (int slot = 0; slot < SQUAD_FACTION_HEROES; slot++) {
+        assert(SquadFactionPercentCounted(&bonus) == counted[slot]);
+        int next = slot + 1 < SQUAD_FACTION_HEROES ? slot + 1 : -1;
+        assert(SquadFactionBonusUpdate(&bonus, SQUAD_FACTION_HERO_TIME) == next);
+    }
+    SquadFactionBonusUpdate(&bonus, SQUAD_FACTION_FADE_TIME);
+    assert(bonus.faction == 0u);
+
+    player.roster[2].faction = FACTION_BLUE;
+    assert(SquadFactionBonusOf(&player).faction == 0u);
+    player.roster[2].faction = FACTION_RED;
+    player.squads[0][3] = -1;
+    assert(SquadFactionBonusOf(&player).faction == 0u);
+}
+
+static void TestFactionDamageCarriesTheWinningFaction(void) {
+    static const struct {
+        Faction attacker, target;
+        GuiId damage, crit;
+    } hits[] = {
+        {FACTION_BLACK, FACTION_WHITE, GUI_MSG_DAMAGE_BLACK, GUI_MSG_CRIT_BLACK},
+        {FACTION_WHITE, FACTION_RED, GUI_MSG_DAMAGE_WHITE, GUI_MSG_CRIT_WHITE},
+        {FACTION_RED, FACTION_BLUE, GUI_MSG_DAMAGE_RED, GUI_MSG_CRIT_RED},
+        {FACTION_BLUE, FACTION_BLACK, GUI_MSG_DAMAGE_BLUE, GUI_MSG_CRIT_BLUE},
+        {FACTION_WHITE_BLUE, FACTION_RED, GUI_MSG_DAMAGE_WHITE, GUI_MSG_CRIT_WHITE},
+    };
+    for (int i = 0; i < (int)(sizeof(hits) / sizeof(hits[0])); i++) {
+        BattleSim sim = {0};
+        sim.units[0].faction = SimFactionMask(hits[i].attacker);
+        sim.units[SQUAD_SLOT_COUNT].faction = SimFactionMask(hits[i].target);
+        BattleSimAction action = {.actor = 0};
+        BattleSimTarget target = {.unit = SQUAD_SLOT_COUNT, .health_delta = -100, .health_faction_delta = -25};
+        unsigned winner = BpWinningFaction(&sim, &action, &target);
+        assert(BpDamageIcon(winner, false) == hits[i].damage);
+        assert(BpDamageIcon(winner, true) == hits[i].crit);
+
+        target.health_faction_delta = 0;
+        assert(BpWinningFaction(&sim, &action, &target) == 0u);
+    }
+    assert(BpDamageIcon(0u, false) == GUI_MSG_DAMAGE && BpDamageIcon(0u, true) == GUI_MSG_CRIT);
+    for (int icon = GUI_MSG_DAMAGE; icon <= GUI_MSG_CRIT_BLUE; icon++) assert(ResourceExists(gui_paths[icon]));
 }
 
 static int RecordedPowerDelta(const BattleSim *s, int unit) {
@@ -14964,6 +15028,8 @@ int main(void) {
     TestSquadSlotReferenceLayout();
     TestBattleRowBonuses();
     TestHeroRowBonusReferencePresentation();
+    TestSquadFactionBonusCountsHeroByHero();
+    TestFactionDamageCarriesTheWinningFaction();
     TestFormationBonusMetadata();
     TestFormationBonusRequiresSharedFaction();
     TestIntroQueueShowsBothFactionBonusesAfterBothSidesRunes();

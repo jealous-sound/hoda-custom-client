@@ -1054,22 +1054,11 @@ static void BattleUiDrawCombat(BattleUi *ui, BattlePlay *bp) {
             float fs = 28.0f * m->big;
             Color col = m->color;
             col.a = (unsigned char)(alpha * 255);
-            Vector2 tsz = MeasureTextEx(cool, m->text, fs, 1.0f);
-            DrawTextEx(
-                cool,
-                m->text,
-                (Vector2){cell.x + cell.width * 0.55f - tsz.x, cell.y + cell.height * 0.42f},
-                fs,
-                1.0f,
-                col
-            );
+            UiDrawTextRight(cool, m->text, UiRect(cell, 0.0f, 0.45f, 0.55f, 0.75f), fs, col);
             if (m->bonus[0]) {
                 Color bc = m->bonus_color.a ? m->bonus_color : style_red;
                 bc.a = col.a;
-                const float bonus_size = 22.0f;
-                float bonus_width = MeasureTextEx(cool, m->bonus, bonus_size, 1.0f).x;
-                float bonus_x = cell.x + cell.width * 0.55f - fmaxf(tsz.x, bonus_width);
-                DrawTextEx(cool, m->bonus, (Vector2){bonus_x, cell.y + cell.height * 0.42f + fs}, bonus_size, 1.0f, bc);
+                UiDrawTextRight(cool, m->bonus, UiRect(cell, 0.0f, 0.76f, 0.55f, 0.23f), 22.0f, bc);
             }
         }
     }
