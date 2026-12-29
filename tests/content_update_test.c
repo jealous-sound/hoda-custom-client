@@ -385,9 +385,30 @@ static void TestLoaderShowsFlooredPercentAndTheBarTrackFromZero(void) {
     progress.received_bytes = 5;
     assert(ContentPercent(&progress) == 0);
     assert(ContentBarVisible(0) && ContentBarVisible(1) && ContentBarVisible(99) && !ContentBarVisible(100));
-    assert(!ContentFillVisible(0) && ContentFillVisible(1) && ContentFillVisible(99));
+    assert(!LoadingFillVisible(0) && LoadingFillVisible(1) && LoadingFillVisible(99));
     progress.total_bytes = 0;
     assert(ContentPercent(&progress) == 0);
+}
+
+static void TestStartupBarHidesWhenEmptyAndFullLikeTheOriginal(void) {
+    assert(!LoadingBarVisible(0) && LoadingBarVisible(1) && LoadingBarVisible(99) && !LoadingBarVisible(100));
+}
+
+static void TestStartupBarFollowsTheHeroPortraits(void) {
+    assert(LoadingPercentBetween(STARTUP_BATTLE, STARTUP_HERO_PORTRAITS, 0, 4) == STARTUP_BATTLE);
+    assert(LoadingPercentBetween(STARTUP_BATTLE, STARTUP_HERO_PORTRAITS, 2, 4) == 55);
+    assert(LoadingPercentBetween(STARTUP_BATTLE, STARTUP_HERO_PORTRAITS, 4, 4) == STARTUP_HERO_PORTRAITS);
+    assert(LoadingPercentBetween(STARTUP_BATTLE, STARTUP_HERO_PORTRAITS, 0, 0) == STARTUP_HERO_PORTRAITS);
+}
+
+static void TestSplashKeepsItsShapeInAnyWindow(void) {
+    Texture2D splash = {.width = 1024, .height = 576};
+    Rectangle same = UiCoverSource(splash, (Rectangle){0, 0, 1280, 720});
+    assert(same.x == 0.0f && same.y == 0.0f && same.width == 1024.0f && same.height == 576.0f);
+    Rectangle narrow = UiCoverSource(splash, (Rectangle){0, 0, 720, 720});
+    assert(narrow.width == 576.0f && narrow.height == 576.0f && narrow.x == 224.0f && narrow.y == 0.0f);
+    Rectangle wide = UiCoverSource(splash, (Rectangle){0, 0, 2048, 576});
+    assert(wide.width == 1024.0f && wide.height == 288.0f && wide.x == 0.0f && wide.y == 144.0f);
 }
 
 static void TestFreshInstallMeasuresTheBootPacksApart(void) {
@@ -539,6 +560,9 @@ int main(void) {
     TestOversizedPartialDownloadStartsOver();
     TestBackgroundUpdateFinishes();
     TestLoaderShowsFlooredPercentAndTheBarTrackFromZero();
+    TestStartupBarHidesWhenEmptyAndFullLikeTheOriginal();
+    TestStartupBarFollowsTheHeroPortraits();
+    TestSplashKeepsItsShapeInAnyWindow();
     TestFreshInstallMeasuresTheBootPacksApart();
     TestBlankScreenFillsOverTheBootPacksAndStaysFullAfterThem();
     TestBlankScreenSweepCrossesTheTrackAndStaysInside();

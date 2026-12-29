@@ -62,7 +62,7 @@ static void AccountGateDrawMessage(const AccountGate *gate) {
     if (!gate->message_key) return;
     Rectangle box =
         UiRect(UiRoot(), 0.5f, ACCOUNT_GATE_MESSAGE_Y, ACCOUNT_GATE_MESSAGE_WIDTH, ACCOUNT_GATE_MESSAGE_HEIGHT);
-    float size = ACCOUNT_GATE_MESSAGE_FONT_SIZE * ContentCanvasScale();
+    float size = ACCOUNT_GATE_MESSAGE_FONT_SIZE * LoadingCanvasScale();
     DrawRectangleRounded(
         box, ACCOUNT_GATE_MESSAGE_ROUNDNESS, ACCOUNT_GATE_MESSAGE_SEGMENTS, ACCOUNT_GATE_MESSAGE_BACKING
     );

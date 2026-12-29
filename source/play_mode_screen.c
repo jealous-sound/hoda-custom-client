@@ -103,7 +103,7 @@ typedef struct {
 
 static void PlayModeDrawBackdrop(Texture2D splash) {
     Rectangle root = UiRoot();
-    UiDrawTexture(splash, root, WHITE);
+    UiDrawTextureCover(splash, root, WHITE);
     Rectangle shade = UiRect(root, 0.0f, 1.0f, 1.0f, PLAY_MODE_SHADE_HEIGHT);
     DrawRectangleGradientV(
         (int)shade.x, (int)shade.y, (int)ceilf(shade.width), (int)ceilf(shade.height), BLANK, PLAY_MODE_SHADE_COLOR
@@ -125,7 +125,7 @@ static void PlayModeDrawHint(Font font, const char *hint, Rectangle button) {
     Rectangle box = {
         button.x, button.y + button.height + gap, button.width, button.height * PLAY_MODE_HINT_HEIGHT_RATIO
     };
-    float size = PLAY_MODE_HINT_FONT_SIZE * ContentCanvasScale();
+    float size = PLAY_MODE_HINT_FONT_SIZE * LoadingCanvasScale();
     MessagePopupDrawText(font, hint, box, size, PLAY_MODE_HINT_COLOR);
 }
 
