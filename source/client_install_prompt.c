@@ -2,6 +2,8 @@
 #define CLIENT_INSTALL_PROMPT_VERSION_FORMAT "<color=orange>%s</color>"
 #define CLIENT_INSTALL_PICTURE                                                                                         \
     CACHE_BUNDLE_RESOURCE("Interstitial_GenericAnnouncement", "tex.Interstitial_GenericAnnouncement")
+#define CLIENT_INSTALL_BAR_TRACK APK_RESOURCE("Bar_ProgBarBg_v4")
+#define CLIENT_INSTALL_BAR_FILL APK_RESOURCE("Meter_LoadingFill")
 #define CLIENT_INSTALL_RESTART_NOTICE_SECONDS 1.5
 #define CLIENT_INSTALL_BUTTON_FALLBACK "Update"
 #define CLIENT_INSTALL_CANCEL_FALLBACK "Cancel"
@@ -21,7 +23,11 @@
 #define CLIENT_INSTALL_FRAME_ASPECT (961.0f / 648.0f)
 #define CLIENT_INSTALL_TITLE_SIZE 30.0f
 #define CLIENT_INSTALL_MESSAGE_SIZE 24.0f
-#define CLIENT_INSTALL_LOADER_HEIGHT 0.36f
+#define CLIENT_INSTALL_BAR_Y 0.57f
+#define CLIENT_INSTALL_BAR_TRACK_BORDER 7
+#define CLIENT_INSTALL_BAR_FILL_INSET 8.0f
+#define CLIENT_INSTALL_BAR_FILL_HEIGHT 0.35f
+#define CLIENT_INSTALL_BAR_MINIMUM_FILL 10.0f
 #define CLIENT_INSTALL_ACCEPT_Y 0.72f
 #define CLIENT_INSTALL_DECLINE_Y 1.0f
 #define CLIENT_INSTALL_BUTTON_HEIGHT 0.2f
@@ -32,7 +38,7 @@ static const Rectangle CLIENT_INSTALL_PICTURE_PLACE = {0.0885f, 0.245f, 0.4182f,
 static const Rectangle CLIENT_INSTALL_COLUMN_PLACE = {0.545f, 0.245f, 0.365f, 0.62f};
 static const Rectangle CLIENT_INSTALL_BARE_COLUMN_PLACE = {0.2f, 0.245f, 0.6f, 0.62f};
 static const Rectangle CLIENT_INSTALL_MESSAGE_PLACE = {0.0f, 0.0f, 1.0f, 0.52f};
-static const Rectangle CLIENT_INSTALL_LOADER_PLACE = {0.0f, 0.0f, 1.0f, 0.8f};
+static const Rectangle CLIENT_INSTALL_LOADER_PLACE = {0.0f, 0.1f, 1.0f, 0.29f};
 
 typedef enum {
     CLIENT_INSTALL_OCCASION_AVAILABLE,
@@ -59,6 +65,8 @@ typedef struct {
     Texture2D frame;
     Texture2D picture;
     Texture2D loader;
+    Texture2D bar_track;
+    Texture2D bar_fill;
     Font body_font;
     const char *title;
     ClientInstallOccasion occasion;
@@ -183,10 +191,34 @@ static ClientInstallPromptResult ClientInstallPromptDrawOffer(const ClientInstal
     return CLIENT_INSTALL_PROMPT_WEBSITE;
 }
 
-static ClientInstallPromptResult ClientInstallPromptDrawWorking(const ClientInstallPrompt *prompt) {
+static float ClientInstallShareDone(const ClientInstallProgress *progress) {
+    if (progress->phase == CLIENT_INSTALL_UNPACKING) return 1.0f;
+    if (progress->total_bytes <= 0) return 0.0f;
+    return Clamp((float)((double)progress->received_bytes / (double)progress->total_bytes), 0.0f, 1.0f);
+}
+
+static void ClientInstallPromptDrawBar(const ClientInstallPrompt *prompt, Rectangle column, float share) {
+    Rectangle box = UiRect(column, 0.5f, CLIENT_INSTALL_BAR_Y, column.width, (float)prompt->bar_track.height);
+    NPatchInfo slices = {
+        .source = {0.0f, 0.0f, (float)prompt->bar_track.width, (float)prompt->bar_track.height},
+        .left = CLIENT_INSTALL_BAR_TRACK_BORDER,
+        .right = CLIENT_INSTALL_BAR_TRACK_BORDER,
+        .layout = NPATCH_THREE_PATCH_HORIZONTAL,
+    };
+    DrawTextureNPatch(prompt->bar_track, slices, box, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
+    if (share <= 0.0f) return;
+    float full_width = box.width - CLIENT_INSTALL_BAR_FILL_INSET * 2.0f;
+    Rectangle fill = UiRect(box, 0.5f, 0.5f, full_width, CLIENT_INSTALL_BAR_FILL_HEIGHT);
+    fill.width = fmaxf(fill.width * share, CLIENT_INSTALL_BAR_MINIMUM_FILL);
+    UiDrawTexture(prompt->bar_fill, fill, WHITE);
+}
+
+static ClientInstallPromptResult
+ClientInstallPromptDrawWorking(const ClientInstallPrompt *prompt, const ClientInstallProgress *progress) {
     Rectangle column = ClientInstallPromptDrawWindow(prompt);
     Rectangle area = ClientInstallSection(column, CLIENT_INSTALL_LOADER_PLACE);
-    LoadingIndicatorDraw(prompt->loader, LoadingIndicatorBox(area, 0.5f, 0.5f, CLIENT_INSTALL_LOADER_HEIGHT));
+    LoadingIndicatorDraw(prompt->loader, LoadingIndicatorBox(area, 0.5f, 0.5f, 1.0f));
+    ClientInstallPromptDrawBar(prompt, column, ClientInstallShareDone(progress));
     prompt->decline->label = LocGetOr("FORTIFY_CANCEL_BUTTON", CLIENT_INSTALL_CANCEL_FALLBACK);
     if (ButtonDraw(prompt->decline, ClientInstallButtonBox(column, prompt->decline, CLIENT_INSTALL_DECLINE_Y)))
         ClientInstallCancel();
@@ -236,7 +268,7 @@ static ClientInstallPromptResult ClientInstallPromptDraw(const ClientInstallProm
         case CLIENT_INSTALL_CHECKING:
         case CLIENT_INSTALL_DOWNLOADING:
         case CLIENT_INSTALL_UNPACKING:
-            return ClientInstallPromptDrawWorking(prompt);
+            return ClientInstallPromptDrawWorking(prompt, &progress);
         case CLIENT_INSTALL_READY:
             return ClientInstallPromptDrawRestart(prompt, &progress);
         case CLIENT_INSTALL_FAILED:

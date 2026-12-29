@@ -741,6 +741,17 @@ static void TestTryingAgainInstallsOnceTheConnectionIsBack(void) {
     TestForgetInstallAttempts();
 }
 
+static void TestBarFollowsTheDownloadAndStaysFullWhileUnpacking(void) {
+    ClientInstallProgress progress = {.phase = CLIENT_INSTALL_CHECKING};
+    assert(ClientInstallShareDone(&progress) == 0.0f);
+    progress = (ClientInstallProgress){.phase = CLIENT_INSTALL_DOWNLOADING, .total_bytes = 200, .received_bytes = 50};
+    assert(ClientInstallShareDone(&progress) == 0.25f);
+    progress.received_bytes = 300;
+    assert(ClientInstallShareDone(&progress) == 1.0f);
+    progress = (ClientInstallProgress){.phase = CLIENT_INSTALL_UNPACKING};
+    assert(ClientInstallShareDone(&progress) == 1.0f);
+}
+
 static void TestOnlyConnectionTroubleIsWorthRetrying(void) {
     for (int error = CLIENT_INSTALL_ERROR_NONE; error <= CLIENT_INSTALL_ERROR_CANCELLED; error++) {
         ClientInstallProgress progress = {.phase = CLIENT_INSTALL_FAILED, .error = error, .tries = 1};
@@ -775,6 +786,7 @@ int main(void) {
 
     TestUpdateOfferHighlightsTheLatestRelease();
     TestOnlyConnectionTroubleIsWorthRetrying();
+    TestBarFollowsTheDownloadAndStaysFullWhileUnpacking();
     TestStandardEd25519SignaturesVerify();
     TestSignaturesAndKeysMustBeWholeHexStrings();
     TestOnlyTaggedReleasesAreInstalled();

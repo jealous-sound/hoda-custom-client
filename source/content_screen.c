@@ -326,6 +326,8 @@ static ContentScreenChoice ContentDrawDownloadAlert(ContentArt *art, const Conte
         .frame = art->alert_frame,
         .picture = art->update_picture,
         .loader = art->ring,
+        .bar_track = art->track,
+        .bar_fill = art->fill,
         .body_font = art->menu_font,
         .title = LocGet(alert->title_key),
         .fixed_message = LocGet(alert->message_key),

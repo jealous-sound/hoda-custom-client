@@ -104,6 +104,8 @@ typedef struct {
     bool quit_requested;
     bool update_buttons_ready;
     Texture2D update_picture;
+    Texture2D update_bar_track;
+    Texture2D update_bar_fill;
     Button update_quit;
     Button update_download;
 
@@ -1428,6 +1430,8 @@ static void GameDrawClientUpdate(Game *g) {
     if (!g->update_buttons_ready) {
         g->update_buttons_ready = true;
         g->update_picture = LoadingScreenTexture(CLIENT_INSTALL_PICTURE);
+        g->update_bar_track = LoadingScreenTexture(CLIENT_INSTALL_BAR_TRACK);
+        g->update_bar_fill = LoadingScreenTexture(CLIENT_INSTALL_BAR_FILL);
         g->update_quit = ButtonLoadText(
             GUI_BTN_GREY, GUI_BTN_GREY_ON, LocGet("HODA_UPDATE_QUIT"), GuiFont(FNT_COOL), (Vector2){0.5f, 0.5f}, 0.34f
         );
@@ -1444,6 +1448,8 @@ static void GameDrawClientUpdate(Game *g) {
         .frame = GuiTex(GUI_STORE_OVERLAY),
         .picture = g->update_picture,
         .loader = GuiTex(GUI_LOADING_RING),
+        .bar_track = g->update_bar_track,
+        .bar_fill = g->update_bar_fill,
         .body_font = GuiFont(FNT_MENU),
         .title = LocGet("HODA_UPDATE_REQUIRED_TITLE"),
         .occasion = CLIENT_INSTALL_OCCASION_REQUIRED,
@@ -3113,6 +3119,8 @@ void GameDraw(Game *g) {
 void GameDestroy(Game *g) {
     LevelPacePromptClose(&g->level_pace_prompt);
     if (g->update_picture.id) UnloadTexture(g->update_picture);
+    if (g->update_bar_track.id) UnloadTexture(g->update_bar_track);
+    if (g->update_bar_fill.id) UnloadTexture(g->update_bar_fill);
     if (g->battle_is_intro) PlayerUnloadRoster(&g->intro_player);
     ConsumeCatalogUnload();
     FortifyDestroy(&g->fortify);
