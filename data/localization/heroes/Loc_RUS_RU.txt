@@ -1549,3 +1549,46 @@ HODA_HERO_STARS_MERGE_COUNT|Слить {0}/{1}
 HODA_HERO_STARS_HELP_TITLE|Звёзды героя
 HODA_HERO_STARS_HELP|Лишние копии для следующей звезды: {0}/{1}\n\nКаждая слитая копия отдаёт свой опыт и даёт +1 к макс. уровню. Не считаются копии в отряде, в экспедиции, со снаряжением и с поддержкой.
 HODA_HERO_STARS_KEPT|Нельзя пожертвовать героя со звёздами.
+HODA_UNIT_WYCOMEBANDITTHUGI|Викомский бандит-головорез I
+HODA_UNIT_WYCOMEBANDITTHUGII|Викомский бандит-головорез II
+HODA_UNIT_WYCOMEBANDITTHUGIII|Викомский бандит-головорез III
+HODA_UNIT_WYCOMEBANDITTHUGIV|Викомский бандит-головорез IV
+HODA_UNIT_WYCOMEBANDITMAGEI|Викомский бандит-маг I
+HODA_UNIT_WYCOMEBANDITMAGEII|Викомский бандит-маг II
+HODA_UNIT_WYCOMEBANDITMAGEIII|Викомский бандит-маг III
+HODA_UNIT_WYCOMEBANDITMAGEIV|Викомский бандит-маг IV
+HODA_UNIT_WYCOMEBANDITLEADERI|Главарь викомских бандитов I
+HODA_UNIT_WYCOMEBANDITLEADERII|Главарь викомских бандитов II
+HODA_UNIT_WYCOMEBANDITLEADERIII|Главарь викомских бандитов III
+HODA_UNIT_WYCOMEBANDITLEADERIV|Главарь викомских бандитов IV
+HODA_UNIT_WYCOMEGUARDI|Страж Викома I
+HODA_UNIT_WYCOMEGUARDII|Страж Викома II
+HODA_UNIT_WYCOMEGUARDIII|Страж Викома III
+HODA_UNIT_WYCOMEGUARDIV|Страж Викома IV
+HODA_UNIT_WYCOMEWARRIORI|Воин Викома I
+HODA_UNIT_WYCOMEWARRIORII|Воин Викома II
+HODA_UNIT_WYCOMEWARRIORIII|Воин Викома III
+HODA_UNIT_WYCOMEWARRIORIV|Воин Викома IV
+HODA_UNIT_WYCOMEKNIGHTI|Рыцарь Викома I
+HODA_UNIT_WYCOMEKNIGHTII|Рыцарь Викома II
+HODA_UNIT_WYCOMEKNIGHTIII|Рыцарь Викома III
+HODA_UNIT_WYCOMEKNIGHTIV|Рыцарь Викома IV
+HODA_UNIT_WYCOMECOUNCILMANI|Советник из Викома I
+HODA_UNIT_WYCOMECOUNCILMANII|Советник из Викома II
+HODA_UNIT_WYCOMECOUNCILMANIII|Советник из Викома III
+HODA_UNIT_WYCOMECOUNCILMANIV|Советник из Викома IV
+HODA_UNIT_WYCOMECOUNCILWOMANI|Советница из Викома I
+HODA_UNIT_WYCOMECOUNCILWOMANII|Советница из Викома II
+HODA_UNIT_WYCOMECOUNCILWOMANIII|Советница из Викома III
+HODA_UNIT_WYCOMECOUNCILWOMANIV|Советница из Викома IV
+HODA_AURA_WYCOME_GUARD|<color=green>+25% здоровья для союзников. Союзники немного приращивают здоровье и силу при смерти врага. Союзники незначительно приращивают силу, когда этого героя атакуют.</color>
+HODA_AURA_WYCOME_KNIGHT|<color=green>Союзники получают +40% здоровья и силы (доп. +10% для знати), +50% сопротивл. проклятию силы и при каждом ударе выдерживают 2000 ед. урона. Получив удар, герой дает им же 20% силы (100%, когда погибает). Когда враги получают удар, вытягивает у них 2% силы. </color> <color=red>-35% сопротивл. оглуш, замедл, вытяг. силы и прокл. для врагов.</color>
+HODA_AURA_WYCOME_BANDITLEADER|<color=green>+75% здоровья, силы и сопротивления вытягиванию силы для союзников. Союзники наносят 25% дополнительного урона знати. Получив удар, дает союзникам 30% здоровья и 20% силы. Когда этот герой атакован, вытягивает 10% силы у врагов.</color>
+HODA_AURA_WYCOME_BANDITMAGE|<color=green>+30% силы и здоровья для союзников. +50% сопротивления оглушению для союзников. Вытягивает 15% силы у всех врагов при смерти противника.</color> <color=red>-10% силы у врагов.</color>
+HODA_ABILITY_DAMAGE_ALL_STUN25_ATTACKED_HEALSMALL_ALL|Атакует всех врагов с 25% шансом оглушить. Незначительно лечит всех союзников.
+HODA_AURA_WYCOME_COUNCILMAN|<color=green>+25% силы и здоровья для воинов. +50% сопротивления замедлению для союзников. +35% сопротивления вытягиванию силы для знати. +25% сопротивления урону. Поглощает урон по площади союзников при их атаке </color> <color=orange>Чаще атакует заднюю шеренгу.</color>
+HODA_ATTACK_ROW_SLOW50_ATTACKED_STUN25COLUMN|Атакует шеренгу с 50%-ным шансом замедлить и 25%-ным шансом оглушить колонну.
+HODA_AURA_WYCOME_BANDITTHUG|<color=green>+50% сопротивления замедлению для союзников. Скрытность: атакует, не вызывая эффектов, возникающих при попадании.</color> <color=orange>Как правило, атакует заднюю шеренгу.</color>
+HODA_ABILITY_DAMAGE_ROW_SLOW_ATTACKED_MEDIUM_FOLLOWUP10_ASSASSINATE_ATTACKED|Атакует шеренгу со средним шансом замедлить. 10% шанс повторно атаковать и убить одиночную цель.
+HODA_AURA_WYCOME_WARRIOR|<color=green>+50% здоровья для союзников. Получив удар, возвращает 4% полученного урона всем врагам. При смерти вытягивает 25% силы врагов и лечит союзников на 75%.</color> <color=red>-10% сопротивления вытягиванию силы.</color>
+HODA_AURA_WYCOME_COUNCILWOMAN|<color=green>Союзники получают +50% здоровья и силы, а также +25% сопр. всем эффектам. Союзники наносят на 15% дополнительного урона моровым героям. Получает 15% здоровья и силы, когда союзников атакуют. </color> <color=red>-15% силы для врагов.</color>

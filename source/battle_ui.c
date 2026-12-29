@@ -280,7 +280,7 @@ void BattleUiEnterNexusNode(
     };
     BattleUiEnterNode(ui, player, enemy, &ui->nexus_node, difficulty->id, step);
     ui->node = &ui->nexus_node;
-    if (event->node_energy > 0)
+    if (difficulty->node_energy > 0)
         StrCopy(ui->title, sizeof(ui->title), NexusDifficultyTitle(difficulty));
     else
         snprintf(ui->title, sizeof(ui->title), "%s — %s", event->name, NexusDifficultyTitle(difficulty));

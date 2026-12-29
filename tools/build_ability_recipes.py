@@ -12,6 +12,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CATALOG = ROOT / "client-additional-data" / "characters.json"
+DEFAULT_CUSTOM_HEROES = ROOT / "data" / "custom_heroes.json"
 DEFAULT_OUTPUT = ROOT / "data" / "ability_recipes.json"
 
 TARGETS = {"One": "one", "Row": "row", "Column": "column", "All": "all"}
@@ -1208,6 +1209,14 @@ def _override_steps(recipe: dict[str, Any]) -> None:
                 effects={"ally_power_pct": 20, "ally_damage_pct": -5},
             ),
         ],
+        "ABILITY_DAMAGE_ROW_SLOW_ATTACKED_MEDIUM_FOLLOWUP10_ASSASSINATE_ATTACKED": [
+            _step("row", hit={"slow_pct": 50, "slow_amt": -50}),
+            _step("one", chance=10, hit={"assassinate_pct": 100}),
+        ],
+        "attack_row_slow50_attacked_stun25column": [
+            _step("row", hit={"slow_pct": 50, "slow_amt": -50}),
+            _step("column", status_only=True, hit={"stun_pct": 25}),
+        ],
     }
     if key in overrides:
         recipe["steps"] = overrides[key]
@@ -1217,10 +1226,16 @@ def _override_steps(recipe: dict[str, Any]) -> None:
         )
 
 
-def build(catalog_path: Path) -> dict[str, Any]:
-    root = json.loads(catalog_path.read_text())
+def ability_rows(catalog_path: Path, custom_path: Path) -> list[dict[str, Any]]:
+    shipped = json.loads(catalog_path.read_text())["characters"]
+    shipped_keys = {row["ability"]["key"] for row in shipped}
+    custom = json.loads(custom_path.read_text())["characters"]
+    return shipped + [row for row in custom if row["ability"]["key"] not in shipped_keys]
+
+
+def build(catalog_path: Path, custom_path: Path = DEFAULT_CUSTOM_HEROES) -> dict[str, Any]:
     grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    for row in root["characters"]:
+    for row in ability_rows(catalog_path, custom_path):
         grouped[row["ability"]["key"]].append(row)
 
     recipes = []
@@ -1239,6 +1254,7 @@ def build(catalog_path: Path) -> dict[str, Any]:
     return {
         "version": 1,
         "source": str(catalog_path.relative_to(ROOT)),
+        "custom_source": str(custom_path.relative_to(ROOT)),
         "conventions": {
             "qualitative_amount_pct": QUALITATIVE_AMOUNT,
             "qualitative_chance_pct": QUALITATIVE_CHANCE,
@@ -1252,9 +1268,10 @@ def build(catalog_path: Path) -> dict[str, Any]:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--catalog", type=Path, default=DEFAULT_CATALOG)
+    parser.add_argument("--custom-heroes", type=Path, default=DEFAULT_CUSTOM_HEROES)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     args = parser.parse_args()
-    result = build(args.catalog.resolve())
+    result = build(args.catalog.resolve(), args.custom_heroes.resolve())
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n")
     ambiguous = sum(bool(row.get("ambiguous")) for row in result["recipes"])
