@@ -955,7 +955,12 @@ static HeroesRichToken HeroesRichNextToken(const char *text, Color base) {
 
 #define HEROES_RICH_LINE_HEIGHT 1.25f
 
+static bool HeroesRichTrailsWord(const char *word, bool after_space) {
+    return !after_space && word[0] && strchr(",.!?:;)", word[0]);
+}
+
 static float HeroesRichLayout(Font font, const char *text, Rectangle r, float fs, Color base, bool draw) {
+    bool after_space = true;
     Color col = base;
     float x = 0.0f, y = 0.0f, spacing = 1.0f, line_h = fs * HEROES_RICH_LINE_HEIGHT;
     float space_w = MeasureTextEx(font, " ", fs, spacing).x;
@@ -966,6 +971,7 @@ static float HeroesRichLayout(Font font, const char *text, Rectangle r, float fs
         if (token.kind == HEROES_RICH_SPACE) {
             c += token.bytes;
             x += space_w;
+            after_space = true;
             continue;
         }
         if (token.kind == HEROES_RICH_NEWLINE) {
@@ -996,12 +1002,13 @@ static float HeroesRichLayout(Font font, const char *text, Rectangle r, float fs
         word[n] = '\0';
         c += n;
         float w = MeasureTextEx(font, word, fs, spacing).x;
-        if (x > 0.0f && x + w > r.width) {
+        if (x > 0.0f && x + w > r.width && !HeroesRichTrailsWord(word, after_space)) {
             x = 0.0f;
             y += line_h;
         }
         if (draw) DrawTextEx(font, word, (Vector2){r.x + x, r.y + y}, fs, spacing, col);
         x += w;
+        after_space = false;
     }
     return y + line_h;
 }

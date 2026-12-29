@@ -1242,6 +1242,14 @@ void CampaignDrawWorld(Campaign *c, PlayerCampaignProgress *pcp) {
     MapSceneDraw(&c->scene);
 }
 
+static bool
+CampaignDrawEnterButton(Campaign *c, const PlayerCampaignProgress *pcp, float screen_w, float screen_h, bool enabled) {
+    Texture2D plate = c->enter_map.idle;
+    Rectangle enter = {screen_w - 264.0f, screen_h - 72.0f, (float)plate.width, (float)plate.height};
+    TutorialAnchorSet(TUTORIAL_ANCHOR_MAP_ENTER, enter);
+    return ButtonDrawEx(&c->enter_map, enter, enabled) && c->selected_node <= pcp->node_index;
+}
+
 CampaignAction CampaignDraw(Campaign *c, PlayerCampaignProgress *pcp) {
     CampaignAction action = CAMPAIGN_NONE;
     if (!c->scene.loaded || c->scene_map != pcp->campaign_index) return action;
@@ -1349,15 +1357,6 @@ CampaignAction CampaignDraw(Campaign *c, PlayerCampaignProgress *pcp) {
     }
 
     if (!c->tray_open) {
-        {
-            bool unlocked = c->selected_node <= pcp->node_index;
-            Rectangle enter = {
-                screen_w - 264.0f, screen_h - 72.0f, (float)c->enter_map.idle.width, (float)c->enter_map.idle.height
-            };
-            TutorialAnchorSet(TUTORIAL_ANCHOR_MAP_ENTER, enter);
-            if (ButtonDrawEx(&c->enter_map, enter, !progression_input_locked) && unlocked) action = CAMPAIGN_ENTER;
-        }
-
         Rectangle lore = {screen_w - c->lore.width / 1.3f, 72.0f, c->lore.width / 1.3f, c->lore.height / 1.3f};
         {
             Rectangle src = {2, 0, c->lore.width, c->lore.height};
@@ -1447,6 +1446,10 @@ CampaignAction CampaignDraw(Campaign *c, PlayerCampaignProgress *pcp) {
     }
 
     CampaignDrawMapIndicators(c, screen_w, screen_h);
+    bool dimmed = TutorialSpotlights(TUTORIAL_ANCHOR_MAP_ENTER) || TutorialSpotlights(TUTORIAL_ANCHOR_HUD_ENERGY);
+    if (dimmed) TutorialDrawDim(UiRoot());
+    if (!c->tray_open && CampaignDrawEnterButton(c, pcp, screen_w, screen_h, !progression_input_locked))
+        action = CAMPAIGN_ENTER;
     if (c->progression_active) {
         float duration =
             c->progression_from_map == c->progression_to_map ? (c->progression_unlock_next ? 3.0f : 2.0f) : 3.5f;

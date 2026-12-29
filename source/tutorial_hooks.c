@@ -28,9 +28,7 @@ typedef enum {
     TUTORIAL_ANCHOR_CONSUME_SQUAD,
     TUTORIAL_ANCHOR_CONSUME_DRAG_SOURCE,
     TUTORIAL_ANCHOR_CONSUME_DRAG_TARGET,
-    TUTORIAL_ANCHOR_PLAYER_UNIT_0,
-    TUTORIAL_ANCHOR_ENEMY_UNIT_0 = TUTORIAL_ANCHOR_PLAYER_UNIT_0 + SQUAD_SLOT_COUNT,
-    TUTORIAL_ANCHOR_COUNT = TUTORIAL_ANCHOR_ENEMY_UNIT_0 + SQUAD_SLOT_COUNT,
+    TUTORIAL_ANCHOR_COUNT
 } TutorialAnchor;
 
 typedef enum {
@@ -73,6 +71,9 @@ typedef struct {
     TutorialEvent events[TUTORIAL_EVENT_QUEUE_CAPACITY];
     int event_count;
     TutorialAnchor required;
+    TutorialAnchor spotlight;
+    float dim_opacity;
+    float glow_opacity;
     TutorialAnchor hidden;
     Rarity drag_rarity;
     bool drag_giant;
@@ -116,6 +117,18 @@ bool TutorialRequires(TutorialAnchor anchor) {
 
 bool TutorialHides(TutorialAnchor anchor) {
     return tutorial_hooks.running && tutorial_hooks.hidden == anchor;
+}
+
+bool TutorialSpotlights(TutorialAnchor anchor) {
+    return tutorial_hooks.running && anchor != TUTORIAL_ANCHOR_NONE && tutorial_hooks.spotlight == anchor;
+}
+
+void TutorialDrawDim(Rectangle area) {
+    DrawRectangleRec(area, Fade(BLACK, tutorial_hooks.dim_opacity));
+}
+
+void TutorialDrawGlow(GuiId texture, Rectangle rect) {
+    UiDrawTexture(GuiTex(texture), rect, Fade(WHITE, tutorial_hooks.glow_opacity));
 }
 
 bool TutorialWantsDrag(void) {
