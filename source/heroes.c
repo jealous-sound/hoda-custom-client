@@ -812,6 +812,7 @@ void HeroesInitialize(Heroes *h, const Player *p) {
         const Character *ch = &p->roster[i];
         HeroCardBuild(card, ch);
         card->portrait = HeroPortraitLoad(ch);
+        LoadingScreenAdvanceWithin(STARTUP_BATTLE, STARTUP_HERO_PORTRAITS, i + 1, p->roster_count);
     }
     RosterInitialize(&h->roster, p);
     h->roster.pin_squad = true;

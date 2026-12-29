@@ -2156,22 +2156,6 @@ static void StoreDrawNineSlice(Texture2D texture, Rectangle dst, float border, f
     }
 }
 
-static void StoreDrawTextureCover(Texture2D texture, Rectangle dst, Color tint) {
-    float src_w = (float)texture.width;
-    float src_h = (float)texture.height;
-    float src_aspect = src_w / src_h;
-    float dst_aspect = dst.width / dst.height;
-    Rectangle src = {0.0f, 0.0f, src_w, src_h};
-    if (src_aspect > dst_aspect) {
-        src.width = src_h * dst_aspect;
-        src.x = (src_w - src.width) * 0.5f;
-    } else {
-        src.height = src_w / dst_aspect;
-        src.y = (src_h - src.height) * 0.5f;
-    }
-    DrawTexturePro(texture, src, dst, (Vector2){0}, 0.0f, tint);
-}
-
 static Rectangle StorePlateRect(void) {
     float width = STORE_PLATE_HEIGHT * STORE_PLATE_ASPECT;
     return (Rectangle){(UiWidth() - width) * 0.5f, UiCentredY(STORE_PLATE_TOP), width, STORE_PLATE_HEIGHT};
@@ -2266,7 +2250,7 @@ static StoreTileLayout StoreTileLayoutIn5xFeaturedFrame(Rectangle rect) {
 static void StoreDrawTileArt(const Store *store, int tile, Rectangle dst) {
     Texture2D art = store->category_art[tile];
     if (tile != STORE_TILE_FEATURED || !GuiTexFrom5x(GUI_STORE_CATEGORY_FEATURED)) {
-        StoreDrawTextureCover(art, dst, WHITE);
+        UiDrawTextureCover(art, dst, WHITE);
         return;
     }
     Rectangle above_lettering = {0.0f, 0.0f, (float)art.width, art.height * STORE_5X_FEATURED_ART_ABOVE_LETTERING};
@@ -2745,7 +2729,7 @@ static bool StoreDrawPackCard(
     Rectangle art = StoreCellPart(cell, STORE_CELL_ICON);
     DrawRectangleRec(art, BLACK);
     Texture2D icon = RuneIconLoad(pack->icon);
-    if (!show_info && icon.id != 0) StoreDrawTextureCover(icon, art, WHITE);
+    if (!show_info && icon.id != 0) UiDrawTextureCover(icon, art, WHITE);
     StoreDrawCardFrame(store, StoreCellPart(cell, STORE_CELL_CARD), pack->gold_frame);
 
     Rectangle top = StoreCellPart(cell, STORE_CELL_HEADER);
@@ -3203,7 +3187,7 @@ static Rectangle StoreGemCell(Rectangle grid, int slot) {
 static bool StoreDrawGemQuestCell(Store *store, Rectangle cell) {
     Rectangle card = StoreIgui(cell, STORE_GEM_CARD);
     UiDrawTexture(store->gem_card, card, WHITE);
-    StoreDrawTextureCover(store->gem_quest, StoreIgui(card, STORE_GEM_ICON), WHITE);
+    UiDrawTextureCover(store->gem_quest, StoreIgui(card, STORE_GEM_ICON), WHITE);
     Rectangle info = StoreIgui(card, STORE_GEM_QUEST_INFO);
     StoreDrawNineSlice(
         store->gem_info_frame, info, STORE_GEM_INFO_FRAME_BORDER, STORE_GEM_INFO_FRAME_MEASURED_SIDE, WHITE
@@ -3245,7 +3229,7 @@ static void StoreDrawGemSkuCell(Store *store, Rectangle cell, int index) {
     const StoreGemSku *sku = &store->gem_skus[index];
     Rectangle card = StoreIgui(cell, STORE_GEM_CARD);
     UiDrawTexture(store->gem_card, card, WHITE);
-    StoreDrawTextureCover(store->gem_icons[sku->icon], StoreIgui(card, STORE_GEM_ICON), WHITE);
+    UiDrawTextureCover(store->gem_icons[sku->icon], StoreIgui(card, STORE_GEM_ICON), WHITE);
     char quantity[16];
     snprintf(quantity, sizeof(quantity), "%d", sku->gems);
     Rectangle label = StoreIgui(card, STORE_GEM_QUANTITY);
@@ -3439,7 +3423,7 @@ static bool StoreDrawGemPurchaseComplete(Store *store, Player *player) {
     float x = reward.x + (reward.width - card_width - gap - amount_width) * 0.5f;
     Rectangle card = {x, reward.y, card_width, reward.height};
     UiDrawTexture(store->gem_card, card, tint);
-    StoreDrawTextureCover(store->gem_icons[sku->icon], StoreIgui(card, STORE_GEM_ICON), tint);
+    UiDrawTextureCover(store->gem_icons[sku->icon], StoreIgui(card, STORE_GEM_ICON), tint);
     float mid = reward.y + reward.height * 0.5f;
     Rectangle brush = {
         x + card_width + gap - STORE_GEM_CONGRATS_BRUSH_PADDING,

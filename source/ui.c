@@ -165,6 +165,16 @@ void UiDrawTexture(Texture2D texture, Rectangle dst, Color tint) {
     DrawTexturePro(texture, src, dst, (Vector2){0.0f, 0.0f}, 0.0f, tint);
 }
 
+static Rectangle UiCoverSource(Texture2D texture, Rectangle dst) {
+    float scale = fmaxf(dst.width / texture.width, dst.height / texture.height);
+    float width = dst.width / scale, height = dst.height / scale;
+    return (Rectangle){(texture.width - width) * 0.5f, (texture.height - height) * 0.5f, width, height};
+}
+
+void UiDrawTextureCover(Texture2D texture, Rectangle dst, Color tint) {
+    DrawTexturePro(texture, UiCoverSource(texture, dst), dst, (Vector2){0.0f, 0.0f}, 0.0f, tint);
+}
+
 void UiDrawTextCentered(Font font, const char *text, Rectangle rect, float size, Color color) {
     Vector2 measured = MeasureTextEx(font, text, size, 1.0f);
     Vector2 at = {rect.x + (rect.width - measured.x) * 0.5f, rect.y + (rect.height - measured.y) * 0.5f};

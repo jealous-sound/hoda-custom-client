@@ -1619,14 +1619,14 @@ bool GameInitialize(Game *g) {
 
     HudInitialize(&g->hud);
     HomeUIInitialize(&g->home_ui);
-    LoadingScreenPresent();
+    LoadingScreenAdvance(STARTUP_HOME_INTERFACE);
     SeasonLoad(SEASONS_PATH, ServerNow());
     HomeBackgroundInitialize(&g->scene, HOD_CACHE "meshes", HOD_CACHE "char_pack", &g->player);
-    LoadingScreenPresent();
+    LoadingScreenAdvance(STARTUP_HOME_SCENE);
     HeroesBackgroundInitialize(&g->heroes_scene, HOD_CACHE "meshes", HOD_CACHE "char_pack", &g->player);
-    LoadingScreenPresent();
+    LoadingScreenAdvance(STARTUP_HEROES_SCENE);
     BattleInitialize(&g->battle);
-    LoadingScreenPresent();
+    LoadingScreenAdvance(STARTUP_BATTLE);
     BattleUiInitialize(&g->battle_ui);
     memset(&g->battle_play, 0, sizeof(g->battle_play));
     MusicPlayerInitialize(&g->music);
@@ -1638,7 +1638,9 @@ bool GameInitialize(Game *g) {
     RuneGrantStarterSet(&g->player.runes, RuneNow());
     StoreInitialize(&g->store, "data/store_packs.json", HOD_CACHE "characters.json");
     QuestsInitialize(&g->quests);
+    LoadingScreenAdvance(STARTUP_STORE);
     CampaignInitialize(&g->map, "data/campaign_maps.json");
+    LoadingScreenAdvance(STARTUP_MAPS);
     MissionsInitialize(&g->missions);
     PvpHubInitialize(&g->pvp_hub);
     ExpeditionsInitialize(&g->expeditions);

@@ -217,10 +217,7 @@ static void ExpeditionsDrawCover(Texture2D texture, Rectangle dst, Color tint) {
         DrawRectangleRec(dst, (Color){28, 24, 20, 255});
         return;
     }
-    float scale = fmaxf(dst.width / texture.width, dst.height / texture.height);
-    float width = dst.width / scale, height = dst.height / scale;
-    Rectangle source = {(texture.width - width) * 0.5f, (texture.height - height) * 0.5f, width, height};
-    DrawTexturePro(texture, source, dst, (Vector2){0, 0}, 0.0f, tint);
+    UiDrawTextureCover(texture, dst, tint);
 }
 
 static void ExpeditionsDrawArt(const ExpeditionDef *def, Rectangle dst, bool dim) {
