@@ -116,23 +116,17 @@ bool NexusRecapOpened(const NexusRecap *recap) {
     return recap->open;
 }
 
-static void NexusRecapReleaseCurrency(NexusRecap *recap, Hud *hud, const Player *player) {
-    if (recap->currency_released) return;
+static void NexusRecapClose(NexusRecap *recap) {
     recap->currency_released = true;
-    HudCurrencyRelease(hud, player, false);
-}
-
-static void NexusRecapClose(NexusRecap *recap, Hud *hud, const Player *player) {
-    NexusRecapReleaseCurrency(recap, hud, player);
     recap->open = false;
 }
 
-bool NexusRecapHandleBack(NexusRecap *recap, Hud *hud, const Player *player) {
+bool NexusRecapHandleBack(NexusRecap *recap) {
     if (!recap->open) return false;
     if (recap->detail_card >= 0) {
         recap->detail_card = -1;
     } else if (recap->navigation_visible) {
-        NexusRecapClose(recap, hud, player);
+        NexusRecapClose(recap);
         GuiClickSoundPlay();
     }
     return true;
@@ -183,7 +177,7 @@ static bool NexusRecapDetailPending(const NexusRecap *recap) {
     return false;
 }
 
-static void NexusRecapUpdate(NexusRecap *recap, Hud *hud, const Player *player, float dt) {
+static void NexusRecapUpdate(NexusRecap *recap, const Player *player, float dt) {
     if (recap->detail_card >= 0) return;
     recap->time += fminf(dt, 0.1f);
 
@@ -193,7 +187,7 @@ static void NexusRecapUpdate(NexusRecap *recap, Hud *hud, const Player *player, 
         recap->currency_landed++;
         GuiSoundPlay(SND_TALLY_HIT);
     }
-    if (recap->currency_landed == currency_count) NexusRecapReleaseCurrency(recap, hud, player);
+    if (recap->currency_landed == currency_count) recap->currency_released = true;
 
     if (recap->tiles_started < recap->award.unit_count && recap->time >= recap->next_tile_time &&
         !NexusRecapDetailPending(recap))
@@ -379,7 +373,8 @@ static NexusRecapAction NexusRecapDrawNavigation(NexusRecap *recap) {
 NexusRecapAction NexusRecapDraw(NexusRecap *recap, Heroes *heroes, Hud *hud, const Player *player) {
     if (!recap->open) return NEXUS_RECAP_NONE;
     if (NexusRecapTouch(recap, NexusRecapTileAt(recap, UiMouse()), ButtonPointerNow())) GuiClickSoundPlay();
-    NexusRecapUpdate(recap, hud, player, GetFrameTime());
+    NexusRecapUpdate(recap, player, GetFrameTime());
+    if (!recap->currency_released) HudCurrencyHold(hud, false);
     NexusRecapDrawWindow(recap);
 
     int currency_count = NexusRecapCurrencyCount(recap);
@@ -409,7 +404,7 @@ NexusRecapAction NexusRecapDraw(NexusRecap *recap, Heroes *heroes, Hud *hud, con
     for (int i = 0; i < recap->award.unit_count; i++) NexusRecapDrawTile(recap, heroes, player, i);
 
     NexusRecapAction action = NexusRecapDrawNavigation(recap);
-    if (action != NEXUS_RECAP_NONE) NexusRecapClose(recap, hud, player);
+    if (action != NEXUS_RECAP_NONE) NexusRecapClose(recap);
 
     if (recap->detail_card >= 0 && recap->detail_card < heroes->card_count) {
         DrawRectangleRec(UiRoot(), (Color){0, 0, 0, 128});

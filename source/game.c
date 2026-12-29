@@ -62,9 +62,28 @@ typedef struct {
     const char *message_key;
 } GameNotice;
 
+#define GAME_POPUP_FADE_TIME 0.2f
+
+typedef enum {
+    GAME_POPUP_STORE,
+    GAME_POPUP_QUESTS,
+    GAME_POPUP_GOALS,
+    GAME_POPUP_EXPEDITIONS,
+    GAME_POPUP_PVP_HUB,
+    GAME_POPUP_PVP_EVENT,
+    GAME_POPUP_GUILD,
+    GAME_POPUP_GALLERY,
+    GAME_POPUP_RESOURCE,
+    GAME_POPUP_OPTIONS,
+    GAME_POPUP_PROFILE,
+    GAME_POPUP_RENOWN,
+    GAME_POPUP_COUNT,
+} GamePopup;
+
 typedef struct {
     Screen screen;
     Screen screen_drawn;
+    UiFadeIn popup_fades[GAME_POPUP_COUNT];
     Player player;
     Hud hud;
     HomeUI home_ui;
@@ -917,7 +936,6 @@ static void GameOpenNexusRecapFromServer(Game *g, const cJSON *reply) {
 }
 
 static void GameOpenNexusRecap(Game *g) {
-    HudCurrencyHold(&g->hud, false);
     if (ServerActionsActive()) {
         g->nexus_award_potions = g->player.nexus_run.escrow_potions;
         g->nexus_award_waiting = true;
@@ -1901,7 +1919,7 @@ bool GameHandlePopupBack(Game *g) {
     }
     if (g->screen == SCREEN_MAP && CampaignHandleBack(&g->map)) return true;
     if (g->screen == SCREEN_MAP) return GameBackLeave(g, SCREEN_HOME, SND_UI_HOME);
-    if (g->screen == SCREEN_NEXUS && NexusRecapHandleBack(&g->nexus_recap, &g->hud, &g->player)) {
+    if (g->screen == SCREEN_NEXUS && NexusRecapHandleBack(&g->nexus_recap)) {
         if (!NexusRecapOpened(&g->nexus_recap)) g->screen = SCREEN_QUESTS;
         return true;
     }
@@ -2313,7 +2331,12 @@ static void GameHandleHudAction(Game *g, HudAction a) {
     }
 }
 
+static void GameFadePopupIn(Game *g, GamePopup popup) {
+    UiFadeInBegin(&g->popup_fades[popup], GAME_POPUP_FADE_TIME);
+}
+
 static void GameDrawGalleryPopup(Game *g, bool resource_modal) {
+    GameFadePopupIn(g, GAME_POPUP_GALLERY);
     UiSetInputBlocked(resource_modal);
     if (GalleryPopupDraw(&g->gallery, &g->player) != GALLERY_ACTION_SHOW_UNIT) return;
     GalleryScreenEnter(&g->gallery, &g->player, &g->scene);
@@ -2321,8 +2344,10 @@ static void GameDrawGalleryPopup(Game *g, bool resource_modal) {
 }
 
 static bool GameAdoptServerProfile(Game *g, cJSON *adopt) {
+    int gold = g->player.gold, gems = g->player.gems;
     bool adopted = ProgressionAdoptServerProfile(&g->player, adopt);
     if (adopted) {
+        HudCurrencyCorrect(&g->hud, g->player.gold - gold, g->player.gems - gems);
         if (!HeroesSyncRoster(&g->heroes, &g->player))
             TraceLog(LOG_WARNING, "Server: adopted roster cannot sync to Heroes");
         HomeBackgroundMarkSquadStale(&g->scene);
@@ -2377,6 +2402,16 @@ static void GameSyncServerActions(Game *g) {
         cJSON_Delete(reply);
     }
     GamePollPvpMatch(g);
+}
+
+static void GameFlyResultsCurrency(Game *g) {
+    for (int gems = 0; gems < 2; gems++) {
+        Vector2 source;
+        if (BattleResultsFlowHoldsCurrency(&g->battle_results))
+            HudCurrencyHold(&g->hud, gems);
+        else if (BattleResultsCurrencySource(&g->battle_results, gems, &source))
+            HudCurrencyComesFrom(&g->hud, gems, source);
+    }
 }
 
 void GameDraw(Game *g) {
@@ -2495,7 +2530,9 @@ void GameDraw(Game *g) {
             }
 
             UiFrameBegin();
+            if (StoreUsesHomeBackground(&g->store)) GameFadePopupIn(g, GAME_POPUP_STORE);
             StoreAction store_action = StoreDraw(&g->store, &g->player, &g->heroes, resource_modal ? 0.0f : dt);
+            UiFadeInEnd();
             if (!resource_modal && StoreTopHudVisible(&g->store)) {
                 if (StoreUsesHomeBackground(&g->store))
                     HudSetStoreSelection(&g->hud, StoreIsOnGemsPage(&g->store) ? HUD_GEMS : HUD_GOLD);
@@ -2699,6 +2736,7 @@ void GameDraw(Game *g) {
             if (!resource_modal) GameHandleHudAction(g, HudDraw(&g->hud, &g->player, true, false));
             HomeUIDraw(&g->home_ui, false, g->player.gallery.badge, 0);
 
+            GameFadePopupIn(g, GAME_POPUP_QUESTS);
             QuestButton pressed = QuestsDraw(&g->quests, &g->nexus, &g->player, &g->map);
             UiFrameEnd();
             if (pressed == QUESTS_MAP) {
@@ -2749,6 +2787,7 @@ void GameDraw(Game *g) {
             HomeUIDraw(&g->home_ui, false, g->player.gallery.badge, 0);
             GoalsGuildAward award = GameGuildAward(g);
             GoalsBossChests chests = GameBossChests(g);
+            GameFadePopupIn(g, GAME_POPUP_GOALS);
             MissionsAction pressed = MissionsDraw(&g->missions, &g->hud, &g->heroes, &g->player, &award, &chests, dt);
             GameDrawPvpNotice(g, resource_modal);
             UiFrameEnd();
@@ -2782,6 +2821,7 @@ void GameDraw(Game *g) {
             UiFrameBegin();
             if (!resource_modal) GameHandleHudAction(g, HudDraw(&g->hud, &g->player, true, false));
             HomeUIDraw(&g->home_ui, false, g->player.gallery.badge, 0);
+            GameFadePopupIn(g, GAME_POPUP_EXPEDITIONS);
             ExpeditionsAction pressed = ExpeditionsDraw(&g->expeditions, &g->heroes, &g->player);
             UiFrameEnd();
             if (pressed == EXPEDITIONS_CLOSE) g->screen = SCREEN_HOME;
@@ -2799,6 +2839,7 @@ void GameDraw(Game *g) {
             UiFrameBegin();
             if (!resource_modal) GameHandleHudAction(g, HudDraw(&g->hud, &g->player, true, false));
             HomeUIDraw(&g->home_ui, false, g->player.gallery.badge, 0);
+            GameFadePopupIn(g, GAME_POPUP_PVP_HUB);
             PvpHubAction pressed = PvpHubDraw(&g->pvp_hub, &g->player);
             UiFrameEnd();
             if (pressed == PVP_HUB_CLOSE) g->screen = SCREEN_HOME;
@@ -2815,6 +2856,7 @@ void GameDraw(Game *g) {
             UiSetInputBlocked(resource_modal || GuildNoticePopupIsOpen(&g->pvp_notice));
             if (!resource_modal) GameHandleHudAction(g, HudDraw(&g->hud, &g->player, true, false));
             HomeUIDraw(&g->home_ui, false, g->player.gallery.badge, 0);
+            GameFadePopupIn(g, GAME_POPUP_GUILD);
             GuildViewAction pressed = GuildViewDraw(&g->guild_view, &g->guild, &g->player);
             GameDrawPvpNotice(g, resource_modal);
             UiFrameEnd();
@@ -2838,6 +2880,7 @@ void GameDraw(Game *g) {
             UiSetInputBlocked(resource_modal || GuildNoticePopupIsOpen(&g->pvp_notice));
             if (!resource_modal) GameHandleHudAction(g, HudDraw(&g->hud, &g->player, true, false));
             HomeUIDraw(&g->home_ui, false, g->player.gallery.badge, 0);
+            GameFadePopupIn(g, GAME_POPUP_PVP_EVENT);
             PvpEventViewAction pressed = PvpEventViewDraw(&g->pvp_event_view, &g->player);
             GameDrawPvpNotice(g, resource_modal);
             UiFrameEnd();
@@ -2952,6 +2995,7 @@ void GameDraw(Game *g) {
             BattleUiAction ba = BATTLE_UI_NONE;
             RunesLeave runes_leave = RUNES_LEAVE_NONE;
             if (showing_results) {
+                GameFlyResultsCurrency(g);
                 if (!resource_modal && BattleResultsFlowTopUiVisible(&g->battle_results)) {
                     Player hud_player = BattleResultsFlowHudPlayer(&g->battle_results, &g->player);
                     a = HudDraw(&g->hud, &hud_player, true, false);
@@ -3071,7 +3115,9 @@ void GameDraw(Game *g) {
     EnergyDialog *top_resource_dialog = GameTopResourceDialog(g);
     if (top_resource_dialog) {
         UiFrameBegin();
+        GameFadePopupIn(g, GAME_POPUP_RESOURCE);
         resource_dialog_action = EnergyDialogDraw(top_resource_dialog, &g->player, true);
+        UiFadeInEnd();
         Player popup_hud_player = g->player;
         if (g->screen == SCREEN_BATTLE && BattleResultsFlowActive(&g->battle_results) &&
             BattleResultsFlowTopUiVisible(&g->battle_results))
@@ -3086,22 +3132,28 @@ void GameDraw(Game *g) {
     }
     if (OptionsPopupIsOpen(&g->options)) {
         UiFrameBegin();
+        GameFadePopupIn(g, GAME_POPUP_OPTIONS);
         if (OptionsPopupDraw(&g->options) == OPTIONS_ACTION_RESTART) g->restart_requested = true;
+        UiFadeInEnd();
         HudAction clicked = HudDraw(&g->hud, &g->player, true, g->screen == SCREEN_HOME);
         popup_hud_action = GameHudActionAfterPopup(clicked, HUD_OPTIONS, OptionsPopupIsOpen(&g->options));
         UiFrameEnd();
     } else if (ProfilePopupIsOpen(&g->profile)) {
         UiFrameBegin();
         const char *guild_name = GuildIsMember(&g->guild) ? g->guild.mine.summary.name : "";
+        GameFadePopupIn(g, GAME_POPUP_PROFILE);
         if (ProfilePopupDraw(&g->profile, &g->player, guild_name) == PROFILE_ACTION_ACCOUNT_CHANGED)
             GameLeaveAccount(g);
+        UiFadeInEnd();
         bool hud_interactive = !ProfilePopupModal(&g->profile);
         HudAction clicked = HudDraw(&g->hud, &g->player, hud_interactive, g->screen == SCREEN_HOME);
         popup_hud_action = GameHudActionAfterPopup(clicked, HUD_PROFILE, ProfilePopupIsOpen(&g->profile));
         UiFrameEnd();
     } else if (RenownViewIsOpen(&g->renown_view)) {
         UiFrameBegin();
+        GameFadePopupIn(g, GAME_POPUP_RENOWN);
         RenownViewDraw(&g->renown_view, &g->player, true);
+        UiFadeInEnd();
         HudAction clicked = HudDraw(&g->hud, &g->player, true, g->screen == SCREEN_HOME);
         popup_hud_action = GameHudActionAfterPopup(clicked, HUD_RENOWN, RenownViewIsOpen(&g->renown_view));
         UiFrameEnd();
@@ -3136,8 +3188,7 @@ void GameDraw(Game *g) {
     }
     if (previous_screen != g->screen) MissionsSync(&g->player, &g->map);
     if (previous_screen == SCREEN_QUESTS && g->screen != SCREEN_QUESTS) QuestsClose(&g->quests);
-    if (previous_screen == SCREEN_MISSIONS && g->screen != SCREEN_MISSIONS)
-        MissionsClose(&g->missions, &g->hud, &g->player);
+    if (previous_screen == SCREEN_MISSIONS && g->screen != SCREEN_MISSIONS) MissionsClose(&g->missions, &g->hud);
     if (g->screen != SCREEN_HEROES && g->screen != SCREEN_GALLERY && GalleryPopupOpen(&g->gallery))
         GalleryClosePopup(&g->gallery);
     if (previous_screen == SCREEN_GALLERY && g->screen != SCREEN_GALLERY && g->screen != SCREEN_STORE)
@@ -3148,6 +3199,7 @@ void GameDraw(Game *g) {
         ProgressionSave(&g->player);
         GameSubmitSimpleAction("nexus_award");
     }
+    HudDrawCurrencyFlights(&g->hud, dt);
     GameDrawPvpRuleNotice(g);
     g->screen_drawn = g->screen;
     GameDrawTutorial(g, dt);

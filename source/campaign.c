@@ -1493,6 +1493,7 @@ CampaignAction CampaignDraw(Campaign *c, PlayerCampaignProgress *pcp) {
     }
     CampaignUpdateChallengePopup(c, dt);
     if (c->challenge_popup == CAMPAIGN_CHALLENGE_POPUP_OPEN) action = CampaignDrawChallengePopup(c, pcp);
+    UiFadeInEnd();
     if (c->about_open) CampaignDrawAbout(c, pcp, pcp->campaign_index, screen_w);
     return action;
 }
