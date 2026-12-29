@@ -36,6 +36,9 @@ typedef struct {
 #define DEBUG_PVP_PLAYER_TROPHY_SWING 31
 #define DEBUG_BFX_DEFAULT_AGE 30
 #define DEBUG_PACK_FUNDS 999999
+static const char *const DEBUG_FACTION_SQUAD[SQUAD_FACTION_HEROES] = {
+    "UNIT_CARTATHUG", "UNIT_STEN", "UNIT_MORRIGAN", "UNIT_THEARISHOK"
+};
 #define DEBUG_STAR_HERO "UNIT_DESIREDEMON"
 #define DEBUG_STAR_RANK 7
 #define DEBUG_REVEAL_STEPS_PER_SECOND 60.0f
@@ -102,13 +105,15 @@ typedef struct {
 typedef struct {
     const char *name;
     ClientInstallPhase phase;
+    ClientInstallError error;
 } DebugInstallPreview;
 
 static const DebugInstallPreview debug_install_previews[] = {
     {"offer", CLIENT_INSTALL_IDLE},
     {"downloading", CLIENT_INSTALL_DOWNLOADING},
     {"restarting", CLIENT_INSTALL_READY},
-    {"failed", CLIENT_INSTALL_FAILED},
+    {"failed", CLIENT_INSTALL_FAILED, CLIENT_INSTALL_ERROR_CORRUPT},
+    {"offline", CLIENT_INSTALL_FAILED, CLIENT_INSTALL_ERROR_DOWNLOAD},
 };
 
 static const char DEBUG_UPDATE_AVAILABLE_RELEASE[] =
@@ -386,6 +391,7 @@ static void DebugPrepareNexus(Game *game, DebugShot *shot) {
         game->player.potions = EnvInt("HOD_NEXUS_POTIONS_HELD", game->player.potions);
     }
     NexusEnterMap(&game->nexus, &game->player, event, difficulty);
+    if (EnvFlag("HOD_NODE_WON") && step > 1) NexusBeginProgressionAnimation(&game->nexus, step - 1, step);
     if (EnvFlag("HOD_NEXUS_QUIT")) game->nexus.dialog = NEXUS_DIALOG_QUIT;
     if (EnvFlag("HOD_NEXUS_DIALOG")) game->nexus.dialog = (NexusDialog)EnvInt("HOD_NEXUS_DIALOG", 0);
     shot->flow_started = true;
@@ -435,6 +441,14 @@ static void DebugPrepareCampaignMap(Game *game, DebugShot *shot) {
     int selected = Clamp(EnvInt("HOD_NODE", 1) - 1, 0, game->map.maps[map_index].node_count - 1);
     for (int node = 0; node < selected; node++) game->player.campaign_progress.node_completions[map_index][node] = 1;
     CampaignSelectMap(&game->map, &game->player.campaign_progress, map_index);
+    int wins = EnvInt("HOD_NODE_WINS", 0);
+    if (wins > 0) {
+        game->player.campaign_progress.node_completions[map_index][selected] = wins;
+        game->map.selected_node = selected;
+        game->map.scroll_map = map_index;
+    }
+    if (EnvFlag("HOD_NODE_WON") && selected > 0)
+        CampaignBeginProgressionAnimation(&game->map, map_index, selected - 1, map_index, selected);
     shot->flow_started = true;
 }
 
@@ -528,6 +542,7 @@ static void DebugEnterCampaignBattle(Game *game) {
         if (splash) {
             game->battle_play.won = strncmp(splash, "win", 3) == 0;
             game->battle_play.state = strstr(splash, "summary") ? BP_SUMMARY : BP_END_SPLASH;
+            BattleUiSetNewMapOnWin(&game->battle_ui, EnvFlag("HOD_SPLASH_NEW_MAP"));
         }
     }
     if (EnvFlag("HOD_TACTICAL")) BattleUiSetTactical(&game->battle_ui, &game->battle, true);
@@ -557,8 +572,11 @@ static BattleResultsPresentation DebugResultsPresentation(const DebugShot *shot,
     bool loss = DebugShotIs(shot, "results_loss");
     BattleResultsPresentation presentation = {
         .victory = !loss,
-        .xp = loss ? 0 : DEBUG_RESULTS_XP,
-        .gold = loss ? 0 : DEBUG_RESULTS_GOLD,
+        .xp = loss ? 0 : EnvInt("HOD_RESULTS_XP", DEBUG_RESULTS_XP),
+        .bonus_xp = EnvInt("HOD_RESULTS_BONUS_XP", 0),
+        .gold = loss ? 0 : EnvInt("HOD_RESULTS_GOLD", DEBUG_RESULTS_GOLD),
+        .bonus_gold = EnvInt("HOD_RESULTS_BONUS_GOLD", 0),
+        .trophy_delta = EnvInt("HOD_RESULTS_TROPHIES", 0),
         .completion_gold = loss ? 0 : DEBUG_RESULTS_GOLD,
         .completions_pre = 1,
         .completions_post = 2,
@@ -770,7 +788,10 @@ static void DebugPrepareBattle(Game *game, DebugShot *shot) {
     if (!game->battle.squads_loaded) DebugEnterCampaignBattle(game);
     bool settled = shot->frames_drawn >= DEBUG_RESULTS_SETTLE_FRAMES;
     if (!shot->flow_started && !DebugShotIs(shot, "battle") && settled) {
-        BattleResultsFlowStart(&game->battle_results, DebugResultsPresentation(shot, &game->player));
+        BattleResultsPresentation presentation = DebugResultsPresentation(shot, &game->player);
+        game->player.gold += presentation.gold;
+        game->player.gems += presentation.gems;
+        BattleResultsFlowStart(&game->battle_results, presentation);
         while (!DebugShotIs(shot, "herolevel") && game->battle_results.stage == BATTLE_RESULTS_HERO_LEVEL)
             BattleResultsAdvance(&game->battle_results);
         shot->flow_started = true;
@@ -1065,6 +1086,20 @@ static int DebugAddStarHero(Game *game, const char *id, int rank) {
     return index;
 }
 
+static void DebugPrepareFactionBonus(Game *game, DebugShot *shot) {
+    if (!DebugShotIs(shot, "heroes_faction_bonus") || shot->flow_started) return;
+    shot->flow_started = true;
+    Player *player = &game->player;
+    for (int slot = 0; slot < SQUAD_FACTION_HEROES; slot++) {
+        int index = -1;
+        DebugConsumeDefinition(game, DEBUG_FACTION_SQUAD[slot], &index);
+        PlayerSquadPlace(player, player->current_squad, slot, index);
+    }
+    HeroesSyncRoster(&game->heroes, player);
+    HeroesBackgroundReloadSquad(&game->heroes_scene, player);
+    SquadFactionBonusStart(&game->faction_bonus, player, 0.0f);
+}
+
 static void DebugPrepareHeroStars(Game *game, DebugShot *shot) {
     bool merge = DebugShotIs(shot, "heroes_stars_merge"), help = DebugShotIs(shot, "heroes_stars_help");
     bool merge_all = DebugShotIs(shot, "heroes_stars_merge_all");
@@ -1277,6 +1312,7 @@ static bool DebugPrepareTutorial(Game *game, DebugShot *shot) {
     if (screen && !strcmp(screen, "map")) game->screen = SCREEN_MAP;
     if (screen && !strcmp(screen, "heroes")) game->screen = SCREEN_HEROES;
     if (screen && !strcmp(screen, "store")) GameOpenStore(game, SCREEN_HOME);
+    if (screen && !strcmp(screen, "consume")) GameOpenConsume(game);
     bool fight = screen && !strcmp(screen, "fight");
     if (fight || (screen && !strcmp(screen, "battle"))) {
         game->battle_map_index = EnvInt("HOD_MAP", 1) - 1;
@@ -1331,6 +1367,7 @@ static void DebugSeedInstallPreview(void) {
             sizeof(client_install.progress.version),
             ClientUpdateCurrentRelease().latest
         );
+        client_install.progress.error = debug_install_previews[i].error;
     }
 }
 
@@ -2133,6 +2170,7 @@ static void DebugShotPrepare(Game *game, DebugShot *shot) {
     DebugPrepareFortify(game, shot);
     DebugPrepareGear(game, shot);
     DebugPrepareGallery(game, shot);
+    DebugPrepareFactionBonus(game, shot);
     DebugPrepareHeroStars(game, shot);
     DebugPrepareRosterMenu(game, shot);
     DebugSeedGoals(game, shot);

@@ -1,38 +1,14 @@
-#define CONTENT_TRACK_TEXTURE APK_RESOURCE("Bar_ProgBarBg_v4")
-#define CONTENT_FILL_TEXTURE APK_RESOURCE("Meter_LoadingFill")
 #define CONTENT_ALERT_FRAME APK_RESOURCE("Bg_Overlay_Short")
 #define CONTENT_ALERT_BUTTON APK_RESOURCE("Btn_CTA_gold")
 #define CONTENT_ALERT_BUTTON_ACTIVE APK_RESOURCE("Btn_CTA_gold_active")
 #define CONTENT_ALERT_DECLINE APK_RESOURCE("Btn_Default_grey")
 #define CONTENT_ALERT_DECLINE_ACTIVE APK_RESOURCE("Btn_Default_grey_active")
 #define CONTENT_ALERT_BUTTON_LABEL_SCALE 0.34f
-#define CONTENT_PROGRESS_CONTAINER_X 0.5f
-#define CONTENT_PROGRESS_CONTAINER_Y 0.25f
-#define CONTENT_PROGRESS_CONTAINER_WIDTH 0.7f
-#define CONTENT_PROGRESS_CONTAINER_HEIGHT 0.88f
-#define CONTENT_BAR_CONTAINER_X 0.5f
-#define CONTENT_BAR_CONTAINER_Y 1.0f
-#define CONTENT_BAR_CONTAINER_WIDTH 0.76f
-#define CONTENT_BAR_CONTAINER_HEIGHT 0.05f
-#define CONTENT_BAR_X 0.5f
-#define CONTENT_BAR_Y 0.5f
-#define CONTENT_BAR_WIDTH 0.965f
-#define CONTENT_BAR_HEIGHT 0.35f
-#define CONTENT_BAR_MINIMUM_FILL_PIXELS 10.0f
-#define CONTENT_TRACK_BORDER_PIXELS 7.0f
-#define CONTENT_PERCENT_LABEL_X 0.5f
-#define CONTENT_PERCENT_LABEL_Y 0.99f
-#define CONTENT_PERCENT_LABEL_WIDTH 0.5f
-#define CONTENT_PERCENT_LABEL_HEIGHT 0.1f
-#define CONTENT_PERCENT_FONT_SIZE 26.0f
 #define CONTENT_DETAIL_LABEL_X 0.5f
 #define CONTENT_DETAIL_LABEL_Y 0.85f
 #define CONTENT_DETAIL_LABEL_WIDTH 0.9f
 #define CONTENT_DETAIL_LABEL_HEIGHT 0.1f
 #define CONTENT_DETAIL_FONT_SIZE 24.0f
-#define CONTENT_MESSAGE_MINIMUM_FONT_SIZE 10.0f
-#define CONTENT_MESSAGE_FONT_STEP 1.0f
-#define CONTENT_PERCENT_MAX 100
 #define CONTENT_BYTES_PER_MEGABYTE 1048576.0
 #define CONTENT_DEFAULT_DECIMAL_SEPARATOR '.'
 #define CONTENT_LABEL_CAP 64
@@ -71,9 +47,9 @@ typedef struct {
     Texture2D splash;
     Texture2D plate;
     Texture2D ring;
-    Texture2D track;
-    Texture2D fill;
+    LoadingBar bar;
     Texture2D alert_frame;
+    Texture2D update_picture;
     Font menu_font;
     Font title_font;
     Button alert_button;
@@ -90,16 +66,12 @@ typedef struct {
 
 static int ContentPercent(const ContentProgress *progress) {
     if (progress->total_bytes <= 0) return 0;
-    long long percent = progress->received_bytes * CONTENT_PERCENT_MAX / progress->total_bytes;
-    return (int)(percent < 0 ? 0 : percent > CONTENT_PERCENT_MAX ? CONTENT_PERCENT_MAX : percent);
+    long long percent = progress->received_bytes * LOADING_PERCENT_MAX / progress->total_bytes;
+    return (int)(percent < 0 ? 0 : percent > LOADING_PERCENT_MAX ? LOADING_PERCENT_MAX : percent);
 }
 
 static bool ContentBarVisible(int percent) {
-    return percent < CONTENT_PERCENT_MAX;
-}
-
-static bool ContentFillVisible(int percent) {
-    return percent > 0;
+    return percent < LOADING_PERCENT_MAX;
 }
 
 static int ContentBootPercent(const ContentProgress *progress) {
@@ -169,18 +141,15 @@ static ContentAlert ContentAlertFor(ContentError error) {
     };
 }
 
-static float ContentCanvasScale(void) {
-    return UiHeight() / LOADING_PREFAB_CANVAS_HEIGHT;
-}
-
 static void ContentArtUnload(ContentArt *art) {
     Texture2D *textures[] = {
         &art->splash,
         &art->plate,
         &art->ring,
-        &art->track,
-        &art->fill,
+        &art->bar.track,
+        &art->bar.fill,
         &art->alert_frame,
+        &art->update_picture,
         &art->alert_button.idle,
         &art->alert_button.active,
         &art->alert_decline.idle,
@@ -197,12 +166,12 @@ static void ContentArtUnload(ContentArt *art) {
 static void ContentArtLoad(ContentArt *art) {
     art->attempted = true;
     LocLoadPreferred();
-    art->splash = LoadingScreenTexture(LOADING_SCREEN_SPLASH);
+    art->splash = LoadingScreenSplashTexture();
     art->plate = LoadingScreenTexture(LOADING_SCREEN_PLATE);
     art->ring = LoadingScreenRingTexture();
-    art->track = LoadingScreenTexture(CONTENT_TRACK_TEXTURE);
-    art->fill = LoadingScreenTexture(CONTENT_FILL_TEXTURE);
+    art->bar = LoadingBarTextures();
     art->alert_frame = LoadingScreenTexture(CONTENT_ALERT_FRAME);
+    art->update_picture = LoadingScreenTexture(CLIENT_INSTALL_PICTURE);
     art->menu_font = LoadGameFont(FNT_MENU);
     art->title_font = LoadGameFont(FNT_COOL);
     art->alert_button = ButtonFromTextures(
@@ -222,7 +191,7 @@ static void ContentArtLoad(ContentArt *art) {
         CONTENT_ALERT_BUTTON_LABEL_SCALE
     );
     ResourceShutdown();
-    bool complete = art->splash.id && art->plate.id && art->ring.id && art->track.id && art->fill.id &&
+    bool complete = art->splash.id && art->plate.id && art->ring.id && art->bar.track.id && art->bar.fill.id &&
                     art->alert_frame.id && art->alert_button.idle.id && art->alert_button.active.id &&
                     art->alert_decline.idle.id && art->alert_decline.active.id && art->menu_font.texture.id &&
                     art->title_font.texture.id;
@@ -238,16 +207,6 @@ static void ContentArtLoadWhenInstalled(ContentArt *art) {
     if (!art->attempted && FileExists(ORIGINAL_APK_PATH) && LocPreferredInstalled()) ContentArtLoad(art);
 }
 
-static float ContentFitMessageSize(Font font, const char *text, Rectangle box, float size) {
-    char lines[MESSAGE_POPUP_LINES][MESSAGE_POPUP_TEXT_CAP];
-    while (size > CONTENT_MESSAGE_MINIMUM_FONT_SIZE) {
-        int count = MessagePopupWrap(font, text, box.width, size, lines, MESSAGE_POPUP_LINES);
-        if (count < MESSAGE_POPUP_LINES && count * size * MESSAGE_POPUP_LINE_SPACING <= box.height) break;
-        size -= CONTENT_MESSAGE_FONT_STEP;
-    }
-    return size;
-}
-
 static void ContentDrawLoadingMessage(const ContentArt *art, const ContentProgress *progress, Rectangle root) {
     Rectangle plate = LoadingFitAspect(
         root,
@@ -261,64 +220,13 @@ static void ContentDrawLoadingMessage(const ContentArt *art, const ContentProgre
     Rectangle label = UiRect(plate, 0.5f, 0.5f, LOADING_SCREEN_LABEL_SIZE, LOADING_SCREEN_LABEL_SIZE);
     const char *message = LocGet(ContentLoadingMessageKey(progress));
     float size =
-        ContentFitMessageSize(art->menu_font, message, label, LOADING_SCREEN_LABEL_FONT_SIZE * ContentCanvasScale());
+        MessagePopupFitSize(art->menu_font, message, label, LOADING_SCREEN_LABEL_FONT_SIZE * LoadingCanvasScale());
     MessagePopupDrawText(art->menu_font, message, label, size, LOADING_LABEL_COLOR);
-}
-
-static void ContentDrawHorizontalSlices(Texture2D texture, Rectangle box, float border_pixels) {
-    float border = fminf(border_pixels * ContentCanvasScale(), box.width * 0.5f);
-    float edge = fminf(border_pixels, texture.width * 0.5f);
-    float height = (float)texture.height;
-    Rectangle sources[] = {
-        {0.0f, 0.0f, edge, height},
-        {edge, 0.0f, texture.width - edge * 2.0f, height},
-        {texture.width - edge, 0.0f, edge, height},
-    };
-    Rectangle targets[] = {
-        {box.x, box.y, border, box.height},
-        {box.x + border, box.y, box.width - border * 2.0f, box.height},
-        {box.x + box.width - border, box.y, border, box.height},
-    };
-    for (int i = 0; i < 3; i++) DrawTexturePro(texture, sources[i], targets[i], (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
-}
-
-static void ContentDrawProgressBar(const ContentArt *art, Rectangle root, int percent) {
-    Rectangle container = UiRect(
-        root,
-        CONTENT_PROGRESS_CONTAINER_X,
-        CONTENT_PROGRESS_CONTAINER_Y,
-        CONTENT_PROGRESS_CONTAINER_WIDTH,
-        CONTENT_PROGRESS_CONTAINER_HEIGHT
-    );
-    Rectangle track = UiRect(
-        container,
-        CONTENT_BAR_CONTAINER_X,
-        CONTENT_BAR_CONTAINER_Y,
-        CONTENT_BAR_CONTAINER_WIDTH,
-        CONTENT_BAR_CONTAINER_HEIGHT
-    );
-    ContentDrawHorizontalSlices(art->track, track, CONTENT_TRACK_BORDER_PIXELS);
-    if (!ContentFillVisible(percent)) return;
-    Rectangle bar = UiRect(track, CONTENT_BAR_X, CONTENT_BAR_Y, CONTENT_BAR_WIDTH, CONTENT_BAR_HEIGHT);
-    float filled = bar.width * (float)percent / (float)CONTENT_PERCENT_MAX;
-    bar.width = fmaxf(filled, CONTENT_BAR_MINIMUM_FILL_PIXELS * ContentCanvasScale());
-    UiDrawTexture(art->fill, bar, WHITE);
 }
 
 static void
 ContentDrawProgressLabels(const ContentArt *art, const ContentProgress *progress, Rectangle root, int percent) {
-    char percent_text[CONTENT_LABEL_CAP];
-    snprintf(percent_text, sizeof(percent_text), "%d%%", percent);
-    Rectangle percent_box = UiRect(
-        root,
-        CONTENT_PERCENT_LABEL_X,
-        CONTENT_PERCENT_LABEL_Y,
-        CONTENT_PERCENT_LABEL_WIDTH,
-        CONTENT_PERCENT_LABEL_HEIGHT
-    );
-    UiDrawTextCentered(
-        art->menu_font, percent_text, percent_box, CONTENT_PERCENT_FONT_SIZE * ContentCanvasScale(), WHITE
-    );
+    LoadingDrawPercent(art->menu_font, root, percent);
     const char *separator = LocGetOr("NUMBER_DECIMAL_SEPARATOR", ".");
     char received[CONTENT_LABEL_CAP], total[CONTENT_LABEL_CAP], detail[CONTENT_SCREEN_TEXT_CAP];
     ContentFormatMegabytes(progress->received_bytes, separator, received, sizeof(received));
@@ -327,13 +235,16 @@ ContentDrawProgressLabels(const ContentArt *art, const ContentProgress *progress
     Rectangle detail_box = UiRect(
         root, CONTENT_DETAIL_LABEL_X, CONTENT_DETAIL_LABEL_Y, CONTENT_DETAIL_LABEL_WIDTH, CONTENT_DETAIL_LABEL_HEIGHT
     );
-    UiDrawTextCentered(art->menu_font, detail, detail_box, CONTENT_DETAIL_FONT_SIZE * ContentCanvasScale(), WHITE);
+    UiDrawTextCentered(art->menu_font, detail, detail_box, CONTENT_DETAIL_FONT_SIZE * LoadingCanvasScale(), WHITE);
 }
 
 static ContentScreenChoice ContentDrawDownloadAlert(ContentArt *art, const ContentAlert *alert) {
     ClientInstallPrompt prompt = {
         .frame = art->alert_frame,
-        .title_font = art->title_font,
+        .picture = art->update_picture,
+        .loader = art->ring,
+        .bar_track = art->bar.track,
+        .bar_fill = art->bar.fill,
         .body_font = art->menu_font,
         .title = LocGet(alert->title_key),
         .fixed_message = LocGet(alert->message_key),
@@ -349,12 +260,12 @@ static ContentScreenChoice ContentDrawDownloadAlert(ContentArt *art, const Conte
 
 static ContentScreenChoice ContentDrawArt(ContentArt *art, const ContentProgress *progress) {
     Rectangle root = UiRoot();
-    UiDrawTexture(art->splash, root, WHITE);
+    UiDrawTextureCover(art->splash, root, WHITE);
     LoadingScreenDrawRing(art->ring, root);
     ContentDrawLoadingMessage(art, progress, root);
     if (progress->packs_total > 0) {
         int percent = ContentPercent(progress);
-        if (ContentBarVisible(percent)) ContentDrawProgressBar(art, root, percent);
+        if (ContentBarVisible(percent)) LoadingDrawBar(&art->bar, root, percent);
         ContentDrawProgressLabels(art, progress, root, percent);
     }
     if (progress->phase != CONTENT_PHASE_FAILED) return CONTENT_SCREEN_WAIT;
@@ -384,7 +295,7 @@ static void ContentDrawBootProgress(const ContentProgress *progress) {
     }
     int percent = ContentBootPercent(progress);
     DrawRectangleRec(
-        ContentBarShare(track, 0.0f, (float)percent / (float)CONTENT_PERCENT_MAX), CONTENT_BLANK_FILL_COLOR
+        ContentBarShare(track, 0.0f, (float)percent / (float)LOADING_PERCENT_MAX), CONTENT_BLANK_FILL_COLOR
     );
     char percent_text[CONTENT_LABEL_CAP];
     snprintf(percent_text, sizeof(percent_text), "%d%%", percent);

@@ -1,14 +1,21 @@
 HODA_GAUNTLET_TITLE|战书
 HODA_GAUNTLET_CIVIL_WAR_TITLE|内战
 HODA_GAUNTLET_ORIGINS_TITLE|起源
+HODA_GAUNTLET_METAS_II_TITLE|最有效策略II
+HODA_GAUNTLET_METAS_TITLE|最有效策略
+HODA_GAUNTLET_LONELY_PATH_TITLE|孤独之路
 HODA_GAUNTLET_DESCRIPTION|只有意志最坚强的人才能通过战书的考验。不允许使用复活药水！如果战败，您可以消耗能量重试，但敌人的生命值会恢复。\n每场战斗后立即发放奖励。时间宝贵……请把握每一秒！
 HODA_GAUNTLET_EXPIRY_NOTE|* 时间或挑战次数用完时，活动即结束。
 HODA_GAUNTLET_LOOT_HINT|赢得战斗，获取战利品！
-HODA_GAUNTLET_CIVIL_WAR_INFO|内战在Thedas全境爆发。人类对精灵。矮人对Qunari。野兽对荒疫。打赢全部 {0} 个回合并活下来。
-HODA_GAUNTLET_ORIGINS_INFO|每个传奇都有开端。重返灰袍守护者曾对抗荒疫的森林、废墟与矮人殿堂。打赢全部 {0} 个回合并活下来。
+HODA_GAUNTLET_CIVIL_WAR_INFO|内战在Thedas爆发了。人类对抗精灵。矮人对抗Qunari。野兽对抗荒疫。从40轮中生存下来并或者见到明天的太阳。
+HODA_GAUNTLET_ORIGINS_INFO|早在出现Nexus之前的过去岁月中，我们就有挑战节点。每一项挑战都是主要任务地图之一所独有的，并且是对技能的终极考验。回到您的起源，再次挑战自己！
+HODA_GAUNTLET_METAS_II_INFO|最有效策略在不断演变，游戏的重心从英雄的能力转移到了英雄所穿戴的装备上。有时候，一个简单的坠饰就能变得生死攸关。通过和全副武装的敌人战斗来检验实力，向最强的队伍发起挑战！
+HODA_GAUNTLET_METAS_INFO|历史上有很多英雄曾征服并统治这片土地。随着时间的推移，新的英雄开始涌现并改变着游戏规则。你能击败那些爬到顶峰的队伍吗？
+HODA_GAUNTLET_LONELY_PATH_INFO|由于被指责给Wycome人带来了一场瘟疫，拉维兰部落眼看要在一场险恶的政治阴谋中遭遇灭族之灾。随着审判庭试图揭开瘟疫背后的真相，公爵的军队和部落之间的紧张关系也在不断升级。
 HODA_GAUNTLET_MILESTONES|首次达成奖励：
 HODA_GAUNTLET_ROUND_REWARD|第 {0} 回合 - {1}
 HODA_GAUNTLET_GOLD|{0}金币
+HODA_GAUNTLET_GEMS|{0}枚宝石
 HODA_GAUNTLET_QUIT_BODY|如果现在退出，本次挑战将结束。您已赢得的所有奖励都会保留。
 HODA_GAUNTLET_COMPLETE_BODY|您挺过了“{1}”的全部 {0} 场战斗！
 HODA_GAUNTLET_RUNS_LEFT|剩余挑战次数：{0}/{1}

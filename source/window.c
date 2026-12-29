@@ -1,6 +1,8 @@
 #define WINDOW_MONITOR_SHARE_LIMIT 0.8f
 #define WINDOW_TEXT_FIELD_CAP 16
 
+static unsigned window_frame_number = 0;
+
 typedef struct {
     Rectangle page_box;
     const void *id;
@@ -223,6 +225,7 @@ static bool WindowFrameFit(WindowFrame *frame, int width, int height) {
 
 static void WindowBeginFrame(void) {
     BeginDrawing();
+    window_frame_number++;
     window_loader_wanted = false;
     if (WindowFrameFit(&window_frame, GetRenderWidth(), GetRenderHeight()))
         glBindFramebuffer(GL_FRAMEBUFFER, window_frame.framebuffer);
@@ -326,6 +329,7 @@ static bool WindowTakeTypedText(const void *field, char *out, int capacity) {
 
 static void WindowBeginFrame(void) {
     BeginDrawing();
+    window_frame_number++;
 }
 
 static void WindowEndFrame(void) {

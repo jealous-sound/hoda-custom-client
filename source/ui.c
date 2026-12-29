@@ -75,6 +75,7 @@ static bool ui_input_blocked = false;
 static bool ui_input_suspended = false;
 static bool ui_input_window_active = false;
 static Rectangle ui_input_window = {0};
+static bool ui_input_aimed = false;
 
 void UiSetInputBlocked(bool blocked) {
     ui_input_blocked = blocked;
@@ -91,6 +92,17 @@ bool UiInputBlocked(void) {
 void UiSetInputWindow(bool active, Rectangle window) {
     ui_input_window_active = active;
     ui_input_window = window;
+    ui_input_aimed = false;
+}
+
+void UiAimInputAt(Rectangle target) {
+    UiSetInputWindow(true, target);
+    ui_input_aimed = true;
+}
+
+static bool UiInputAimed(void) {
+    return ui_input_aimed && (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) || IsMouseButtonDown(MOUSE_BUTTON_LEFT) ||
+                              IsMouseButtonReleased(MOUSE_BUTTON_LEFT));
 }
 
 Vector2 UiPointer(void) {
@@ -100,23 +112,73 @@ Vector2 UiPointer(void) {
 }
 
 static bool UiPointerOutsideWindow(void) {
-    return ui_input_window_active && !CheckCollisionPointRec(UiPointer(), ui_input_window);
+    return ui_input_window_active && !UiInputAimed() && !CheckCollisionPointRec(UiPointer(), ui_input_window);
 }
 
 bool UiClicksReachScreen(void) {
     return !UiInputBlocked() && !UiPointerOutsideWindow();
 }
 
+static Vector2 UiAimedPoint(void) {
+    return (Vector2){
+        ui_input_window.x + ui_input_window.width * 0.5f, ui_input_window.y + ui_input_window.height * 0.5f
+    };
+}
+
 Vector2 UiMouse(void) {
     if (UiInputBlocked() || UiPointerOutsideWindow()) return (Vector2){-1.0e6f, -1.0e6f};
+    if (UiInputAimed()) return UiAimedPoint();
     return UiPointer();
 }
 
 Vector2 UiMouseDelta(void) {
-    if (UiInputBlocked() || UiPointerOutsideWindow()) return (Vector2){0, 0};
+    if (UiInputBlocked() || UiInputAimed() || UiPointerOutsideWindow()) return (Vector2){0, 0};
     Vector2 d = WindowPointerDelta();
     float s = UiScale();
     return (Vector2){d.x / s, d.y / s};
+}
+
+#define UI_FADE_LONGEST_STEP (1.0f / 30.0f)
+
+typedef struct {
+    unsigned last_frame;
+    float shown_for;
+} UiFadeIn;
+
+static const char *const UI_FADE_FS =
+    SHADER_GLSL_HEADER "in vec2 fragTexCoord; in vec4 fragColor;\n"
+                       "uniform sampler2D texture0; uniform vec4 colDiffuse; uniform float opacity;\n"
+                       "out vec4 finalColor;\n"
+                       "void main(){\n"
+                       "  vec4 c = texture(texture0, fragTexCoord)*colDiffuse*fragColor;\n"
+                       "  finalColor = vec4(c.rgb, c.a*opacity);\n"
+                       "}\n";
+
+static Shader ui_fade_shader;
+static bool ui_fading = false;
+
+static float UiFadeInStep(UiFadeIn *fade, float duration, unsigned frame, float dt) {
+    bool drawn_already = fade->last_frame == frame;
+    bool stayed_open = fade->last_frame + 1 == frame;
+    if (!drawn_already) fade->shown_for = stayed_open ? fade->shown_for + fminf(dt, UI_FADE_LONGEST_STEP) : 0.0f;
+    fade->last_frame = frame;
+    return Clamp(fade->shown_for / duration, 0.0f, 1.0f);
+}
+
+void UiFadeInEnd(void) {
+    if (!ui_fading) return;
+    ui_fading = false;
+    EndShaderMode();
+}
+
+void UiFadeInBegin(UiFadeIn *fade, float duration) {
+    float opacity = UiFadeInStep(fade, duration, window_frame_number, GetFrameTime());
+    if (opacity >= 1.0f) return;
+    UiFadeInEnd();
+    if (!ui_fade_shader.id) ui_fade_shader = LoadShaderFromMemory(NULL, UI_FADE_FS);
+    SetShaderValue(ui_fade_shader, GetShaderLocation(ui_fade_shader, "opacity"), &opacity, SHADER_UNIFORM_FLOAT);
+    BeginShaderMode(ui_fade_shader);
+    ui_fading = true;
 }
 
 void UiFrameBegin(void) {
@@ -124,19 +186,20 @@ void UiFrameBegin(void) {
 }
 
 void UiFrameEnd(void) {
+    UiFadeInEnd();
     EndMode2D();
 }
 
 void UiFitWidthBegin(float width) {
     if (UiWidth() >= width) return;
-    UiFrameEnd();
+    EndMode2D();
     ui_fit_width = width;
     UiFrameBegin();
 }
 
 void UiFitWidthEnd(void) {
     if (ui_fit_width <= 0.0f) return;
-    UiFrameEnd();
+    EndMode2D();
     ui_fit_width = 0.0f;
     UiFrameBegin();
 }
@@ -144,6 +207,16 @@ void UiFitWidthEnd(void) {
 void UiDrawTexture(Texture2D texture, Rectangle dst, Color tint) {
     Rectangle src = {0.0f, 0.0f, (float)texture.width, (float)texture.height};
     DrawTexturePro(texture, src, dst, (Vector2){0.0f, 0.0f}, 0.0f, tint);
+}
+
+static Rectangle UiCoverSource(Texture2D texture, Rectangle dst) {
+    float scale = fmaxf(dst.width / texture.width, dst.height / texture.height);
+    float width = dst.width / scale, height = dst.height / scale;
+    return (Rectangle){(texture.width - width) * 0.5f, (texture.height - height) * 0.5f, width, height};
+}
+
+void UiDrawTextureCover(Texture2D texture, Rectangle dst, Color tint) {
+    DrawTexturePro(texture, UiCoverSource(texture, dst), dst, (Vector2){0.0f, 0.0f}, 0.0f, tint);
 }
 
 void UiDrawTextCentered(Font font, const char *text, Rectangle rect, float size, Color color) {

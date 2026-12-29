@@ -3,16 +3,24 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import shutil
 import struct
 import sys
 from pathlib import Path
+from typing import NamedTuple
 
 CLI_DESCRIPTION = (
     'Copy the UI textures of the 5.4.4 cache that sit on a 4.4.0 twin of the same size or role (sharper copies of '
     'icons the 4.4.0 PVRTC cache blurs, the trophy squad badge, the gold Featured store frame, the Prestige Rune pack '
     'header and the selected, locked and tome states of the gear slots), and the ones 5.4.4 re-cut to their true '
-    'aspect where 4.4.0 stretched the same art to a square, from an AssetRipper export into extra/gui/'
+    'aspect where 4.4.0 stretched the same art to a square, from an AssetRipper export into extra/gui/, with the '
+    'original pictures of the store tiles, pack covers, item rarity tiles and Nexus events that 4.4.0 lacks and, given '
+    '--apk, the startup picture of the 5.4.4 APK'
+)
+RUN_COMMAND = (
+    'uv run --offline --with UnityPy --with pillow python tools/build_5x_gui.py <export>/Assets '
+    '--apk client-additional-data/heroes-of-dragon-age-5-4-4.apk'
 )
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUT = ROOT / 'client-additional-data/extra/gui'
@@ -23,6 +31,12 @@ PNG_HEADER = struct.Struct('>8sI4sII')
 PNG_HEADER_CHUNK = b'IHDR'
 GUI_5X_FOLDER = '5x'
 GEAR_FOLDER = 'gear'
+STORE_FOLDER = 'store'
+NEXUS_FOLDER = 'nexus_events'
+UNNAMED_PICTURE_DIR = 'AssetBundles'
+FINGERPRINT_LENGTH = 16
+STARTUP_PICTURE = 'Bg_DASplash'
+STARTUP_PICTURE_SIZE = (1024, 576)
 
 SHARPER_THAN_PVRTC = {
     'Button_HUD_Full_Store': (128, 128),
@@ -185,6 +199,10 @@ RECUT_TO_TRUE_ASPECT = {
     'PathOutputBrillFill': (128, 64),
     'FortifyStatsConfirm': (512, 256),
 }
+STORE_TILE_PICTURES = {
+    'tex.StoreCategoryUNITS': (512, 512),
+    'tex.StoreCategoryFEATURED': (512, 1024),
+}
 GEAR_SLOT_STATES = {
     'Gear_Slot_Add_Select': (512, 512),
     'tex.Ico_Gear_Slot_Selected': (256, 256),
@@ -197,7 +215,68 @@ TEXTURES = {
     **{name: (GUI_5X_FOLDER, size) for name, size in SHARPER_THAN_PVRTC.items()},
     **{name: (GUI_5X_FOLDER, size) for name, size in PLACED_ON_A_4_4_ROLE.items()},
     **{name: (GUI_5X_FOLDER, size) for name, size in RECUT_TO_TRUE_ASPECT.items()},
+    **{name: (GUI_5X_FOLDER, size) for name, size in STORE_TILE_PICTURES.items()},
     **{name: (GEAR_FOLDER, size) for name, size in GEAR_SLOT_STATES.items()},
+}
+
+
+class UnnamedPicture(NamedTuple):
+    file: str
+    fingerprint: str
+
+
+GEAR_RARITY_TILES = {
+    'tex.shadow_gear_common': UnnamedPicture('tex_178', 'af1decff56b65142'),
+    'tex.shadow_gear_uncommon': UnnamedPicture('tex_181', '71be4531508f450a'),
+    'tex.shadow_gear_rare': UnnamedPicture('tex_259', '5d72efa6aae8c798'),
+    'tex.shadow_gear_epic': UnnamedPicture('tex_258', '4ec12c25f6c736dc'),
+    'tex.shadow_gear_legendary': UnnamedPicture('tex_179', '0d57d2b4c2e77596'),
+    'tex.shadow_gear_mythic': UnnamedPicture('tex_180', 'efc5f9285538b287'),
+}
+HERO_AND_RUNE_RARITY_TILES = {
+    'tex.shadow_portrait_mythic': UnnamedPicture('tex_754', '1f8cb73a71a1f0a3'),
+    'tex.shadow_portrait_mythic_borderless': UnnamedPicture('tex_1297', '08e83603e5d8a17f'),
+    'tex.shadow_rune_mythic': UnnamedPicture('tex_910', '2544108236d2c398'),
+    'tex.shadow_rune_prestige': UnnamedPicture('tex_911', 'f80ac0da371e485d'),
+}
+STORE_WALL_PICTURES = {
+    'tex.StoreCategoryITEMS': UnnamedPicture('tex_422', '4d088550ec50679e'),
+    'tex.StoreCategoryVAULT': UnnamedPicture('tex_90', '4c04ca099c6feca6'),
+}
+PACK_HEADERS = {
+    'store_header_purple': UnnamedPicture('tex_514', 'b396add058035f11'),
+}
+PACK_COVERS = {
+    'pack_mercenary': UnnamedPicture('tex_410', 'af2c0cc571a98948'),
+    'pack_lyrium_vein': UnnamedPicture('tex_119', '03907ffaed36f204'),
+    'pack_goat': UnnamedPicture('tex_435', '732589116c34acc0'),
+    'pack_nug': UnnamedPicture('tex_418', '26e1e65676167444'),
+    'pack_dragon': UnnamedPicture('tex_413', 'dd61bbf1d7e00d54'),
+    'pack_romance': UnnamedPicture('tex_121', 'ff212af8d0414135'),
+    'pack_wintersend': UnnamedPicture('tex_356', 'd02163924f45b23e'),
+    'pack_harvest': UnnamedPicture('tex_118', 'a8fc68c4caba9ed2'),
+    'pack_anniversary': UnnamedPicture('tex_89', 'bc94447485a82a3a'),
+    'pack_library': UnnamedPicture('tex_352', 'ea250fe5879be042'),
+    'pack_speed_kills': UnnamedPicture('tex_420', 'd09ebcb4a3115e09'),
+    'pack_ancient_lore': UnnamedPicture('tex_436', 'fb27fe905b804bd7'),
+    'pack_grab_bag': UnnamedPicture('tex_417', '6a0e1af3a573a4ba'),
+    'pack_prestige_runes': UnnamedPicture('tex_266', 'cf9ae751dc981aeb'),
+    'pack_peasant': UnnamedPicture('tex_264', '6bc348d8784076e0'),
+    'pack_novice': UnnamedPicture('tex_354', '95c0d4fc682094b7'),
+    'pack_journeyman': UnnamedPicture('tex_261', 'b6887610beec0df1'),
+    'pack_masterwork': UnnamedPicture('tex_262', '2155ab4096cbccc2'),
+    'pack_armory': UnnamedPicture('tex_263', '507d2ea6fe589fb0'),
+}
+NEXUS_EVENT_PICTURES = {
+    'banished_plane': UnnamedPicture('tex_167', '61a93dd1da86a7ae'),
+    'friday_multifaction': UnnamedPicture('tex_265', 'd06226f05193160f'),
+    'nature_nexus': UnnamedPicture('tex_330', '826fb444b2a8ea2c'),
+}
+UNNAMED_PICTURES = {
+    GUI_5X_FOLDER: {**HERO_AND_RUNE_RARITY_TILES, **STORE_WALL_PICTURES, **PACK_HEADERS},
+    GEAR_FOLDER: GEAR_RARITY_TILES,
+    STORE_FOLDER: PACK_COVERS,
+    NEXUS_FOLDER: NEXUS_EVENT_PICTURES,
 }
 
 
@@ -227,24 +306,57 @@ def target_of(out: Path, name: str) -> Path:
     return out / TEXTURES[name][0] / f'{name}{PNG_SUFFIX}'
 
 
+def unnamed_source_of(export: Path, name: str, picture: UnnamedPicture) -> Path:
+    path = export / UNNAMED_PICTURE_DIR / f'{picture.file}{PNG_SUFFIX}'
+    if not path.is_file():
+        raise ValueError(f'{name}: {picture.file} is missing from {export / UNNAMED_PICTURE_DIR}')
+    fingerprint = hashlib.sha256(path.read_bytes()).hexdigest()[:FINGERPRINT_LENGTH]
+    if fingerprint != picture.fingerprint:
+        raise ValueError(f'{name}: {picture.file} is another picture in this export ({fingerprint})')
+    return path
+
+
 def bake(export: Path, out: Path) -> list[Path]:
-    sources = {name: source_of(export, name) for name in TEXTURES}
+    sources = {target_of(out, name): source_of(export, name) for name in TEXTURES}
+    for folder, pictures in UNNAMED_PICTURES.items():
+        for name, picture in pictures.items():
+            sources[out / folder / f'{name}{PNG_SUFFIX}'] = unnamed_source_of(export, name, picture)
     written = []
-    for name, source in sources.items():
-        target = target_of(out, name)
+    for target, source in sources.items():
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
         written.append(target)
     return written
 
 
+def bake_startup_picture(apk: Path, out: Path) -> Path:
+    try:
+        import UnityPy
+    except ImportError as error:
+        raise ValueError(f'--apk needs UnityPy: {RUN_COMMAND}') from error
+    for obj in UnityPy.load(str(apk)).objects:
+        if obj.type.name != 'Texture2D' or obj.peek_name() != STARTUP_PICTURE:
+            continue
+        picture = obj.read().image
+        if picture.size != STARTUP_PICTURE_SIZE:
+            raise ValueError(f'{STARTUP_PICTURE}: {picture.size}, expected {STARTUP_PICTURE_SIZE}')
+        target = out / GUI_5X_FOLDER / f'{STARTUP_PICTURE}{PNG_SUFFIX}'
+        target.parent.mkdir(parents=True, exist_ok=True)
+        picture.convert('RGB').save(target)
+        return target
+    raise ValueError(f'{STARTUP_PICTURE}: missing from {apk.name}')
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=CLI_DESCRIPTION)
     parser.add_argument('export', type=Path, help='the Assets folder of an AssetRipper export of the 5.4.4 cache')
+    parser.add_argument('--apk', type=Path, help='the 5.4.4 APK, for the startup picture')
     parser.add_argument('--out', type=Path, default=DEFAULT_OUT)
     args = parser.parse_args()
     try:
         written = bake(args.export, args.out)
+        if args.apk:
+            written.append(bake_startup_picture(args.apk, args.out))
     except ValueError as error:
         print(f'build_5x_gui: {error}', file=sys.stderr)
         return 1

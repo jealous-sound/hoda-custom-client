@@ -30,6 +30,8 @@ HEALTH_FIELDS = ("base_health", "max_health", "max_fortify_health")
 RUNTIME_ID_CAPACITY = 64
 RUNTIME_NAME_CAPACITY = 64
 SPEC_FIELDS = {"id", "based_on", "stats_from", "prefab", "character", "stat_scale", "look"}
+REQUIRED_NAMES = ("id", "based_on")
+OPTIONAL_NAMES = ("stats_from", "prefab")
 PAINTED_TEXTURE_OP = "image"
 
 
@@ -87,6 +89,10 @@ def bake_problems(spec, scales, char_pack=CHAR_PACK, portrait_dir=PORTRAIT_DIR):
     return problems
 
 
+def baked_specs(specs):
+    return [spec for spec in specs if "prefab" in spec]
+
+
 def load_specs(spec_dir=SPEC_DIR):
     specs = []
     for path in sorted(spec_dir.glob("*.json")):
@@ -94,11 +100,11 @@ def load_specs(spec_dir=SPEC_DIR):
         unknown = set(spec) - SPEC_FIELDS
         if unknown:
             raise SystemExit(f"{path.name}: unknown fields {sorted(unknown)}")
-        for field in ("id", "based_on", "prefab"):
+        for field in REQUIRED_NAMES + tuple(field for field in OPTIONAL_NAMES if field in spec):
             if not isinstance(spec.get(field), str) or not spec[field]:
                 raise SystemExit(f"{path.name}: {field} must be a non-empty string")
-        if "stats_from" in spec and (not isinstance(spec["stats_from"], str) or not spec["stats_from"]):
-            raise SystemExit(f"{path.name}: stats_from must be a non-empty string")
+        if "look" in spec and "prefab" not in spec:
+            raise SystemExit(f"{path.name}: a look needs a prefab of its own")
         for texture in painted_texture_paths(spec):
             if not (ROOT / texture).is_file():
                 raise SystemExit(f"{path.name}: painted texture {texture} is missing")
@@ -152,14 +158,16 @@ def catalog_row(spec, shipped, rarities=None, bands=None):
         raise SystemExit(f"{spec['id']}: id collides with a shipped hero")
     merged = copy.deepcopy(base)
     merged.update(copy.deepcopy(spec.get("character", {})))
-    merged["icon"] = {tier: f"tex.{tier_base(spec['prefab'], tier)}_pt" for tier in TIERS}
-    merged["models"] = {tier: f"unit.{tier_base(spec['prefab'], tier)}_pre" for tier in TIERS}
+    if "prefab" in spec:
+        merged["icon"] = {tier: f"tex.{tier_base(spec['prefab'], tier)}_pt" for tier in TIERS}
+        merged["models"] = {tier: f"unit.{tier_base(spec['prefab'], tier)}_pre" for tier in TIERS}
     merged["tiers"] = scaled_tiers(donor["tiers"], spec.get("stat_scale", {}))
     merged.pop("id")
     row = {"id": spec["id"], "based_on": spec["based_on"], "stats_from": donor["id"], **merged}
     if rarities and spec["id"] in rarities:
         row = placed_in_band(row, donor, rarities[spec["id"]], bands)
-    row[hero_retier.ORIGINAL_RARITY_FIELD] = row["rarity"]
+    original_rarity = spec.get("character", {}).get(hero_retier.ORIGINAL_RARITY_FIELD)
+    row[hero_retier.ORIGINAL_RARITY_FIELD] = original_rarity or row["rarity"]
     for field, capacity in (
         ("id", RUNTIME_ID_CAPACITY),
         ("name", RUNTIME_NAME_CAPACITY),
@@ -189,7 +197,7 @@ def main():
             print(f"{OUTPUT.relative_to(ROOT)} is stale", file=sys.stderr)
             return 1
         scales = json.loads(DISPLAY_SCALES.read_text(encoding="utf-8"))
-        problems = [f"{spec['id']}: {problem}" for spec in specs for problem in bake_problems(spec, scales)]
+        problems = [f"{spec['id']}: {problem}" for spec in baked_specs(specs) for problem in bake_problems(spec, scales)]
         if problems:
             print("\n".join(problems + [f"bake the custom heroes with: {BAKE_COMMAND}"]), file=sys.stderr)
             return 1
