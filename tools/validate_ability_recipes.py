@@ -173,13 +173,13 @@ for key, recipe in by_key.items():
                 fail(f"{key}: {field} does not preserve advertised {value}%")
 
     require_field(r"\bdrain(?:s|ed|ing)?\s+(\d+)%\s+power", "drain_pct", hits)
-    require_field(r"(\d+)%\s+chance[^.]{0,35}\bto\s+stun", "stun_pct", hits)
-    require_field(r"with\s+(?:a\s+)?(\d+)%\s+chance[^.]{0,25}\bto\s+stun", "stun_pct", hits)
-    require_field(r"(\d+)%\s+chance[^.]{0,35}\bto\s+slow", "slow_pct", hits)
-    require_field(r"with\s+(?:a\s+)?(\d+)%\s+chance[^.]{0,25}\bto\s+slow", "slow_pct", hits)
+    require_field(r"(\d+)%\s+chance[^.%]{0,35}\bto\s+stun", "stun_pct", hits)
+    require_field(r"with\s+(?:a\s+)?(\d+)%\s+chance[^.%]{0,25}\bto\s+stun", "stun_pct", hits)
+    require_field(r"(\d+)%\s+chance[^.%]{0,35}\bto\s+slow", "slow_pct", hits)
+    require_field(r"with\s+(?:a\s+)?(\d+)%\s+chance[^.%]{0,25}\bto\s+slow", "slow_pct", hits)
     require_field(r"(?:with\s+)?(\d+)%\s+[Ll]evy", "levy_pct", hits)
     require_field(r"[Mm]arks?[^.]{0,90}?\+?(\d+)%\s+(?:bonus\s+)?damage", "mark_pct", hits)
-    require_field(r"(\d+)%\s+chance[^.]{0,35}\bto\s+assassinate", "assassinate_pct", hits)
+    require_field(r"(\d+)%\s+chance[^.%]{0,35}\bto\s+assassinate", "assassinate_pct", hits)
 
 
 def expect_steps(key: str, expected: list[tuple[str, int, int]]) -> None:
