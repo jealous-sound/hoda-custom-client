@@ -4277,7 +4277,7 @@ static void TestCriticalGoldCommitOnce(void) {
     assert(g.battle_reward.gold_reward == 55 + BP_CRIT_GOLD_REWARD);
     assert(g.player.gold == gold_before + 55 + BP_CRIT_GOLD_REWARD);
     BattleResultsPresentation snapshot = GameBattleResultsSnapshot(&g);
-    assert(snapshot.gold == 55 + BP_CRIT_GOLD_REWARD);
+    assert(snapshot.gold == 55 + BP_CRIT_GOLD_REWARD && snapshot.bonus_gold == BP_CRIT_GOLD_REWARD);
 
     int committed_gold = g.player.gold;
     GameCommitBattleOutcome(&g, true);
@@ -7130,10 +7130,79 @@ static void TestResultsKeepRewardsOutOfTheHudUntilTheyLand(void) {
     assert(BattleResultsFlowHoldsCurrency(&flow));
     Player shown = BattleResultsFlowHudPlayer(&flow, &player);
     assert(shown.gold == 380 && shown.gems == 5);
-    flow.stage_time = (float)BattleResultsRewardCount(&flow.presentation);
+    flow.stage_time = 2.0f * BATTLE_RESULTS_REWARD_WAIT_SECONDS;
     assert(!BattleResultsFlowHoldsCurrency(&flow));
     shown = BattleResultsFlowHudPlayer(&flow, &player);
     assert(shown.gold == 500 && shown.gems == 7);
+}
+
+static void TestResultsCountTheBonusApartInGreen(void) {
+    BattleResultsReward gold = {.amount = 12600, .bonus = 2600, .counts_up = true};
+    BattleResultsCount count = BattleResultsCountAt(&gold, 0.5f);
+    assert(count.amount == 5000 && !count.bonus);
+    count = BattleResultsCountAt(&gold, 1.9f);
+    assert(count.amount == 10000 && !count.bonus);
+    count = BattleResultsCountAt(&gold, 2.25f);
+    assert(count.amount == 11300 && count.bonus);
+    count = BattleResultsCountAt(&gold, 9.0f);
+    assert(count.amount == 12600 && count.bonus);
+
+    BattleResultsReward plain = {.amount = 140, .counts_up = true};
+    count = BattleResultsCountAt(&plain, 9.0f);
+    assert(count.amount == 140 && !count.bonus);
+    BattleResultsReward only_bonus = {.amount = 40, .bonus = 40, .counts_up = true};
+    count = BattleResultsCountAt(&only_bonus, 0.25f);
+    assert(count.amount == 20 && count.bonus);
+    BattleResultsReward lost_trophies = {.amount = -12, .counts_up = true};
+    count = BattleResultsCountAt(&lost_trophies, 0.5f);
+    assert(count.amount == -6 && !count.bonus);
+    BattleResultsReward fortune = {.amount = 123456789, .bonus = 23456789, .counts_up = true};
+    assert(BattleResultsCountAt(&fortune, 9.0f).amount == 123456789);
+
+    char text[32];
+    BattleResultsFormatAmount(text, sizeof(text), 12600);
+    assert(!strcmp(text, "+12,600"));
+    BattleResultsFormatAmount(text, sizeof(text), -12);
+    assert(!strcmp(text, "-12"));
+    BattleResultsFormatAmount(text, sizeof(text), 0);
+    assert(!strcmp(text, "0"));
+}
+
+static void TestResultsRewardOrderAndPace(void) {
+    ChallengeDrop drop = {.kind = CHALLENGE_DROP_RUNE};
+    PvpPrize gear = {.kind = PVP_PRIZE_GEAR, .count = 1}, voucher = {.kind = PVP_PRIZE_VOUCHER, .count = 2};
+    BattleResultsPresentation p = {
+        .victory = true,
+        .xp = 20,
+        .bonus_xp = 4,
+        .gold = 150,
+        .bonus_gold = 50,
+        .gems = 1,
+        .trophy_delta = 14,
+        .event_payout = {.prizes = {&voucher, &gear}, .prize_count = 2},
+        .challenge_drop = {.drop = &drop},
+    };
+    BattleResultsReward rewards[BATTLE_RESULTS_MAX_REWARDS];
+    assert(BattleResultsBuildRewards(&p, rewards) == 7);
+    assert(rewards[0].drop == &drop && rewards[0].coolness == BATTLE_RESULTS_REWARD_AWESOME);
+    assert(rewards[1].prize == &gear && rewards[1].coolness == BATTLE_RESULTS_REWARD_AWESOME);
+    assert(rewards[2].icon == GUI_STORE_CURRENCY_GEMS && rewards[2].coolness == BATTLE_RESULTS_REWARD_COOL);
+    assert(rewards[3].icon == GUI_TAB_TROPHY && rewards[3].counts_up && !rewards[3].coolness);
+    assert(rewards[4].prize == &voucher && rewards[4].coolness == BATTLE_RESULTS_REWARD_NORMAL);
+    assert(rewards[5].icon == GUI_MM_XP && rewards[5].bonus == 4);
+    assert(rewards[6].icon == GUI_HUD_GOLD && rewards[6].bonus == 50);
+    assert(fabsf(BattleResultsRewardStart(rewards, 2) - 1.6f) < 1e-4f);
+    assert(fabsf(BattleResultsRewardStart(rewards, 7) - 6.6f) < 1e-4f);
+
+    BattleResultsFlow flow = {0};
+    BattleResultsFlowStart(&flow, p);
+    assert(flow.stage == BATTLE_RESULTS_REWARDS);
+    BattleResultsFlowUpdate(&flow, 0.1f, false);
+    assert(flow.reward_sounds_played == 1 && flow.reward_effects_started == 0);
+    while (flow.stage_time < 1.7f) BattleResultsFlowUpdate(&flow, 0.1f, false);
+    assert(flow.reward_sounds_played == 3 && flow.reward_effects_started == 2);
+    while (flow.stage_time < 7.0f) BattleResultsFlowUpdate(&flow, 0.1f, false);
+    assert(flow.reward_sounds_played == 7 && flow.reward_effects_started == 7);
 }
 
 static void TestUiFadeInRestartsWhenReopened(void) {
@@ -14969,6 +15038,8 @@ int main(void) {
     TestHudFlightCoinsFlyThreeRounds();
     TestHudFlightStartsAtItsSource();
     TestResultsKeepRewardsOutOfTheHudUntilTheyLand();
+    TestResultsCountTheBonusApartInGreen();
+    TestResultsRewardOrderAndPace();
     TestUiFadeInRestartsWhenReopened();
     SetTraceLogLevel(LOG_WARNING);
     TestGalleryRecordsTrackDiscoveryAndBadge();
