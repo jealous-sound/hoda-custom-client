@@ -149,6 +149,7 @@ typedef struct {
     bool battle_results_queued;
     float battle_loot_wait;
     bool battle_end_announced;
+    bool map_fx_shown;
     bool battle_back_continue;
     GameNotice notice;
 
@@ -1645,6 +1646,8 @@ bool GameInitialize(Game *g) {
     MissionsSync(&g->player, &g->map);
     CampaignProgressSync(&g->map, &g->player.campaign_progress);
     NexusInitialize(&g->nexus, "data/nexus_maps.json");
+    g->map.effects = &g->battle;
+    g->nexus.effects = &g->battle;
     NewsInitialize(&g->news, &g->nexus, "data/news_feed.json");
     NexusRecapInitialize(&g->nexus_recap);
     EnergyDialogInitialize(&g->energy_dialog);
@@ -1965,6 +1968,12 @@ static void GameStopUnseenWispLoops(Game *g) {
         *loop = (GameWispLoop){0};
     }
     g->wisp_frame++;
+}
+
+static void GameKeepMapFxOnMaps(Game *g) {
+    bool on_map = g->screen == SCREEN_MAP || g->screen == SCREEN_NEXUS;
+    if (on_map != g->map_fx_shown) BattleFxClear(&g->battle);
+    g->map_fx_shown = on_map;
 }
 
 static void GameDrawSceneFx(Game *g, Camera3D camera, float dt) {
@@ -2356,6 +2365,7 @@ void GameDraw(Game *g) {
     if (g->player.roster_count != g->player.gallery.synced_roster_count) PlayerGallerySync(&g->player);
 
     ClearBackground(RAYWHITE);
+    GameKeepMapFxOnMaps(g);
 
     bool resource_modal = GameResourceDialogOpen(g);
     UiSetInputBlocked(resource_modal);

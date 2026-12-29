@@ -96,9 +96,6 @@
 #define NEXUS_TIMER_HURRY_COLOR ((Color){235, 88, 48, 255})
 #define NEXUS_TIMER_CALM_COLOR ((Color){245, 244, 238, 255})
 #define NEXUS_LOOT_HINT_SIZE 20.0f
-#define NEXUS_WIN_GLOW_ALPHA 0.686f
-#define NEXUS_WIN_GLOW ((Color){246, 216, 111, 255})
-#define NEXUS_GAUNTLET_WIN_GLOW ((Color){70, 112, 255, 255})
 #define NEXUS_GAUNTLET_NODE_TINT ((Color){78, 106, 146, 255})
 #define NEXUS_INFO_BUTTON_SIZE 48.0f
 #define NEXUS_INFO_BUTTON_TOP 34.0f
@@ -211,9 +208,9 @@ typedef struct {
     bool dialog_opening_release;
     int revive_ticket;
     float ring_angle;
-    Texture2D lore, progress_bar, energy_plate, energy_flask;
+    Texture2D lore, energy_plate, energy_flask;
     Texture2D gold_icon, xp_icon, potion_icon, coin_icon, reward_tag, divider, timer_plate;
-    Texture2D glow, ring;
+    Texture2D ring;
     CampaignIcons icons, gauntlet_icons;
 
     float scroll_x;
@@ -230,6 +227,7 @@ typedef struct {
 
     bool anim_active;
     float anim_time;
+    Battle *effects;
     int anim_from, anim_to;
     bool anim_flip_sound_played;
     bool anim_sound_played;
@@ -367,7 +365,6 @@ void NexusInitialize(Nexus *n, const char *maps_path) {
     n->active_difficulty = -1;
 
     n->lore = GuiTex(GUI_MAP_LORE);
-    n->progress_bar = GuiTex(GUI_MAP_PROGRESS);
     n->energy_plate = GuiTex(GUI_MAP_ENERGY);
     n->energy_flask = GuiTex(GUI_HUD_ENERGY);
     n->gold_icon = GuiTex(GUI_HUD_GOLD);
@@ -377,7 +374,6 @@ void NexusInitialize(Nexus *n, const char *maps_path) {
     n->reward_tag = GuiTex(GUI_MAP_REWARD_TAG);
     n->divider = GuiTex(GUI_NEXUS_DIVIDER);
     n->timer_plate = GuiTex(GUI_NEXUS_TIMER_PLATE);
-    n->glow = GuiTex(GUI_NODE_UNLOCK_GLOW);
     n->ring = GuiTex(GUI_NODE_SELECT_RING);
     n->icons.energy = GuiTex(GUI_MAP_ENERGY);
     n->icons.locked = GuiTex(GUI_NODE_LOCKED);
@@ -1721,21 +1717,19 @@ NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
     NexusBackgroundDrawRange(&n->bg, -1.0e9f, plane_y);
 
     Color node_tint = gauntlet ? NEXUS_GAUNTLET_NODE_TINT : e->highlight;
-    Color win_glow = gauntlet ? NEXUS_GAUNTLET_WIN_GLOW : NEXUS_WIN_GLOW;
     Vector2 node_screen[NEXUS_MAP_NODE_CAPACITY] = {0};
     Vector3 node_world[NEXUS_MAP_NODE_CAPACITY] = {0};
     for (int i = 0; i < d->node_count; i++) {
         const NexusNode *node = &d->nodes[i];
         int step_for_state = current_step;
-        float flip = 1.0f, pulse = -1.0f;
+        float flip = 1.0f, phase = -1.0f;
         if (n->anim_active && i == n->anim_from) {
-            flip = NexusFlipScale(n->anim_time);
-            pulse = n->anim_time;
-            if (n->anim_time < 0.5f) step_for_state = n->anim_from + 1;
-        } else if (n->anim_active && i == n->anim_to && n->anim_to != n->anim_from) {
-            float phase = n->anim_time - 2.0f;
+            phase = n->anim_time;
             flip = NexusFlipScale(phase);
-            pulse = phase;
+            if (phase < 0.5f) step_for_state = n->anim_from + 1;
+        } else if (n->anim_active && i == n->anim_to && n->anim_to != n->anim_from) {
+            phase = n->anim_time - 2.0f;
+            flip = NexusFlipScale(phase);
             if (phase < 0.5f) step_for_state = n->anim_from + 1;
         }
 
@@ -1747,14 +1741,7 @@ NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
         node_world[i] = world;
         node_screen[i] = NexusBackgroundNodeScreen(&n->bg, world);
 
-        if (pulse >= 0.0f && pulse <= 1.0f) {
-            float glow = sinf(pulse * PI);
-            float size = half_z * (1.0f + 0.8f * glow);
-            BeginBlendMode(BLEND_ADDITIVE);
-            NexusDrawNodeQuad(n->glow, world, size, size, Fade(win_glow, NEXUS_WIN_GLOW_ALPHA * glow));
-            rlDrawRenderBatchActive();
-            EndBlendMode();
-        }
+        if (MapNodeTransitionStarts(phase, dt)) BattleFxBurst(n->effects, MAP_NODE_TRANSITION_FX, world);
         if (i == n->selected_node && !n->final_complete) {
             float ring_scale = NEXUS_RING_HALF_SIZE * scale;
             float ring_z = node->boss ? NEXUS_RING_BOSS_OFFSET_Z : NEXUS_RING_OFFSET_Z;
@@ -1779,6 +1766,7 @@ NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
     NexusBackgroundDrawRange(&n->bg, plane_y, 1.0e9f);
     rlEnableDepthTest();
     EndMode3D();
+    BattleFxPlayOnCamera(n->effects, n->bg.cam, dt);
 
     UiFrameBegin();
 
@@ -1844,8 +1832,8 @@ NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
     }
     {
         Rectangle bar = {lore.x + 2.0f, lore.y + 84.0f, 364, 64};
-        UiDrawTexture(n->progress_bar, bar, WHITE);
         int completed = NexusRunFinished(d, run) ? d->node_count : current_step - 1;
+        MapProgressBarDraw(bar, MapProgressDone(completed, d->node_count));
         char label[64];
         LocFormat2(
             label,

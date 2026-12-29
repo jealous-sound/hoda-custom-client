@@ -565,7 +565,7 @@ def convert_bundle(bundle, cab_path, shared_res, shared_shd):
 
     include = {}
     for psid, (ems, meta) in decoded.items():
-        if meta["play"] and ems:
+        if (meta["play"] or bundle in PLAYED_BY_SCREEN_CODE) and ems:
             include[psid] = 0.0
     for psid, (_ems, meta) in decoded.items():
         if psid not in include:
@@ -588,6 +588,9 @@ def convert_bundle(bundle, cab_path, shared_res, shared_shd):
                                       max(e.get("duration", 0), 0.3)) * e["size1"] ** 2)
         warn(bundle, f"{len(emitters)} emitters trimmed to {MAX_EMITTERS}")
         emitters = emitters[:MAX_EMITTERS]
+    if bundle in PLAYED_BY_SCREEN_CODE:
+        for e in emitters:
+            stand_streak_on_map(e)
     for e in emitters:
         length = max(length, e["delay"] + (e["duration"] if e.get("rate") else 0) + e["life1"])
     return {"name": bundle, "length": round(min(length + 0.1, MAX_LENGTH), 2),
@@ -614,6 +617,18 @@ def compact(e):
             continue
         out[k] = v
     return out
+
+
+PLAYED_BY_SCREEN_CODE = {"fx_pve_nodetransition"}
+STRETCHED_ALONG_VELOCITY = 2
+
+
+def stand_streak_on_map(emitter):
+    if emitter["orient"] != STRETCHED_ALONG_VELOCITY:
+        return
+    x, head, z = emitter["offset"]
+    emitter["stretch_length"] = round(head / emitter["size1"], 4)
+    emitter["offset"] = [x, round(head / 2, 3), z]
 
 
 def validate_presets(presets):
@@ -659,6 +674,7 @@ def main():
             for role in ("ability", "impact", "muzzle", "sustained"):
                 if wire.get(role):
                     names.add(wire[role])
+    names.update(PLAYED_BY_SCREEN_CODE)
     names.update({
         "fx_eff_faction_charge_pre",
         "fx_eff_redfaction_charge_pre",
