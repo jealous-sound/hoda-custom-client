@@ -28,6 +28,7 @@ static float BattleEnvelope(const float keys[][2], int n, float t) {
 #define FX_MAX_INSTANCES 96
 #define FX_MAX_EMITTERS 24
 #define FX_MAX_CURVE_KEYS 16
+#define FX_UNIT_CYLINDER_HEIGHT 2.0f
 #define FX_TEXTURE_ID_CAP 96
 #define FX_PRELOAD_TEXTURES_MAX 192
 #define BATTLE_VFX_TYPE_PROJECTILE 0
@@ -115,6 +116,7 @@ typedef struct {
     float sheet_cycles;
     float max_screen_size;
     float render_scale;
+    float cylinder_height;
     float stretch_length;
     float stretch_velocity;
     unsigned char one_shot;
@@ -2588,7 +2590,7 @@ static Vector3 FxCylinderRingPoint(float scale, float rot, int ring) {
     return (Vector3){cosf(angle) * scale, 0.0f, sinf(angle) * scale};
 }
 
-static void FxCylinder(Vector3 c, float scale, float rot, float u0, float v0, float u1, float v1) {
+static void FxCylinder(Vector3 c, float scale, float height, float rot, float u0, float v0, float u1, float v1) {
     const int sides = 20;
     const float source_v_pad = 0.0019920766f;
     float tv_bottom = v1 - (v1 - v0) * source_v_pad;
@@ -2603,9 +2605,9 @@ static void FxCylinder(Vector3 c, float scale, float rot, float u0, float v0, fl
         rlTexCoord2f(tu0, tv_bottom);
         rlVertex3f(c.x + p0.x, c.y, c.z + p0.z);
         rlTexCoord2f(tu0, tv_top);
-        rlVertex3f(c.x + p0.x, c.y + scale * 2.0f, c.z + p0.z);
+        rlVertex3f(c.x + p0.x, c.y + height, c.z + p0.z);
         rlTexCoord2f(tu1, tv_top);
-        rlVertex3f(c.x + p1.x, c.y + scale * 2.0f, c.z + p1.z);
+        rlVertex3f(c.x + p1.x, c.y + height, c.z + p1.z);
     }
 }
 
@@ -2709,7 +2711,8 @@ static void BattleFxDraw(Battle *b) {
                 rlSetTexture(p->tex.id);
                 rlBegin(RL_QUADS);
                 rlColor4ub(col.r, col.g, col.b, col.a);
-                FxCylinder(p->pos, diameter, p->rot, u0, v0, u1, v1);
+                float height = diameter * (em->cylinder_height > 0.0f ? em->cylinder_height : FX_UNIT_CYLINDER_HEIGHT);
+                FxCylinder(p->pos, diameter, height, p->rot, u0, v0, u1, v1);
                 rlEnd();
                 continue;
             }
@@ -2871,6 +2874,7 @@ static void BattleFxRegistryLoad(Battle *b, const char *path) {
             e->sheet_cycles = JsonFloat(em, "sheet_cycles");
             e->max_screen_size = JsonFloat(em, "max_screen_size");
             e->render_scale = JsonFloat(em, "render_scale");
+            e->cylinder_height = JsonFloat(em, "cylinder_height");
             e->stretch_length = JsonFloat(em, "stretch_length");
             e->stretch_velocity = JsonFloat(em, "stretch_velocity");
             e->follows_emitter = (unsigned char)JsonInt(em, "follows_emitter");

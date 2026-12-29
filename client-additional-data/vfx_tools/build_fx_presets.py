@@ -1,10 +1,13 @@
 #!/usr/bin/env python
+import argparse
+import functools
 import glob
 import json
 import math
 import os
 import re
 import sys
+from pathlib import Path
 
 import UnityPy
 from UnityPy.helpers import UnityVersion as UV
@@ -17,39 +20,25 @@ def _patched(cls, version):
     return _orig(cls, version)
 UV.UnityVersion.from_str = classmethod(_patched)
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
+
+import original_cache
+from exported_effects import ExportedEffects, LostBoxSizes
+
+CLI_DESCRIPTION = (
+    "Build data/fx_presets.json from the particle effects of the 4.4.0 cache, and from an AssetRipper "
+    "export of the 5.4.4 cache for the effects only that version has"
+)
+
 CACHE = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 REPO = os.path.dirname(CACHE)
 SHARED = CACHE + "/Heroes-of-Dragon-Age-v4-4-0-cache-androidp1/com.ea.game.dragonage_row/files/UnityCache/Shared"
 PARTICLES = CACHE + "/vfx/particles"
 DEFAULT_PARTICLE_REF = "cache:Default-Particle"
+NO_EFFECT = "fx_null_pre"
 UNIT_VFX = os.path.join(REPO, "data", "unit_vfx.json")
 OUT = os.path.join(REPO, "data", "fx_presets.json")
 REPORT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "build_report.json")
-
-ALIASES = {
-    "imp_wintersgrasp_pre": "fx_imp_wintersgrasp_pre",
-    "Florianne": "fx_assassinflorianne_prjctl_pre",
-    "HallaWinter_pre": "fx_goldenhalla_pre",
-    "KC_Meredith_Imp_pre": "fx_RedLyriumMeredith_pre",
-    "Sigrun_Imp_Pre": "vfx_greywardensigrun_attack_pre",
-    "SpiritofJustinia_Imp_Pre": "fx_SpiritofJustinia_pre",
-    "advisorleliana_imp_pre": "fx_Leliana_Imp_pre",
-    "apostatesolas_pre": "fx_imp_Solas",
-    "Beraht_pre": "fx_atk_lineslash_pre",
-    "delrinbarris_pre": "fx_aoe_righteoussmite_pre",
-    "dworking_prjctl": "fx_dworking_imp_pre",
-    "fx_RedLyriumSamson.pre": "vfx_templarsamson_pre",
-    "hall_prjctl": "fx_hall_Mzl_pre",
-    "imp_Velanna_pre": "vfx_greywardenvelanna_pre",
-    "imp_desire_pre": "vfx_desire_pre",
-    "Jarvia_pre": "fx_aoe_righteoussmite_pre",
-    "northernhunter_pre": "vfx_dragonfire_pre",
-    "Rasaan_pre": "fx_primallightning_pre",
-    "redtemplararcher_imp_pre": "fx_redtemplararcher_Mzl_pre",
-    "redtemplararcher_prjctl": "fx_hakkonitearcher_prjctl_pre",
-    "redtemplararcher_prjctl_pre": "fx_hakkonitearcher_prjctl_pre",
-    "scoutharding_prjctl": "fx_scoutharding_imp_pre",
-}
 
 MAX_EMITTERS = 24
 MAX_BURST = 24
@@ -142,8 +131,25 @@ UNITY_MESH_RENDER_MODE = 4
 FLAT_MESH_MAX_THICKNESS_RATIO = 0.01
 
 
-def flat_mesh_width(mesh_obj):
-    extent = mesh_obj.read_typetree()["m_LocalAABB"]["m_Extent"]
+CYLINDER_MESHES = ("pCylinder1", "cylinderUVfull")
+CYLINDER_ORIENT = 3
+UNIT_CYLINDER_HEIGHT = 2.0
+ROCK_CHUNK_MESHES = ("polySurface8",)
+
+
+def cylinder_shape(mesh_name, extent):
+    if mesh_name not in CYLINDER_MESHES:
+        return None
+    return extent["x"], 2.0 * extent["y"] / extent["x"]
+
+
+def mesh_look(mesh_obj):
+    mesh = mesh_obj.read_typetree()
+    extent = mesh["m_LocalAABB"]["m_Extent"]
+    return flat_mesh_width(extent), cylinder_shape(mesh["m_Name"], extent), mesh["m_Name"] in ROCK_CHUNK_MESHES
+
+
+def flat_mesh_width(extent):
     width = 2.0 * max(extent["x"], extent["z"])
     if width <= 0.0 or extent["y"] > width * FLAT_MESH_MAX_THICKNESS_RATIO:
         return 0.0
@@ -234,9 +240,9 @@ def probe_bundle(bundle, cab_path, shared_res, shared_shd):
     def resolve_ext(file_id):
         return exts[file_id - 1].lower() if 0 < file_id <= len(exts) else ""
 
-    def particle_mesh_width(mesh_ref):
+    def particle_mesh_look(mesh_ref):
         if mesh_ref is None:
-            return 0.0
+            return 0.0, None, False
         fid, pid = mesh_ref
         if fid == 0:
             mesh = meshes.get(pid)
@@ -244,7 +250,7 @@ def probe_bundle(bundle, cab_path, shared_res, shared_shd):
             mesh = shared_res.mesh.get(pid)
         else:
             mesh = None
-        return flat_mesh_width(mesh) if mesh is not None else 0.0
+        return mesh_look(mesh) if mesh is not None else (0.0, None, False)
 
     def compose(go_pid):
         chain = []
@@ -318,9 +324,12 @@ def probe_bundle(bundle, cab_path, shared_res, shared_shd):
                 else:
                     note = f"material (f{fid},p{pid}) unresolved"
         offset, rot, scale = compose(go_pid)
+        mesh_width, cylinder, rock_chunk = particle_mesh_look(renderer["mesh"])
+        if rock_chunk:
+            tex_fn, note = None, "rock chunk mesh is not drawn"
         out[go_pid] = {"offset": (offset[0], offset[1], -offset[2]),
                        "rot": rot, "scale": scale, "mode": mode,
-                       "mesh_width": particle_mesh_width(renderer["mesh"]),
+                       "mesh_width": mesh_width, "cylinder": cylinder,
                        "max_screen_size": renderer["max_screen_size"],
                        "length_scale": renderer["length_scale"],
                        "velocity_scale": renderer["velocity_scale"],
@@ -388,6 +397,12 @@ def decode_ps(bundle, psid, dump, probe):
         base["max_screen_size"] = round(rec["max_screen_size"], 4)
     if rec["mesh_width"] > 0:
         base["render_scale"] = round(rec["mesh_width"], 4)
+    if rec["cylinder"]:
+        radius, height = rec["cylinder"]
+        base["orient"] = CYLINDER_ORIENT
+        base["render_scale"] = round(radius, 4)
+        if abs(height - UNIT_CYLINDER_HEIGHT) > 0.01:
+            base["cylinder_height"] = round(height, 4)
     if base["orient"] == 2:
         if rec["length_scale"] > 0:
             base["stretch_length"] = round(rec["length_scale"], 4)
@@ -546,11 +561,19 @@ def decode_ps(bundle, psid, dump, probe):
     return ems, meta
 
 
-def convert_bundle(bundle, cab_path, shared_res, shared_shd):
+def bundle_systems(bundle, cab_path):
     dumps = {}
     for path in glob.glob(f"{PARTICLES}/{glob.escape(bundle)}__*.json"):
         psid = int(os.path.basename(path)[len(bundle) + 2:-5])
         dumps[psid] = json.load(open(path))
+    if dumps:
+        return dumps
+    return {obj.path_id: obj.read_typetree() for obj in UnityPy.load(cab_path).objects
+            if obj.type.name == "ParticleSystem"}
+
+
+def convert_bundle(bundle, cab_path, shared_res, shared_shd, lost_boxes):
+    dumps = bundle_systems(bundle, cab_path)
     if not dumps:
         warn(bundle, "no particle dumps")
         return None
@@ -558,7 +581,11 @@ def convert_bundle(bundle, cab_path, shared_res, shared_shd):
     if probe is None:
         warn(bundle, "CAB probe failed")
         return None
+    lost_boxes.learn(dumps, probe)
+    return convert_systems(bundle, dumps, probe)
 
+
+def convert_systems(bundle, dumps, probe):
     decoded = {}
     for psid, dump in dumps.items():
         decoded[psid] = decode_ps(bundle, psid, dump, probe)
@@ -645,11 +672,26 @@ def double_color_curves(preset):
             key[1:4] = [min(255, channel * 2) for channel in key[1:4]]
 
 
+class CacheTextures:
+    def __init__(self, cab_idx):
+        self.cab_idx = cab_idx
+
+    def __call__(self, name):
+        for bundle in original_cache.catalog().get((original_cache.TEXTURE_2D, name), ()):
+            yield bundle, name, functools.partial(self.image, bundle, name)
+
+    def image(self, bundle, name):
+        for obj in UnityPy.load(self.cab_idx[bundle.lower()]).objects:
+            if obj.type.name == "Texture2D" and obj.read().m_Name == name:
+                return obj.read().image
+
+
 def main():
-    only = None
-    for i, a in enumerate(sys.argv):
-        if a == "--only":
-            only = sys.argv[i + 1].split(",")
+    parser = argparse.ArgumentParser(description=CLI_DESCRIPTION)
+    parser.add_argument("--export", type=Path, required=True)
+    parser.add_argument("--only", type=lambda names: names.split(","))
+    parser.add_argument("--out", type=Path, default=OUT)
+    args = parser.parse_args()
 
     wires = json.load(open(UNIT_VFX))
     names = set()
@@ -685,34 +727,33 @@ def main():
         "fx_wispchar_t5_pre",
         "fx_wispchar_t6_pre",
     })
-    targets = {}
-    for n in sorted(names):
-        targets.setdefault(ALIASES.get(n, n), []).append(n)
-    if only:
-        targets = {ALIASES.get(n, n): [n] for n in only}
+    names.discard(NO_EFFECT)
+    if args.only:
+        names = set(args.only)
 
     cab_idx = build_cab_index()
     shared_res = SharedContainer(cab_idx["shared_resourcecontainer"])
     shared_shd = SharedContainer(cab_idx["shared_shadercontainer"])
+    lost_boxes = LostBoxSizes()
+    exported = ExportedEffects(args.export, CacheTextures(cab_idx), shader_class, cylinder_shape)
 
-    presets, aliases, missing = [], {}, []
-    for bundle, wire_names in sorted(targets.items()):
-        cab = cab_idx.get(bundle.lower())
-        if cab is None:
-            missing.append(bundle)
-            continue
-        p = convert_bundle(bundle, cab, shared_res, shared_shd)
-        if p is None:
-            missing.append(bundle)
-            continue
-        presets.append(p)
-        for n in wire_names:
-            if n != bundle:
-                aliases[n] = bundle
+    presets, missing = [], []
+    for name in sorted(names, key=lambda name: (name.lower() not in cab_idx, name)):
+        cab = cab_idx.get(name.lower())
+        if cab is not None:
+            preset = convert_bundle(name, cab, shared_res, shared_shd, lost_boxes)
+        elif name in exported.prefabs:
+            preset = convert_systems(name, *exported.systems(name, lost_boxes))
+        else:
+            preset = None
+        if preset is None:
+            missing.append(name)
+        else:
+            presets.append(preset)
 
-    if only:
+    if args.only:
         print(json.dumps(presets, indent=1))
-        print("ALIASES:", aliases, "MISSING:", missing)
+        print("MISSING:", missing)
         for w in warnings:
             print("WARN", w)
         return
@@ -722,14 +763,13 @@ def main():
             double_color_curves(preset)
     presets.sort(key=lambda p: p["name"])
     validate_presets(presets)
-    with open(OUT, "w") as f:
-        json.dump({"version": 1, "presets": presets, "aliases": aliases}, f, indent=0)
+    with open(args.out, "w") as f:
+        json.dump({"version": 1, "presets": presets, "aliases": {}}, f, indent=0)
     with open(REPORT, "w") as f:
-        json.dump({"presets": len(presets), "aliases": aliases, "missing": missing,
+        json.dump({"presets": len(presets), "missing": missing,
                    "warnings": warnings}, f, indent=1)
     total_em = sum(len(p["emitters"]) for p in presets)
-    print(f"{len(presets)} presets, {total_em} emitters, {len(aliases)} aliases, "
-          f"{len(missing)} missing -> {OUT}")
+    print(f"{len(presets)} presets, {total_em} emitters, {len(missing)} missing -> {args.out}")
     print(f"report -> {REPORT} ({len(warnings)} warnings)")
 
 
