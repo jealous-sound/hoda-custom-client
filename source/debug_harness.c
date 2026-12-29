@@ -1204,7 +1204,8 @@ static void DebugPrepareGear(Game *game, DebugShot *shot) {
     if (DebugShotIs(shot, "gear_list")) return;
     if (GearViewFilteredItems(player, gear_view.filter, false, items) > 0) gear_view.selected = items[0];
     if (DebugShotIs(shot, "gear_filter")) gear_view.filter_open = true;
-    if (DebugShotIs(shot, "gear_confirm")) GearViewRequestEquip(player);
+    if (DebugShotIs(shot, "gear_confirm") || DebugShotIs(shot, "gear_equipped")) GearViewRequestEquip(player);
+    if (DebugShotIs(shot, "gear_equipped")) GearViewConfirm(player);
 }
 
 static void DebugPrepareConsume(Game *game, DebugShot *shot) {

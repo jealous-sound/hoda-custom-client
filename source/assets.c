@@ -513,6 +513,10 @@ typedef enum {
     SND_RUNE_PICKUP,
     SND_RUNE_PLACE,
     SND_RUNE_ACTIVATE,
+    SND_GEAR_EQUIP,
+    SND_GEAR_SELL,
+    SND_GEAR_SLOT_UNLOCK,
+    SND_GEAR_ASCEND,
     SND_STORE_ERROR,
     SND_PACK_COMMON,
     SND_PACK_UNCOMMON,
@@ -1263,6 +1267,8 @@ static const MusicDef music_defs[MUS_COUNT] = {
     [MUS_DEFEAT] = {CACHE_RESOURCE("mus_defeat"), false},
 };
 
+#define SOUND_5X_DIR EXTRA_ASSET_DIR "audio/5x/"
+
 static const char *const sound_paths[SND_COUNT] = {
     [SND_UI_CLICK] = EXTRA_ASSET_DIR "audio/gui_gen.wav",
     [SND_UI_BIG_BUTTON] = CACHE_RESOURCE("gui_gen_large"),
@@ -1293,6 +1299,10 @@ static const char *const sound_paths[SND_COUNT] = {
     [SND_RUNE_PICKUP] = CACHE_RESOURCE("gui_rune_pickup"),
     [SND_RUNE_PLACE] = CACHE_RESOURCE("gui_rune_place"),
     [SND_RUNE_ACTIVATE] = CACHE_RESOURCE("gui_rune_activate"),
+    [SND_GEAR_EQUIP] = SOUND_5X_DIR "fx_cloth_rustle.wav",
+    [SND_GEAR_SELL] = SOUND_5X_DIR "gui_sell_gear.wav",
+    [SND_GEAR_SLOT_UNLOCK] = SOUND_5X_DIR "gui_fx_unlock_tome_slot.wav",
+    [SND_GEAR_ASCEND] = SOUND_5X_DIR "gui_tome_use_ascend_shorter.wav",
     [SND_STORE_ERROR] = CACHE_RESOURCE("gui_error"),
     [SND_PACK_COMMON] = CACHE_RESOURCE("gui_levelup_1"),
     [SND_PACK_UNCOMMON] = CACHE_RESOURCE("gui_levelup_2"),
@@ -1565,6 +1575,10 @@ static void MessagePlatesCompose(Image *gui_images) {
     for (int i = 0; i < ICON_COUNT; i++) UnloadImage(icons[i]);
 }
 
+static bool AssetsSoundAwaitsContent(const char *path) {
+    return !strncmp(path, SOUND_5X_DIR, strlen(SOUND_5X_DIR)) && !ResourceExists(path);
+}
+
 static bool AssetsPlayableSoundMissing(Sound sound) {
     return IsAudioDeviceReady() && sound.frameCount == 0;
 }
@@ -1599,6 +1613,7 @@ void AssetsLoad(void) {
         if (gui_music[i].ctxData == NULL) TraceLog(LOG_FATAL, "Assets: failed to load %s", music_defs[i].path);
     }
     for (int i = 0; i < SND_COUNT; i++) {
+        if (AssetsSoundAwaitsContent(sound_paths[i])) continue;
         gui_sounds[i] = ResourceLoadSound(sound_paths[i]);
         if (AssetsPlayableSoundMissing(gui_sounds[i])) TraceLog(LOG_FATAL, "Assets: failed to load %s", sound_paths[i]);
     }

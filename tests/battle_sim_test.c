@@ -8694,8 +8694,11 @@ static void TestGearViewEquipFlow(void) {
     gear_view.selected = cheap;
     GearViewRequestEquip(&p);
     assert(gear_view.dialog == GEAR_VIEW_DIALOG_EQUIP);
+    gear_view.scroll = 12.0f;
     GearViewConfirm(&p);
-    assert(GearInSlot(&roster[0], 0) == GearDefAt(cheap) && !gear_view.open);
+    assert(GearInSlot(&roster[0], 0) == GearDefAt(cheap));
+    assert(gear_view.open && gear_view.hero == 0 && gear_view.slot == 1 && gear_view.selected == -1);
+    assert(gear_view.filter == GEAR_FILTER_EQUIPPABLE && gear_view.scroll == 12.0f);
 
     GearViewShow(0, 0);
     gear_view.selected = other;
@@ -8703,6 +8706,20 @@ static void TestGearViewEquipFlow(void) {
     assert(gear_view.dialog == GEAR_VIEW_DIALOG_EQUIP && strstr(gear_view.message, "Молот Кровавых Клинков"));
     GearViewConfirm(&p);
     assert(GearInSlot(&roster[0], 0) == GearDefAt(other) && p.gear.counts[cheap] == 0);
+    assert(gear_view.open && gear_view.slot == 1);
+
+    p.gear.counts[cheap] = p.gear.counts[other] = 1;
+    gear_view.selected = cheap;
+    GearViewRequestEquip(&p);
+    GearViewConfirm(&p);
+    assert(GearInSlot(&roster[0], 1) == GearDefAt(cheap));
+    assert(gear_view.open && gear_view.slot == GEAR_NO_SLOT);
+    assert(GearViewFilteredItems(&p, GEAR_FILTER_EQUIPPABLE, false, items) == 0);
+    int spare = GearDefIndex("defender_coat");
+    p.gear.counts[spare] = 1;
+    bool wearable = GearUnitCanWear(&roster[0], GearDefAt(spare));
+    assert(GearViewFilteredItems(&p, GEAR_FILTER_EQUIPPABLE, false, items) == wearable);
+    p.gear.counts[spare] = 0;
 
     GearViewOpenInventory();
     assert(gear_view.filter == GEAR_FILTER_ALL);
@@ -8712,6 +8729,21 @@ static void TestGearViewEquipFlow(void) {
     LocUnload();
     loc = saved;
     unsetenv("HOD_NO_SAVE");
+}
+
+static void TestNextEmptyGearSlotSkipsALockedPrestigeSlot(void) {
+    Character ch = {.gear_slots = 4, .has_prestige_slot = true};
+    assert(GearNextEmptySlot(&ch) == 0);
+    ch.gear.defs[0] = ch.gear.defs[2] = 1;
+    assert(GearNextEmptySlot(&ch) == 1);
+    ch.gear.defs[1] = 1;
+    assert(GearSlotIsPrestige(&ch, 3) && GearNextEmptySlot(&ch) == GEAR_NO_SLOT);
+    ch.gear.prestige_unlocked = true;
+    assert(GearNextEmptySlot(&ch) == 3);
+    ch.gear.defs[3] = 1;
+    assert(GearNextEmptySlot(&ch) == GEAR_NO_SLOT);
+    Character bare = {0};
+    assert(GearNextEmptySlot(&bare) == GEAR_NO_SLOT);
 }
 
 static void GearTestLegend(Character *ch) {
@@ -15431,6 +15463,7 @@ int main(void) {
     TestGearTextFitsItsBuffersInEveryLanguage();
     TestRichTextReadsHexColors();
     TestGearViewEquipFlow();
+    TestNextEmptyGearSlotSkipsALockedPrestigeSlot();
     TestBoardIgnoresClicksBehindGearAndDetails();
     TestAscensionRequiresFilledSlotsAndTome();
     TestEveryGearWearerAscendsAndKeepsItsRarity();

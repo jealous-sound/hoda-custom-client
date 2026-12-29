@@ -406,6 +406,16 @@ static void GearViewSubmit(const char *action, const char *gear, uint64_t instan
     ServerActionSubmit(fields);
 }
 
+static void GearViewEquip(Player *p) {
+    Character *ch = &p->roster[gear_view.hero];
+    bool tome_slot_locked = !GearCanAscend(ch);
+    if (GearEquip(&p->gear, ch, gear_view.slot, gear_view.selected) != GEAR_EQUIP_OK) return;
+    GuiSoundPlay(SND_GEAR_EQUIP);
+    if (tome_slot_locked && GearCanAscend(ch)) GuiSoundPlay(SND_GEAR_SLOT_UNLOCK);
+    gear_view.selected = -1;
+    gear_view.slot = GearNextEmptySlot(ch);
+}
+
 static void GearViewConfirm(Player *p) {
     GearViewDialog dialog = gear_view.dialog;
     const char *submit = NULL;
@@ -413,12 +423,12 @@ static void GearViewConfirm(Player *p) {
     uint64_t instance_id = 0;
     gear_view.dialog = GEAR_VIEW_DIALOG_NONE;
     if (dialog == GEAR_VIEW_DIALOG_EQUIP) {
-        GearEquip(&p->gear, &p->roster[gear_view.hero], gear_view.slot, gear_view.selected);
-        GearViewClose();
+        GearViewEquip(p);
     } else if (dialog == GEAR_VIEW_DIALOG_SELL) {
         if (PlayerSellGear(p, gear_view.selected)) {
             submit = "gear_sell";
             gear = GearDefAt(gear_view.selected)->id;
+            GuiSoundPlay(SND_GEAR_SELL);
         }
         if (p->gear.counts[gear_view.selected] <= 0) gear_view.selected = -1;
     } else if (dialog == GEAR_VIEW_DIALOG_ASCEND) {
@@ -426,7 +436,7 @@ static void GearViewConfirm(Player *p) {
             submit = "ascend";
             instance_id = p->roster[gear_view.hero].instance_id;
             gear_view.changed_hero = gear_view.hero + 1;
-            GuiSoundPlay(SND_PACK_RARE);
+            GuiSoundPlay(SND_GEAR_ASCEND);
         }
     } else if (dialog == GEAR_VIEW_DIALOG_PRESTIGE && !PlayerUnlockPrestigeGearSlot(p, &p->roster[gear_view.hero])) {
         GearViewShowMessage(LocGet("MESSAGE_CANT_AFFORD_BODY"));
@@ -434,6 +444,8 @@ static void GearViewConfirm(Player *p) {
     } else if (dialog == GEAR_VIEW_DIALOG_PRESTIGE) {
         submit = "gear_prestige";
         instance_id = p->roster[gear_view.hero].instance_id;
+        GuiSoundPlay(SND_GEM_PURCHASE);
+        GuiSoundPlay(SND_GEAR_SLOT_UNLOCK);
     }
     ProgressionSave(p);
     if (submit) GearViewSubmit(submit, gear, instance_id);
@@ -528,8 +540,11 @@ static void GearViewDrawDialog(Player *p) {
 static bool GearViewMatchesFilter(const Player *p, GearFilter filter, int def_index) {
     if (filter == GEAR_FILTER_ALL) return true;
     if (filter == GEAR_FILTER_EQUIPPABLE) {
-        if (gear_view.hero < 0 || gear_view.slot < 0) return false;
-        return GearCheckEquip(&p->gear, &p->roster[gear_view.hero], gear_view.slot, def_index) == GEAR_EQUIP_OK;
+        if (gear_view.hero < 0) return false;
+        const Character *ch = &p->roster[gear_view.hero];
+        if (gear_view.slot < 0)
+            return GearUnitCanWear(ch, GearDefAt(def_index)) && !GearUnitIsWearing(ch, def_index, GEAR_NO_SLOT);
+        return GearCheckEquip(&p->gear, ch, gear_view.slot, def_index) == GEAR_EQUIP_OK;
     }
     return GearDefAt(def_index)->rarity == (int)filter - (int)GEAR_FILTER_COMMON + 1;
 }
