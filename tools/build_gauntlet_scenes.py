@@ -5,9 +5,11 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+import shutil
 import sys
 from pathlib import Path
 
+import build_5x_gui as gui
 import map_prefab as prefab
 
 CLI_DESCRIPTION = (
@@ -25,6 +27,7 @@ ART_DIR = 'client-additional-data/extra/gauntlet'
 PANORAMA_REF = f'{ART_DIR}/civil_war_map.png'
 DOOR_PLATE_REF = f'{ART_DIR}/nexus_door.png'
 EVENT_PICTURE = 'event.png'
+EVENT_EMBLEM = gui.UnnamedPicture('tex_565', 'adc57b2e54b898d5')
 CAMPAIGN_DOOR_REF = 'cache:map_transit_pre/PVE_endcap'
 SCENE_VERSION = 1
 
@@ -57,17 +60,6 @@ VOID_TOP = 10.0
 VOID_BOTTOM = -10.0
 WHITE = [1.0, 1.0, 1.0, 1.0]
 BLACK = [0.0, 0.0, 0.0, 1.0]
-
-PICTURE_SIZE = 512
-PICTURE_CROP = (250, 0, 762, 512)
-PICTURE_SHADE = (0.2, 0.3, 0.56)
-PICTURE_LIGHT = (120, 185, 255)
-PICTURE_RING_SIZE = 540
-PICTURE_MEDAL_SIZE = 330
-MEDAL_SOLID_ALPHA = 128
-FIST_BUNDLE = 'nexus_node_placeholder_pre'
-FIST_TEXTURE = 'ico_nodeincomplete'
-RING_TEXTURE = 'Ring_01'
 
 
 def quad(name, blend, color, texture, left, right, top, bottom, y, uv=(0.0, 1.0, 0.0, 1.0)):
@@ -179,68 +171,24 @@ def build() -> dict:
     return {'version': SCENE_VERSION, 'scenes': [civil_war_scene(nexus_scenes), origins_scene(nexus_scenes)]}
 
 
-def cache_texture(unity, bundle, name):
-    for path in sorted(prefab.original_cache.BUNDLE_DIR.glob('*/CAB-*')):
-        if bundle and prefab.original_cache.bundle_name(path) != bundle:
-            continue
-        names = {found for _, found in prefab.original_cache.named_objects(path)}
-        if name not in names:
-            continue
-        for item in unity.load(str(path)).objects:
-            if item.type.name == 'Texture2D' and item.read().m_Name == name:
-                return item.read().image.convert('RGBA')
-    raise ValueError(f'the 4.4.0 cache has no texture {name}')
-
-
-def event_picture(panorama, fist, ring):
-    from PIL import Image, ImageChops, ImageDraw, ImageFilter  # type: ignore
-
-    base = panorama.crop(PICTURE_CROP).resize((PICTURE_SIZE, PICTURE_SIZE), Image.LANCZOS).convert('L')
-    picture = Image.merge('RGB', [base.point(lambda v, s=shade: int(v * s)) for shade in PICTURE_SHADE])
-
-    def centred(image, size):
-        layer = Image.new('RGBA', picture.size, (0, 0, 0, 0))
-        offset = (PICTURE_SIZE - size) // 2
-        layer.paste(image.resize((size, size), Image.LANCZOS), (offset, offset))
-        return layer
-
-    ring_layer = centred(ring, PICTURE_RING_SIZE)
-    strength = ImageChops.multiply(ring_layer.convert('L'), ring_layer.getchannel('A'))
-    medal = fist.crop(fist.getchannel('A').point(lambda v: 255 if v >= MEDAL_SOLID_ALPHA else 0).getbbox())
-    disc = Image.new('L', medal.size, 0)
-    ImageDraw.Draw(disc).ellipse((0, 0, medal.width - 1, medal.height - 1), fill=255)
-    medal.putalpha(ImageChops.multiply(medal.getchannel('A'), disc))
-    fist_layer = centred(medal, PICTURE_MEDAL_SIZE)
-    halo = fist_layer.getchannel('A').filter(ImageFilter.GaussianBlur(28))
-    for mask in (halo, strength.filter(ImageFilter.GaussianBlur(9)), strength):
-        light = Image.merge('RGB', [mask.point(lambda v, c=channel: v * c // 255) for channel in PICTURE_LIGHT])
-        picture = ImageChops.screen(picture, light)
-    tint = Image.new('RGB', picture.size, PICTURE_LIGHT)
-    picture.paste(ImageChops.multiply(fist_layer.convert('RGB'), tint), (0, 0), fist_layer.getchannel('A'))
-    return picture
-
-
 def bake_art(export: Path, out: Path) -> list[Path]:
-    unity, _ = prefab.unitypy(RUN_COMMAND)
     from PIL import Image  # type: ignore
 
+    emblem = gui.unnamed_source_of(export, EVENT_PICTURE, EVENT_EMBLEM)
     out.mkdir(parents=True, exist_ok=True)
     textures = export / 'Texture2D'
     exported = Image.open(textures / 'gauntlet_midground_01.png').convert('RGB')
     rows = exported.height * PANORAMA_PANELS // EXPORTED_PANELS
     panorama = exported.crop((0, 0, exported.width, rows))
     door = Image.open(textures / 'PVE_nexus_endcap.png').convert('RGBA')
-    picture = event_picture(
-        panorama, cache_texture(unity, FIST_BUNDLE, FIST_TEXTURE), cache_texture(unity, None, RING_TEXTURE)
-    )
-    baked = {Path(PANORAMA_REF).name: panorama, Path(DOOR_PLATE_REF).name: door, EVENT_PICTURE: picture}
-    for name, image in baked.items():
-        image.save(out / name, optimize=True)
-    return [out / name for name in baked]
+    for ref, image in ((PANORAMA_REF, panorama), (DOOR_PLATE_REF, door)):
+        image.save(out / Path(ref).name, optimize=True)
+    shutil.copyfile(emblem, out / EVENT_PICTURE)
+    return [out / Path(PANORAMA_REF).name, out / Path(DOOR_PLATE_REF).name, out / EVENT_PICTURE]
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=CLI_DESCRIPTION)
+    parser = argparse.ArgumentParser(description=CLI_DESCRIPTION, epilog=RUN_COMMAND)
     parser.add_argument('--check', action='store_true', help='fail when the committed scenes are stale')
     parser.add_argument('--export', type=Path, help='the Assets folder of an AssetRipper export of the 5.4.4 cache')
     parser.add_argument('--art-out', type=Path, default=ROOT / ART_DIR)

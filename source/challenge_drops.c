@@ -225,7 +225,7 @@ Texture2D ChallengeDropTexture(const ChallengeDrop *drop) {
 }
 
 static Texture2D ChallengeDropPreviewTexture(ChallengeDropPreview preview) {
-    return StoreRarityBackdrop(preview.kind == CHALLENGE_DROP_RUNE ? STORE_KIND_RUNE : STORE_KIND_HERO, preview.rarity);
+    return preview.kind == CHALLENGE_DROP_RUNE ? RuneRarityTile(preview.rarity) : HeroRarityTile(preview.rarity);
 }
 
 float ChallengeDropPreviewAlpha(float phase, int count) {

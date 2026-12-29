@@ -2353,14 +2353,19 @@ static void StoreDrawBuyPrice(Store *store, StoreOffer offer, const Player *play
     UiDrawTexture(icon, (Rectangle){left + text_width + gap, middle - icon_size * 0.5f, icon_size, icon_size}, WHITE);
 }
 
-static Texture2D StoreRarityBackdrop(StorePackKind kind, int rarity) {
-    int tier = rarity < RARITY_COMMON ? 0 : (rarity > RARITY_LEGENDARY ? RARITY_LEGENDARY : rarity) - RARITY_COMMON;
-    if (kind != STORE_KIND_RUNE) return GuiTex(GUI_STORE_UNIT_RARITY_COMMON + tier);
-    return GuiTex(GUI_STORE_RUNE_RARITY_COMMON + tier);
+static Texture2D StoreRarityTile(StorePackKind kind, int rarity) {
+    switch (kind) {
+        case STORE_KIND_RUNE:
+            return RuneRarityTile(rarity);
+        case STORE_KIND_GEAR:
+            return GearRarityTile(rarity);
+        default:
+            return HeroRarityTile(rarity);
+    }
 }
 
 static void StoreDrawRarityIcon(StorePackKind kind, Rectangle rect, int rarity, Color tint) {
-    UiDrawTexture(StoreRarityBackdrop(kind, rarity), rect, tint);
+    UiDrawTexture(StoreRarityTile(kind, rarity), rect, tint);
 }
 
 static int StoreVoucherBulletCount(const StorePackDef *pack, const Player *player) {

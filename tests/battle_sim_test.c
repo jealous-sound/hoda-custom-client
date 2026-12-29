@@ -8740,6 +8740,33 @@ static void TestDueStarGuaranteeTakesThePitySlot(void) {
     }
 }
 
+static void TestHiddenItemsShowTheTileOfTheirOwnRarity(void) {
+    Texture2D loaded[GUI_COUNT];
+    memcpy(loaded, gui_tex, sizeof(loaded));
+    for (int id = 0; id < GUI_COUNT; id++) gui_tex[id].id = (unsigned)id + 1;
+    int loaded_gear_icons = gear_icon_count;
+    unsigned mythic_gear = GUI_COUNT + 1;
+    gear_icons[gear_icon_count].texture = (Texture2D){.id = mythic_gear};
+    StrCopy(gear_icons[gear_icon_count].ref, sizeof(gear_icons[0].ref), "gui/gear/tex.shadow_gear_mythic.png");
+    gear_icon_count++;
+
+    assert(HeroRarityTile(RARITY_LEGENDARY).id == GUI_STORE_UNIT_RARITY_LEGENDARY + 1u);
+    assert(HeroRarityTile(RARITY_MYTHIC).id == GUI_STORE_UNIT_RARITY_MYTHIC + 1u);
+    assert(HeroRarityTile(RUNE_PRESTIGE_RARITY).id == GUI_STORE_UNIT_RARITY_MYTHIC + 1u);
+    assert(RuneRarityTile(RARITY_COMMON - 1).id == GUI_STORE_RUNE_RARITY_COMMON + 1u);
+    assert(RuneRarityTile(RARITY_MYTHIC).id == GUI_STORE_RUNE_RARITY_MYTHIC + 1u);
+    assert(RuneRarityTile(RUNE_PRESTIGE_RARITY).id == GUI_STORE_RUNE_RARITY_PRESTIGE + 1u);
+    assert(StoreRarityTile(STORE_KIND_GEAR, RARITY_MYTHIC).id == mythic_gear);
+    assert(StoreRarityTile(STORE_KIND_RUNE, RARITY_EPIC).id == GUI_STORE_RUNE_RARITY_EPIC + 1u);
+    assert(StoreRarityTile(STORE_KIND_HERO, RARITY_EPIC).id == GUI_STORE_UNIT_RARITY_EPIC + 1u);
+    assert(PortraitHiddenTile(RARITY_MYTHIC) == GUI_GALLERY_SHADOW_MYTHIC);
+    ExpeditionDrop gear_drop = {.kind = EXPEDITION_DROP_GEAR, .max_rarity = RARITY_MYTHIC};
+    assert(ExpeditionsDropIcon(&gear_drop).id == mythic_gear);
+
+    gear_icon_count = loaded_gear_icons;
+    memcpy(gui_tex, loaded, sizeof(loaded));
+}
+
 static void TestShippedStarGuaranteesWaitLongerThanThePity(void) {
     static Store store;
     cJSON *root = JsonLoadFile("data/store_packs.json");
@@ -14923,6 +14950,7 @@ int main(void) {
     TestStarGuaranteesRollOnlyTheirTiers();
     TestStarGuaranteesFireEveryNthPackAndDeferTheLesserOne();
     TestDueStarGuaranteeTakesThePitySlot();
+    TestHiddenItemsShowTheTileOfTheirOwnRarity();
     TestShippedStarGuaranteesWaitLongerThanThePity();
     TestStarGuaranteeCountersSurviveASave();
     TestAscendedHeroLoadsAboveTheOldLevelCap();

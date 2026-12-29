@@ -374,41 +374,15 @@ static const char *ExpeditionsRangeText(int low, int high) {
 }
 
 static Texture2D ExpeditionsDropIcon(const ExpeditionDrop *drop) {
-    static const GuiId rune_frames[] = {
-        GUI_STORE_RUNE_RARITY_COMMON,
-        GUI_STORE_RUNE_RARITY_UNCOMMON,
-        GUI_STORE_RUNE_RARITY_RARE,
-        GUI_STORE_RUNE_RARITY_EPIC,
-        GUI_STORE_RUNE_RARITY_LEGENDARY,
-    };
-    static const GuiId hero_frames[] = {
-        GUI_STORE_UNIT_RARITY_COMMON,
-        GUI_STORE_UNIT_RARITY_UNCOMMON,
-        GUI_STORE_UNIT_RARITY_RARE,
-        GUI_STORE_UNIT_RARITY_EPIC,
-        GUI_STORE_UNIT_RARITY_LEGENDARY,
-    };
-    int last = (int)(sizeof(rune_frames) / sizeof(rune_frames[0])) - 1;
-    if (drop->kind == EXPEDITION_DROP_GEAR) return GearRarityFrame(drop->max_rarity);
-    if (drop->kind == EXPEDITION_DROP_RUNE) {
-        int frame = drop->max_rarity - 1;
-        return GuiTex(rune_frames[frame < 0 ? 0 : frame > last ? last : frame]);
-    }
+    if (drop->kind == EXPEDITION_DROP_GEAR) return GearRarityTile(drop->max_rarity);
+    if (drop->kind == EXPEDITION_DROP_RUNE) return RuneRarityTile(drop->max_rarity);
     int best = RARITY_COMMON;
-    for (int rarity = RARITY_COMMON; rarity <= RARITY_LEGENDARY; rarity++)
+    for (int rarity = RARITY_COMMON; rarity <= RARITY_MYTHIC; rarity++)
         if (drop->hero_weights[rarity] > 0) best = rarity;
-    return GuiTex(hero_frames[best - 1 > last ? last : best - 1]);
-}
-
-static Texture2D ExpeditionsGearPreview(int rarity) {
-    for (int i = 0; i < GearCatalogCount(); i++)
-        if (GearDefAt(i)->rarity == rarity) return GearIconLoad(GearDefAt(i));
-    return (Texture2D){0};
+    return HeroRarityTile(best);
 }
 
 static void ExpeditionsDrawDrop(const ExpeditionsView *v, const ExpeditionDrop *drop, Rectangle box, bool great) {
-    if (drop->kind == EXPEDITION_DROP_GEAR)
-        ExpeditionsDrawFit(ExpeditionsGearPreview(drop->max_rarity), UiRect(box, 0.5f, 0.5f, 0.78f, 0.78f), WHITE);
     ExpeditionsDrawFit(ExpeditionsDropIcon(drop), box, WHITE);
     int chance = great ? EXPEDITION_PERCENT : drop->chance;
     Rectangle label = {box.x - 6.0f, box.y + box.height - 4.0f, box.width + 12.0f, 16.0f};
