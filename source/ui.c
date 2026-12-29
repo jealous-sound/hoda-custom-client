@@ -75,6 +75,7 @@ static bool ui_input_blocked = false;
 static bool ui_input_suspended = false;
 static bool ui_input_window_active = false;
 static Rectangle ui_input_window = {0};
+static bool ui_input_aimed = false;
 
 void UiSetInputBlocked(bool blocked) {
     ui_input_blocked = blocked;
@@ -91,6 +92,17 @@ bool UiInputBlocked(void) {
 void UiSetInputWindow(bool active, Rectangle window) {
     ui_input_window_active = active;
     ui_input_window = window;
+    ui_input_aimed = false;
+}
+
+void UiAimInputAt(Rectangle target) {
+    UiSetInputWindow(true, target);
+    ui_input_aimed = true;
+}
+
+static bool UiInputAimed(void) {
+    return ui_input_aimed && (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) || IsMouseButtonDown(MOUSE_BUTTON_LEFT) ||
+                              IsMouseButtonReleased(MOUSE_BUTTON_LEFT));
 }
 
 Vector2 UiPointer(void) {
@@ -100,20 +112,27 @@ Vector2 UiPointer(void) {
 }
 
 static bool UiPointerOutsideWindow(void) {
-    return ui_input_window_active && !CheckCollisionPointRec(UiPointer(), ui_input_window);
+    return ui_input_window_active && !UiInputAimed() && !CheckCollisionPointRec(UiPointer(), ui_input_window);
 }
 
 bool UiClicksReachScreen(void) {
     return !UiInputBlocked() && !UiPointerOutsideWindow();
 }
 
+static Vector2 UiAimedPoint(void) {
+    return (Vector2){
+        ui_input_window.x + ui_input_window.width * 0.5f, ui_input_window.y + ui_input_window.height * 0.5f
+    };
+}
+
 Vector2 UiMouse(void) {
     if (UiInputBlocked() || UiPointerOutsideWindow()) return (Vector2){-1.0e6f, -1.0e6f};
+    if (UiInputAimed()) return UiAimedPoint();
     return UiPointer();
 }
 
 Vector2 UiMouseDelta(void) {
-    if (UiInputBlocked() || UiPointerOutsideWindow()) return (Vector2){0, 0};
+    if (UiInputBlocked() || UiInputAimed() || UiPointerOutsideWindow()) return (Vector2){0, 0};
     Vector2 d = WindowPointerDelta();
     float s = UiScale();
     return (Vector2){d.x / s, d.y / s};
@@ -144,6 +163,16 @@ void UiFitWidthEnd(void) {
 void UiDrawTexture(Texture2D texture, Rectangle dst, Color tint) {
     Rectangle src = {0.0f, 0.0f, (float)texture.width, (float)texture.height};
     DrawTexturePro(texture, src, dst, (Vector2){0.0f, 0.0f}, 0.0f, tint);
+}
+
+static Rectangle UiCoverSource(Texture2D texture, Rectangle dst) {
+    float scale = fmaxf(dst.width / texture.width, dst.height / texture.height);
+    float width = dst.width / scale, height = dst.height / scale;
+    return (Rectangle){(texture.width - width) * 0.5f, (texture.height - height) * 0.5f, width, height};
+}
+
+void UiDrawTextureCover(Texture2D texture, Rectangle dst, Color tint) {
+    DrawTexturePro(texture, UiCoverSource(texture, dst), dst, (Vector2){0.0f, 0.0f}, 0.0f, tint);
 }
 
 void UiDrawTextCentered(Font font, const char *text, Rectangle rect, float size, Color color) {

@@ -1,14 +1,21 @@
 HODA_GAUNTLET_TITLE|A Manopla
 HODA_GAUNTLET_CIVIL_WAR_TITLE|Guerra civil
-HODA_GAUNTLET_ORIGINS_TITLE|Origens
+HODA_GAUNTLET_ORIGINS_TITLE|Origins
+HODA_GAUNTLET_METAS_II_TITLE|Dominantes II
+HODA_GAUNTLET_METAS_TITLE|Dominantes
+HODA_GAUNTLET_LONELY_PATH_TITLE|O Caminho Solitário
 HODA_GAUNTLET_DESCRIPTION|Só os de vontade mais forte sobrevivem à Manopla. Poções de reviver não são permitidas! Se morrer, você pode tentar de novo gastando energia, mas a saúde dos inimigos é restaurada.\nOs prêmios são entregues logo após cada batalha. O tempo é precioso... aproveite cada segundo!
 HODA_GAUNTLET_EXPIRY_NOTE|* O evento termina quando o tempo ou as tentativas acabarem.
 HODA_GAUNTLET_LOOT_HINT|Vença batalhas para ganhar itens!
-HODA_GAUNTLET_CIVIL_WAR_INFO|A guerra civil tomou conta de Thedas. Humanos contra elfos. Anões contra Qunari. Criaturas contra a Praga. Sobreviva às {0} rodadas.
-HODA_GAUNTLET_ORIGINS_INFO|Toda lenda tem um começo. Volte às florestas, ruínas e salões anões onde a Guarda Cinza enfrentou a Praga. Sobreviva às {0} rodadas.
+HODA_GAUNTLET_CIVIL_WAR_INFO|A Guerra Civil chegou a Thedas. Homem contra Elfo. Anão contra Qunari. Fera contra o Da Praga. Sobreviva a 40 rodadas e viva para ver outro dia.
+HODA_GAUNTLET_ORIGINS_INFO|Em épocas passadas, antes de haver uma Nexus, havia os Módulos de Desafio. Cada desafio era exclusivo de um dos mapas de missão principais e era o maior teste de habilidade. Volte às suas origens e desafie-se novamente!
+HODA_GAUNTLET_METAS_II_INFO|O método dominante evolui e o foco passa das habilidades do herói para o equipamento utilizado. Às vezes, a diferença entre vida e morte é um simples pingente. Teste sua perícia contra inimigos equipados e desafie as equipes mais fortes!
+HODA_GAUNTLET_METAS_INFO|Ao longo da história, os heróis se esforçam para conquistar e dominar o campo. Com o tempo, novos heróis surgem, mudando a maneira de jogar. Você consegue derrotar as equipes que chegaram ao topo?
+HODA_GAUNTLET_LONELY_PATH_INFO|Acusado de trazer a praga ao povo de Wycome, o clã Lavellan corre o risco de ser dizimado graças a um perigoso esquema político. A tensão aumenta entre as tropas do Duque e o clã, enquanto a Inquisição tenta descobrir a verdade por trás da praga.
 HODA_GAUNTLET_MILESTONES|Recompensas da primeira conquista:
 HODA_GAUNTLET_ROUND_REWARD|Rodada {0} - {1}
 HODA_GAUNTLET_GOLD|{0} de Ouro
+HODA_GAUNTLET_GEMS|{0} joias
 HODA_GAUNTLET_QUIT_BODY|Se sair agora, esta tentativa termina. Você fica com tudo o que já ganhou.
 HODA_GAUNTLET_COMPLETE_BODY|Você sobreviveu a todas as {0} batalhas de "{1}"!
 HODA_GAUNTLET_RUNS_LEFT|Tentativas restantes: {0} de {1}

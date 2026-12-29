@@ -1,14 +1,21 @@
 HODA_GAUNTLET_TITLE|La sfida
 HODA_GAUNTLET_CIVIL_WAR_TITLE|Guerra civile
 HODA_GAUNTLET_ORIGINS_TITLE|Origini
+HODA_GAUNTLET_METAS_II_TITLE|Meta II
+HODA_GAUNTLET_METAS_TITLE|Meta
+HODA_GAUNTLET_LONELY_PATH_TITLE|La strada solitaria
 HODA_GAUNTLET_DESCRIPTION|Solo chi ha una volontà di ferro può superare la sfida. Le pozioni di resurrezione non sono ammesse! In caso di sconfitta puoi riprovare spendendo energia, ma la salute dei nemici viene ripristinata.\nI premi vengono consegnati subito dopo ogni battaglia. Il tempo è prezioso... sfrutta ogni secondo!
 HODA_GAUNTLET_EXPIRY_NOTE|* L'evento termina allo scadere del tempo o dei tentativi.
 HODA_GAUNTLET_LOOT_HINT|Vinci le battaglie per ottenere bottino!
-HODA_GAUNTLET_CIVIL_WAR_INFO|Nel Thedas è scoppiata la guerra civile. Umani contro elfi. Nani contro Qunari. Creature contro Flagello. Sopravvivi a tutti i {0} round.
-HODA_GAUNTLET_ORIGINS_INFO|Ogni leggenda ha un inizio. Torna nelle foreste, tra le rovine e nelle sale dei nani dove i Custodi Grigi affrontarono il Flagello. Sopravvivi a tutti i {0} round.
+HODA_GAUNTLET_CIVIL_WAR_INFO|La guerra civile ha colpito il Thedas. Umani contro elfi. Nani contro qunari. Bestie contro corrotti. Sopravvivi per 40 round e assisti a una nuova alba.
+HODA_GAUNTLET_ORIGINS_INFO|Nei tempi antichi, prima del Nexus, c'erano le sfide. Ogni sfida era unica per una delle mappe della missione principale, e tutte richiedevano un impegno totale. Torna alle origini e mettiti alla prova!
+HODA_GAUNTLET_METAS_II_INFO|Il meta si evolve e sposta l'attenzione dalle abilità all'equipaggiamento. A volte la differenza tra la vita e la morte è un semplice ciondolo. Metti alla prova la tua abilità contro i nemici equipaggiati e sfida le squadre più forti!
+HODA_GAUNTLET_METAS_INFO|Nel corso della storia, gli eroi hanno conquistato e dominato il campo di battaglia. Nel tempo, nuovi eroi sono giunti a cambiare le regole del gioco. Riuscirai a battere le squadre che hanno raggiunto la vetta?
+HODA_GAUNTLET_LONELY_PATH_INFO|Accusato di aver diffuso un'epidemia tra gli abitanti di Wycome, il clan Lavellan rischia di essere distrutto a causa di macchinazioni politiche. La tensione tra il duca e il clan monta mentre l'Inquisizione cerca di scoprire la verità sulla piaga.
 HODA_GAUNTLET_MILESTONES|Ricompense per il primo traguardo:
 HODA_GAUNTLET_ROUND_REWARD|Round {0} - {1}
 HODA_GAUNTLET_GOLD|{0} Oro
+HODA_GAUNTLET_GEMS|{0} gemme
 HODA_GAUNTLET_QUIT_BODY|Se abbandoni, questo tentativo finisce. Conservi tutto ciò che hai già vinto.
 HODA_GAUNTLET_COMPLETE_BODY|Sei sopravvissuto a tutte le {0} battaglie di "{1}"!
 HODA_GAUNTLET_RUNS_LEFT|Tentativi rimasti: {0} su {1}

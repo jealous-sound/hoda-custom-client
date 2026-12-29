@@ -30,6 +30,7 @@
 #define CONSUME_WARNING_CHECK_GAP_OF_BOX 0.35f
 #define CONSUME_WARNING_CHECK_TEXT_SIZE 20.0f
 #define CONSUME_LEVEL_SOUND_COUNT 4
+#define CONSUME_LADDER_OPENS_ABOVE_LEVELS 1
 #define CONSUME_RARITY_EPIC_WARNING RARITY_EPIC
 
 #define CONSUME_GEAR_WARNING_KEY "HODA_CONSUME_FORTIFY_CONFIRMATION_GEAR_WARNING"
@@ -117,6 +118,7 @@ typedef struct {
 
     bool results;
     Character before;
+    TrainingCard training;
     int results_level;
     Tier results_tier;
     float results_time;
@@ -872,9 +874,10 @@ static void ConsumeBeginResults(ConsumeScreen *c, Heroes *h, Player *p) {
     c->results_time = 0.0f;
     int steps = p->roster[target].consume_level - c->before.consume_level;
     c->results_step_time = CONSUME_EASING_TIME / sqrtf((float)steps + 1.0f);
-    c->ladder_open = true;
+    c->ladder_open = steps > CONSUME_LADDER_OPENS_ABOVE_LEVELS;
     c->ladder_user_scrolled = false;
     c->ladder_snap = true;
+    TrainingCardStart(&c->training, &c->before, &h->cards[target]);
     c->details_index = -1;
     ConsumeClearFly(c);
     GuiSoundPlay(SND_CONSUME_COMBINE);
@@ -938,10 +941,11 @@ static ConsumeLeave ConsumeDrawResultsActions(ConsumeScreen *c, const Player *p,
     return squad ? CONSUME_LEAVE_SQUAD : quests ? CONSUME_LEAVE_QUESTS : CONSUME_LEAVE_NONE;
 }
 
-static void ConsumeDrawResults(ConsumeScreen *c, Heroes *h, const Player *p, bool input, float dt) {
+static void ConsumeDrawResults(ConsumeScreen *c, const Player *p, bool input, float dt) {
     const Character *final = &p->roster[c->target];
     const ConsumeProfile *profile = ConsumeProfileFor(final);
     ConsumeUpdateResults(c, final, dt);
+    TrainingCardAdvance(&c->training, c->results_tier, dt);
 
     float progress = c->results_settled ? 1.0f : Clamp(c->results_time / c->results_step_time, 0.0f, 1.0f);
     int level = c->results_level;
@@ -989,7 +993,7 @@ static void ConsumeDrawResults(ConsumeScreen *c, Heroes *h, const Player *p, boo
     }
 
     if (!c->ladder_open)
-        HeroesDrawDetailsAt(&h->cards[c->target], RosterPxAt(ROSTER_MIDDLE_RIGHT, 1092.0f, 38.0f, 585.0f, 750.0f));
+        HeroesDrawDetailsAt(&c->training.card, RosterPxAt(ROSTER_MIDDLE_RIGHT, 1092.0f, 38.0f, 585.0f, 750.0f));
     if (c->ladder_open) ConsumeDrawLadder(c, final, xp_now, final->consume_xp, input, dt);
     ConsumeLeave leave = ConsumeDrawResultsActions(c, p, input);
     if (leave != CONSUME_LEAVE_NONE) c->leave_done = leave;
@@ -1256,7 +1260,7 @@ ConsumeLeave ConsumeDraw(ConsumeScreen *c, HeroesBackground *scene, Heroes *h, P
     bool input = !blocked && c->details_index < 0;
 
     if (c->results) {
-        ConsumeDrawResults(c, h, p, input, dt);
+        ConsumeDrawResults(c, p, input, dt);
     } else {
         ConsumeDrawRoster(c, h, p, input);
         if (c->target < 0)
