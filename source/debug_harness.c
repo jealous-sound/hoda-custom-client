@@ -571,8 +571,11 @@ static BattleResultsPresentation DebugResultsPresentation(const DebugShot *shot,
     bool loss = DebugShotIs(shot, "results_loss");
     BattleResultsPresentation presentation = {
         .victory = !loss,
-        .xp = loss ? 0 : DEBUG_RESULTS_XP,
-        .gold = loss ? 0 : DEBUG_RESULTS_GOLD,
+        .xp = loss ? 0 : EnvInt("HOD_RESULTS_XP", DEBUG_RESULTS_XP),
+        .bonus_xp = EnvInt("HOD_RESULTS_BONUS_XP", 0),
+        .gold = loss ? 0 : EnvInt("HOD_RESULTS_GOLD", DEBUG_RESULTS_GOLD),
+        .bonus_gold = EnvInt("HOD_RESULTS_BONUS_GOLD", 0),
+        .trophy_delta = EnvInt("HOD_RESULTS_TROPHIES", 0),
         .completion_gold = loss ? 0 : DEBUG_RESULTS_GOLD,
         .completions_pre = 1,
         .completions_post = 2,

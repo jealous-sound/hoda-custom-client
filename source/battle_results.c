@@ -20,6 +20,13 @@
 #define TEXT_ALIGN_START 0.0f
 #define TEXT_ALIGN_CENTER 0.5f
 #define TEXT_ALIGN_END 1.0f
+#define BATTLE_RESULTS_SLIDE_SECONDS 0.75f
+#define BATTLE_RESULTS_REWARD_WAIT_SECONDS 1.0f
+#define BATTLE_RESULTS_DROP_WAIT_SECONDS 0.8f
+#define BATTLE_RESULTS_COUNT_SECONDS 1.0f
+#define BATTLE_RESULTS_COUNT_HOLD_SECONDS 1.0f
+#define BATTLE_RESULTS_BONUS_COUNT_SECONDS 0.5f
+#define BATTLE_RESULTS_BONUS_COLOR CLITERAL(Color){77, 136, 52, 255}
 #define BATTLE_RESULTS_RUNE_ICON_SCALE 0.781f
 #define BATTLE_RESULTS_HERO_DROP_SCALE 0.85f
 
@@ -40,7 +47,9 @@ typedef struct {
     PvpPayout level_payout;
     bool level_cap_title;
     int xp;
+    int bonus_xp;
     int gold;
+    int bonus_gold;
     int completion_gold;
     int completion_mastery_gems;
     int gems;
@@ -95,18 +104,31 @@ typedef struct {
     BattleResultsStage stage;
     float stage_time;
     int reward_sounds_played;
+    int reward_effects_started;
     BattleResultsAction armed_action;
     HeroLevelScreen hero_level;
 } BattleResultsFlow;
 
+typedef enum {
+    BATTLE_RESULTS_REWARD_NORMAL,
+    BATTLE_RESULTS_REWARD_COOL,
+    BATTLE_RESULTS_REWARD_AWESOME,
+} BattleResultsCoolness;
+
 typedef struct {
+    BattleResultsCoolness coolness;
     GuiId icon;
     int amount;
-    bool animate_quantity;
-    bool cool;
-    Texture2D prize;
-    float prize_scale;
+    int bonus;
+    bool counts_up;
+    const PvpPrize *prize;
+    const ChallengeDrop *drop;
 } BattleResultsReward;
+
+typedef struct {
+    int amount;
+    bool bonus;
+} BattleResultsCount;
 
 static float BattleResultsClamp01(float x) {
     if (x < 0.0f) return 0.0f;
@@ -228,11 +250,74 @@ static float HeroLevelBarRatio(float min, float max, float value) {
     return max > min ? BattleResultsClamp01((value - min) / (max - min)) : 1.0f;
 }
 
-static int BattleResultsRewardCount(const BattleResultsPresentation *p) {
-    return (p->challenge_drop.drop != NULL) + (p->gems > 0) + (p->xp > 0) + (p->gold > 0) + (p->trophy_delta != 0) +
-           (p->banner_delta != 0) +
-           (p->event_payout.prize_count < BATTLE_RESULTS_MAX_PRIZES ? p->event_payout.prize_count
-                                                                    : BATTLE_RESULTS_MAX_PRIZES);
+static int BattleResultsAddPrizes(
+    const PvpPayout *payout, bool vouchers, BattleResultsReward rewards[BATTLE_RESULTS_MAX_REWARDS], int count
+) {
+    for (int i = 0; i < payout->prize_count && i < BATTLE_RESULTS_MAX_PRIZES; i++) {
+        const PvpPrize *prize = payout->prizes[i];
+        if ((prize->kind == PVP_PRIZE_VOUCHER) != vouchers) continue;
+        rewards[count++] = (BattleResultsReward){
+            .coolness = vouchers ? BATTLE_RESULTS_REWARD_NORMAL : BATTLE_RESULTS_REWARD_AWESOME,
+            .amount = prize->count,
+            .prize = prize,
+        };
+    }
+    return count;
+}
+
+static int
+BattleResultsBuildRewards(const BattleResultsPresentation *p, BattleResultsReward rewards[BATTLE_RESULTS_MAX_REWARDS]) {
+    int count = 0;
+    if (p->challenge_drop.drop)
+        rewards[count++] =
+            (BattleResultsReward){.coolness = BATTLE_RESULTS_REWARD_AWESOME, .drop = p->challenge_drop.drop};
+    count = BattleResultsAddPrizes(&p->event_payout, false, rewards, count);
+    if (p->gems > 0)
+        rewards[count++] = (BattleResultsReward){
+            .coolness = BATTLE_RESULTS_REWARD_COOL, .icon = GUI_STORE_CURRENCY_GEMS, .amount = p->gems
+        };
+    if (p->banner_delta != 0)
+        rewards[count++] = (BattleResultsReward){.icon = GUI_PVP_BANNER, .amount = p->banner_delta, .counts_up = true};
+    if (p->trophy_delta != 0)
+        rewards[count++] = (BattleResultsReward){.icon = GUI_TAB_TROPHY, .amount = p->trophy_delta, .counts_up = true};
+    count = BattleResultsAddPrizes(&p->event_payout, true, rewards, count);
+    if (p->xp > 0)
+        rewards[count++] =
+            (BattleResultsReward){.icon = GUI_MM_XP, .amount = p->xp, .bonus = p->bonus_xp, .counts_up = true};
+    if (p->gold > 0)
+        rewards[count++] =
+            (BattleResultsReward){.icon = GUI_HUD_GOLD, .amount = p->gold, .bonus = p->bonus_gold, .counts_up = true};
+    return count;
+}
+
+static float BattleResultsRewardWait(const BattleResultsReward *reward) {
+    return reward->coolness == BATTLE_RESULTS_REWARD_AWESOME ? BATTLE_RESULTS_DROP_WAIT_SECONDS
+                                                             : BATTLE_RESULTS_REWARD_WAIT_SECONDS;
+}
+
+static float BattleResultsRewardStart(const BattleResultsReward *rewards, int index) {
+    float start = 0.0f;
+    for (int i = 0; i < index; i++) start += BattleResultsRewardWait(&rewards[i]);
+    return start;
+}
+
+static int BattleResultsCountedPart(int amount, float time, float seconds) {
+    return (int)lround((double)amount * BattleResultsClamp01(time / seconds));
+}
+
+static BattleResultsCount BattleResultsCountAt(const BattleResultsReward *reward, float time) {
+    int base = reward->amount - reward->bonus;
+    float bonus_starts = base != 0 ? BATTLE_RESULTS_COUNT_SECONDS + BATTLE_RESULTS_COUNT_HOLD_SECONDS : 0.0f;
+    if (reward->bonus <= 0 || time < bonus_starts)
+        return (BattleResultsCount){.amount = BattleResultsCountedPart(base, time, BATTLE_RESULTS_COUNT_SECONDS)};
+    int counted = BattleResultsCountedPart(reward->bonus, time - bonus_starts, BATTLE_RESULTS_BONUS_COUNT_SECONDS);
+    return (BattleResultsCount){.amount = base + counted, .bonus = true};
+}
+
+static void BattleResultsFormatAmount(char *out, size_t size, int amount) {
+    char grouped[32];
+    GuildBossGrouped(grouped, sizeof(grouped), amount);
+    snprintf(out, size, "%s%s", amount > 0 ? "+" : "", grouped);
 }
 
 static float BattleResultsPopupScale(void) {
@@ -268,6 +353,7 @@ static void BattleResultsEnterStage(BattleResultsFlow *flow, BattleResultsStage 
     flow->stage = stage;
     flow->stage_time = 0.0f;
     flow->reward_sounds_played = 0;
+    flow->reward_effects_started = 0;
     flow->armed_action = BATTLE_RESULTS_ACTION_NONE;
 
     if (stage == BATTLE_RESULTS_PLAYER_LEVEL || stage == BATTLE_RESULTS_RENOWN_RANK ||
@@ -297,12 +383,19 @@ void BattleResultsFlowInitialize(BattleResultsFlow *flow) {
     *flow = (BattleResultsFlow){0};
 }
 
+static int BattleResultsPartOf(int part, int whole) {
+    if (part < 0) return 0;
+    return part < whole ? part : whole;
+}
+
 void BattleResultsFlowStart(BattleResultsFlow *flow, BattleResultsPresentation presentation) {
     if (presentation.xp < 0) presentation.xp = 0;
     if (presentation.gold < 0) presentation.gold = 0;
     if (presentation.completion_gold < 0) presentation.completion_gold = 0;
     if (presentation.completion_mastery_gems < 0) presentation.completion_mastery_gems = 0;
     if (presentation.gems < 0) presentation.gems = 0;
+    presentation.bonus_xp = BattleResultsPartOf(presentation.bonus_xp, presentation.xp);
+    presentation.bonus_gold = BattleResultsPartOf(presentation.bonus_gold, presentation.gold);
     flow->presentation = presentation;
 
     if (presentation.player_level_post > presentation.player_level_pre)
@@ -329,7 +422,9 @@ bool BattleResultsFlowTopUiVisible(const BattleResultsFlow *flow) {
 }
 
 static bool BattleResultsRewardsLanded(const BattleResultsFlow *flow) {
-    return flow->stage_time >= (float)BattleResultsRewardCount(&flow->presentation);
+    BattleResultsReward rewards[BATTLE_RESULTS_MAX_REWARDS];
+    int count = BattleResultsBuildRewards(&flow->presentation, rewards);
+    return flow->stage_time >= BattleResultsRewardStart(rewards, count);
 }
 
 bool BattleResultsFlowHoldsCurrency(const BattleResultsFlow *flow) {
@@ -366,6 +461,24 @@ static void BattleResultsAdvance(BattleResultsFlow *flow) {
     }
 }
 
+static SoundId BattleResultsTallySound(bool victory, int index, int count) {
+    if (index == 0) return victory ? SND_TALLY_START : SND_TALLY_LOSS_START;
+    if (index == count - 1) return victory ? SND_TALLY_END : SND_TALLY_LOSS_END;
+    return SND_TALLY_HIT;
+}
+
+static void BattleResultsPlayRewardSounds(BattleResultsFlow *flow) {
+    BattleResultsReward rewards[BATTLE_RESULTS_MAX_REWARDS];
+    int count = BattleResultsBuildRewards(&flow->presentation, rewards);
+    while (flow->reward_sounds_played < count &&
+           flow->stage_time >= BattleResultsRewardStart(rewards, flow->reward_sounds_played))
+        GuiSoundPlay(BattleResultsTallySound(flow->presentation.victory, flow->reward_sounds_played++, count));
+    while (flow->reward_effects_started < count &&
+           flow->stage_time >= BattleResultsRewardStart(rewards, flow->reward_effects_started + 1))
+        if (rewards[flow->reward_effects_started++].coolness >= BATTLE_RESULTS_REWARD_COOL)
+            GuiSoundPlay(SND_TALLY_BONUS);
+}
+
 BattleResultsAction BattleResultsFlowUpdate(BattleResultsFlow *flow, float dt, bool interactive) {
     if (!BattleResultsFlowActive(flow)) return BATTLE_RESULTS_ACTION_NONE;
     if (dt < 0.0f) dt = 0.0f;
@@ -374,18 +487,7 @@ BattleResultsAction BattleResultsFlowUpdate(BattleResultsFlow *flow, float dt, b
     if (flow->stage == BATTLE_RESULTS_HERO_LEVEL)
         HeroLevelScreenUpdate(&flow->hero_level, &flow->presentation.squad.heroes[flow->hero_level.hero], dt);
 
-    if (flow->stage == BATTLE_RESULTS_REWARDS) {
-        int reward_count = BattleResultsRewardCount(&flow->presentation);
-        while (flow->reward_sounds_played < reward_count && flow->stage_time >= (float)flow->reward_sounds_played) {
-            int index = flow->reward_sounds_played++;
-            SoundId sound_id = SND_TALLY_HIT;
-            if (index == 0)
-                sound_id = flow->presentation.victory ? SND_TALLY_START : SND_TALLY_LOSS_START;
-            else if (index == reward_count - 1)
-                sound_id = flow->presentation.victory ? SND_TALLY_END : SND_TALLY_LOSS_END;
-            GuiSoundPlay(sound_id);
-        }
-    }
+    if (flow->stage == BATTLE_RESULTS_REWARDS) BattleResultsPlayRewardSounds(flow);
 
     bool keyboard = interactive && (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE));
     BattleResultsAction under_mouse = BATTLE_RESULTS_ACTION_NONE;
@@ -893,28 +995,21 @@ static void BattleResultsDrawNodeCompletion(const BattleResultsFlow *flow) {
     );
 }
 
-static int
-BattleResultsBuildRewards(const BattleResultsPresentation *p, BattleResultsReward rewards[BATTLE_RESULTS_MAX_REWARDS]) {
-    int count = 0;
-    const ChallengeDrop *drop = p->challenge_drop.drop;
-    if (drop)
-        rewards[count++] = (BattleResultsReward){
-            .cool = true,
-            .prize = ChallengeDropTexture(drop),
-            .prize_scale =
-                drop->kind == CHALLENGE_DROP_RUNE ? BATTLE_RESULTS_RUNE_ICON_SCALE : BATTLE_RESULTS_HERO_DROP_SCALE,
-        };
-    if (p->banner_delta != 0) rewards[count++] = (BattleResultsReward){GUI_PVP_BANNER, p->banner_delta, false, true};
-    if (p->trophy_delta != 0)
-        rewards[count++] = (BattleResultsReward){GUI_TAB_TROPHY, p->trophy_delta, false, p->trophy_delta > 0};
-    for (int i = 0; i < p->event_payout.prize_count && i < BATTLE_RESULTS_MAX_PRIZES; i++) {
-        const PvpPrize *prize = p->event_payout.prizes[i];
-        rewards[count++] = (BattleResultsReward){.amount = prize->count, .cool = true, .prize = PvpPrizeTexture(prize)};
-    }
-    if (p->gems > 0) rewards[count++] = (BattleResultsReward){GUI_STORE_CURRENCY_GEMS, p->gems, false, true};
-    if (p->xp > 0) rewards[count++] = (BattleResultsReward){GUI_MM_XP, p->xp, true, false};
-    if (p->gold > 0) rewards[count++] = (BattleResultsReward){GUI_HUD_GOLD, p->gold, true, false};
-    return count;
+static Texture2D BattleResultsRewardTexture(const BattleResultsReward *reward) {
+    if (reward->drop) return ChallengeDropTexture(reward->drop);
+    if (reward->prize) return PvpPrizeTexture(reward->prize);
+    return GuiTex(reward->icon);
+}
+
+static float BattleResultsRewardIconScale(const BattleResultsReward *reward) {
+    if (!reward->drop) return 1.0f;
+    return reward->drop->kind == CHALLENGE_DROP_RUNE ? BATTLE_RESULTS_RUNE_ICON_SCALE : BATTLE_RESULTS_HERO_DROP_SCALE;
+}
+
+static bool BattleResultsRewardShowsAmount(const BattleResultsReward *reward, float effect_time) {
+    if (reward->drop) return false;
+    if (reward->prize) return reward->amount > 1;
+    return !reward->counts_up || effect_time >= 0.0f;
 }
 
 static float BattleResultsRewardAnchor(int index, int count) {
@@ -944,26 +1039,28 @@ static Rectangle BattleResultsRewardIconRect(Rectangle item) {
 
 static void BattleResultsDrawRewardItem(
     const BattleResultsFlow *flow,
-    BattleResultsReward reward,
+    const BattleResultsReward *rewards,
     Rectangle rewards_rect,
     int index,
     int count,
     float popup_fade
 ) {
-    float local = flow->stage_time - (float)index;
+    const BattleResultsReward *reward = &rewards[index];
+    float local = flow->stage_time - BattleResultsRewardStart(rewards, index);
+    float effect_time = local - BattleResultsRewardWait(reward);
     float alpha = BattleResultsClamp01(local / 0.15f) * popup_fade;
     if (alpha <= 0.0f) return;
 
     Rectangle item = BattleResultsRewardItemRect(rewards_rect, index, count);
-    float move = BattleResultsEaseInCubic(local / 0.75f);
+    float move = BattleResultsEaseInCubic(local / BATTLE_RESULTS_SLIDE_SECONDS);
     item.x -= 1000.0f * BattleResultsPopupScale() * (1.0f - move);
     float scale = item.height / 129.0f;
     Rectangle brush = {item.x, item.y + 33.0f * scale, 220.0f * scale, 74.32f * scale};
     Rectangle icon = BattleResultsRewardIconRect(item);
 
     UiDrawTexture(GuiTex(GUI_REWARD_BRUSH), brush, BattleResultsAlpha(WHITE, alpha));
-    if (reward.cool && local >= 1.0f) {
-        float effect_time = local - 1.0f;
+    bool celebrated = reward->coolness >= BATTLE_RESULTS_REWARD_COOL && effect_time >= 0.0f;
+    if (celebrated) {
         float burst_alpha = BattleResultsClamp01(effect_time / 1.0f) * alpha;
         BattleResultsDrawTextureRotated(
             GuiTex(GUI_RESULTS_STARBURST), icon, effect_time * 90.0f, BattleResultsAlpha(WHITE, burst_alpha)
@@ -971,34 +1068,28 @@ static void BattleResultsDrawRewardItem(
     }
 
     float brightness = 1.0f;
-    if (reward.cool && local >= 1.0f) {
-        float effect_time = local - 1.0f;
+    if (celebrated) {
         brightness = effect_time < 2.0f ? Lerp(1.0f, 0.75f, BattleResultsClamp01(effect_time / 2.0f))
                                         : Lerp(0.75f, 1.0f, BattleResultsClamp01((effect_time - 2.0f) / 2.0f));
     }
     unsigned char channel = (unsigned char)(255.0f * brightness);
-    Texture2D texture = reward.prize.id ? reward.prize : GuiTex(reward.icon);
-    float shown_scale = reward.prize_scale > 0.0f ? reward.prize_scale : 1.0f;
+    float shown_scale = BattleResultsRewardIconScale(reward);
     Rectangle shown = UiRect(icon, 0.5f, 0.5f, shown_scale, shown_scale);
-    UiDrawTexture(texture, shown, BattleResultsAlpha((Color){channel, channel, channel, 255}, alpha));
+    UiDrawTexture(
+        BattleResultsRewardTexture(reward), shown, BattleResultsAlpha((Color){channel, channel, channel, 255}, alpha)
+    );
 
-    bool counted = !reward.prize.id || reward.amount > 1;
-    bool show_quantity = counted && (!reward.animate_quantity || local >= 1.0f);
-    if (show_quantity) {
-        int shown = reward.amount;
-        if (reward.animate_quantity)
-            shown = (int)roundf((float)reward.amount * BattleResultsClamp01((local - 1.0f) / 1.0f));
-        char amount[32];
-        snprintf(amount, sizeof(amount), "%s%d", shown > 0 ? "+" : "", shown);
-        BattleResultsDrawTextInRect(
-            GuiFont(FNT_COOL),
-            amount,
-            (Rectangle){item.x + 6.0f * scale, item.y + 32.0f * scale, 110.0f * scale, 65.0f * scale},
-            42.0f * scale,
-            BattleResultsAlpha(WHITE, alpha),
-            false
-        );
-    }
+    if (!BattleResultsRewardShowsAmount(reward, effect_time)) return;
+    BattleResultsCount count_now = {.amount = reward->amount};
+    if (reward->counts_up) count_now = BattleResultsCountAt(reward, effect_time);
+    Font font = GuiFont(FNT_COOL);
+    Rectangle column = {item.x + 6.0f * scale, item.y + 32.0f * scale, 110.0f * scale, 65.0f * scale};
+    char amount[32];
+    BattleResultsFormatAmount(amount, sizeof(amount), reward->amount);
+    float size = RenownFittedTextSize(font, amount, column.width, 42.0f * scale);
+    BattleResultsFormatAmount(amount, sizeof(amount), count_now.amount);
+    Color color = count_now.bonus ? BATTLE_RESULTS_BONUS_COLOR : WHITE;
+    BattleResultsDrawTextInRect(font, amount, column, size, BattleResultsAlpha(color, alpha), false);
 }
 
 static const char *BattleResultsContinueLabel(const BattleResultsPresentation *p) {
@@ -1227,14 +1318,15 @@ BattleResultsDrawRewards(const BattleResultsFlow *flow, const Player *player, co
 
     BattleResultsReward rewards[BATTLE_RESULTS_MAX_REWARDS];
     int count = BattleResultsBuildRewards(p, rewards);
-    for (int i = 0; i < count; i++) BattleResultsDrawRewardItem(flow, rewards[i], rewards_rect, i, count, popup_fade);
+    for (int i = 0; i < count; i++) BattleResultsDrawRewardItem(flow, rewards, rewards_rect, i, count, popup_fade);
 
     int xp_index = -1;
     for (int i = 0; i < count; i++) {
         if (rewards[i].icon == GUI_MM_XP) xp_index = i;
     }
     if (xp_index >= 0) {
-        float sparkle_time = flow->stage_time - (float)xp_index - 0.75f;
+        float sparkle_time =
+            flow->stage_time - BattleResultsRewardStart(rewards, xp_index) - BATTLE_RESULTS_SLIDE_SECONDS;
         if (sparkle_time >= 0.0f && sparkle_time <= 1.25f) {
             float alpha = 1.0f - BattleResultsClamp01((sparkle_time - 0.75f) / 0.5f);
             BattleResultsDrawTextureRotated(
