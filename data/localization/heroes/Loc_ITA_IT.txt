@@ -1549,18 +1549,18 @@ HODA_HERO_STARS_MERGE_COUNT|Fondi {0}/{1}
 HODA_HERO_STARS_HELP_TITLE|Stelle dell'eroe
 HODA_HERO_STARS_HELP|Copie in più per la prossima stella: {0}/{1}\n\nOgni copia fusa dà i suoi PE e +1 al livello max. Le copie non contano se sono in una squadra, in spedizione, equipaggiate o fortificate.
 HODA_HERO_STARS_KEPT|Non puoi sacrificare un eroe con stelle.
-HODA_UNIT_WYCOMEBANDITTHUGI|Bruto dei Banditi di Wycome I
-HODA_UNIT_WYCOMEBANDITTHUGII|Bruto dei Banditi di Wycome II
-HODA_UNIT_WYCOMEBANDITTHUGIII|Bruto dei Banditi di Wycome III
-HODA_UNIT_WYCOMEBANDITTHUGIV|Bruto dei Banditi di Wycome IV
-HODA_UNIT_WYCOMEBANDITMAGEI|Mago dei Banditi di Wycome I
-HODA_UNIT_WYCOMEBANDITMAGEII|Mago dei Banditi di Wycome II
-HODA_UNIT_WYCOMEBANDITMAGEIII|Mago dei Banditi di Wycome III
-HODA_UNIT_WYCOMEBANDITMAGEIV|Mago dei Banditi di Wycome IV
-HODA_UNIT_WYCOMEBANDITLEADERI|Capo dei Banditi di Wycome I
-HODA_UNIT_WYCOMEBANDITLEADERII|Capo dei Banditi di Wycome II
-HODA_UNIT_WYCOMEBANDITLEADERIII|Capo dei Banditi di Wycome III
-HODA_UNIT_WYCOMEBANDITLEADERIV|Capo dei Banditi di Wycome IV
+HODA_UNIT_WYCOMEBANDITTHUGI|Bandito picchiatore di Wycome I
+HODA_UNIT_WYCOMEBANDITTHUGII|Bandito picchiatore di Wycome II
+HODA_UNIT_WYCOMEBANDITTHUGIII|Bandito picchiatore di Wycome III
+HODA_UNIT_WYCOMEBANDITTHUGIV|Bandito picchiatore di Wycome IV
+HODA_UNIT_WYCOMEBANDITMAGEI|Bandito mago di Wycome I
+HODA_UNIT_WYCOMEBANDITMAGEII|Bandito mago di Wycome II
+HODA_UNIT_WYCOMEBANDITMAGEIII|Bandito mago di Wycome III
+HODA_UNIT_WYCOMEBANDITMAGEIV|Bandito mago di Wycome IV
+HODA_UNIT_WYCOMEBANDITLEADERI|Capo dei banditi di Wycome I
+HODA_UNIT_WYCOMEBANDITLEADERII|Capo dei banditi di Wycome II
+HODA_UNIT_WYCOMEBANDITLEADERIII|Capo dei banditi di Wycome III
+HODA_UNIT_WYCOMEBANDITLEADERIV|Capo dei banditi di Wycome IV
 HODA_UNIT_WYCOMEGUARDI|Guardia di Wycome I
 HODA_UNIT_WYCOMEGUARDII|Guardia di Wycome II
 HODA_UNIT_WYCOMEGUARDIII|Guardia di Wycome III
@@ -1581,3 +1581,14 @@ HODA_UNIT_WYCOMECOUNCILWOMANI|Consigliera di Wycome I
 HODA_UNIT_WYCOMECOUNCILWOMANII|Consigliera di Wycome II
 HODA_UNIT_WYCOMECOUNCILWOMANIII|Consigliera di Wycome III
 HODA_UNIT_WYCOMECOUNCILWOMANIV|Consigliera di Wycome IV
+HODA_AURA_WYCOME_GUARD|<color=green>+25% Salute per gli alleati. Gli alleati ottengono Salute e Potere ridotti quando un nemico viene ucciso. Gli alleati ottengono Potere ridotto quando l'eroe subisce un attacco.</color>
+HODA_AURA_WYCOME_KNIGHT|<color=green>Gli alleati ottengono +40% Salute e Potere (+10% extra per i nobili), +50% resistenza alla maledizione del Potere e a 2000 danni per colpo. Quando attaccato, gli alleati ottengono 20% Potere, e 100% alla morte. Quando i nemici sono attaccati, ne assorbe 2% Potere.</color> <color=red>-35% resistenza a stordimento, rallentamento, assorbimento del Potere e alla maledizione per i nemici.</color>
+HODA_AURA_WYCOME_BANDITLEADER|<color=green>+75% Salute, Potere e resistenza all'assorbimento del Potere per gli alleati. Gli alleati infliggono 25% danni extra contro i nobili. Fornisce 30% Salute e 20% Potere agli alleati quando viene colpito. Assorbe 10% Potere dai nemici quando l'eroe viene attaccato.</color>
+HODA_AURA_WYCOME_BANDITMAGE|<color=green>+30% Salute e Potere per gli alleati. +50% resistenza allo stordimento per gli alleati. Assorbe 15% Potere da tutti i nemici quando un nemico muore.</color> <color=red>-10% Potere per i nemici.</color>
+HODA_ABILITY_DAMAGE_ALL_STUN25_ATTACKED_HEALSMALL_ALL|Attacca tutti i nemici con il 25% di probabilità di stordire. Cura di poco tutti gli alleati.
+HODA_AURA_WYCOME_COUNCILMAN|<color=green>+25% Salute e Potere per i guerrieri. +50% resistenza al rallentamento per gli alleati. +35% resistenza all'assorbimento del Potere per i nobili. +25% resistenza ai danni. Difende gli alleati dagli attacchi AdE quando subisce un attacco.</color> <color=orange>Di solito attacca le retrovie.</color>
+HODA_ATTACK_ROW_SLOW50_ATTACKED_STUN25COLUMN|Attacca una fila con una probabilità del 50% di rallentare e 25% di probabilità di stordire una colonna.
+HODA_AURA_WYCOME_BANDITTHUG|<color=green>+50% resistenza al rallentamento per gli alleati. Furtività: attacca senza innescare effetti in seguito al colpo subito.</color> <color=orange>Di solito attacca le retrovie.</color>
+HODA_ABILITY_DAMAGE_ROW_SLOW_ATTACKED_MEDIUM_FOLLOWUP10_ASSASSINATE_ATTACKED|Attacca una fila con una modesta probabilità di rallentarla. 10% di probabilità di attaccare nuovamente e assassinare un singolo bersaglio.
+HODA_AURA_WYCOME_WARRIOR|<color=green>+50% Salute per gli alleati. Quando viene colpito, infligge il 4% dei danni subiti a tutti i nemici. Quando muore, assorbe 25% Potere dai nemici e cura gli alleati del 75%.</color> <color=red>-10% resistenza all'assorbimento del Potere.</color>
+HODA_AURA_WYCOME_COUNCILWOMAN|<color=green>+50% Salute e Potere e +25% resistenza a tutti gli effetti per gli alleati. Gli alleati infliggono 15% danni extra contro i corrotti. Ottiene 15% Salute e Potere quando gli alleati vengono attaccati. </color> <color=red>-15% Potere per i nemici.</color>

@@ -50,15 +50,15 @@ if not set(ids) <= set(catalog_by_id):
 coverage = root.get("coverage", {})
 expected_coverage = {
     "catalog_characters": 693,
-    "manifest_characters": 597,
-    "supported_battle_start_stat_clauses": 716,
+    "manifest_characters": 602,
+    "supported_battle_start_stat_clauses": 723,
     "unresolved_battle_start_stat_clauses": 0,
     "supported_power_vs_target_clauses": 3,
     "unresolved_power_vs_target_clauses": 0,
-    "supported_enemy_battle_start_stat_clauses": 90,
+    "supported_enemy_battle_start_stat_clauses": 92,
     "unresolved_enemy_battle_start_stat_clauses": 0,
-    "target_weight_descriptions": 178,
-    "target_weight_effects": 178,
+    "target_weight_descriptions": 180,
+    "target_weight_effects": 180,
 }
 if coverage != expected_coverage:
     fail(f"coverage drifted: expected {expected_coverage}, got {coverage}")
@@ -218,8 +218,8 @@ for manifest_row in manifest_rows:
                 fail(f"{effect_id}: conditional damage target missing")
             validate_match(effect_id + " target", target["match"])
 
-if target_effect_count != 178:
-    fail(f"expected 178 target-weight effects, got {target_effect_count}")
+if target_effect_count != 180:
+    fail(f"expected 180 target-weight effects, got {target_effect_count}")
 for row in rows:
     key = row.get("target_weight", "")
     actual = [effect for effect in by_id.get(row["id"], {}).get("effects", []) if effect["kind"] == "incoming_target_weight"]

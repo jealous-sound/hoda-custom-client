@@ -14509,7 +14509,7 @@ static void TestGauntletInfoListsEveryMilestone(void) {
     char text[GAUNTLET_INFO_TEXT_CAPACITY];
     GauntletInfoText(text, sizeof(text), GauntletMapFind("civil_war"));
     const char *lines[] = {
-        "Beat all 40 rounds and survive.\n\nFirst time milestone rewards:\nRound 10 - ",
+        "Survive 40 rounds and live to see another day.\n\nFirst time milestone rewards:\nRound 10 - ",
         "Iron Pack x3</color>\nRound 15 - <color=#ff751a>Dreamweaver Staff</color>\nRound 20 - ",
         "650000 gold\nRound 25 - ",
         "Bloodstone Pack x2</color>\nRound 30 - <color=#ff00ff>Tome of Ascension x2</color>\nRound 35 - ",
@@ -14525,7 +14525,8 @@ static void TestGauntletInfoListsEveryMilestone(void) {
     assert(strstr(text, "Round 9 - <color=#ff00ff>Mythic Giant Wisp</color>"));
     assert(strstr(text, "Round 15 - ") && strstr(text, ">Wild Sylvan</color>"));
     GauntletInfoText(text, sizeof(text), GauntletMapFind("lonely_path"));
-    assert(strstr(text, "Beat all 20 rounds and survive.") && strstr(text, "Round 12 - 30 gems\nRound 16 - "));
+    assert(strstr(text, "Accused of bringing a plague to the people of Wycome") == text);
+    assert(strstr(text, "Round 12 - 30 gems\nRound 16 - "));
     assert(strstr(text, ">Keeper Deshanna</color>"));
     LocUnload();
     LocLoad(ORIGINAL_LOCALIZATION_DIR "/Loc_RUS_RU.txt");

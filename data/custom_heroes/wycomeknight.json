@@ -4,24 +4,47 @@
  "character": {
   "name": "Wycome Knight",
   "name_ru": "Рыцарь Викома",
-  "stars": 2,
+  "stars": 1,
   "groups": [
-   "Nobility",
    "Human",
    "FreeMarches",
    "Warrior"
   ],
   "groups_en": [
-   "Nobility",
    "Humans",
    "Free Marches",
    "Warriors"
   ],
   "obtainable": false,
-  "original_rarity": "Legendary"
+  "original_rarity": "Legendary",
+  "speed": "Normal",
+  "specialties": [
+   "ATTACKCOLUMN",
+   "POWERDRAIN",
+   "CURSEPOWER",
+   "CURSEHEALTH",
+   "POWERGAIN"
+  ],
+  "ability": {
+   "key": "attack_column_curse_2rounds_plus5critall_plus5dmgresall_chance50drain30all",
+   "text": "Attacks a column and curses for 2 rounds. Grants allies +5% 2X damage chance and damage resist. 50% chance to drain 30% power from all enemies.",
+   "target": "Column",
+   "mechanics": [
+    "ATTACK",
+    "POWER_DRAIN",
+    "CURSE_POWER",
+    "CURSE_HEALTH",
+    "GAIN_CRIT_ALLIES",
+    "CURSE_TWO_ROUNDS"
+   ]
+  },
+  "equipped_rune": "aura_wycome_knight",
+  "equipped_rune_text": "<color=green>Allies get: +40% Health and Power (extra +10% for Nobility), +50% curse power resist, and resist 2000 damage per hit. When hit, power gains allies 20%, 100% on death. When enemies are hit, power drains enemies 2%.</color> <color=red>-35% stun, slow, power drain, and curse resist to enemies.</color>",
+  "target_weight": "",
+  "target_weight_text": ""
  },
  "stat_scale": {
-  "power": 0.5,
-  "health": 0.9
+  "power": 0.47,
+  "health": 0.37
  }
 }

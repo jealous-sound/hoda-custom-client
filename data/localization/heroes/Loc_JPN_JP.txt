@@ -1549,35 +1549,46 @@ HODA_HERO_STARS_MERGE_COUNT|融合 {0}/{1}
 HODA_HERO_STARS_HELP_TITLE|ユニットの星
 HODA_HERO_STARS_HELP|次の星に使える同じユニット：{0}/{1}\n\n融合した1体ごとに、そのXPを獲得し、最大レベルが1上がります。部隊に入っている、遠征中、装備中、強化済みのユニットは数に入りません。
 HODA_HERO_STARS_KEPT|星を持つユニットは生贄にできません
-HODA_UNIT_WYCOMEBANDITTHUGI|ﾜｲｺﾑの盗賊ごろつき I
-HODA_UNIT_WYCOMEBANDITTHUGII|ﾜｲｺﾑの盗賊ごろつき II
-HODA_UNIT_WYCOMEBANDITTHUGIII|ﾜｲｺﾑの盗賊ごろつき III
-HODA_UNIT_WYCOMEBANDITTHUGIV|ﾜｲｺﾑの盗賊ごろつき IV
-HODA_UNIT_WYCOMEBANDITMAGEI|ﾜｲｺﾑの盗賊ﾒｲｼﾞ I
-HODA_UNIT_WYCOMEBANDITMAGEII|ﾜｲｺﾑの盗賊ﾒｲｼﾞ II
-HODA_UNIT_WYCOMEBANDITMAGEIII|ﾜｲｺﾑの盗賊ﾒｲｼﾞ III
-HODA_UNIT_WYCOMEBANDITMAGEIV|ﾜｲｺﾑの盗賊ﾒｲｼﾞ IV
-HODA_UNIT_WYCOMEBANDITLEADERI|ﾜｲｺﾑの盗賊頭 I
-HODA_UNIT_WYCOMEBANDITLEADERII|ﾜｲｺﾑの盗賊頭 II
-HODA_UNIT_WYCOMEBANDITLEADERIII|ﾜｲｺﾑの盗賊頭 III
-HODA_UNIT_WYCOMEBANDITLEADERIV|ﾜｲｺﾑの盗賊頭 IV
-HODA_UNIT_WYCOMEGUARDI|ﾜｲｺﾑ衛兵 I
-HODA_UNIT_WYCOMEGUARDII|ﾜｲｺﾑ衛兵 II
-HODA_UNIT_WYCOMEGUARDIII|ﾜｲｺﾑ衛兵 III
-HODA_UNIT_WYCOMEGUARDIV|ﾜｲｺﾑ衛兵 IV
-HODA_UNIT_WYCOMEWARRIORI|ﾜｲｺﾑ戦士 I
-HODA_UNIT_WYCOMEWARRIORII|ﾜｲｺﾑ戦士 II
-HODA_UNIT_WYCOMEWARRIORIII|ﾜｲｺﾑ戦士 III
-HODA_UNIT_WYCOMEWARRIORIV|ﾜｲｺﾑ戦士 IV
-HODA_UNIT_WYCOMEKNIGHTI|ﾜｲｺﾑ騎士 I
-HODA_UNIT_WYCOMEKNIGHTII|ﾜｲｺﾑ騎士 II
-HODA_UNIT_WYCOMEKNIGHTIII|ﾜｲｺﾑ騎士 III
-HODA_UNIT_WYCOMEKNIGHTIV|ﾜｲｺﾑ騎士 IV
-HODA_UNIT_WYCOMECOUNCILMANI|ﾜｲｺﾑ評議員 I
-HODA_UNIT_WYCOMECOUNCILMANII|ﾜｲｺﾑ評議員 II
-HODA_UNIT_WYCOMECOUNCILMANIII|ﾜｲｺﾑ評議員 III
-HODA_UNIT_WYCOMECOUNCILMANIV|ﾜｲｺﾑ評議員 IV
-HODA_UNIT_WYCOMECOUNCILWOMANI|ﾜｲｺﾑ女性評議員 I
-HODA_UNIT_WYCOMECOUNCILWOMANII|ﾜｲｺﾑ女性評議員 II
-HODA_UNIT_WYCOMECOUNCILWOMANIII|ﾜｲｺﾑ女性評議員 III
-HODA_UNIT_WYCOMECOUNCILWOMANIV|ﾜｲｺﾑ女性評議員 IV
+HODA_UNIT_WYCOMEBANDITTHUGI|ｳｨｶﾑの盗賊のごろつき I
+HODA_UNIT_WYCOMEBANDITTHUGII|ｳｨｶﾑの盗賊のごろつき II
+HODA_UNIT_WYCOMEBANDITTHUGIII|ｳｨｶﾑの盗賊のごろつき III
+HODA_UNIT_WYCOMEBANDITTHUGIV|ｳｨｶﾑの盗賊のごろつき IV
+HODA_UNIT_WYCOMEBANDITMAGEI|ｳｨｶﾑの盗賊の魔道士 I
+HODA_UNIT_WYCOMEBANDITMAGEII|ｳｨｶﾑの盗賊の魔道士 II
+HODA_UNIT_WYCOMEBANDITMAGEIII|ｳｨｶﾑの盗賊の魔道士 III
+HODA_UNIT_WYCOMEBANDITMAGEIV|ｳｨｶﾑの盗賊の魔道士 IV
+HODA_UNIT_WYCOMEBANDITLEADERI|ｳｨｶﾑの盗賊のリーダー I
+HODA_UNIT_WYCOMEBANDITLEADERII|ｳｨｶﾑの盗賊のリーダー II
+HODA_UNIT_WYCOMEBANDITLEADERIII|ｳｨｶﾑの盗賊のリーダー III
+HODA_UNIT_WYCOMEBANDITLEADERIV|ｳｨｶﾑの盗賊のリーダー IV
+HODA_UNIT_WYCOMEGUARDI|ｳｨｶﾑの衛兵 I
+HODA_UNIT_WYCOMEGUARDII|ｳｨｶﾑの衛兵 II
+HODA_UNIT_WYCOMEGUARDIII|ｳｨｶﾑの衛兵 III
+HODA_UNIT_WYCOMEGUARDIV|ｳｨｶﾑの衛兵 IV
+HODA_UNIT_WYCOMEWARRIORI|ｳｨｶﾑの戦士 I
+HODA_UNIT_WYCOMEWARRIORII|ｳｨｶﾑの戦士 II
+HODA_UNIT_WYCOMEWARRIORIII|ｳｨｶﾑの戦士 III
+HODA_UNIT_WYCOMEWARRIORIV|ｳｨｶﾑの戦士 IV
+HODA_UNIT_WYCOMEKNIGHTI|ｳｨｶﾑの騎士 I
+HODA_UNIT_WYCOMEKNIGHTII|ｳｨｶﾑの騎士 II
+HODA_UNIT_WYCOMEKNIGHTIII|ｳｨｶﾑの騎士 III
+HODA_UNIT_WYCOMEKNIGHTIV|ｳｨｶﾑの騎士 IV
+HODA_UNIT_WYCOMECOUNCILMANI|ｳｨｶﾑの市会議員 I
+HODA_UNIT_WYCOMECOUNCILMANII|ｳｨｶﾑの市会議員 II
+HODA_UNIT_WYCOMECOUNCILMANIII|ｳｨｶﾑの市会議員 III
+HODA_UNIT_WYCOMECOUNCILMANIV|ｳｨｶﾑの市会議員 IV
+HODA_UNIT_WYCOMECOUNCILWOMANI|ｳｨｶﾑの女性議員 I
+HODA_UNIT_WYCOMECOUNCILWOMANII|ｳｨｶﾑの女性議員 II
+HODA_UNIT_WYCOMECOUNCILWOMANIII|ｳｨｶﾑの女性議員 III
+HODA_UNIT_WYCOMECOUNCILWOMANIV|ｳｨｶﾑの女性議員 IV
+HODA_AURA_WYCOME_GUARD|<color=green>友軍に+25%の体力。敵が殺された時に友軍が少しの体力とパワーを獲得。このユニットが攻撃された時に友軍は少しのパワーを獲得。</color>
+HODA_AURA_WYCOME_KNIGHT|<color=green>味方への 効果: 体力と パワー +40% （貴族には さらに +10%）、 パワーへの 呪い 耐性 +50%、 攻撃あたり 2000の ダメージ耐性。 攻撃されると 味方が パワー 20%を 得て 倒されると 100%を 得る。 敵が 攻撃されると 敵の パワーを 2% 吸収。</color> <color=red>敵の 気絶、 スロウ、 パワー吸収、 呪いへの 耐性が -35%。</color>
+HODA_AURA_WYCOME_BANDITLEADER|<color=green>味方の 体力、 パワー、 パワー吸収耐性 +75%。 味方は 貴族に 追加ダメージ 25%を 与える。 攻撃を 受けると 味方に 体力 30%、 パワー 20%を 付与。 この ユニットが 攻撃を 受けると 敵の パワーを 10% 吸収。</color>
+HODA_AURA_WYCOME_BANDITMAGE|<color=green>味方の 体力と パワー +30%。 味方の 気絶耐性 +50%。 敵が 倒れると 全ての敵の パワーを 15% 吸収。</color> <color=red>敵の パワー -10%</color>
+HODA_ABILITY_DAMAGE_ALL_STUN25_ATTACKED_HEALSMALL_ALL|全ての敵に 攻撃して 25%の 確率で 気絶させる。 味方全員を 少量 回復
+HODA_AURA_WYCOME_COUNCILMAN|<color=green>戦士の 体力と パワー +25%。 味方の スロウ耐性 +50%。 貴族の パワー吸収 耐性 +35%。 ダメージ耐性 +25%。 自分を含む 範囲攻撃を 受けると 味方の ダメージを 吸収</color> <color=orange>高確率で 後列の 敵を 攻撃</color>
+HODA_ATTACK_ROW_SLOW50_ATTACKED_STUN25COLUMN|ヨコ1列の 敵を 攻撃して 50%の 確率で スロウを 付与。25%の 確率で タテ1列を 気絶させる。
+HODA_AURA_WYCOME_BANDITTHUG|<color=green>味方の スロウ耐性 +50%。 ステルス: 攻撃命中時の 効果を 発動させずに 攻撃。</color> <color=orange>通常 後列を攻撃</color>
+HODA_ABILITY_DAMAGE_ROW_SLOW_ATTACKED_MEDIUM_FOLLOWUP10_ASSASSINATE_ATTACKED|ヨコ1列の敵に 攻撃して 中確率で スピードを 低下させる。 10%の 確率で 再度攻撃し 1体の敵を 暗殺する
+HODA_AURA_WYCOME_WARRIOR|<color=green>味方の 体力 +50%。攻撃されると 受けた ダメージの 4%を すべての 敵に 反射。倒されると 敵から パワーを 25% 吸収して 味方を 75% 回復。</color><color=red>パワー吸収 耐性 -10%。</color>
+HODA_AURA_WYCOME_COUNCILWOMAN|<color=green>味方の 体力と パワー +50%、全効果への 耐性 +25%。味方の ブライトに 対する 追加ダメージ 15%。味方が 攻撃を 受けると 体力と パワー 15%を 得る。</color><color=red>敵の パワー -15%。</color>

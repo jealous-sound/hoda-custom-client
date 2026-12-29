@@ -119,7 +119,7 @@ static void GauntletInfoAppendPrize(char *text, size_t size, const GauntletMap *
 }
 
 void GauntletInfoText(char *text, size_t size, const GauntletMap *map) {
-    LocFormatInt(text, size, map->info_key, map->node_count);
+    StrCopy(text, size, LocGet(map->info_key));
     GauntletInfoAppend(text, size, "");
     GauntletInfoAppend(text, size, LocGet("HODA_GAUNTLET_MILESTONES"));
     for (int step = 1; step <= map->node_count; step++) {

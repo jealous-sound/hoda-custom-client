@@ -21,10 +21,38 @@
    "Mages"
   ],
   "obtainable": false,
-  "original_rarity": "Legendary"
+  "original_rarity": "Legendary",
+  "speed": "Quick",
+  "specialties": [
+   "STUN",
+   "POWERDRAIN",
+   "HEAL",
+   "ATTACKSINGLE",
+   "CURSEPOWER",
+   "CURSEHEALTH",
+   "POWERGAIN"
+  ],
+  "ability": {
+   "key": "attack_one_cursedrain30all_stun35all_gain45heal45all",
+   "text": "Attacks a single enemy. Curses and drains 30% power on all enemies with 35% chance to stun. Allies gain 45% power and health.",
+   "target": "One",
+   "mechanics": [
+    "ATTACK",
+    "POWER_DRAIN",
+    "STUN",
+    "CURSE_POWER",
+    "CURSE_HEALTH",
+    "HEAL_ALLIES",
+    "GAIN_POWER_ALLIES"
+   ]
+  },
+  "equipped_rune": "aura_wycome_councilwoman",
+  "equipped_rune_text": "<color=green>+50% Health, Power, and +25% all effect resists for allies. Allies deal 15% bonus damage vs Blighted. Gains 15% health and power when allies are attacked. </color> <color=red>-15% power to enemies.</color>",
+  "target_weight": "",
+  "target_weight_text": ""
  },
  "stat_scale": {
-  "power": 1.12,
-  "health": 0.31
+  "power": 1.09,
+  "health": 0.29
  }
 }

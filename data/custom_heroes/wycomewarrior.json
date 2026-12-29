@@ -16,10 +16,38 @@
    "Warriors"
   ],
   "obtainable": false,
-  "original_rarity": "Legendary"
+  "original_rarity": "Legendary",
+  "speed": "Slow",
+  "specialties": [
+   "STUN",
+   "ATTACKCOLUMN",
+   "POWERDRAIN",
+   "HEAL",
+   "ATTACKROW",
+   "SLOW",
+   "MULTIATTACK",
+   "LEVY",
+   "RETALIATE"
+  ],
+  "ability": {
+   "key": "attack_column_levy40_slow_followup_row_stun50",
+   "text": "Attacks a column with 40% Levy and slows, then has 50% chance to attack a row and stun.",
+   "target": "Column",
+   "mechanics": [
+    "ATTACK",
+    "STUN",
+    "SLOW",
+    "MULTIATTACK",
+    "LEVY"
+   ]
+  },
+  "equipped_rune": "aura_wycome_warrior",
+  "equipped_rune_text": "<color=green>+50% Health to allies. When hit, reverts 4% of damage received to all enemies. On death, drains 25% power from enemies and heals allies 75%.</color> <color=red>-10% power drain resist.</color>",
+  "target_weight": "AURA_MASSIVE_TAUNT",
+  "target_weight_text": "<color=orange>Much more likely to be attacked.</color>"
  },
  "stat_scale": {
-  "power": 0.37,
-  "health": 2.0
+  "power": 0.36,
+  "health": 1.01
  }
 }

@@ -1581,3 +1581,14 @@ HODA_UNIT_WYCOMECOUNCILWOMANI|Wycome Councilwoman I
 HODA_UNIT_WYCOMECOUNCILWOMANII|Wycome Councilwoman II
 HODA_UNIT_WYCOMECOUNCILWOMANIII|Wycome Councilwoman III
 HODA_UNIT_WYCOMECOUNCILWOMANIV|Wycome Councilwoman IV
+HODA_AURA_WYCOME_GUARD|<color=green>+25% Health for allies. Allies gain small Health and Power when an enemy is killed. Allies gain small Power when this hero is attacked</color>
+HODA_AURA_WYCOME_KNIGHT|<color=green>Allies get: +40% Health and Power (extra +10% for Nobility), +50% curse power resist, and resist 2000 damage per hit. When hit, power gains allies 20%, 100% on death. When enemies are hit, power drains enemies 2%.</color> <color=red>-35% stun, slow, power drain, and curse resist to enemies.</color>
+HODA_AURA_WYCOME_BANDITLEADER|<color=green>+75% health, power, and power drain resist for allies. Allies deal 25% bonus damage vs Nobility. Grants allies 30% health and 20% power when hit. Drains 10% power from enemies when this hero is attacked.</color>
+HODA_AURA_WYCOME_BANDITMAGE|<color=green>+30% Health and Power for allies. +50% stun resist for allies. Drains 15% Power from all enemies on enemy death.</color> <color=red>-10% Power to enemies.</color>
+HODA_ABILITY_DAMAGE_ALL_STUN25_ATTACKED_HEALSMALL_ALL|Attacks all enemies with a 25% chance to stun. Heals all allies a small amount.
+HODA_AURA_WYCOME_COUNCILMAN|<color=green>+25% Health and Power for Warriors. +50% slow resist for allies. +35% power drain resist for Nobility. +25% damage resist. Absorbs AOE damage for allies if attacked.</color> <color=orange>More likely to attack the back row.</color>
+HODA_ATTACK_ROW_SLOW50_ATTACKED_STUN25COLUMN|Attacks a row with 50% chance to slow, and 25% chance to stun a column.
+HODA_AURA_WYCOME_BANDITTHUG|<color=green>+50% slow resist for allies. Stealth: Attacks without triggering on-hit effects.</color> <color=orange>Usually attacks the back row.</color>
+HODA_ABILITY_DAMAGE_ROW_SLOW_ATTACKED_MEDIUM_FOLLOWUP10_ASSASSINATE_ATTACKED|Attacks a row with a medium chance to slow. 10% chance to attack again and assassinate a single target.
+HODA_AURA_WYCOME_WARRIOR|<color=green>+50% Health to allies. When hit, reverts 4% of damage received to all enemies. On death, drains 25% power from enemies and heals allies 75%.</color> <color=red>-10% power drain resist.</color>
+HODA_AURA_WYCOME_COUNCILWOMAN|<color=green>+50% Health, Power, and +25% all effect resists for allies. Allies deal 15% bonus damage vs Blighted. Gains 15% health and power when allies are attacked. </color> <color=red>-15% power to enemies.</color>

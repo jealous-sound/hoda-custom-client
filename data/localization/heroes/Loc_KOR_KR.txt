@@ -1549,35 +1549,46 @@ HODA_HERO_STARS_MERGE_COUNT|합치기 {0}/{1}
 HODA_HERO_STARS_HELP_TITLE|영웅의 별
 HODA_HERO_STARS_HELP|다음 별에 쓸 중복 영웅: {0}/{1}\n\n합친 영웅마다 그 XP를 얻고 최대 레벨이 1 오릅니다. 분대에 있거나 원정 중이거나 장비를 착용했거나 강화된 영웅은 세지 않습니다.
 HODA_HERO_STARS_KEPT|별이 있는 영웅은 희생할 수 없습니다.
-HODA_UNIT_WYCOMEBANDITTHUGI|와이콤 도적 폭력배 I
-HODA_UNIT_WYCOMEBANDITTHUGII|와이콤 도적 폭력배 II
-HODA_UNIT_WYCOMEBANDITTHUGIII|와이콤 도적 폭력배 III
-HODA_UNIT_WYCOMEBANDITTHUGIV|와이콤 도적 폭력배 IV
-HODA_UNIT_WYCOMEBANDITMAGEI|와이콤 도적 마법사 I
-HODA_UNIT_WYCOMEBANDITMAGEII|와이콤 도적 마법사 II
-HODA_UNIT_WYCOMEBANDITMAGEIII|와이콤 도적 마법사 III
-HODA_UNIT_WYCOMEBANDITMAGEIV|와이콤 도적 마법사 IV
-HODA_UNIT_WYCOMEBANDITLEADERI|와이콤 도적 두목 I
-HODA_UNIT_WYCOMEBANDITLEADERII|와이콤 도적 두목 II
-HODA_UNIT_WYCOMEBANDITLEADERIII|와이콤 도적 두목 III
-HODA_UNIT_WYCOMEBANDITLEADERIV|와이콤 도적 두목 IV
-HODA_UNIT_WYCOMEGUARDI|와이콤 경비병 I
-HODA_UNIT_WYCOMEGUARDII|와이콤 경비병 II
-HODA_UNIT_WYCOMEGUARDIII|와이콤 경비병 III
-HODA_UNIT_WYCOMEGUARDIV|와이콤 경비병 IV
-HODA_UNIT_WYCOMEWARRIORI|와이콤 전사 I
-HODA_UNIT_WYCOMEWARRIORII|와이콤 전사 II
-HODA_UNIT_WYCOMEWARRIORIII|와이콤 전사 III
-HODA_UNIT_WYCOMEWARRIORIV|와이콤 전사 IV
-HODA_UNIT_WYCOMEKNIGHTI|와이콤 기사 I
-HODA_UNIT_WYCOMEKNIGHTII|와이콤 기사 II
-HODA_UNIT_WYCOMEKNIGHTIII|와이콤 기사 III
-HODA_UNIT_WYCOMEKNIGHTIV|와이콤 기사 IV
-HODA_UNIT_WYCOMECOUNCILMANI|와이콤 의원 I
-HODA_UNIT_WYCOMECOUNCILMANII|와이콤 의원 II
-HODA_UNIT_WYCOMECOUNCILMANIII|와이콤 의원 III
-HODA_UNIT_WYCOMECOUNCILMANIV|와이콤 의원 IV
-HODA_UNIT_WYCOMECOUNCILWOMANI|와이콤 여성 의원 I
-HODA_UNIT_WYCOMECOUNCILWOMANII|와이콤 여성 의원 II
-HODA_UNIT_WYCOMECOUNCILWOMANIII|와이콤 여성 의원 III
-HODA_UNIT_WYCOMECOUNCILWOMANIV|와이콤 여성 의원 IV
+HODA_UNIT_WYCOMEBANDITTHUGI|와이컴 밴딧 폭군 I
+HODA_UNIT_WYCOMEBANDITTHUGII|와이컴 밴딧 폭군 II
+HODA_UNIT_WYCOMEBANDITTHUGIII|와이컴 밴딧 폭군 III
+HODA_UNIT_WYCOMEBANDITTHUGIV|와이컴 밴딧 폭군 IV
+HODA_UNIT_WYCOMEBANDITMAGEI|와이컴 밴딧 마법사 I
+HODA_UNIT_WYCOMEBANDITMAGEII|와이컴 밴딧 마법사 II
+HODA_UNIT_WYCOMEBANDITMAGEIII|와이컴 밴딧 마법사 III
+HODA_UNIT_WYCOMEBANDITMAGEIV|와이컴 밴딧 마법사 IV
+HODA_UNIT_WYCOMEBANDITLEADERI|와이컴 밴딧 리더 I
+HODA_UNIT_WYCOMEBANDITLEADERII|와이컴 밴딧 리더 II
+HODA_UNIT_WYCOMEBANDITLEADERIII|와이컴 밴딧 리더 III
+HODA_UNIT_WYCOMEBANDITLEADERIV|와이컴 밴딧 리더 IV
+HODA_UNIT_WYCOMEGUARDI|와이컴 가드 I
+HODA_UNIT_WYCOMEGUARDII|와이컴 가드 II
+HODA_UNIT_WYCOMEGUARDIII|와이컴 가드 III
+HODA_UNIT_WYCOMEGUARDIV|와이컴 가드 IV
+HODA_UNIT_WYCOMEWARRIORI|와이컴 워리어 I
+HODA_UNIT_WYCOMEWARRIORII|와이컴 워리어 II
+HODA_UNIT_WYCOMEWARRIORIII|와이컴 워리어 III
+HODA_UNIT_WYCOMEWARRIORIV|와이컴 워리어 IV
+HODA_UNIT_WYCOMEKNIGHTI|와이컴 나이트 I
+HODA_UNIT_WYCOMEKNIGHTII|와이컴 나이트 II
+HODA_UNIT_WYCOMEKNIGHTIII|와이컴 나이트 III
+HODA_UNIT_WYCOMEKNIGHTIV|와이컴 나이트 IV
+HODA_UNIT_WYCOMECOUNCILMANI|와이컴 카운슬맨 I
+HODA_UNIT_WYCOMECOUNCILMANII|와이컴 카운슬맨 II
+HODA_UNIT_WYCOMECOUNCILMANIII|와이컴 카운슬맨 III
+HODA_UNIT_WYCOMECOUNCILMANIV|와이컴 카운슬맨 IV
+HODA_UNIT_WYCOMECOUNCILWOMANI|와이컴 카운슬우먼 I
+HODA_UNIT_WYCOMECOUNCILWOMANII|와이컴 카운슬우먼 II
+HODA_UNIT_WYCOMECOUNCILWOMANIII|와이컴 카운슬우먼 III
+HODA_UNIT_WYCOMECOUNCILWOMANIV|와이컴 카운슬우먼 IV
+HODA_AURA_WYCOME_GUARD|<color=green>동맹의 체력 25% 증가. 적이 죽을 때 동맹이 약간의 체력과 파워를 얻습니다. 영웅이 공격 당할 때 동맹이 약간의 파워를 얻습니다</color>
+HODA_AURA_WYCOME_KNIGHT|<color=green>동료 획득: 체력과 파워 40% 증가 (귀족은 추가 10% 증가), 파워 저주 저항 50% 증가, 공격당 2000 대미지 저항. 동료가 공격받으면 파워 20% 획득, 쓰러지면 100% 획득. 적이 공격받으면 적의 파워 2% 흡수.</color> <color=red>적의 기절, 감속, 파워 흡수 및 저주 저항 35% 감소.</color>
+HODA_AURA_WYCOME_BANDITLEADER|<color=green>동료의 체력, 파워, 파워 흡수 저항 75% 증가. 동료는 귀족을 상대로 25% 추가 대미지를 가함. 공격받으면 동료의 체력 30% 증가, 파워 20% 증가. 영웅이 공격받으면 적의 파워 10% 흡수.</color>
+HODA_AURA_WYCOME_BANDITMAGE|<color=green>동료의 체력과 파워 30% 증가. 동료의 기절 저항 50% 증가. 적이 죽으면 모든 적 목표로부터 파워 15% 흡수.</color> <color=red>적의 파워 10% 감소.</color>
+HODA_ABILITY_DAMAGE_ALL_STUN25_ATTACKED_HEALSMALL_ALL|모든 적을 공격하고 25% 확률로 적을 기절시킵니다. 모든 동료를 소량 치유합니다.
+HODA_AURA_WYCOME_COUNCILMAN|<color=green>전사의 체력과 파워 25% 증가. 동료의 감속 저항 50% 증가. 귀족의 파워 흡수 저항 35% 증가. 대미지 저항 25% 증가. 공격받으면 동료의 AOE 대미지 흡수.</color> <color=orange>뒷행을 공격할 확률이 더 높습니다.</color>
+HODA_ATTACK_ROW_SLOW50_ATTACKED_STUN25COLUMN|적 1행을 공격하며 50%의 확률로 속도를 느리게 하고, 25%의 확률로 적 1열을 기절시킵니다.
+HODA_AURA_WYCOME_BANDITTHUG|<color=green>동료의 감속 저항 50% 증가. 은신: 타격 시 효과를 일으키지 않고 공격.</color> <color=orange>주로 뒷행을 공격합니다.</color>
+HODA_ABILITY_DAMAGE_ROW_SLOW_ATTACKED_MEDIUM_FOLLOWUP10_ASSASSINATE_ATTACKED|적 1행을 공격하고 보통 확률로 적을 느리게 합니다. 10% 확률로 다시 공격하고 목표 하나를 암살합니다.
+HODA_AURA_WYCOME_WARRIOR|<color=green>동료에 대한 체력 50% 증가. 공격받으면, 받은 대미지의 4%를 모든 적에게 반사합니다. 쓰러질 때, 적의 파워 25%를 흡수하고 동료를 75% 치유합니다.</color> <color=red>파워 흡수 저항 10% 감소.</color>
+HODA_AURA_WYCOME_COUNCILWOMAN|<color=green>동료의 체력과 파워 50% 증가, 모든 효과 저항 25% 증가. 동료는 블라이트를 상대로 15% 추가 대미지를 가함. 동료가 공격받으면 체력과 파워 15% 증가. </color> <color=red>적의 파워 15% 감소.</color>

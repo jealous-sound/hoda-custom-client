@@ -1549,18 +1549,18 @@ HODA_HERO_STARS_MERGE_COUNT|Fusionar {0}/{1}
 HODA_HERO_STARS_HELP_TITLE|Estrellas del héroe
 HODA_HERO_STARS_HELP|Copias sobrantes para la próxima estrella: {0}/{1}\n\nCada copia fusionada da su EXP y +1 al nivel máx. Las copias no cuentan si están en un pelotón, de expedición, llevan equipo o están fortificadas.
 HODA_HERO_STARS_KEPT|No puedes sacrificar a un héroe con estrellas.
-HODA_UNIT_WYCOMEBANDITTHUGI|Matón de los Bandidos de Wycome I
-HODA_UNIT_WYCOMEBANDITTHUGII|Matón de los Bandidos de Wycome II
-HODA_UNIT_WYCOMEBANDITTHUGIII|Matón de los Bandidos de Wycome III
-HODA_UNIT_WYCOMEBANDITTHUGIV|Matón de los Bandidos de Wycome IV
-HODA_UNIT_WYCOMEBANDITMAGEI|Mago de los Bandidos de Wycome I
-HODA_UNIT_WYCOMEBANDITMAGEII|Mago de los Bandidos de Wycome II
-HODA_UNIT_WYCOMEBANDITMAGEIII|Mago de los Bandidos de Wycome III
-HODA_UNIT_WYCOMEBANDITMAGEIV|Mago de los Bandidos de Wycome IV
-HODA_UNIT_WYCOMEBANDITLEADERI|Líder de los Bandidos de Wycome I
-HODA_UNIT_WYCOMEBANDITLEADERII|Líder de los Bandidos de Wycome II
-HODA_UNIT_WYCOMEBANDITLEADERIII|Líder de los Bandidos de Wycome III
-HODA_UNIT_WYCOMEBANDITLEADERIV|Líder de los Bandidos de Wycome IV
+HODA_UNIT_WYCOMEBANDITTHUGI|Matón bandido de Wycome I
+HODA_UNIT_WYCOMEBANDITTHUGII|Matón bandido de Wycome II
+HODA_UNIT_WYCOMEBANDITTHUGIII|Matón bandido de Wycome III
+HODA_UNIT_WYCOMEBANDITTHUGIV|Matón bandido de Wycome IV
+HODA_UNIT_WYCOMEBANDITMAGEI|Mago bandido de Wycome I
+HODA_UNIT_WYCOMEBANDITMAGEII|Mago bandido de Wycome II
+HODA_UNIT_WYCOMEBANDITMAGEIII|Mago bandido de Wycome III
+HODA_UNIT_WYCOMEBANDITMAGEIV|Mago bandido de Wycome IV
+HODA_UNIT_WYCOMEBANDITLEADERI|Líder bandido de Wycome I
+HODA_UNIT_WYCOMEBANDITLEADERII|Líder bandido de Wycome II
+HODA_UNIT_WYCOMEBANDITLEADERIII|Líder bandido de Wycome III
+HODA_UNIT_WYCOMEBANDITLEADERIV|Líder bandido de Wycome IV
 HODA_UNIT_WYCOMEGUARDI|Guardia de Wycome I
 HODA_UNIT_WYCOMEGUARDII|Guardia de Wycome II
 HODA_UNIT_WYCOMEGUARDIII|Guardia de Wycome III
@@ -1573,11 +1573,22 @@ HODA_UNIT_WYCOMEKNIGHTI|Caballero de Wycome I
 HODA_UNIT_WYCOMEKNIGHTII|Caballero de Wycome II
 HODA_UNIT_WYCOMEKNIGHTIII|Caballero de Wycome III
 HODA_UNIT_WYCOMEKNIGHTIV|Caballero de Wycome IV
-HODA_UNIT_WYCOMECOUNCILMANI|Consejero de Wycome I
-HODA_UNIT_WYCOMECOUNCILMANII|Consejero de Wycome II
-HODA_UNIT_WYCOMECOUNCILMANIII|Consejero de Wycome III
-HODA_UNIT_WYCOMECOUNCILMANIV|Consejero de Wycome IV
-HODA_UNIT_WYCOMECOUNCILWOMANI|Consejera de Wycome I
-HODA_UNIT_WYCOMECOUNCILWOMANII|Consejera de Wycome II
-HODA_UNIT_WYCOMECOUNCILWOMANIII|Consejera de Wycome III
-HODA_UNIT_WYCOMECOUNCILWOMANIV|Consejera de Wycome IV
+HODA_UNIT_WYCOMECOUNCILMANI|Regidor de Wycome I
+HODA_UNIT_WYCOMECOUNCILMANII|Regidor de Wycome II
+HODA_UNIT_WYCOMECOUNCILMANIII|Regidor de Wycome III
+HODA_UNIT_WYCOMECOUNCILMANIV|Regidor de Wycome IV
+HODA_UNIT_WYCOMECOUNCILWOMANI|Regidora de Wycome I
+HODA_UNIT_WYCOMECOUNCILWOMANII|Regidora de Wycome II
+HODA_UNIT_WYCOMECOUNCILWOMANIII|Regidora de Wycome III
+HODA_UNIT_WYCOMECOUNCILWOMANIV|Regidora de Wycome IV
+HODA_AURA_WYCOME_GUARD|<color=green>+25% a la Salud de los aliados. Los aliados obtienen una cantidad pequeña de Salud y Fuerza al matar a un enemigo. Los aliados obtienen una pequeña cantidad de Fuerza cuando este héroe recibe un ataque.</color>
+HODA_AURA_WYCOME_KNIGHT|<color=green>Los aliados obtienen: +40% a la Salud y Fuerza (y un +10% adic. para nobleza), +50% resist. a maldecir Fuerza y resist. a 2000 de daño por golpe. Al recibir golpes, los aliados ganan un 20% de Fuerza, y un 100% cuando muere un aliado. Al golpear enemigos, les drena un 2% de Fuerza.</color> <color=red>-35% de resist. a Aturdir, Frenar, drenaje de Fuerza y Maldecir a enemigos.</color>
+HODA_AURA_WYCOME_BANDITLEADER|<color=green>+75% a la Salud, a la Fuerza y a la resistencia a drenaje de Fuerza para los aliados. Los aliados causan un 25% de bonificación de daño contra la nobleza. Otorga a los aliados un 30% a la Salud y un 20% a la Fuerza al recibir un ataque. Drena un 10% de Fuerza de los enemigos cuando este héroe recibe un ataque.</color>
+HODA_AURA_WYCOME_BANDITMAGE|<color=green>+30% de Salud y Fuerza para aliados. +50% de resistencia a Aturdir para aliados. Drena un 15% de Fuerza de todos los enemigos cuando muere un enemigo.</color> <color=red>-10% de poder para los enemigos.</color>
+HODA_ABILITY_DAMAGE_ALL_STUN25_ATTACKED_HEALSMALL_ALL|Ataca a todos los enemigos y tiene un 25% de probabilidad de aturdirlos. Cura un poco a todos los aliados.
+HODA_AURA_WYCOME_COUNCILMAN|<color=green>+25% de Salud y Fuerza de guerreros. +50% de resistencia a Frenar de aliados. +35% de resistencia a Drenaje de fuerza para nobleza. +25% de resistencia a daño. Absorbe daño de área de efecto de los aliados si reciben un ataque.</color> <color=orange>Es más probable que ataque la retaguardia.</color>
+HODA_ATTACK_ROW_SLOW50_ATTACKED_STUN25COLUMN|Ataca a una fila con un 50% de probabilidad de frenar y un 25% de probabilidad de Aturdir a una columna.
+HODA_AURA_WYCOME_BANDITTHUG|<color=green>+50% de resistencia a Frenar para aliados. Sigilo: ataca sin activar los efectos al golpear.</color> <color=orange>Suele atacar la retaguardia.</color>
+HODA_ABILITY_DAMAGE_ROW_SLOW_ATTACKED_MEDIUM_FOLLOWUP10_ASSASSINATE_ATTACKED|Ataca una fila con una probabilidad media de Frenar. 10% de probabilidad de volver a atacar y asesinar un solo objetivo.
+HODA_AURA_WYCOME_WARRIOR|<color=green>+50% a la Salud de aliados. Al recibir ataques, revierte 4% del daño recibido a todos los enemigos. Al morir, drena 25% de Fuerza a los enemigos y cura 75% a los aliados.</color> <color=red>-10% de resistencia a Drenaje de fuerza.</color>
+HODA_AURA_WYCOME_COUNCILWOMAN|<color=green>+50% a la Salud y Fuerza y +25% a todas las resistencias de efectos para los aliados. Los aliados infligen un 15% de bonificación de daño contra infectados. Consigue 15% a la Salud y Fuerza cuando atacan a los aliados.</color> <color=red>-15% de Fuerza para los enemigos.</color>

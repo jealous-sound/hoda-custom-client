@@ -6,10 +6,10 @@ HODA_GAUNTLET_LONELY_PATH_TITLE|Der einsame Pfad
 HODA_GAUNTLET_DESCRIPTION|Nur die Willensstärksten überleben den Spießrutenlauf. Wiederbelebungstränke sind nicht erlaubt! Bei einer Niederlage kannst du es gegen Energie erneut versuchen, doch die Gesundheit der Feinde wird zurückgesetzt.\nBelohnungen gibt es sofort nach jedem Kampf. Zeit ist kostbar ... nutze jede Sekunde!
 HODA_GAUNTLET_EXPIRY_NOTE|* Das Ereignis endet, wenn die Zeit oder die Versuche aufgebraucht sind.
 HODA_GAUNTLET_LOOT_HINT|Gewinne Kämpfe und erhalte Beute!
-HODA_GAUNTLET_CIVIL_WAR_INFO|In Thedas ist ein Bürgerkrieg ausgebrochen. Mensch gegen Elf. Zwerg gegen Qunari. Kreatur gegen Verderbnis. Überstehe alle {0} Runden.
-HODA_GAUNTLET_ORIGINS_INFO|Jede Legende hat einen Anfang. Kehre in die Wälder, Ruinen und Zwergenhallen zurück, in denen sich die Grauen Wächter der Verderbnis entgegenstellten. Überstehe alle {0} Runden.
-HODA_GAUNTLET_METAS_II_INFO|Ein starker Trupp ist nur die halbe Miete. Jeder Feind trägt hier Ausrüstung, und sie wird von Runde zu Runde besser. Wähle deine mit Bedacht. Überstehe alle {0} Runden.
-HODA_GAUNTLET_LONELY_PATH_INFO|Man gibt dem Lavellan-Clan die Schuld an der Seuche in Wycome, und die Soldaten des Herzogs rücken näher. Finde mit der Inquisition die wahren Schuldigen und rette den Clan. Überstehe alle {0} Runden.
+HODA_GAUNTLET_CIVIL_WAR_INFO|In Thedas tobt ein Bürgerkrieg: Menschen gegen Elfen. Zwerge gegen Qunari. Bestien gegen Verderbte. Überstehe 40 Runden, um einen weiteren Tag zu erleben.
+HODA_GAUNTLET_ORIGINS_INFO|Vor langer Zeit, als noch kein Nexus existierte, gab es die Herausforderungsknoten. Jede dieser Herausforderungen spielte auf einer der Hauptquest-Karten und erforderte gewaltige Fähigkeiten. Kehre zu deinen Ursprüngen zurück und stelle dein Können erneut unter Beweis!
+HODA_GAUNTLET_METAS_II_INFO|Die Meta entwickelt sich weiter, wobei sich der Schwerpunkt von den Fähigkeiten der Helden hin zu ihrer Ausrüstung verlagert. Manchmal kann ein einfacher Anhänger den Unterschied zwischen Leben und Tod ausmachen. Stelle dein Können gegen bestens ausgerüstete Gegner auf die Probe und fordere die stärksten Gruppen heraus!
+HODA_GAUNTLET_LONELY_PATH_INFO|Dem Lavellan-Clan droht die Auslöschung, da er für eine in Wycome grassierende Seuche verantwortlich gemacht wird. Während die Spannungen zwischen den Truppen des Herzogs und dem Clan zunehmen, sucht die Inquisition nach der wahren Ursache der Seuche.
 HODA_GAUNTLET_MILESTONES|Belohnungen für das erste Erreichen:
 HODA_GAUNTLET_ROUND_REWARD|Runde {0} - {1}
 HODA_GAUNTLET_GOLD|{0} Gold

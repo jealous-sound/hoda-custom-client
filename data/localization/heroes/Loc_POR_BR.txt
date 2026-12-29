@@ -1549,18 +1549,18 @@ HODA_HERO_STARS_MERGE_COUNT|Fundir {0}/{1}
 HODA_HERO_STARS_HELP_TITLE|Estrelas do herói
 HODA_HERO_STARS_HELP|Cópias extras para a próxima estrela: {0}/{1}\n\nCada cópia fundida dá seu XP e +1 no nível máx. Cópias não contam se estiverem em um esquadrão, em expedição, com equipamento ou melhoradas.
 HODA_HERO_STARS_KEPT|Você não pode sacrificar um herói com estrelas.
-HODA_UNIT_WYCOMEBANDITTHUGI|Capanga dos Bandidos de Wycome I
-HODA_UNIT_WYCOMEBANDITTHUGII|Capanga dos Bandidos de Wycome II
-HODA_UNIT_WYCOMEBANDITTHUGIII|Capanga dos Bandidos de Wycome III
-HODA_UNIT_WYCOMEBANDITTHUGIV|Capanga dos Bandidos de Wycome IV
-HODA_UNIT_WYCOMEBANDITMAGEI|Mago dos Bandidos de Wycome I
-HODA_UNIT_WYCOMEBANDITMAGEII|Mago dos Bandidos de Wycome II
-HODA_UNIT_WYCOMEBANDITMAGEIII|Mago dos Bandidos de Wycome III
-HODA_UNIT_WYCOMEBANDITMAGEIV|Mago dos Bandidos de Wycome IV
-HODA_UNIT_WYCOMEBANDITLEADERI|Líder dos Bandidos de Wycome I
-HODA_UNIT_WYCOMEBANDITLEADERII|Líder dos Bandidos de Wycome II
-HODA_UNIT_WYCOMEBANDITLEADERIII|Líder dos Bandidos de Wycome III
-HODA_UNIT_WYCOMEBANDITLEADERIV|Líder dos Bandidos de Wycome IV
+HODA_UNIT_WYCOMEBANDITTHUGI|Capanga Bandido de Wycome I
+HODA_UNIT_WYCOMEBANDITTHUGII|Capanga Bandido de Wycome II
+HODA_UNIT_WYCOMEBANDITTHUGIII|Capanga Bandido de Wycome III
+HODA_UNIT_WYCOMEBANDITTHUGIV|Capanga Bandido de Wycome IV
+HODA_UNIT_WYCOMEBANDITMAGEI|Mago Bandido de Wycome I
+HODA_UNIT_WYCOMEBANDITMAGEII|Mago Bandido de Wycome II
+HODA_UNIT_WYCOMEBANDITMAGEIII|Mago Bandido de Wycome III
+HODA_UNIT_WYCOMEBANDITMAGEIV|Mago Bandido de Wycome IV
+HODA_UNIT_WYCOMEBANDITLEADERI|Bandido Líder de Wycome I
+HODA_UNIT_WYCOMEBANDITLEADERII|Bandido Líder de Wycome II
+HODA_UNIT_WYCOMEBANDITLEADERIII|Bandido Líder de Wycome III
+HODA_UNIT_WYCOMEBANDITLEADERIV|Bandido Líder de Wycome IV
 HODA_UNIT_WYCOMEGUARDI|Guarda de Wycome I
 HODA_UNIT_WYCOMEGUARDII|Guarda de Wycome II
 HODA_UNIT_WYCOMEGUARDIII|Guarda de Wycome III
@@ -1581,3 +1581,14 @@ HODA_UNIT_WYCOMECOUNCILWOMANI|Conselheira de Wycome I
 HODA_UNIT_WYCOMECOUNCILWOMANII|Conselheira de Wycome II
 HODA_UNIT_WYCOMECOUNCILWOMANIII|Conselheira de Wycome III
 HODA_UNIT_WYCOMECOUNCILWOMANIV|Conselheira de Wycome IV
+HODA_AURA_WYCOME_GUARD|<color=green>+25% de Saúde para Aliados. Aliados ganham uma pequena quantidade de Saúde e Força quando um inimigo é eliminado. Aliados ganham uma pequena quantidade de Força quando este herói é atacado</color>
+HODA_AURA_WYCOME_KNIGHT|<color=green>Aliados recebem: +40% de Saúde e Força (+10% extras para Nobreza), +50% de Resistência à Maldição de Força e resistência a 2000 de dano. Quando atingidos, aliados ganham 20% de Força, 100% com a morte. Quando inimigos são atingidos, drena 2% da Força do inimigo.</color> <color=red>-35% de Resistência a Atordoamento, Retardamento, Drenagem de Força e Maldição para inimigos.</color>
+HODA_AURA_WYCOME_BANDITLEADER|<color=green>+75% de Saúde, Força e resistência a Drenagem de Força para aliados. Aliados causam 25% de Dano Extra contra Nobreza. Concede aos aliados 30% de Saúde e 20% de Força quando atingido. Drena 10% de Força dos inimigos quando este herói é atacado.</color>
+HODA_AURA_WYCOME_BANDITMAGE|<color=green>+30% de Saúde e Força para Aliados. +50% de resistência a atordoamento para aliados. Drena 15% de Força de todos os inimigos quando um inimigo morre.</color> <color=red>-10% de Força para inimigos.</color>
+HODA_ABILITY_DAMAGE_ALL_STUN25_ATTACKED_HEALSMALL_ALL|Ataca todos os inimigos com 25% de chance de atordoar. Cura um pouco todos os aliados.
+HODA_AURA_WYCOME_COUNCILMAN|<color=green>+25% de Saúde e Força para Guerreiros. +50% de Resistência a Retardamento para aliados. +35% de Resistência a Drenagem de Força para a Nobreza. +25% de resistência a Dano. Absorve dano AOE para aliados se sofrer ataque.</color> <color=orange>Mais chances de atacar a fileira de trás.</color>
+HODA_ATTACK_ROW_SLOW50_ATTACKED_STUN25COLUMN|Ataca uma fileira com 50% de chance de Retardar e 25% de chance de Atordoar uma coluna.
+HODA_AURA_WYCOME_BANDITTHUG|<color=green>+50% de Resistência a Retardamento para aliados. Furtividade: Ataca sem desencadear efeitos de golpe.</color> <color=orange>Geralmente ataca a fileira de trás.</color>
+HODA_ABILITY_DAMAGE_ROW_SLOW_ATTACKED_MEDIUM_FOLLOWUP10_ASSASSINATE_ATTACKED|Ataca uma fileira com chance média de retardar. 10% de chance de atacar novamente e assassinar um único alvo.
+HODA_AURA_WYCOME_WARRIOR|<color=green>+50% de Saúde para aliados. Quando atacado, reverte 4% do Dano recebido para todos os inimigos. Ao morrer, drena 25% de Força dos inimigos e cura aliados em 75%</color> <color=red>-10% de resist. à drenagem de Força.</color>
+HODA_AURA_WYCOME_COUNCILWOMAN|<color=green>+50% de Saúde, Força e +25% de resistência a todos os efeitos para aliados. Aliados causam 15% de Dano Extra contra os Da Praga. Ganha 15% de Saúde e Força quando aliados são atacados. </color> <color=red>-15% de Força para inimigos.</color>

@@ -7,21 +7,44 @@
   "stars": 1,
   "groups": [
    "Human",
-   "FreeMarches",
    "Outlaw",
+   "FreeMarches",
    "Rogue"
   ],
   "groups_en": [
    "Humans",
-   "Free Marches",
    "Outlaws",
+   "Free Marches",
    "Rogues"
   ],
   "obtainable": false,
-  "original_rarity": "Legendary"
+  "original_rarity": "Legendary",
+  "speed": "Quick",
+  "specialties": [
+   "ASSASSIN",
+   "STEALTH",
+   "FLANK",
+   "ATTACKROW",
+   "SLOW"
+  ],
+  "ability": {
+   "key": "ABILITY_DAMAGE_ROW_SLOW_ATTACKED_MEDIUM_FOLLOWUP10_ASSASSINATE_ATTACKED",
+   "text": "Attacks a row with a medium chance to slow. 10% chance to attack again and assassinate a single target.",
+   "target": "Row",
+   "mechanics": [
+    "ATTACK",
+    "SLOW",
+    "MULTIATTACK",
+    "ASSASSINATE"
+   ]
+  },
+  "equipped_rune": "aura_wycome_banditthug",
+  "equipped_rune_text": "<color=green>+50% slow resist for allies. Stealth: Attacks without triggering on-hit effects.</color> <color=orange>Usually attacks the back row.</color>",
+  "target_weight": "AURA_VERY_ELUSIVE",
+  "target_weight_text": "<color=orange>Much less likely to be hit.</color>"
  },
  "stat_scale": {
-  "power": 1.0,
-  "health": 2.0
+  "power": 0.91,
+  "health": 1.33
  }
 }

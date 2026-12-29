@@ -1,15 +1,15 @@
 HODA_GAUNTLET_TITLE|De vuurproef
 HODA_GAUNTLET_CIVIL_WAR_TITLE|Burgeroorlog
-HODA_GAUNTLET_ORIGINS_TITLE|Oorsprong
+HODA_GAUNTLET_ORIGINS_TITLE|De Oorsprong
 HODA_GAUNTLET_METAS_II_TITLE|Meta's II
 HODA_GAUNTLET_LONELY_PATH_TITLE|Het eenzame pad
 HODA_GAUNTLET_DESCRIPTION|Alleen wie een ijzeren wil heeft, overleeft de vuurproef. Herrijzenisdranken zijn niet toegestaan! Als je sterft, kun je het tegen energie opnieuw proberen, maar de gezondheid van vijanden wordt hersteld.\nBeloningen krijg je direct na elk gevecht. Tijd is kostbaar... elke seconde telt!
 HODA_GAUNTLET_EXPIRY_NOTE|* Het evenement eindigt als de tijd of de pogingen op zijn.
 HODA_GAUNTLET_LOOT_HINT|Win gevechten voor buit!
-HODA_GAUNTLET_CIVIL_WAR_INFO|In Thedas is een burgeroorlog uitgebroken. Mens tegen elf. Dwerg tegen Qunari. Monster tegen plaag. Overleef alle {0} rondes.
-HODA_GAUNTLET_ORIGINS_INFO|Elke legende heeft een begin. Keer terug naar de bossen, ruïnes en dwergenhallen waar de Grijze Wachters de plaag trotseerden. Overleef alle {0} rondes.
-HODA_GAUNTLET_METAS_II_INFO|Een sterk team is maar het halve werk. Elke vijand draagt hier uitrusting, en die wordt elke ronde beter. Kies de jouwe zorgvuldig. Overleef alle {0} rondes.
-HODA_GAUNTLET_LONELY_PATH_INFO|De Lavellan-clan krijgt de schuld van de ziekte in Wycome, en de soldaten van de hertog komen dichterbij. Vind met de Inquisition de echte daders en red de clan. Overleef alle {0} rondes.
+HODA_GAUNTLET_CIVIL_WAR_INFO|Er is een burgeroorlog uitgebroken in Thedas. Mensen tegen elfen. Dwergen tegen Qunari. Beesten tegen de Plaag. Overleef 40 ronden en haal het einde van de dag.
+HODA_GAUNTLET_ORIGINS_INFO|In de dagen van weleer, voordat er een Nexus was, waren er Uitdagingspunten. Elke uitdaging was uniek voor een van de hoofdmissiekaarten: het was de ultieme test van vaardigheid. Keer terug naar je roots en daag jezelf opnieuw uit!
+HODA_GAUNTLET_METAS_II_INFO|De meta evolueert en de focus verschuift van heldenvaardigheden naar de uitrusting die ze gebruiken. Soms is het verschil tussen leven en dood een eenvoudige ketting. Test je vaardigheid tegen vijanden met uitrustingen en daag de sterkste teams uit!
+HODA_GAUNTLET_LONELY_PATH_INFO|Clan Lavellan wordt ervan beschuldigd een plaag naar het volk van Wycome te hebben meegenomen, en loopt het gevaar te worden weggevaagd door een gevaarlijke politieke samenzwering. De spanningen tussen de strijdkrachten van de hertog en de clan escaleren terwijl de Inquisitie de waarheid achter de plaag probeert te achterhalen.
 HODA_GAUNTLET_MILESTONES|Beloningen voor de eerste keer:
 HODA_GAUNTLET_ROUND_REWARD|Ronde {0} - {1}
 HODA_GAUNTLET_GOLD|{0} goud

@@ -6,10 +6,10 @@ HODA_GAUNTLET_LONELY_PATH_TITLE|Le chemin solitaire
 HODA_GAUNTLET_DESCRIPTION|Seuls les plus déterminés survivent au gantelet. Les potions de résurrection sont interdites ! En cas de défaite, vous pouvez réessayer contre de l'énergie, mais la santé des ennemis est rétablie.\nLes récompenses sont remises juste après chaque combat. Le temps est précieux... chaque seconde compte !
 HODA_GAUNTLET_EXPIRY_NOTE|* L'événement prend fin à l'expiration du temps ou des tentatives.
 HODA_GAUNTLET_LOOT_HINT|Gagnez des combats pour obtenir du butin !
-HODA_GAUNTLET_CIVIL_WAR_INFO|La guerre civile a éclaté en Thédas. Humains contre elfes. Nains contre Qunari. Créatures contre Enclin. Survivez aux {0} manches.
-HODA_GAUNTLET_ORIGINS_INFO|Toute légende a un commencement. Retrouvez les forêts, les ruines et les salles naines où la Garde des ombres a tenu tête à l'Enclin. Survivez aux {0} manches.
-HODA_GAUNTLET_METAS_II_INFO|Une escouade puissante ne suffit pas. Ici, chaque ennemi porte de l'équipement, meilleur à chaque manche. Choisissez le vôtre avec soin. Survivez aux {0} manches.
-HODA_GAUNTLET_LONELY_PATH_INFO|On accuse le clan Lavellan du mal qui ronge Wycome, et les soldats du duc approchent. Avec l'Inquisition, trouvez les vrais coupables et sauvez le clan. Survivez aux {0} manches.
+HODA_GAUNTLET_CIVIL_WAR_INFO|La guerre civile s'est abattue sur Thédas. Hommes contre elfes. Nains contre Qunari. Bêtes contre viciés. Survivez à 40 manches pour avoir la chance de voir à nouveau le jour se lever.
+HODA_GAUNTLET_ORIGINS_INFO|Bien avant l'apparition du Nexus, il y avait des défis. Chaque défi était unique, c'était l'épreuve ultime de chaque carte des quêtes. Faites un bond dans le passé pour tester vos compétences !
+HODA_GAUNTLET_METAS_II_INFO|La Méta évolue pour se recentrer sur l’équipement des héros plutôt que sur leurs capacités. Parfois la vie ne tient qu'à un simple pendentif. Mesurez vos compétences face aux ennemis équipés, et défiez les équipes les plus fortes !
+HODA_GAUNTLET_LONELY_PATH_INFO|Accusé de répandre la peste à Wycome, le clan Lavellan risque d’être balayé par un complot politique machiavélique. Les tensions croissent entre les forces du duc et le clan, tandis que l’Inquisition cherche à découvrir la vérité derrière la peste.
 HODA_GAUNTLET_MILESTONES|Récompenses de première réussite :
 HODA_GAUNTLET_ROUND_REWARD|Manche {0} - {1}
 HODA_GAUNTLET_GOLD|{0} pièces d'or

@@ -1549,10 +1549,10 @@ HODA_HERO_STARS_MERGE_COUNT|Fusionner {0}/{1}
 HODA_HERO_STARS_HELP_TITLE|Étoiles du héros
 HODA_HERO_STARS_HELP|Copies en trop pour la prochaine étoile : {0}/{1}\n\nChaque copie fusionnée donne son XP et +1 niveau max. Les copies ne comptent pas si elles sont dans une équipe, en expédition, équipées ou consolidées.
 HODA_HERO_STARS_KEPT|Vous ne pouvez pas sacrifier un héros étoilé.
-HODA_UNIT_WYCOMEBANDITTHUGI|Brute des bandits de Wycome I
-HODA_UNIT_WYCOMEBANDITTHUGII|Brute des bandits de Wycome II
-HODA_UNIT_WYCOMEBANDITTHUGIII|Brute des bandits de Wycome III
-HODA_UNIT_WYCOMEBANDITTHUGIV|Brute des bandits de Wycome IV
+HODA_UNIT_WYCOMEBANDITTHUGI|Voyou des bandits de Wycome I
+HODA_UNIT_WYCOMEBANDITTHUGII|Voyou des bandits de Wycome II
+HODA_UNIT_WYCOMEBANDITTHUGIII|Voyou des bandits de Wycome III
+HODA_UNIT_WYCOMEBANDITTHUGIV|Voyou des bandits de Wycome IV
 HODA_UNIT_WYCOMEBANDITMAGEI|Mage des bandits de Wycome I
 HODA_UNIT_WYCOMEBANDITMAGEII|Mage des bandits de Wycome II
 HODA_UNIT_WYCOMEBANDITMAGEIII|Mage des bandits de Wycome III
@@ -1581,3 +1581,14 @@ HODA_UNIT_WYCOMECOUNCILWOMANI|Conseillère de Wycome I
 HODA_UNIT_WYCOMECOUNCILWOMANII|Conseillère de Wycome II
 HODA_UNIT_WYCOMECOUNCILWOMANIII|Conseillère de Wycome III
 HODA_UNIT_WYCOMECOUNCILWOMANIV|Conseillère de Wycome IV
+HODA_AURA_WYCOME_GUARD|<color=green>Alliés : Santé +25%. Augmente légèrement la Santé et la Puissance des alliés lorsqu'un ennemi est tué. Augmente légèrement la Puissance des alliés quand ce héros est attaqué.</color>
+HODA_AURA_WYCOME_KNIGHT|<color=green>Alliés : Santé et Puiss. +40% (+10% supp. pour les nobles), rés. aux malédictions de Puiss. +50%, rés. aux 2000 premiers points de dégâts par coup. Puiss. +20% si touché, +100% si mort. Draine 2% de Puiss. aux ennemis touchés.</color> <color=red>Ennemis : rés. aux malédictions, assom., ralentissement et drain de Puiss. -35%.</color>
+HODA_AURA_WYCOME_BANDITLEADER|<color=green>Alliés : Santé, Puissance et résistance au drain de Puissance +75%. Alliés : dégâts bonus contre les nobles +25%. Alliés : Santé +30% et Puissance +20% si touchés. Draine 10% de Puissance aux ennemis quand ce héros est attaqué.</color>
+HODA_AURA_WYCOME_BANDITMAGE|<color=green>Alliés : Santé et Puissance +30%. Résistance à l'assommement +50%. Draine 15% de Puissance à tous les ennemis quand un ennemi meurt.</color> <color=red>Ennemis : Puissance -10%.</color>
+HODA_ABILITY_DAMAGE_ALL_STUN25_ATTACKED_HEALSMALL_ALL|Attaque tous les ennemis avec 25% de chances de les assommer et soigne légèrement tous les alliés.
+HODA_AURA_WYCOME_COUNCILMAN|<color=green>Guerriers : Santé et Puissance +25%. Alliés : résistance au ralentissement +50%. Nobles : résistance au drain de Puissance +35%. Résistance aux dégâts +25%. Absorbe les dégâts de zone des alliés si attaqué aussi.</color> <color=orange>Plus de chances d'attaquer les combattants arrière.</color>
+HODA_ATTACK_ROW_SLOW50_ATTACKED_STUN25COLUMN|Attaque une ligne d'ennemis avec 50% de chances de les ralentir et 25% de chances d'assommer une colonne d'ennemis.
+HODA_AURA_WYCOME_BANDITTHUG|<color=green>Alliés : résistance au ralentissement +50%. Furtivité : attaque sans déclencher d'effets à l'impact.</color> <color=orange>Attaque surtout les combattants arrière.</color>
+HODA_ABILITY_DAMAGE_ROW_SLOW_ATTACKED_MEDIUM_FOLLOWUP10_ASSASSINATE_ATTACKED|Attaque une ligne d'ennemis avec une probabilité modérée de les ralentir. 10% de chances d'attaquer une 2e fois et d'assassiner une cible.
+HODA_AURA_WYCOME_WARRIOR|<color=green>Alliés : Santé +50%. Si touché, renvoie 4% des dégâts reçus vers tous les ennemis. Draine 25% de Puissance aux ennemis et soigne ses alliés à 75% en mourant.</color> <color=red>-10% résistance au drain de Puissance.</color>
+HODA_AURA_WYCOME_COUNCILWOMAN|<color=green>Alliés : Santé et Puissance +50% et toutes les résistances +25%. Alliés : dégâts bonus +15% contre les viciés. Santé et Puissance +15% quand les alliés sont attaqués.</color> <color=red>Ennemis : Puissance -15%.</color>
