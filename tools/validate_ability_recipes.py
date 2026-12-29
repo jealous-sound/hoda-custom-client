@@ -14,7 +14,6 @@ ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "client-additional-data" / "characters.json"
 RECIPES = ROOT / "data" / "ability_recipes.json"
 RECIPE_COUNT = 424
-STUN_CHANCES_READ_FROM_THE_SLOW = {"damage_all_20percent_powergain_50chance_slow_25chance_stun"}
 TARGETS = {"one", "row", "column", "all", "one_ally", "back_row", "any"}
 
 
@@ -177,9 +176,8 @@ for key, recipe in by_key.items():
                 fail(f"{key}: {field} does not preserve advertised {value}%")
 
     require_field(r"\bdrain(?:s|ed|ing)?\s+(\d+)%\s+power", "drain_pct", hits)
-    if key not in STUN_CHANCES_READ_FROM_THE_SLOW:
-        require_field(r"(\d+)%\s+chance[^.%]{0,35}\bto\s+stun", "stun_pct", hits)
-        require_field(r"with\s+(?:a\s+)?(\d+)%\s+chance[^.%]{0,25}\bto\s+stun", "stun_pct", hits)
+    require_field(r"(\d+)%\s+chance[^.%]{0,35}\bto\s+stun", "stun_pct", hits)
+    require_field(r"with\s+(?:a\s+)?(\d+)%\s+chance[^.%]{0,25}\bto\s+stun", "stun_pct", hits)
     require_field(r"(\d+)%\s+chance[^.%]{0,35}\bto\s+slow", "slow_pct", hits)
     require_field(r"with\s+(?:a\s+)?(\d+)%\s+chance[^.%]{0,25}\bto\s+slow", "slow_pct", hits)
     require_field(r"(?:with\s+)?(\d+)%\s+[Ll]evy", "levy_pct", hits)

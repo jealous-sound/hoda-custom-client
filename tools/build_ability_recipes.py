@@ -65,8 +65,8 @@ def _qualitative(text: str, *, chance: bool, default: int) -> int:
 def _chance_for(effect: str, text: str, key: str, default: int = 100) -> int:
     escaped = re.escape(effect)
     patterns = [
-        rf"(\d+)%\s+chance[^.]*?\b{escaped}",
-        rf"with\s+(?:a\s+)?(\d+)%\s+chance[^.]*?\b{escaped}",
+        rf"(\d+)%\s+chance[^.%]*?\b{escaped}",
+        rf"with\s+(?:a\s+)?(\d+)%\s+chance[^.%]*?\b{escaped}",
         rf"chance(?:\s+each)?\s+to\s+{escaped}\w*[^.]*?(\d+)%",
         rf"chance(\d+)[a-z_]*{escaped}",
         rf"{escaped}(?:power|health|p|h)?_?chance_?(\d+)",
@@ -94,7 +94,7 @@ def _amount_for(effect: str, text: str, key: str, default: int) -> int:
     patterns = [
         rf"(\d+)%\s+{escaped}",
         rf"\b{escaped}\w*\s+(\d+)%",
-        rf"(\d+)%[^.]*?\b{escaped}",
+        rf"(\d+)%[^.%]*?\b{escaped}",
         rf"{escaped}(?:power)?_?(\d+)",
         rf"(\d+)(?:pct)?{escaped}",
     ]
@@ -109,7 +109,7 @@ def _proc_chance(effect: str, text: str, key: str) -> int:
     escaped = re.escape(effect)
     return _pct(
         [
-            rf"(\d+)%\s+chance[^.]*?\b{escaped}",
+            rf"(\d+)%\s+chance[^.%]*?\b{escaped}",
             rf"chance(\d+)[a-z_]*{escaped}",
             rf"(\d+)chance[a-z_]*{escaped}",
         ],
@@ -425,7 +425,7 @@ def _generic_recipe(row: dict[str, Any]) -> dict[str, Any]:
         hit["drain_pct"] = _amount_for("drain", text, key, 25 if target == "all" else 50)
         hit["drain_chance"] = _pct(
             [
-                r"(\d+)%\s+chance[^.]*?\bdrain",
+                r"(\d+)%\s+chance[^.%]*?\bdrain",
                 r"chance(\d+)[a-z_]*drain",
                 r"(\d+)chance[a-z_]*drain",
             ],
