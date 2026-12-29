@@ -134,6 +134,7 @@ typedef struct {
     BattleSim sim;
     BpState state;
     float t;
+    float splash_time;
     int action;
     int cur_round;
     int actor_init_class;
@@ -804,6 +805,7 @@ static void BpEnterAction(BattlePlay *bp, Battle *b) {
         BpCleanupStatusFx(b);
         bp->state = BP_END_SPLASH;
         bp->t = 0.0f;
+        bp->splash_time = 0.0f;
         bp->won = bp->sim.player_won;
         BattleAudioResultMusic(b, bp->won);
         return;
@@ -1255,6 +1257,7 @@ void BattlePlayUpdate(BattlePlay *bp, Battle *b, float raw_dt) {
             break;
         case BP_END_SPLASH:
             bp->t += dt;
+            bp->splash_time += dt;
             if (bp->t >= (bp->won ? 2.0f : 5.0f)) {
                 bp->state = BP_SUMMARY;
                 bp->t = 0.0f;
@@ -1262,6 +1265,7 @@ void BattlePlayUpdate(BattlePlay *bp, Battle *b, float raw_dt) {
             break;
         case BP_SUMMARY:
             bp->t += dt;
+            bp->splash_time += dt;
             break;
         default:
             break;

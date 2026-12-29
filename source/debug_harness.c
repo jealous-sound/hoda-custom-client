@@ -542,6 +542,7 @@ static void DebugEnterCampaignBattle(Game *game) {
         if (splash) {
             game->battle_play.won = strncmp(splash, "win", 3) == 0;
             game->battle_play.state = strstr(splash, "summary") ? BP_SUMMARY : BP_END_SPLASH;
+            BattleUiSetNewMapOnWin(&game->battle_ui, EnvFlag("HOD_SPLASH_NEW_MAP"));
         }
     }
     if (EnvFlag("HOD_TACTICAL")) BattleUiSetTactical(&game->battle_ui, &game->battle, true);
