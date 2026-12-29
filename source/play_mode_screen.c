@@ -36,6 +36,10 @@ typedef struct {
     Button local;
     Button online;
     Texture2D notice_frame;
+    Texture2D notice_picture;
+    Texture2D notice_loader;
+    Texture2D notice_bar_track;
+    Texture2D notice_bar_fill;
     Button notice_download;
     Button notice_decline;
     PlayModeNotice notice;
@@ -46,12 +50,13 @@ typedef struct {
 static void PlayModeExpectDownloads(void) {
     LocExpectPreferred();
     PlatformExpectGameFile(ORIGINAL_APK_PATH);
+    PlatformExpectGameFile(LOADING_SCREEN_SPLASH);
 }
 
 static void PlayModeScreenLoad(PlayModeScreen *screen) {
     PlayModeExpectDownloads();
     LocLoadPreferred();
-    screen->splash = LoadingScreenTexture(LOADING_SCREEN_SPLASH);
+    screen->splash = LoadingScreenSplashTexture();
     screen->title_font = LoadGameFont(FNT_COOL);
     screen->menu_font = LoadGameFont(FNT_MENU);
     Texture2D idle = LoadingScreenTexture(PLAY_MODE_BUTTON);
@@ -64,6 +69,12 @@ static void PlayModeScreenLoad(PlayModeScreen *screen) {
         idle, active, LocGet("HODA_PLAY_MODE_ONLINE"), screen->title_font, centre, PLAY_MODE_BUTTON_LABEL_SCALE
     );
     screen->notice_frame = LoadingScreenTexture(PLAY_MODE_NOTICE_FRAME);
+    if (CLIENT_UPDATE_DOWNLOAD_REPLACES_BUILD) {
+        screen->notice_picture = LoadingScreenTexture(CLIENT_INSTALL_PICTURE);
+        screen->notice_loader = LoadingScreenTexture(LOADING_INDICATOR_RING);
+        screen->notice_bar_track = LoadingScreenTexture(CLIENT_INSTALL_BAR_TRACK);
+        screen->notice_bar_fill = LoadingScreenTexture(CLIENT_INSTALL_BAR_FILL);
+    }
     screen->notice_download = ButtonFromTextures(
         idle, active, LocGet("HODA_UPDATE_DOWNLOAD"), screen->title_font, centre, PLAY_MODE_BUTTON_LABEL_SCALE
     );
@@ -84,6 +95,10 @@ static void PlayModeScreenUnload(PlayModeScreen *screen) {
         screen->local.idle,
         screen->local.active,
         screen->notice_frame,
+        screen->notice_picture,
+        screen->notice_loader,
+        screen->notice_bar_track,
+        screen->notice_bar_fill,
         screen->notice_decline.idle,
         screen->notice_decline.active,
     };
@@ -102,7 +117,7 @@ typedef struct {
 
 static void PlayModeDrawBackdrop(Texture2D splash) {
     Rectangle root = UiRoot();
-    UiDrawTexture(splash, root, WHITE);
+    UiDrawTextureCover(splash, root, WHITE);
     Rectangle shade = UiRect(root, 0.0f, 1.0f, 1.0f, PLAY_MODE_SHADE_HEIGHT);
     DrawRectangleGradientV(
         (int)shade.x, (int)shade.y, (int)ceilf(shade.width), (int)ceilf(shade.height), BLANK, PLAY_MODE_SHADE_COLOR
@@ -124,7 +139,7 @@ static void PlayModeDrawHint(Font font, const char *hint, Rectangle button) {
     Rectangle box = {
         button.x, button.y + button.height + gap, button.width, button.height * PLAY_MODE_HINT_HEIGHT_RATIO
     };
-    float size = PLAY_MODE_HINT_FONT_SIZE * ContentCanvasScale();
+    float size = PLAY_MODE_HINT_FONT_SIZE * LoadingCanvasScale();
     MessagePopupDrawText(font, hint, box, size, PLAY_MODE_HINT_COLOR);
 }
 
@@ -143,11 +158,14 @@ static bool PlayModeNoticeRestarts(PlayModeScreen *screen) {
     bool required = screen->notice == PLAY_MODE_NOTICE_UPDATE_REQUIRED;
     ClientInstallPrompt prompt = {
         .frame = screen->notice_frame,
-        .title_font = screen->title_font,
+        .picture = screen->notice_picture,
+        .loader = screen->notice_loader,
+        .bar_track = screen->notice_bar_track,
+        .bar_fill = screen->notice_bar_fill,
         .body_font = screen->menu_font,
         .title = LocGet(required ? "HODA_UPDATE_REQUIRED_TITLE" : "HODA_UPDATE_AVAILABLE_TITLE"),
         .occasion = required ? CLIENT_INSTALL_OCCASION_REQUIRED_FOR_ONLINE : CLIENT_INSTALL_OCCASION_AVAILABLE,
-        .decline_label = LocGet(required ? "MAIN_MESSAGE_DIALOG_OK" : "HODA_UPDATE_LATER"),
+        .decline_label = LocGet("HODA_UPDATE_LATER"),
         .decline = &screen->notice_decline,
         .accept = &screen->notice_download,
     };

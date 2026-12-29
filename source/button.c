@@ -1,5 +1,6 @@
 #define BUTTON_BADGE_MAX 99
 #define BUTTON_LABEL_MAX_WIDTH 0.84f
+#define BUTTON_FALLBACK_ASPECT 3.0f
 
 typedef struct {
     Texture2D idle;
@@ -42,6 +43,10 @@ Button ButtonFromTextures(
         .label_color = (Color){235, 232, 220, 255},
         .click_allow_duplicate = false,
     };
+}
+
+static float ButtonAspect(const Button *button) {
+    return button->idle.height > 0 ? (float)button->idle.width / (float)button->idle.height : BUTTON_FALLBACK_ASPECT;
 }
 
 Button ButtonLoadText(GuiId idle, GuiId active, const char *label, Font font, Vector2 label_anchor, float label_scale) {

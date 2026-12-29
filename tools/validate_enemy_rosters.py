@@ -12,12 +12,13 @@ ENEMY_ROSTERS = (
     ROOT / "data/gauntlet_rosters.json",
 )
 FLAT_RESIST_STAT = "raw_damage_resist"
-EVIDENCED_AUTHENTICITY = "sourced"
+EVIDENCED_AUTHENTICITIES = {"sourced", "level_inferred", "squad_inferred"}
 CLI_DESCRIPTION = (
     "Check that no reconstructed enemy squad fields a hero whose aura resists a flat amount of every hit. 4.4.0 "
     "tuned those auras (1500 to 5000 damage per hit) for fortified late-game power that the reconstructed level "
-    "ladders never reach, so every hit on the heroes they cover lands for 1. Squads marked sourced keep what the "
-    "evidence shows."
+    "ladders never reach, so every hit on the heroes they cover lands for 1. Squads marked sourced, level_inferred "
+    "when only the level is a guess, or squad_inferred when the heroes come from the original loot list of the "
+    "battle, keep what the evidence shows."
 )
 
 
@@ -34,7 +35,7 @@ def problems(document, flat_resist):
     found = []
     for campaign in document.get("campaigns", []):
         for node in campaign.get("nodes", []):
-            if node.get("authenticity") == EVIDENCED_AUTHENTICITY:
+            if node.get("authenticity") in EVIDENCED_AUTHENTICITIES:
                 continue
             for cell in node.get("roster", []):
                 uid = cell.get("id") if cell else None

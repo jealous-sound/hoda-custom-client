@@ -67,6 +67,18 @@ class AppFilesTest(unittest.TestCase):
         self.assertEqual(png_size(WEB_PACKAGING / "icon-180.png"), "180x180")
 
 
+class PagePreviewTest(unittest.TestCase):
+    def test_search_results_and_shared_links_name_and_describe_the_game(self) -> None:
+        shell = (WEB_PACKAGING / "shell.html").read_text()
+        tags = dict(re.findall(r'<meta (?:name|property)="([^"]+)" content="([^"]*)">', shell))
+        title = re.search(r"<title>([^<]+)</title>", shell).group(1)
+        self.assertIn("Heroes of Dragon Age Reborn", title)
+        self.assertEqual(tags["og:title"], title)
+        self.assertIn("HoDA", tags["description"])
+        self.assertEqual(tags["og:description"], tags["description"])
+        self.assertTrue(tags["og:image"].startswith("https://"))
+
+
 def sources_outside_the_window_calling(call: re.Pattern[str]) -> list[str]:
     return sorted(
         path.name

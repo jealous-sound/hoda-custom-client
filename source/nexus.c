@@ -96,9 +96,6 @@
 #define NEXUS_TIMER_HURRY_COLOR ((Color){235, 88, 48, 255})
 #define NEXUS_TIMER_CALM_COLOR ((Color){245, 244, 238, 255})
 #define NEXUS_LOOT_HINT_SIZE 20.0f
-#define NEXUS_WIN_GLOW_ALPHA 0.686f
-#define NEXUS_WIN_GLOW ((Color){246, 216, 111, 255})
-#define NEXUS_GAUNTLET_WIN_GLOW ((Color){70, 112, 255, 255})
 #define NEXUS_GAUNTLET_NODE_TINT ((Color){78, 106, 146, 255})
 #define NEXUS_INFO_BUTTON_SIZE 48.0f
 #define NEXUS_INFO_BUTTON_TOP 34.0f
@@ -138,7 +135,7 @@ typedef struct {
 typedef struct {
     char id[80];
     char difficulty[16];
-    int energy_cost, potion_cost;
+    int energy_cost, node_energy, potion_cost;
     char battle_environment[48];
     char title_key[GAUNTLET_KEY_CAPACITY];
     char scene[GAUNTLET_KEY_CAPACITY];
@@ -165,7 +162,6 @@ typedef struct {
     int reward_hero_count;
     long long duration;
     long long unlock_duration;
-    int node_energy;
     int node_count;
     int difficulty_count;
     NexusDifficulty difficulties[NEXUS_MAX_DIFFICULTIES];
@@ -211,9 +207,9 @@ typedef struct {
     bool dialog_opening_release;
     int revive_ticket;
     float ring_angle;
-    Texture2D lore, progress_bar, energy_plate, energy_flask;
+    Texture2D lore, energy_plate, energy_flask;
     Texture2D gold_icon, xp_icon, potion_icon, coin_icon, reward_tag, divider, timer_plate;
-    Texture2D glow, ring;
+    Texture2D ring;
     CampaignIcons icons, gauntlet_icons;
 
     float scroll_x;
@@ -230,6 +226,7 @@ typedef struct {
 
     bool anim_active;
     float anim_time;
+    Battle *effects;
     int anim_from, anim_to;
     bool anim_flip_sound_played;
     bool anim_sound_played;
@@ -280,11 +277,12 @@ static void NexusNodeListRarities(NexusNode *node, const GauntletNode *loot) {
             node->reward_rarity[node->reward_rarity_count++] = rarity;
 }
 
-static void NexusGauntletMapLoad(NexusDifficulty *d, const GauntletMap *map, int node_energy) {
+static void NexusGauntletMapLoad(NexusDifficulty *d, const GauntletMap *map) {
     StrCopy(d->id, sizeof(d->id), map->id);
     StrCopy(d->title_key, sizeof(d->title_key), map->title_key);
     StrCopy(d->scene, sizeof(d->scene), map->scene);
-    d->energy_cost = node_energy * map->node_count;
+    d->node_energy = map->node_energy;
+    d->energy_cost = map->node_energy * map->node_count;
     d->node_count = map->node_count;
     for (int i = 0; i < map->node_count; i++) {
         const GauntletNode *node = &map->nodes[i];
@@ -304,9 +302,8 @@ static void NexusGauntletLoad(Nexus *n) {
     e->highlight = c->highlight;
     e->max_runs = c->max_runs;
     e->unlock_duration = c->unlock_duration;
-    e->node_energy = c->node_energy;
     e->difficulty_count = c->map_count;
-    for (int i = 0; i < c->map_count; i++) NexusGauntletMapLoad(&e->difficulties[i], &c->maps[i], c->node_energy);
+    for (int i = 0; i < c->map_count; i++) NexusGauntletMapLoad(&e->difficulties[i], &c->maps[i]);
 }
 
 static void NexusGameChangersLoad(Nexus *n, const char *path) {
@@ -367,7 +364,6 @@ void NexusInitialize(Nexus *n, const char *maps_path) {
     n->active_difficulty = -1;
 
     n->lore = GuiTex(GUI_MAP_LORE);
-    n->progress_bar = GuiTex(GUI_MAP_PROGRESS);
     n->energy_plate = GuiTex(GUI_MAP_ENERGY);
     n->energy_flask = GuiTex(GUI_HUD_ENERGY);
     n->gold_icon = GuiTex(GUI_HUD_GOLD);
@@ -377,7 +373,6 @@ void NexusInitialize(Nexus *n, const char *maps_path) {
     n->reward_tag = GuiTex(GUI_MAP_REWARD_TAG);
     n->divider = GuiTex(GUI_NEXUS_DIVIDER);
     n->timer_plate = GuiTex(GUI_NEXUS_TIMER_PLATE);
-    n->glow = GuiTex(GUI_NODE_UNLOCK_GLOW);
     n->ring = GuiTex(GUI_NODE_SELECT_RING);
     n->icons.energy = GuiTex(GUI_MAP_ENERGY);
     n->icons.locked = GuiTex(GUI_NODE_LOCKED);
@@ -924,7 +919,7 @@ bool NexusEnterMap(Nexus *n, Player *player, int event, int difficulty) {
 int NexusSelectedEnergyCost(const Nexus *n, const Player *player) {
     const NexusDifficulty *d = NexusActiveDifficulty(n);
     if (!d) return 0;
-    if (NexusEventIsGauntlet(n->active_event)) return n->gauntlet.node_energy;
+    if (NexusEventIsGauntlet(n->active_event)) return d->node_energy;
     const PlayerNexusRun *run = &player->nexus_run;
     if (n->selected_node != 0) return 0;
     return run->nodes[0].losses > 0 ? 0 : d->energy_cost;
@@ -1137,19 +1132,6 @@ typedef struct {
     int count;
 } NexusPreviews;
 
-static Texture2D NexusRarityPortrait(int rarity) {
-    static const GuiId portraits[] = {
-        GUI_STORE_UNIT_RARITY_COMMON,
-        GUI_STORE_UNIT_RARITY_UNCOMMON,
-        GUI_STORE_UNIT_RARITY_RARE,
-        GUI_STORE_UNIT_RARITY_EPIC,
-        GUI_STORE_UNIT_RARITY_LEGENDARY,
-    };
-    int last = (int)(sizeof(portraits) / sizeof(portraits[0])) - 1;
-    int index = rarity - RARITY_COMMON;
-    return GuiTex(portraits[index < 0 ? 0 : index > last ? last : index]);
-}
-
 static void NexusPreviewsAdd(NexusPreviews *previews, Texture2D texture, int count) {
     if (previews->count == NEXUS_PREVIEW_CAPACITY) return;
     previews->textures[previews->count] = texture;
@@ -1163,7 +1145,7 @@ static NexusPreviews NexusNodeChancePreviews(const Nexus *n, const NexusNode *no
         int rarity = node->reward_rarity[i];
         if (rarity < RARITY_COMMON || rarity > RARITY_MYTHIC || listed[rarity]) continue;
         listed[rarity] = true;
-        NexusPreviewsAdd(&previews, NexusRarityPortrait(rarity), 0);
+        NexusPreviewsAdd(&previews, HeroRarityTile(rarity), 0);
     }
     if (previews.count > 0 && node->potion_reward > 0) NexusPreviewsAdd(&previews, n->potion_icon, 0);
     return previews;
@@ -1173,7 +1155,7 @@ static NexusPreviews NexusEscrowUnitPreviews(const PlayerNexusRun *run) {
     NexusPreviews previews = {0};
     for (int rarity = RARITY_COMMON; rarity <= RARITY_MYTHIC; rarity++)
         if (run->escrow_units[rarity] > 0)
-            NexusPreviewsAdd(&previews, NexusRarityPortrait(rarity), run->escrow_units[rarity]);
+            NexusPreviewsAdd(&previews, HeroRarityTile(rarity), run->escrow_units[rarity]);
     return previews;
 }
 
@@ -1230,7 +1212,7 @@ static void NexusDrawLootFlight(const Nexus *n, const PlayerNexusRun *run, Recta
                   : flyer->kind == NEXUS_LOOT_POTIONS ? rows.potions
                                                       : rows.gold;
         if (t < 0.0f || t > flyer->duration || row < 0) continue;
-        Texture2D icon = flyer->kind == NEXUS_LOOT_HEROES    ? NexusRarityPortrait(flyer->rarity)
+        Texture2D icon = flyer->kind == NEXUS_LOOT_HEROES    ? HeroRarityTile(flyer->rarity)
                          : flyer->kind == NEXUS_LOOT_POTIONS ? n->potion_icon
                                                              : n->coin_icon;
         Rectangle target = gold_to_hud ? NexusHudGoldRect() : NexusLootIconRect(lore, row, rows.rows);
@@ -1721,21 +1703,19 @@ NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
     NexusBackgroundDrawRange(&n->bg, -1.0e9f, plane_y);
 
     Color node_tint = gauntlet ? NEXUS_GAUNTLET_NODE_TINT : e->highlight;
-    Color win_glow = gauntlet ? NEXUS_GAUNTLET_WIN_GLOW : NEXUS_WIN_GLOW;
     Vector2 node_screen[NEXUS_MAP_NODE_CAPACITY] = {0};
     Vector3 node_world[NEXUS_MAP_NODE_CAPACITY] = {0};
     for (int i = 0; i < d->node_count; i++) {
         const NexusNode *node = &d->nodes[i];
         int step_for_state = current_step;
-        float flip = 1.0f, pulse = -1.0f;
+        float flip = 1.0f, phase = -1.0f;
         if (n->anim_active && i == n->anim_from) {
-            flip = NexusFlipScale(n->anim_time);
-            pulse = n->anim_time;
-            if (n->anim_time < 0.5f) step_for_state = n->anim_from + 1;
-        } else if (n->anim_active && i == n->anim_to && n->anim_to != n->anim_from) {
-            float phase = n->anim_time - 2.0f;
+            phase = n->anim_time;
             flip = NexusFlipScale(phase);
-            pulse = phase;
+            if (phase < 0.5f) step_for_state = n->anim_from + 1;
+        } else if (n->anim_active && i == n->anim_to && n->anim_to != n->anim_from) {
+            phase = n->anim_time - 2.0f;
+            flip = NexusFlipScale(phase);
             if (phase < 0.5f) step_for_state = n->anim_from + 1;
         }
 
@@ -1747,14 +1727,7 @@ NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
         node_world[i] = world;
         node_screen[i] = NexusBackgroundNodeScreen(&n->bg, world);
 
-        if (pulse >= 0.0f && pulse <= 1.0f) {
-            float glow = sinf(pulse * PI);
-            float size = half_z * (1.0f + 0.8f * glow);
-            BeginBlendMode(BLEND_ADDITIVE);
-            NexusDrawNodeQuad(n->glow, world, size, size, Fade(win_glow, NEXUS_WIN_GLOW_ALPHA * glow));
-            rlDrawRenderBatchActive();
-            EndBlendMode();
-        }
+        if (MapNodeTransitionStarts(phase, dt)) BattleFxBurst(n->effects, MAP_NODE_TRANSITION_FX, world);
         if (i == n->selected_node && !n->final_complete) {
             float ring_scale = NEXUS_RING_HALF_SIZE * scale;
             float ring_z = node->boss ? NEXUS_RING_BOSS_OFFSET_Z : NEXUS_RING_OFFSET_Z;
@@ -1779,6 +1752,7 @@ NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
     NexusBackgroundDrawRange(&n->bg, plane_y, 1.0e9f);
     rlEnableDepthTest();
     EndMode3D();
+    BattleFxPlayOnCamera(n->effects, n->bg.cam, dt);
 
     UiFrameBegin();
 
@@ -1806,8 +1780,8 @@ NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
         }
     }
 
-    if (e->node_energy > 0 && !n->final_complete)
-        NexusDrawEnergyBanner(n, node_world[current_step - 1], unit, e->node_energy);
+    if (d->node_energy > 0 && !n->final_complete)
+        NexusDrawEnergyBanner(n, node_world[current_step - 1], unit, d->node_energy);
     else if (d->energy_cost > 0 && !run->committed)
         NexusDrawEnergyBanner(n, node_world[0], unit, d->energy_cost);
 
@@ -1844,8 +1818,8 @@ NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
     }
     {
         Rectangle bar = {lore.x + 2.0f, lore.y + 84.0f, 364, 64};
-        UiDrawTexture(n->progress_bar, bar, WHITE);
         int completed = NexusRunFinished(d, run) ? d->node_count : current_step - 1;
+        MapProgressBarDraw(bar, MapProgressDone(completed, d->node_count));
         char label[64];
         LocFormat2(
             label,

@@ -4,28 +4,33 @@
 #define TUTORIAL_TEXT_KEY_CAPACITY 64
 #define TUTORIAL_MAP_ID_CAPACITY 32
 #define TUTORIAL_REQUEST_CAPACITY 4
-#define TUTORIAL_TAP_GRACE_SECONDS 0.35f
 #define TUTORIAL_DESIGN_WIDTH 1280.0f
-#define TUTORIAL_TEXT_SIZE 25.0f
-#define TUTORIAL_TEXT_MIN_SIZE 16.0f
-#define TUTORIAL_TEXT_COLOR ((Color){240, 236, 222, 255})
-#define TUTORIAL_ARROW_SIZE 110.0f
-#define TUTORIAL_ARROW_BOB 14.0f
-#define TUTORIAL_UNIT_ARROW_SIZE 64.0f
-#define TUTORIAL_SMALL_ARROW_POINTS_DOWN 90.0f
-#define TUTORIAL_HAND_SIZE 160.0f
-#define TUTORIAL_GLOW_COLOR ((Color){255, 196, 64, 255})
-#define TUTORIAL_GLOW_THICKNESS 5.0f
-#define TUTORIAL_SCRIM_COLOR ((Color){0, 0, 0, 150})
-#define FTUE_GLOW_PULSE_DURATION 0.75f
-#define FTUE_GLOW_MIN_OPACITY 0.25f
-#define ARROW_DRAG_TIMER_SCALE 1.5f
-#define GUIDE_FADE_IN_DURATION 1.0f
+#define TUTORIAL_TEXT_MIN_SIZE 14.0f
+#define TUTORIAL_TEXT_COLOR WHITE
+#define TUTORIAL_TEXT_PADDING 18.0f
+#define TUTORIAL_SCRIM_OPACITY 0.7f
+#define TUTORIAL_DIM_DURATION 3.0f
+#define TUTORIAL_ARROW_SIZE 144.0f
+#define TUTORIAL_ARROW_BLINK_SPEED 3.0f
+#define TUTORIAL_ARROW_POINTS_DOWN 0.0f
+#define TUTORIAL_ARROW_POINTS_RIGHT (-90.0f)
+#define TUTORIAL_ARROW_POINTS_UP 180.0f
+#define TUTORIAL_NEXT_ARROW_SIZE 82.08f
+#define TUTORIAL_HAND_SIZE 216.0f
+#define TUTORIAL_HAND_FINGERTIP ((Vector2){0.41f, 0.15f})
+#define TUTORIAL_DRAG_SPEED 1.5f
+#define TUTORIAL_GLOW_PULSE_DURATION 0.75f
+#define TUTORIAL_GLOW_MIN_OPACITY 0.25f
+#define TUTORIAL_UNIT_AURA_INTERVAL 1.0f
+#define GUIDE_FADE_IN_DELAY 0.5f
+#define GUIDE_FADE_IN_DURATION 0.5f
+#define GUIDE_SLIDE_IN_DELAY 1.0f
 #define GUIDE_SLIDE_IN_DURATION 0.25f
+#define GUIDE_SLIDE_IN_OFFSET 1.9f
 #define GUIDE_LABEL_X_WITH_GUIDE_ON_LEFT 0.8f
 #define GUIDE_LABEL_X_WITH_GUIDE_ON_RIGHT 0.1f
-#define TUTORIAL_SIDE_TEXT_PADDING 18.0f
-#define TUTORIAL_TEXT_MIN_COLUMN 200.0f
+#define GUIDE_CONTINUE_LABEL_SIZE 19.8f
+#define GUIDE_CONTINUE_LABEL_COLOR ((Color){230, 230, 230, 255})
 
 typedef enum { TUTORIAL_FUNNEL_MAIN, TUTORIAL_FUNNEL_CONSUME, TUTORIAL_FUNNEL_COUNT } TutorialFunnel;
 
@@ -110,6 +115,7 @@ typedef struct {
     Rarity drag_rarity;
     bool drag_giant;
     bool highlight_required;
+    bool continue_button;
     TutorialAction action;
     bool award_giant;
     bool hold_battle;
@@ -169,10 +175,11 @@ typedef struct {
     bool entered;
     bool visible;
     float visible_time;
+    bool guide_kept;
+    bool dim_kept;
     float time;
     bool press_armed;
     bool button_window_open;
-    Rectangle button_window;
     int pending_pack;
     TutorialRequest requests[TUTORIAL_REQUEST_CAPACITY];
     int request_count;
@@ -359,6 +366,7 @@ static TutorialStep TutorialParseStep(const cJSON *json) {
     step.drag_rarity = TUTORIAL_LOOKUP(TUTORIAL_RARITY_NAMES, JsonStr(json, "drag_unit_rarity"), TUTORIAL_NO_RARITY);
     step.drag_giant = !strcmp(JsonStr(json, "drag_item"), "GiantUnit");
     step.highlight_required = JsonBool(json, "highlight_required");
+    step.continue_button = JsonBool(json, "continue_button");
     step.action = TUTORIAL_LOOKUP(TUTORIAL_ACTION_NAMES, JsonStr(json, "special_action"), TUTORIAL_ACTION_UNSUPPORTED);
     step.award_giant = JsonBool(json, "award_giant");
     step.hold_battle = JsonBool(json, "hold_battle");
@@ -460,7 +468,21 @@ bool TutorialTakeRequest(Tutorial *t, TutorialRequest *out) {
     return true;
 }
 
-static void TutorialBeginStep(Tutorial *t) {
+static bool TutorialKeepsGuide(const TutorialStep *previous, const TutorialStep *step) {
+    if (!previous || !previous->text[0] || step->event != TUTORIAL_EVENT_NONE) return false;
+    bool same_guide = previous->guide_on_left == step->guide_on_left && previous->guide_size == step->guide_size &&
+                      previous->guide_mood == step->guide_mood;
+    return same_guide && (step->signal == TUTORIAL_SIGNAL_ANY || step->signal == previous->signal);
+}
+
+static bool TutorialShowsScrim(const TutorialStep *step) {
+    return step->highlight == TUTORIAL_ANCHOR_NONE && step->text_bar == TUTORIAL_TEXT_TOP;
+}
+
+static void TutorialBeginStep(Tutorial *t, const TutorialStep *previous) {
+    const TutorialStep *step = TutorialCurrent(t);
+    t->guide_kept = step && TutorialKeepsGuide(previous, step);
+    t->dim_kept = previous && previous->text_bar == TUTORIAL_TEXT_TOP;
     t->event_seen = false;
     t->entered = false;
     t->visible = false;
@@ -473,7 +495,7 @@ static void TutorialStartFunnel(Tutorial *t, TutorialFunnel funnel, int index) {
     t->active = true;
     t->funnel = funnel;
     t->index = index;
-    TutorialBeginStep(t);
+    TutorialBeginStep(t, NULL);
 }
 
 void TutorialResumeMain(Tutorial *t, const PlayerTutorial *state) {
@@ -585,7 +607,7 @@ static void TutorialAdvance(Tutorial *t, Player *player) {
         return;
     }
     t->index++;
-    TutorialBeginStep(t);
+    TutorialBeginStep(t, left);
     TutorialUpdateRestorePoint(t, player);
 }
 
@@ -632,15 +654,53 @@ static void TutorialTakeEvents(Tutorial *t, const TutorialStep *step) {
         if (step->event != TUTORIAL_EVENT_NONE && TutorialEventUndoneBy(step->event) == event) {
             t->event_seen = false;
             t->visible_time = 0.0f;
+            t->guide_kept = false;
             t->press_armed = false;
         }
     }
     tutorial_hooks.event_count = 0;
 }
 
+static float TutorialEaseOutExpo(float t) {
+    return t >= 1.0f ? 1.0f : 1.0f - powf(2.0f, -10.0f * fmaxf(t, 0.0f));
+}
+
+static float TutorialEaseOutCirc(float t) {
+    float left = 1.0f - Clamp(t, 0.0f, 1.0f);
+    return sqrtf(1.0f - left * left);
+}
+
+static float TutorialIntroDuration(const Tutorial *t, const TutorialStep *step) {
+    bool slides_in = step->text[0] && !t->guide_kept;
+    return slides_in ? GUIDE_SLIDE_IN_DELAY + GUIDE_SLIDE_IN_DURATION : 0.0f;
+}
+
+static float TutorialDimOpacity(const Tutorial *t) {
+    return TUTORIAL_SCRIM_OPACITY * (t->dim_kept ? 1.0f : TutorialEaseOutExpo(t->visible_time / TUTORIAL_DIM_DURATION));
+}
+
+static float TutorialGlowOpacity(float time) {
+    float phase = fmodf(time / TUTORIAL_GLOW_PULSE_DURATION, 2.0f);
+    float eased = TutorialEaseOutExpo(phase < 1.0f ? phase : 2.0f - phase);
+    return Lerp(TUTORIAL_GLOW_MIN_OPACITY, TUTORIAL_SCRIM_OPACITY, eased);
+}
+
+static float TutorialArrowOpacity(float time) {
+    return 0.5f + 0.5f * sinf(time * TUTORIAL_ARROW_BLINK_SPEED);
+}
+
+static float TutorialDragProgress(float time) {
+    float angle = fmodf(time * TUTORIAL_DRAG_SPEED, PI) - PI * 0.5f;
+    return 0.5f + 0.5f * sinf(angle);
+}
+
 static void TutorialPublishHooks(const Tutorial *t, const TutorialStep *step, bool drag_phase) {
+    bool shown = step && t->visible;
     tutorial_hooks.running = t->active;
-    tutorial_hooks.required = step && t->visible && step->highlight_required ? step->highlight : TUTORIAL_ANCHOR_NONE;
+    tutorial_hooks.required = shown && step->highlight_required ? step->highlight : TUTORIAL_ANCHOR_NONE;
+    tutorial_hooks.spotlight = shown ? step->highlight : TUTORIAL_ANCHOR_NONE;
+    tutorial_hooks.dim_opacity = shown ? TutorialDimOpacity(t) : 0.0f;
+    tutorial_hooks.glow_opacity = shown ? TutorialGlowOpacity(t->visible_time) : 0.0f;
     tutorial_hooks.hidden = step ? step->hidden : TUTORIAL_ANCHOR_NONE;
     tutorial_hooks.drag_rarity = drag_phase ? step->drag_rarity : TUTORIAL_NO_RARITY;
     tutorial_hooks.drag_giant = drag_phase && step->drag_giant;
@@ -660,11 +720,20 @@ static bool TutorialSideBar(TutorialTextBar bar) {
     return bar == TUTORIAL_TEXT_LEFT || bar == TUTORIAL_TEXT_RIGHT;
 }
 
-static Rectangle TutorialGuideRect(const TutorialStep *step) {
-    static const float sizes[] = {360.0f, 433.0f, 504.0f};
-    float size = sizes[TutorialSideBar(step->text_bar) ? TUTORIAL_GUIDE_SMALL : step->guide_size];
-    float y = UiHeight() - size;
-    return step->guide_on_left ? (Rectangle){0.0f, y, size, size} : (Rectangle){UiWidth() - size, y, size, size};
+static Rectangle TutorialGuideArea(const Tutorial *t, const TutorialStep *step) {
+    float size = UiHeight(), slack = UiWidth() - size;
+    float slide =
+        t->guide_kept ? 1.0f : TutorialEaseOutCirc((t->visible_time - GUIDE_SLIDE_IN_DELAY) / GUIDE_SLIDE_IN_DURATION);
+    float from = step->guide_on_left ? -GUIDE_SLIDE_IN_OFFSET : GUIDE_SLIDE_IN_OFFSET;
+    float to = step->guide_on_left ? 0.0f : 1.0f;
+    return (Rectangle){slack * Lerp(from, to, slide), 0.0f, size, size};
+}
+
+static Rectangle TutorialGuideRect(const TutorialStep *step, Rectangle area) {
+    static const float sizes[] = {0.5f, 0.6f, 0.7f};
+    float size = area.height * sizes[step->guide_size];
+    float x = step->guide_on_left ? area.x : area.x + area.width - size;
+    return (Rectangle){x, area.y + area.height - size, size, size};
 }
 
 static GuiId TutorialGuideTexture(TutorialGuideMood mood) {
@@ -674,57 +743,103 @@ static GuiId TutorialGuideTexture(TutorialGuideMood mood) {
     return textures[mood];
 }
 
+static float TutorialSpeechOpacity(const Tutorial *t) {
+    if (t->guide_kept) return 1.0f;
+    float elapsed = t->visible_time - GUIDE_FADE_IN_DELAY;
+    return elapsed <= 0.0f ? 0.0f : TutorialEaseOutExpo(elapsed / GUIDE_FADE_IN_DURATION);
+}
+
+static bool TutorialTextShown(const Tutorial *t) {
+    return t->guide_kept || t->visible_time >= GUIDE_SLIDE_IN_DELAY;
+}
+
+static void TutorialDrawContinue(const TutorialStep *step, Rectangle area, float opacity) {
+    if (!step->continue_button) return;
+    Rectangle button = HudFitRect(area, step->guide_on_left ? 0.01f : 0.99f, 0.99f, 1.0f, 0.1f, 3.5f);
+    UiDrawTexture(GuiTex(GUI_BTN_GREY), button, Fade(WHITE, opacity));
+    Font font = GuiFont(FNT_COOL);
+    const char *text = LocGet("CONTINUE_BUTTON_1");
+    float size = UiFitTextSize(font, text, GUIDE_CONTINUE_LABEL_SIZE, 1.0f, button.width);
+    UiDrawTextCentered(font, text, button, size, Fade(GUIDE_CONTINUE_LABEL_COLOR, opacity));
+}
+
 static void TutorialDrawGuide(const Tutorial *t, const TutorialStep *step) {
-    Rectangle dst = TutorialGuideRect(step);
-    float slide = Clamp(t->visible_time / GUIDE_SLIDE_IN_DURATION, 0.0f, 1.0f);
-    float offscreen = (1.0f - slide) * dst.width * (step->guide_on_left ? -1.0f : 1.0f);
-    dst.x += offscreen;
+    Rectangle area = TutorialGuideArea(t, step);
+    float opacity = TutorialSpeechOpacity(t);
     Texture2D texture = GuiTex(TutorialGuideTexture(step->guide_mood));
     float src_width = step->guide_on_left ? (float)texture.width : -(float)texture.width;
     Rectangle src = {0.0f, 0.0f, src_width, (float)texture.height};
-    DrawTexturePro(texture, src, dst, (Vector2){0.0f, 0.0f}, 0.0f, Fade(WHITE, slide));
+    DrawTexturePro(texture, src, TutorialGuideRect(step, area), (Vector2){0.0f, 0.0f}, 0.0f, Fade(WHITE, opacity));
+    TutorialDrawContinue(step, area, opacity);
 }
 
 typedef struct {
     Rectangle background;
+    float rotation;
     Rectangle label;
+    float text_size;
 } TutorialTextLayout;
 
-static Rectangle TutorialSlideLabel(Rectangle label, bool guide_on_left) {
-    float anchor = guide_on_left ? GUIDE_LABEL_X_WITH_GUIDE_ON_LEFT : GUIDE_LABEL_X_WITH_GUIDE_ON_RIGHT;
-    label.x = (UiWidth() - label.width) * anchor;
-    return label;
+static Rectangle TutorialTextLock(Rectangle bar, float aspect) {
+    return HudFitRect(bar, 0.5f, 0.5f, 1.0f, 0.95f, aspect);
 }
 
-static TutorialTextLayout TutorialTextBarLayout(TutorialTextBar bar) {
+static TutorialTextLayout TutorialTextBarLayout(TutorialTextBar bar, bool guide_on_left) {
     float stretch = TutorialWidthOffset();
+    float label_x = guide_on_left ? GUIDE_LABEL_X_WITH_GUIDE_ON_LEFT : GUIDE_LABEL_X_WITH_GUIDE_ON_RIGHT;
     switch (bar) {
         case TUTORIAL_TEXT_LEFT:
             return (TutorialTextLayout){
-                TutorialDesignRect(-304.0f, 126.0f, 936.0f, 468.0f, 0.0f),
-                TutorialDesignRect(28.0f, 29.0f, 319.0f, 577.0f, 0.0f)
+                .background = TutorialDesignRect(-304.0f, 126.0f, 936.0f, 468.0f, 0.0f),
+                .rotation = 90.0f,
+                .label = TutorialDesignRect(28.0f, 29.0f, 319.0f, 577.0f, 0.0f),
+                .text_size = 23.0f,
             };
         case TUTORIAL_TEXT_RIGHT:
             return (TutorialTextLayout){
-                TutorialDesignRect(650.0f, 126.0f, 936.0f, 468.0f, 1.0f),
-                TutorialDesignRect(934.0f, 29.0f, 319.0f, 577.0f, 1.0f)
+                .background = TutorialDesignRect(650.0f, 126.0f, 936.0f, 468.0f, 1.0f),
+                .rotation = 90.0f,
+                .label = TutorialDesignRect(934.0f, 29.0f, 319.0f, 577.0f, 1.0f),
+                .text_size = 26.0f,
             };
         case TUTORIAL_TEXT_BOTTOM:
             return (TutorialTextLayout){
-                (Rectangle){-9.0f, 488.0f, 1299.0f + stretch, 433.0f},
-                TutorialDesignRect(424.0f, 520.0f, 433.0f, 206.0f, 0.5f)
+                .background = {-9.0f, 488.0f, 1299.0f + stretch, 433.0f},
+                .label = HudFitRect(
+                    TutorialTextLock((Rectangle){0.0f, 489.6f, UiWidth(), 432.0f}, 1.4f),
+                    label_x,
+                    0.1f,
+                    0.75f,
+                    0.5f,
+                    0.0f
+                ),
+                .text_size = 23.6f,
             };
         case TUTORIAL_TEXT_TOP:
         default:
             return (TutorialTextLayout){
-                (Rectangle){-9.0f, 58.0f, 1299.0f + stretch, 433.0f},
-                TutorialDesignRect(443.0f, 53.0f, 528.0f, 330.0f, 0.5f)
+                .background = {-9.0f, 58.0f, 1299.0f + stretch, 433.0f},
+                .label = HudFitRect(
+                    TutorialTextLock((Rectangle){0.0f, 57.6f, UiWidth(), 432.0f}, 1.6f),
+                    label_x,
+                    -0.2f,
+                    0.8f,
+                    0.8f,
+                    0.0f
+                ),
+                .text_size = 29.5f,
             };
     }
 }
 
-static float TutorialFitTextSize(Font font, const char *text, Rectangle area) {
-    float size = TUTORIAL_TEXT_SIZE;
+static Rectangle TutorialNextArrowRect(TutorialTextBar bar) {
+    Rectangle lock = bar == TUTORIAL_TEXT_BOTTOM ? TutorialTextLock((Rectangle){0.0f, 489.6f, UiWidth(), 432.0f}, 1.4f)
+                                                 : TutorialTextLock((Rectangle){0.0f, 57.6f, UiWidth(), 432.0f}, 1.6f);
+    return bar == TUTORIAL_TEXT_BOTTOM ? HudFitRect(lock, 1.1f, 0.2f, 1.0f, 0.2f, 1.0f)
+                                       : HudFitRect(lock, 1.0f, 0.8f, 1.0f, 0.2f, 1.0f);
+}
+
+static float TutorialFitTextSize(Font font, const char *text, Rectangle area, float size) {
     while (size > TUTORIAL_TEXT_MIN_SIZE &&
            HeroesRichLayout(font, text, area, size, TUTORIAL_TEXT_COLOR, false) > area.height)
         size -= 1.0f;
@@ -757,26 +872,9 @@ static Rectangle TutorialIconRect(const TutorialStep *step) {
     return TutorialDesignRect(r.x, r.y, r.width, r.height, layout->side);
 }
 
-static void TutorialDrawIconAt(const TutorialStep *step, Rectangle rect) {
+static void TutorialDrawIconAt(const TutorialStep *step, Rectangle rect, float opacity) {
     if (step->icon == TUTORIAL_ICON_NONE) return;
-    UiDrawTexture(GuiTex(TUTORIAL_ICON_LAYOUTS[step->icon].texture), rect, WHITE);
-}
-
-static Rectangle TutorialSideColumn(const TutorialStep *step, const TutorialTextLayout *layout) {
-    float top = layout->background.y + TUTORIAL_SIDE_TEXT_PADDING;
-    float height = layout->background.height - TUTORIAL_SIDE_TEXT_PADDING * 2.0f;
-    bool on_left = step->text_bar == TUTORIAL_TEXT_LEFT;
-    if (step->guide_on_left != on_left) return (Rectangle){layout->label.x, top, layout->label.width, height};
-    Rectangle guide = TutorialGuideRect(step);
-    float left = on_left ? guide.x + guide.width : fmaxf(layout->background.x, 0.0f);
-    float right = on_left ? layout->background.x + layout->background.width : guide.x;
-    left += TUTORIAL_SIDE_TEXT_PADDING;
-    right -= TUTORIAL_SIDE_TEXT_PADDING;
-    return (Rectangle){left, top, fmaxf(right - left, TUTORIAL_TEXT_MIN_SIZE), height};
-}
-
-static bool TutorialIconInColumn(Rectangle icon, Rectangle column) {
-    return icon.width > 0.0f && icon.x < column.x + column.width && icon.x + icon.width > column.x;
+    UiDrawTexture(GuiTex(TUTORIAL_ICON_LAYOUTS[step->icon].texture), rect, Fade(WHITE, opacity));
 }
 
 static float TutorialTextHeight(Font font, const char *text, Rectangle area, float size) {
@@ -784,91 +882,94 @@ static float TutorialTextHeight(Font font, const char *text, Rectangle area, flo
            size * (HEROES_RICH_LINE_HEIGHT - 1.0f);
 }
 
-static Rectangle TutorialAboveGuide(const TutorialStep *step, const TutorialTextLayout *layout) {
-    float left = fmaxf(layout->background.x, 0.0f) + TUTORIAL_SIDE_TEXT_PADDING;
-    float right = fminf(layout->background.x + layout->background.width, UiWidth()) - TUTORIAL_SIDE_TEXT_PADDING;
-    float top = layout->background.y + TUTORIAL_SIDE_TEXT_PADDING;
-    float bottom = TutorialGuideRect(step).y - TUTORIAL_SIDE_TEXT_PADDING;
-    return (Rectangle){
-        left, top, fmaxf(right - left, TUTORIAL_TEXT_MIN_SIZE), fmaxf(bottom - top, TUTORIAL_TEXT_MIN_SIZE)
-    };
-}
-
 static Rectangle TutorialTextBeside(Rectangle area, const Rectangle *avoid) {
     if (!avoid || !CheckCollisionRecs(area, *avoid)) return area;
     float left = area.x, right = area.x + area.width;
     if (avoid->x > left)
-        right = fminf(right, avoid->x - TUTORIAL_SIDE_TEXT_PADDING);
+        right = fminf(right, avoid->x - TUTORIAL_TEXT_PADDING);
     else
-        left = fmaxf(left, avoid->x + avoid->width + TUTORIAL_SIDE_TEXT_PADDING);
+        left = fmaxf(left, avoid->x + avoid->width + TUTORIAL_TEXT_PADDING);
     area.x = left;
     area.width = fmaxf(right - left, TUTORIAL_TEXT_MIN_SIZE);
     return area;
 }
 
+static Rectangle TutorialTextArea(const TutorialStep *step, const TutorialTextLayout *layout, Rectangle icon) {
+    Rectangle area = layout->label;
+    if (!TutorialSideBar(step->text_bar)) return area;
+    Rectangle settled = {0.0f, 0.0f, UiHeight(), UiHeight()};
+    float bottom = TutorialGuideRect(step, settled).y;
+    if (icon.height > 0.0f) bottom = fminf(bottom, icon.y);
+    area.height = fmaxf(bottom - area.y, TUTORIAL_TEXT_MIN_SIZE);
+    return area;
+}
+
+static void TutorialDrawTextBackground(const TutorialTextLayout *layout, float opacity) {
+    Texture2D texture = GuiTex(GUI_FTUE_CONTAINER);
+    Rectangle bar = layout->background;
+    Vector2 pivot = {bar.width * 0.5f, bar.height * 0.5f};
+    DrawTexturePro(
+        texture,
+        (Rectangle){0.0f, 0.0f, (float)texture.width, (float)texture.height},
+        (Rectangle){bar.x + pivot.x, bar.y + pivot.y, bar.width, bar.height},
+        pivot,
+        layout->rotation,
+        Fade(WHITE, opacity)
+    );
+}
+
 static void TutorialDrawText(const Tutorial *t, const TutorialStep *step, const Rectangle *avoid) {
-    float alpha = Clamp(t->visible_time / GUIDE_FADE_IN_DURATION * 2.0f, 0.0f, 1.0f);
-    TutorialTextLayout layout = TutorialTextBarLayout(step->text_bar);
-    UiDrawTexture(GuiTex(GUI_FTUE_CONTAINER), layout.background, Fade(WHITE, alpha));
+    float opacity = TutorialSpeechOpacity(t);
+    TutorialTextLayout layout = TutorialTextBarLayout(step->text_bar, step->guide_on_left);
+    TutorialDrawTextBackground(&layout, opacity);
+    Rectangle icon = TutorialIconRect(step);
+    TutorialDrawIconAt(step, icon, opacity);
+    if (step->highlight == TUTORIAL_ANCHOR_NONE && !TutorialSideBar(step->text_bar))
+        UiDrawTexture(GuiTex(GUI_FTUE_ARROW_SMALL), TutorialNextArrowRect(step->text_bar), Fade(WHITE, opacity));
+    if (!TutorialTextShown(t)) return;
     Font font = GuiFont(FNT_MENU);
     const char *text = LocGet(step->text);
-    Rectangle icon = TutorialIconRect(step);
-    Rectangle area = TutorialSideBar(step->text_bar) ? TutorialSideColumn(step, &layout)
-                                                     : TutorialSlideLabel(layout.label, step->guide_on_left);
-    area = TutorialTextBeside(area, avoid);
-    if (TutorialSideBar(step->text_bar) && area.width < TUTORIAL_TEXT_MIN_COLUMN)
-        area = TutorialTextBeside(TutorialAboveGuide(step, &layout), avoid);
-    bool stacked = TutorialSideBar(step->text_bar) && TutorialIconInColumn(icon, area);
-    float reserved = stacked ? icon.height + TUTORIAL_SIDE_TEXT_PADDING : 0.0f;
-    Rectangle fit = {area.x, area.y, area.width, fmaxf(area.height - reserved, TUTORIAL_TEXT_MIN_SIZE)};
-    float size = TutorialFitTextSize(font, text, fit);
-    float height = TutorialTextHeight(font, text, fit, size);
-    Rectangle text_rect = area;
-    text_rect.y += (area.height - height - reserved) * 0.5f;
-    HeroesDrawRich(font, text, text_rect, size, Fade(TUTORIAL_TEXT_COLOR, alpha));
-    if (stacked) {
-        icon.x = area.x + (area.width - icon.width) * 0.5f;
-        icon.y = text_rect.y + height + TUTORIAL_SIDE_TEXT_PADDING;
-    }
-    TutorialDrawIconAt(step, icon);
+    Rectangle area = TutorialTextBeside(TutorialTextArea(step, &layout, icon), avoid);
+    float size = TutorialFitTextSize(font, text, area, layout.text_size);
+    if (!TutorialSideBar(step->text_bar)) area.y += (area.height - TutorialTextHeight(font, text, area, size)) * 0.5f;
+    HeroesDrawRich(font, text, area, size, Fade(TUTORIAL_TEXT_COLOR, opacity));
 }
 
-static void TutorialDrawGlow(const Tutorial *t, Rectangle rect) {
-    float phase = 0.5f + 0.5f * sinf(t->time * PI / FTUE_GLOW_PULSE_DURATION);
-    float opacity = FTUE_GLOW_MIN_OPACITY + (1.0f - FTUE_GLOW_MIN_OPACITY) * phase;
-    Rectangle ring = {rect.x - 4.0f, rect.y - 4.0f, rect.width + 8.0f, rect.height + 8.0f};
-    DrawRectangleLinesEx(ring, TUTORIAL_GLOW_THICKNESS, Fade(TUTORIAL_GLOW_COLOR, opacity));
+static bool TutorialDimsHud(TutorialAnchor highlight) {
+    return highlight == TUTORIAL_ANCHOR_MAP_ENTER || highlight == TUTORIAL_ANCHOR_STORE_SOLDIER_CARD ||
+           highlight == TUTORIAL_ANCHOR_STORE_CHAMPION_CARD || highlight == TUTORIAL_ANCHOR_PACK_RUNE;
 }
 
-static void TutorialDrawArrowAt(Vector2 tip, float rotation, float size, GuiId texture) {
-    Texture2D arrow = GuiTex(texture);
+static void TutorialDrawHudGlow(TutorialAnchor highlight) {
+    if (highlight != TUTORIAL_ANCHOR_HUD_ENERGY && highlight != TUTORIAL_ANCHOR_HUD_STAMINA) return;
+    TutorialDrawGlow(GUI_FTUE_GLOW_RESOURCE, HudResourceRect(highlight == TUTORIAL_ANCHOR_HUD_STAMINA));
+}
+
+static void TutorialDrawArrowAt(Vector2 tip, float rotation, float opacity) {
+    Texture2D arrow = GuiTex(GUI_FTUE_ARROW);
     Rectangle src = {0.0f, 0.0f, (float)arrow.width, (float)arrow.height};
-    DrawTexturePro(arrow, src, (Rectangle){tip.x, tip.y, size, size}, (Vector2){size * 0.5f, size}, rotation, WHITE);
+    Rectangle dst = {tip.x, tip.y, TUTORIAL_ARROW_SIZE, TUTORIAL_ARROW_SIZE};
+    Vector2 origin = {TUTORIAL_ARROW_SIZE * 0.5f, TUTORIAL_ARROW_SIZE};
+    DrawTexturePro(arrow, src, dst, origin, rotation, Fade(WHITE, opacity));
 }
 
 static void TutorialDrawArrow(const Tutorial *t, Rectangle rect, TutorialArrow direction) {
     if (direction == TUTORIAL_ARROW_HIDDEN) return;
-    float bob = TUTORIAL_ARROW_BOB * (0.5f + 0.5f * sinf(t->time * 2.0f * PI / (FTUE_GLOW_PULSE_DURATION * 2.0f)));
+    float opacity = TutorialArrowOpacity(t->visible_time);
     Vector2 center = {rect.x + rect.width * 0.5f, rect.y + rect.height * 0.5f};
-    if (direction == TUTORIAL_ARROW_UP) {
-        TutorialDrawArrowAt(
-            (Vector2){center.x, rect.y + rect.height + bob}, 180.0f, TUTORIAL_ARROW_SIZE, GUI_FTUE_ARROW
-        );
-    } else if (direction == TUTORIAL_ARROW_RIGHT) {
-        TutorialDrawArrowAt((Vector2){rect.x - bob, center.y}, -90.0f, TUTORIAL_ARROW_SIZE, GUI_FTUE_ARROW);
-    } else {
-        Vector2 tip = {center.x, rect.y - bob};
-        if (tip.y < TUTORIAL_ARROW_SIZE) {
-            TutorialDrawArrowAt(
-                (Vector2){center.x, rect.y + rect.height + bob}, 180.0f, TUTORIAL_ARROW_SIZE, GUI_FTUE_ARROW
-            );
-            return;
-        }
-        TutorialDrawArrowAt(tip, 0.0f, TUTORIAL_ARROW_SIZE, GUI_FTUE_ARROW);
-    }
+    Vector2 below = {center.x, rect.y + rect.height};
+    bool fits_above = rect.y >= TUTORIAL_ARROW_SIZE;
+    if (direction == TUTORIAL_ARROW_RIGHT)
+        TutorialDrawArrowAt((Vector2){rect.x, center.y}, TUTORIAL_ARROW_POINTS_RIGHT, opacity);
+    else if (direction == TUTORIAL_ARROW_UP || !fits_above)
+        TutorialDrawArrowAt(below, TUTORIAL_ARROW_POINTS_UP, opacity);
+    else
+        TutorialDrawArrowAt((Vector2){center.x, rect.y}, TUTORIAL_ARROW_POINTS_DOWN, opacity);
 }
 
-static bool TutorialUnitMarked(const TutorialStep *step, const TutorialFrame *frame, bool enemy, int slot) {
+bool TutorialMarksUnit(const Tutorial *t, const TutorialFrame *frame, bool enemy, int slot) {
+    const TutorialStep *step = TutorialCurrent(t);
+    if (!step || !t->visible) return false;
     if (!enemy && (!frame->squad || PlayerSquadUnitAt(frame->squad, frame->squad->current_squad, slot) < 0))
         return false;
     switch (step->highlight_units) {
@@ -899,37 +1000,15 @@ static bool TutorialUnitMarked(const TutorialStep *step, const TutorialFrame *fr
     }
 }
 
-static void TutorialDrawUnitMarkers(const Tutorial *t, const TutorialStep *step, const TutorialFrame *frame) {
-    if (step->highlight_units == TUTORIAL_UNITS_NONE) return;
-    float bob = TUTORIAL_ARROW_BOB * 0.5f * (0.5f + 0.5f * sinf(t->time * PI / FTUE_GLOW_PULSE_DURATION));
-    for (int side = 0; side < 2; side++) {
-        for (int slot = 0; slot < SQUAD_SLOT_COUNT; slot++) {
-            if (!TutorialUnitMarked(step, frame, side == 1, slot)) continue;
-            Rectangle unit;
-            TutorialAnchor anchor = (side == 0 ? TUTORIAL_ANCHOR_PLAYER_UNIT_0 : TUTORIAL_ANCHOR_ENEMY_UNIT_0) + slot;
-            if (!TutorialAnchorRect(anchor, &unit)) continue;
-            Vector2 tip = {unit.x + unit.width * 0.5f, unit.y - bob};
-            TutorialDrawArrowAt(tip, TUTORIAL_SMALL_ARROW_POINTS_DOWN, TUTORIAL_UNIT_ARROW_SIZE, GUI_FTUE_ARROW_SMALL);
-        }
-    }
-}
-
 static void TutorialDrawDragHand(const Tutorial *t, TutorialAnchor from, TutorialAnchor to) {
     Rectangle source, target;
     if (!TutorialAnchorRect(from, &source) || !TutorialAnchorRect(to, &target)) return;
-    float progress = fmodf(t->time / ARROW_DRAG_TIMER_SCALE, 1.0f);
-    float eased = progress < 0.8f ? progress / 0.8f : 1.0f;
     Vector2 a = {source.x + source.width * 0.5f, source.y + source.height * 0.5f};
     Vector2 b = {target.x + target.width * 0.5f, target.y + target.height * 0.5f};
-    Vector2 at = Vector2Lerp(a, b, eased * eased * (3.0f - 2.0f * eased));
-    float alpha = progress < 0.8f ? 1.0f : 1.0f - (progress - 0.8f) / 0.2f;
-    UiDrawTexture(
-        GuiTex(GUI_FTUE_HAND),
-        (Rectangle){
-            at.x - TUTORIAL_HAND_SIZE * 0.25f, at.y - TUTORIAL_HAND_SIZE * 0.1f, TUTORIAL_HAND_SIZE, TUTORIAL_HAND_SIZE
-        },
-        Fade(WHITE, alpha)
-    );
+    Vector2 at = Vector2Lerp(a, b, TutorialDragProgress(t->time));
+    Vector2 fingertip = Vector2Scale(TUTORIAL_HAND_FINGERTIP, TUTORIAL_HAND_SIZE);
+    Rectangle hand = {at.x - fingertip.x, at.y - fingertip.y, TUTORIAL_HAND_SIZE, TUTORIAL_HAND_SIZE};
+    UiDrawTexture(GuiTex(GUI_FTUE_HAND), hand, WHITE);
 }
 
 static bool TutorialTapped(Tutorial *t, Rectangle area) {
@@ -948,8 +1027,6 @@ static void TutorialDrawSpeech(const Tutorial *t, const TutorialStep *step, cons
 }
 
 static void TutorialDrawSpeechAround(const Tutorial *t, const TutorialStep *step, Rectangle hole) {
-    float margin = TUTORIAL_GLOW_THICKNESS + 4.0f;
-    hole = (Rectangle){hole.x - margin, hole.y - margin, hole.width + margin * 2.0f, hole.height + margin * 2.0f};
     float w = UiWidth(), h = UiHeight(), scale = UiScale();
     Rectangle strips[] = {
         {0.0f, 0.0f, w, hole.y},
@@ -974,7 +1051,7 @@ static void TutorialDrawSpeechAround(const Tutorial *t, const TutorialStep *step
 void TutorialDraw(Tutorial *t, Player *player, const TutorialFrame *frame, float dt) {
     t->time += dt;
     const TutorialStep *step = TutorialCurrent(t);
-    if (step && t->button_window_open && TutorialTapped(t, t->button_window)) {
+    if (step && t->button_window_open && TutorialTapped(t, UiRoot())) {
         TutorialAdvance(t, player);
         step = TutorialCurrent(t);
     }
@@ -1017,22 +1094,22 @@ void TutorialDraw(Tutorial *t, Player *player, const TutorialFrame *frame, float
 
     Rectangle target = {0};
     bool has_target = TutorialAnchorRect(step->highlight, &target);
-    bool scrim = step->highlight == TUTORIAL_ANCHOR_NONE && step->text_bar == TUTORIAL_TEXT_TOP;
-    if (scrim) DrawRectangleRec(UiRoot(), TUTORIAL_SCRIM_COLOR);
-    TutorialDrawUnitMarkers(t, step, frame);
+    if (TutorialShowsScrim(step)) DrawRectangleRec(UiRoot(), Fade(BLACK, TUTORIAL_SCRIM_OPACITY));
+    if (TutorialDimsHud(step->highlight)) HudDrawDim(TutorialDimOpacity(t));
+    TutorialDrawHudGlow(step->highlight);
     bool pressable = has_target && step->highlight_required;
-    if (has_target && !pressable) TutorialDrawGlow(t, target);
     if (step->text[0] && pressable)
         TutorialDrawSpeechAround(t, step, target);
     else if (step->text[0])
         TutorialDrawSpeech(t, step, NULL);
-    if (pressable) TutorialDrawGlow(t, target);
-    if (has_target) TutorialDrawArrow(t, target, step->arrow);
-    bool settled = t->visible_time >= TUTORIAL_TAP_GRACE_SECONDS;
+    bool settled = t->visible_time >= TutorialIntroDuration(t, step);
+    if (has_target && settled) TutorialDrawArrow(t, target, step->arrow);
     if (step->highlight_required) {
         t->button_window_open = settled && has_target;
-        t->button_window = target;
-        UiSetInputWindow(has_target, t->button_window_open ? target : (Rectangle){0});
+        if (t->button_window_open)
+            UiAimInputAt(target);
+        else
+            UiSetInputWindow(has_target, (Rectangle){0});
         return;
     }
     UiSetInputWindow(true, (Rectangle){0});

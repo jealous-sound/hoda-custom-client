@@ -3,9 +3,11 @@
 #define GAUNTLET_SCENES_PATH "data/gauntlet_scenes.json"
 #define GAUNTLET_CHARACTERS_PATH HOD_CACHE "characters.json"
 #define GAUNTLET_VERSION 1
+#define GAUNTLET_MAPS_EVERY_CLIENT_READS "maps"
+#define GAUNTLET_MAPS_ADDED_LATER "later_maps"
 #define GAUNTLET_MAX_HERO_BANDS 4
 #define GAUNTLET_NODE_HERO_CAPACITY 12
-#define GAUNTLET_NODE_GEAR_CAPACITY 8
+#define GAUNTLET_NODE_ITEM_CAPACITY 12
 #define GAUNTLET_KEY_CAPACITY 64
 #define GAUNTLET_REWARD_HERO_CAPACITY 4
 #define GAUNTLET_ENVIRONMENT_CAPACITY 48
@@ -23,8 +25,8 @@ typedef struct {
     int gold, xp, first_clear_xp;
     GauntletLoot heroes[GAUNTLET_NODE_HERO_CAPACITY];
     int hero_count;
-    GauntletLoot gear[GAUNTLET_NODE_GEAR_CAPACITY];
-    int gear_count;
+    GauntletLoot items[GAUNTLET_NODE_ITEM_CAPACITY];
+    int item_count;
     PvpReward first_clear;
 } GauntletNode;
 
@@ -38,6 +40,7 @@ typedef struct {
     char title_key[GAUNTLET_KEY_CAPACITY];
     char info_key[GAUNTLET_KEY_CAPACITY];
     char scene[GAUNTLET_KEY_CAPACITY];
+    int node_energy;
     int gear_chance_pct, tome_chance_pct;
     GauntletHeroBand hero_bands[GAUNTLET_MAX_HERO_BANDS];
     int hero_band_count;
@@ -58,7 +61,6 @@ typedef struct {
     Color highlight;
     int max_runs;
     long long unlock_duration;
-    int node_energy;
     int gear_weights[RARITY_MYTHIC];
     GauntletMap maps[GAUNTLET_MAX_MAPS];
     int map_count;
@@ -71,7 +73,7 @@ typedef enum {
 
 typedef struct {
     const PvpPrize *hero;
-    const PvpPrize *gear;
+    const PvpPrize *item;
     const PvpPrize *tome;
 } GauntletDrops;
 
@@ -110,6 +112,25 @@ static bool GauntletGearParse(const cJSON *id, GauntletLoot *loot) {
     return true;
 }
 
+static bool GauntletRuneParse(const cJSON *id, GauntletLoot *loot) {
+    const char *name = cJSON_GetStringValue(id);
+    const RuneDef *def = name ? RuneDefAt(RuneDefIndex(name)) : NULL;
+    if (!def) return false;
+    loot->rarity = def->rarity > RARITY_MYTHIC ? RARITY_MYTHIC : def->rarity;
+    loot->prize = (PvpPrize){.kind = PVP_PRIZE_RUNE, .count = 1, .index = RuneDefIndex(name)};
+    StrCopy(loot->prize.id, sizeof(loot->prize.id), name);
+    return true;
+}
+
+static bool GauntletItemsParse(const cJSON *ids, bool (*parse)(const cJSON *, GauntletLoot *), GauntletNode *node) {
+    const cJSON *id = NULL;
+    cJSON_ArrayForEach(id, ids) {
+        if (node->item_count == GAUNTLET_NODE_ITEM_CAPACITY || !parse(id, &node->items[node->item_count++]))
+            return false;
+    }
+    return true;
+}
+
 static bool GauntletNodeParse(const cJSON *json, const cJSON *characters, int step, GauntletNode *node) {
     *node = (GauntletNode){
         .x = JsonFloat(json, "x"),
@@ -126,12 +147,10 @@ static bool GauntletNodeParse(const cJSON *json, const cJSON *characters, int st
             !GauntletHeroParse(item, characters, &node->heroes[node->hero_count++]))
             return false;
     }
-    cJSON_ArrayForEach(item, cJSON_GetObjectItemCaseSensitive(json, "gear")) {
-        if (node->gear_count == GAUNTLET_NODE_GEAR_CAPACITY ||
-            !GauntletGearParse(item, &node->gear[node->gear_count++]))
-            return false;
-    }
-    return JsonInt(json, "step") == step && node->hero_count > 0 && node->gear_count > 0;
+    return JsonInt(json, "step") == step && node->hero_count > 0 &&
+           GauntletItemsParse(cJSON_GetObjectItemCaseSensitive(json, "gear"), GauntletGearParse, node) &&
+           GauntletItemsParse(cJSON_GetObjectItemCaseSensitive(json, "runes"), GauntletRuneParse, node) &&
+           node->item_count > 0;
 }
 
 static bool GauntletRewardHeroesParse(const PvpReward *reward, const cJSON *characters, GauntletMap *map) {
@@ -146,11 +165,12 @@ static bool GauntletRewardHeroesParse(const PvpReward *reward, const cJSON *char
     return true;
 }
 
-static bool GauntletMapParse(const cJSON *json, const cJSON *characters, GauntletMap *map) {
+static bool GauntletMapParse(const cJSON *json, const cJSON *characters, int event_node_energy, GauntletMap *map) {
     StrCopy(map->id, sizeof(map->id), JsonStr(json, "id"));
     StrCopy(map->title_key, sizeof(map->title_key), JsonStr(json, "title_key"));
     StrCopy(map->info_key, sizeof(map->info_key), JsonStr(json, "info_key"));
     StrCopy(map->scene, sizeof(map->scene), JsonStr(json, "scene"));
+    map->node_energy = cJSON_HasObjectItem(json, "node_energy") ? JsonInt(json, "node_energy") : event_node_energy;
     map->gear_chance_pct = JsonInt(json, "gear_chance_pct");
     map->tome_chance_pct = JsonInt(json, "tome_chance_pct");
     const cJSON *item = NULL;
@@ -166,7 +186,7 @@ static bool GauntletMapParse(const cJSON *json, const cJSON *characters, Gauntle
         if (!GauntletNodeParse(item, characters, map->node_count, node)) return false;
         if (!GauntletRewardHeroesParse(&node->first_clear, characters, map)) return false;
     }
-    return map->id[0] && map->hero_band_count > 0 && map->reward_hero_count > 0;
+    return map->id[0] && map->node_energy >= 0 && map->hero_band_count > 0 && map->reward_hero_count > 0;
 }
 
 static Color GauntletColorParse(const cJSON *json) {
@@ -179,6 +199,18 @@ static Color GauntletColorParse(const cJSON *json) {
     };
 }
 
+static bool GauntletMapsParse(const cJSON *maps, const cJSON *characters, int event_node_energy, GauntletCatalog *c) {
+    const cJSON *map = NULL;
+    cJSON_ArrayForEach(map, maps) {
+        if (c->map_count == GAUNTLET_MAX_MAPS ||
+            !GauntletMapParse(map, characters, event_node_energy, &c->maps[c->map_count++])) {
+            TraceLog(LOG_WARNING, "Gauntlet: map %s is not usable", JsonStr(map, "id"));
+            return false;
+        }
+    }
+    return true;
+}
+
 static bool GauntletCatalogParse(const cJSON *root, const cJSON *characters, GauntletCatalog *c) {
     const cJSON *event = cJSON_GetObjectItemCaseSensitive(root, "event");
     StrCopy(c->event_id, sizeof(c->event_id), JsonStr(event, "id"));
@@ -188,17 +220,16 @@ static bool GauntletCatalogParse(const cJSON *root, const cJSON *characters, Gau
     c->highlight = GauntletColorParse(cJSON_GetObjectItemCaseSensitive(event, "highlight_color"));
     c->max_runs = JsonInt(event, "max_runs");
     c->unlock_duration = JsonInt(event, "unlock_duration");
-    c->node_energy = JsonInt(event, "node_energy");
+    int node_energy = JsonInt(event, "node_energy");
     if (!GauntletWeightsParse(cJSON_GetObjectItemCaseSensitive(root, "gear_rarity_weights"), c->gear_weights))
         return false;
-    const cJSON *map = NULL;
-    cJSON_ArrayForEach(map, cJSON_GetObjectItemCaseSensitive(root, "maps")) {
-        if (c->map_count == GAUNTLET_MAX_MAPS || !GauntletMapParse(map, characters, &c->maps[c->map_count++])) {
-            TraceLog(LOG_WARNING, "Gauntlet: map %s is not usable", JsonStr(map, "id"));
-            return false;
-        }
-    }
-    return c->map_count > 0 && c->max_runs > 0 && c->unlock_duration > 0 && c->node_energy >= 0;
+    return GauntletMapsParse(
+               cJSON_GetObjectItemCaseSensitive(root, GAUNTLET_MAPS_ADDED_LATER), characters, node_energy, c
+           ) &&
+           GauntletMapsParse(
+               cJSON_GetObjectItemCaseSensitive(root, GAUNTLET_MAPS_EVERY_CLIENT_READS), characters, node_energy, c
+           ) &&
+           c->map_count > 0 && c->max_runs > 0 && c->unlock_duration > 0;
 }
 
 bool GauntletCatalogLoad(const char *path, const char *characters_path) {
@@ -211,6 +242,7 @@ bool GauntletCatalogLoad(const char *path, const char *characters_path) {
     bool ok = JsonInt(root, "version") == GAUNTLET_VERSION;
     if (ok) {
         GearCatalogEnsure();
+        RuneCatalogEnsure();
         cJSON *catalog = CharacterCatalogAddCustomHeroes(JsonLoadFile(characters_path));
         ok = GauntletCatalogParse(root, cJSON_GetObjectItemCaseSensitive(catalog, "characters"), c);
         cJSON_Delete(catalog);
@@ -311,7 +343,7 @@ GauntletDrops GauntletRoll(const GauntletMap *map, int step, uint32_t *rng) {
         .hero = GauntletPick(node->heroes, node->hero_count, GauntletHeroWeightsAt(map, step), rng),
     };
     if (StoreRngRange(rng, GAUNTLET_PERCENT) < map->gear_chance_pct)
-        drops.gear = GauntletPick(node->gear, node->gear_count, gauntlet_catalog.gear_weights, rng);
+        drops.item = GauntletPick(node->items, node->item_count, gauntlet_catalog.gear_weights, rng);
     if (StoreRngRange(rng, GAUNTLET_PERCENT) < map->tome_chance_pct) drops.tome = &GAUNTLET_TOME;
     return drops;
 }
@@ -323,7 +355,7 @@ static void GauntletPayoutPush(PvpPayout *payout, const PvpPrize *prize) {
 PvpPayout GauntletPayoutOf(const GauntletNode *node, GauntletDrops drops, bool first_clear) {
     PvpPayout payout = {0};
     GauntletPayoutPush(&payout, drops.hero);
-    GauntletPayoutPush(&payout, drops.gear);
+    GauntletPayoutPush(&payout, drops.item);
     GauntletPayoutPush(&payout, drops.tome);
     if (first_clear) PvpPayoutAdd(&payout, &node->first_clear);
     return payout;
@@ -338,9 +370,9 @@ static int GauntletFirstClearCount(const GauntletNode *node, PvpPrizeKind kind, 
     return count;
 }
 
-static const PvpPrize *GauntletLootFind(const GauntletLoot *loot, int count, const char *id) {
+static const PvpPrize *GauntletLootFind(const GauntletLoot *loot, int count, PvpPrizeKind kind, const char *id) {
     for (int i = 0; id && i < count; i++)
-        if (!strcmp(loot[i].prize.id, id)) return &loot[i].prize;
+        if (loot[i].prize.kind == kind && !strcmp(loot[i].prize.id, id)) return &loot[i].prize;
     return NULL;
 }
 
@@ -352,8 +384,8 @@ static const PvpPrize *GauntletReplyDrop(
     const GauntletNode *node, const cJSON *granted, const char *list, PvpPrizeKind kind, bool first_clear
 ) {
     bool hero = kind == PVP_PRIZE_UNIT;
-    const GauntletLoot *loot = hero ? node->heroes : node->gear;
-    int count = hero ? node->hero_count : node->gear_count;
+    const GauntletLoot *loot = hero ? node->heroes : node->items;
+    int count = hero ? node->hero_count : node->item_count;
     const cJSON *items = cJSON_GetObjectItemCaseSensitive(granted, list);
     for (int i = 0; i < cJSON_GetArraySize(items); i++) {
         const char *id = GauntletReplyId(cJSON_GetArrayItem(items, i));
@@ -361,7 +393,7 @@ static const PvpPrize *GauntletReplyDrop(
         for (int earlier = 0; earlier < i; earlier++)
             seen += !strcmp(GauntletReplyId(cJSON_GetArrayItem(items, earlier)), id);
         if (first_clear && seen < GauntletFirstClearCount(node, kind, id)) continue;
-        const PvpPrize *prize = GauntletLootFind(loot, count, id);
+        const PvpPrize *prize = GauntletLootFind(loot, count, kind, id);
         if (prize) return prize;
     }
     return NULL;
@@ -374,8 +406,9 @@ PvpPayout GauntletPayoutFromReply(const GauntletNode *node, const cJSON *reply) 
     bool first_clear = JsonBool(result, "first_win");
     GauntletDrops drops = {
         .hero = GauntletReplyDrop(node, granted, "heroes", PVP_PRIZE_UNIT, first_clear),
-        .gear = GauntletReplyDrop(node, granted, "gear", PVP_PRIZE_GEAR, first_clear),
+        .item = GauntletReplyDrop(node, granted, "gear", PVP_PRIZE_GEAR, first_clear),
     };
+    if (!drops.item) drops.item = GauntletReplyDrop(node, granted, "runes", PVP_PRIZE_RUNE, first_clear);
     int first_tomes = first_clear ? GauntletFirstClearCount(node, PVP_PRIZE_TOME, NULL) : 0;
     if (JsonInt(granted, "tomes") > first_tomes) drops.tome = &GAUNTLET_TOME;
     return GauntletPayoutOf(node, drops, first_clear);

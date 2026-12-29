@@ -1549,3 +1549,46 @@ HODA_HERO_STARS_MERGE_COUNT|Verschmelzen {0}/{1}
 HODA_HERO_STARS_HELP_TITLE|Heldensterne
 HODA_HERO_STARS_HELP|Überzählige Kopien für den nächsten Stern: {0}/{1}\n\nJede verschmolzene Kopie gibt ihre EP und +1 max. Level. Kopien zählen nicht, solange sie in einer Gruppe oder auf einer Expedition sind, Ausrüstung tragen oder erhöht sind.
 HODA_HERO_STARS_KEPT|Du kannst keinen Helden mit Sternen opfern.
+HODA_UNIT_WYCOMEBANDITTHUGI|Wycomer Banditenschläger I
+HODA_UNIT_WYCOMEBANDITTHUGII|Wycomer Banditenschläger II
+HODA_UNIT_WYCOMEBANDITTHUGIII|Wycomer Banditenschläger III
+HODA_UNIT_WYCOMEBANDITTHUGIV|Wycomer Banditenschläger IV
+HODA_UNIT_WYCOMEBANDITMAGEI|Wycomer Banditenmagier I
+HODA_UNIT_WYCOMEBANDITMAGEII|Wycomer Banditenmagier II
+HODA_UNIT_WYCOMEBANDITMAGEIII|Wycomer Banditenmagier III
+HODA_UNIT_WYCOMEBANDITMAGEIV|Wycomer Banditenmagier IV
+HODA_UNIT_WYCOMEBANDITLEADERI|Wycomer Banditenanführer I
+HODA_UNIT_WYCOMEBANDITLEADERII|Wycomer Banditenanführer II
+HODA_UNIT_WYCOMEBANDITLEADERIII|Wycomer Banditenanführer III
+HODA_UNIT_WYCOMEBANDITLEADERIV|Wycomer Banditenanführer IV
+HODA_UNIT_WYCOMEGUARDI|Wycomer Wache I
+HODA_UNIT_WYCOMEGUARDII|Wycomer Wache II
+HODA_UNIT_WYCOMEGUARDIII|Wycomer Wache III
+HODA_UNIT_WYCOMEGUARDIV|Wycomer Wache IV
+HODA_UNIT_WYCOMEWARRIORI|Wycomer Krieger I
+HODA_UNIT_WYCOMEWARRIORII|Wycomer Krieger II
+HODA_UNIT_WYCOMEWARRIORIII|Wycomer Krieger III
+HODA_UNIT_WYCOMEWARRIORIV|Wycomer Krieger IV
+HODA_UNIT_WYCOMEKNIGHTI|Wycomer Ritter I
+HODA_UNIT_WYCOMEKNIGHTII|Wycomer Ritter II
+HODA_UNIT_WYCOMEKNIGHTIII|Wycomer Ritter III
+HODA_UNIT_WYCOMEKNIGHTIV|Wycomer Ritter IV
+HODA_UNIT_WYCOMECOUNCILMANI|Wycomer Stadtrat I
+HODA_UNIT_WYCOMECOUNCILMANII|Wycomer Stadtrat II
+HODA_UNIT_WYCOMECOUNCILMANIII|Wycomer Stadtrat III
+HODA_UNIT_WYCOMECOUNCILMANIV|Wycomer Stadtrat IV
+HODA_UNIT_WYCOMECOUNCILWOMANI|Wycomer Stadträtin I
+HODA_UNIT_WYCOMECOUNCILWOMANII|Wycomer Stadträtin II
+HODA_UNIT_WYCOMECOUNCILWOMANIII|Wycomer Stadträtin III
+HODA_UNIT_WYCOMECOUNCILWOMANIV|Wycomer Stadträtin IV
+HODA_AURA_WYCOME_GUARD|<color=green>+25% Gesundheit für Verbündete. Verbündete gewinnen geringe Gesundheit & Stärke, wenn ein Gegner getötet wird. Verbündete gewinnen geringe Stärke, wenn dieser Held angegriffen wird.</color>
+HODA_AURA_WYCOME_KNIGHT|<color=green>Verbündete: +40% Gesundheit & Stärke (+50% für Adelige), +50% "Stärke verfluchen"-Resistenz, 2000 Schadenswiderstand/Treffer und 20% Stärkegewinn, wenn Held getroffen wird (100%, wenn er stirbt). Entzieht Gegnern 2% Stärke, wenn Gegner getroffen werden.</color> <color=red>Gegner: -35% Betäubungs-, Verlangsamungs-, Stärkeentzug- und Fluchresistenz.</color>
+HODA_AURA_WYCOME_BANDITLEADER|<color=green>+75% Gesundheit, Stärke und Stärkeentzug-Resistenz für Verbündete. Verbündete fügen Adeligen 25% Bonusschaden zu. Verleiht Verbündeten bei erlittenem Treffer 30% Gesundheit und 20% Stärke. Entzieht Gegnern 10% Stärke, wenn dieser Held angegriffen wird.</color>
+HODA_AURA_WYCOME_BANDITMAGE|<color=green>+30% Gesundheit & Stärke für Verbündete. +50% Betäubungsresistenz für Verbündete. Entzieht allen Gegnern 15% Stärke, wenn ein Gegner stirbt.</color> <color=red>-10% Stärke für Gegner.</color>
+HODA_ABILITY_DAMAGE_ALL_STUN25_ATTACKED_HEALSMALL_ALL|Greift alle Gegner an und bietet eine 25-%-Chance auf Betäubung. Heilt geringen Schaden aller Verbündeten.
+HODA_AURA_WYCOME_COUNCILMAN|<color=green>+25% Gesundheit & Stärke für Krieger. +50% Verlangsamungsresistenz für Verbündete. +35% Stärkeentzug-Resistenz für Adelige. +25% Schadensresistenz. Absorbiert Bereichsschaden für Verbündete, wenn attackiert.</color> <color=orange>Greift häufiger die hintere Reihe an.</color>
+HODA_ATTACK_ROW_SLOW50_ATTACKED_STUN25COLUMN|Greift eine Reihe an und hat dabei eine 50-%-Chance, sie zu verlangsamen. 25-%-Chance, hintereinander positionierte Gegner zu betäuben.
+HODA_AURA_WYCOME_BANDITTHUG|<color=green>+50% Verlangsamungsresistenz für Verbündete. Verstohlenheit: Greift an, ohne Treffereffekte auszulösen.</color> <color=orange>Greift gewöhnlich die hintere Reihe an.</color>
+HODA_ABILITY_DAMAGE_ROW_SLOW_ATTACKED_MEDIUM_FOLLOWUP10_ASSASSINATE_ATTACKED|Greift eine Reihe an und bietet eine mittlere Verlangsamungschance. 10-%-Chance auf einen zweiten Angriff und Eliminierung eines einzelnen Gegners.
+HODA_AURA_WYCOME_WARRIOR|<color=green>+50% Gesundheit für Verbündete. Wirft bei erlittenem Treffer 4% des Schadens auf alle Gegner zurück. Stirbt der Held, entzieht er Gegnern 25% Stärke und heilt 75% Schaden von Verbündeten.</color> <color=red>-10% Stärkeentzug-Resistenz.</color>
+HODA_AURA_WYCOME_COUNCILWOMAN|<color=green>+50% Gesundheit & Stärke und +25% auf alle Effektresistenzen für Verbündete. Verbündete fügen Verderbten 15% Bonusschaden zu. Gewinnt 15% Gesundheit & Stärke, wenn Verbündete angegriffen werden.</color> <color=red>-15% Stärke für Gegner.</color>

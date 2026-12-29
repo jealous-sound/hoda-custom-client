@@ -871,10 +871,6 @@ static Rectangle MapSceneProjectCorners(const MapScene *s, Vector3 centre, const
     return (Rectangle){lo.x, lo.y, hi.x - lo.x, hi.y - lo.y};
 }
 
-Vector2 MapSceneNodeScreen(const MapScene *s, int node) {
-    return MapSceneProject(s, s->nodes[node].position);
-}
-
 Rectangle MapSceneNodeIcon(const MapScene *s, int node) {
     return MapSceneProjectCorners(s, s->nodes[node].position, s->nodes[node].icon);
 }

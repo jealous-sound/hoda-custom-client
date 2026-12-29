@@ -129,6 +129,7 @@ typedef struct {
     Rectangle profile;
 } HudLayout;
 
+#define HUD_DIM_HEIGHT 0.12f
 #define HUD_TOP_HEIGHT 73.0f
 
 static float HudRectValue(float parent, float input) {
@@ -529,6 +530,15 @@ Vector2 HudCurrencyTarget(bool gems) {
     HudLayout layout = HudGetLayout();
     Rectangle icon = gems ? layout.gems_icon : layout.gold_icon;
     return (Vector2){icon.x + icon.width * 0.5f, icon.y + icon.height * 0.5f};
+}
+
+Rectangle HudResourceRect(bool stamina) {
+    HudLayout layout = HudGetLayout();
+    return stamina ? layout.stamina : layout.energy;
+}
+
+void HudDrawDim(float opacity) {
+    DrawRectangleRec((Rectangle){0.0f, 0.0f, UiWidth(), UiHeight() * HUD_DIM_HEIGHT}, Fade(BLACK, opacity));
 }
 
 HudAction HudDraw(Hud *hud, Player *player, bool interactive, bool on_home) {

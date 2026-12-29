@@ -32,13 +32,14 @@ typedef enum {
 #define QUESTS_TITLE_MIN_SIZE 12.0f
 #define QUESTS_TITLE_TOP 60.0f
 #define QUESTS_DIVIDER_FROM_FOOT 92.0f
-#define QUESTS_CHANGER_HEIGHT 42.0f
-#define QUESTS_GAUNTLET_LORE_TOP 154.0f
-#define QUESTS_GAUNTLET_LORE_HEIGHT 128.0f
-#define QUESTS_GAUNTLET_LORE_SIZE 18.0f
-#define QUESTS_GAUNTLET_LORE_MIN_SIZE 12.0f
-#define QUESTS_GAUNTLET_NOTE_FROM_FOOT 78.0f
-#define QUESTS_GAUNTLET_NOTE_HEIGHT 28.0f
+#define QUESTS_BADGE_OF_IMAGE 0.374f
+#define QUESTS_BADGE_LEFT_OF_IMAGE 0.019f
+#define QUESTS_BADGE_TOP_OF_IMAGE 0.598f
+#define QUESTS_PREFAB_PANEL_WIDTH 720.0f
+#define QUESTS_PREFAB_PANEL_HEIGHT 480.0f
+#define QUESTS_LADDER_ROW_HEIGHT 69.3f
+#define QUESTS_LADDER_MIN_DESCRIPTION_SIZE 11.0f
+#define QUESTS_LADDER_DESCRIPTION_CAPACITY 1024
 #define QUESTS_FRAME_BORDER 4.0f
 #define QUESTS_FRAME_MEASURED_SIDE 128.0f
 #define QUESTS_TITLEBAR_BAND_TOP 140.0f
@@ -46,7 +47,6 @@ typedef enum {
 #define QUESTS_TITLEBAR_MEASURED_SIDE 512.0f
 #define QUESTS_CAROUSEL_TOP 120.0f
 #define QUESTS_CONTINUE_SIZE 30.0f
-#define QUESTS_KEY_TEXT_SIZE 16.0f
 #define QUESTS_CURRENT_MAP_CENTER_X 0.761f
 #define QUESTS_CURRENT_MAP_ICON_CENTER_Y 0.801f
 #define QUESTS_CURRENT_MAP_LABEL_CENTER_Y 0.875f
@@ -70,6 +70,33 @@ static const Color QUESTS_COMMITTED_ELSEWHERE = {150, 150, 150, 255};
 static const Color QUESTS_TEXT = {235, 232, 220, 255};
 static const Color QUESTS_CHANGER_COLOR = {255, 165, 0, 255};
 static const Color QUESTS_TEXT_DIM = {162, 159, 152, 255};
+static const Color QUESTS_EXPIRY_NOTE = {153, 153, 153, 255};
+
+static const Rectangle QUESTS_LADDER_CATEGORY_BAND = {74.0f, 71.0f, 576.0f, 24.0f};
+static const Rectangle QUESTS_LADDER_CATEGORY = {244.0f, 78.0f, 236.0f, 15.0f};
+static const Rectangle QUESTS_LADDER_IMAGE = {87.0f, 100.0f, 108.0f, 108.0f};
+static const Rectangle QUESTS_LADDER_TITLE = {223.0f, 101.0f, 276.0f, 21.0f};
+static const Rectangle QUESTS_LADDER_TIME = {503.0f, 101.0f, 161.0f, 24.0f};
+static const Rectangle QUESTS_LADDER_DESCRIPTION = {212.0f, 126.0f, 452.0f, 60.0f};
+static const Rectangle QUESTS_LADDER_PROMPT = {212.0f, 187.0f, 452.0f, 21.0f};
+static const Rectangle QUESTS_LADDER_ROWS = {62.0f, 212.0f, 596.0f, 231.0f};
+static const float QUESTS_LADDER_CATEGORY_SIZE = 15.0f;
+static const float QUESTS_LADDER_TITLE_SIZE = 16.8f;
+static const float QUESTS_LADDER_TIME_SIZE = 13.7f;
+static const float QUESTS_LADDER_DESCRIPTION_SIZE = 14.5f;
+
+static const Rectangle QUESTS_ROW_PLATE = {0.015f, 0.05f, 0.97f, 0.9f};
+static const Rectangle QUESTS_ROW_TITLE = {0.047f, 0.0f, 0.393f, 1.0f};
+static const Rectangle QUESTS_ROW_BATTLES = {0.45f, 0.0f, 0.14f, 1.0f};
+static const Rectangle QUESTS_ROW_COST = {0.6f, 0.0f, 0.14f, 1.0f};
+static const Rectangle QUESTS_ROW_COST_VALUE = {0.809f, 0.0f, 0.075f, 1.0f};
+static const float QUESTS_ROW_COST_ICON_X = 0.79f;
+static const float QUESTS_ROW_COST_ICON_OF_HEIGHT = 0.5f;
+static const float QUESTS_ROW_BUTTON_X = 0.99f;
+static const float QUESTS_ROW_TITLE_OF_HEIGHT = 0.3f;
+static const float QUESTS_ROW_LABEL_OF_HEIGHT = 0.25f;
+static const float QUESTS_ROW_COST_VALUE_OF_HEIGHT = 0.36f;
+static const float QUESTS_ROW_HOVER_LIGHT = 0.15f;
 
 typedef struct {
     QuestsDialogKind kind;
@@ -103,14 +130,13 @@ typedef struct {
     Button dialog_retreat;
     Button dialog_stay;
     bool scrim_armed;
-    bool key_strip_armed;
-    bool show_key_instructions;
 
     bool hub_images_loaded;
     char hub_image_names[QUESTS_MAX_HUB_IMAGES][64];
     Texture2D hub_images[QUESTS_MAX_HUB_IMAGES];
     int hub_image_count;
     int event_hub_image[NEXUS_EVENT_CAPACITY];
+    const char *event_description_keys[NEXUS_EVENT_CAPACITY];
 
     int live[NEXUS_EVENT_CAPACITY];
     int live_count;
@@ -622,6 +648,17 @@ static Texture2D QuestsHubImage(const Quests *q, int event) {
     return hub >= 0 ? q->hub_images[hub] : (Texture2D){0};
 }
 
+static void QuestsDrawEventBadge(Rectangle image) {
+    float side = image.width * QUESTS_BADGE_OF_IMAGE;
+    Rectangle badge = {
+        image.x + image.width * QUESTS_BADGE_LEFT_OF_IMAGE,
+        image.y + image.height * QUESTS_BADGE_TOP_OF_IMAGE,
+        side,
+        side
+    };
+    UiDrawTexture(GuiTex(GUI_NEXUS_BADGE), badge, WHITE);
+}
+
 static bool QuestsDrawEventCell(Quests *q, const Nexus *nexus, const Player *player, int event, Rectangle cell) {
     const NexusEvent *e = NexusEventAt(nexus, event);
     bool committed = NexusEventCommitted(player, event);
@@ -636,8 +673,8 @@ static bool QuestsDrawEventCell(Quests *q, const Nexus *nexus, const Player *pla
     QuestsDrawFit(q->font, LocGet(e->subtitle), category, 23.0f, (Color){246, 244, 236, 255});
 
     Rectangle image = {cell.x + 12.0f, cell.y + QUESTS_TITLE_TOP, QUESTS_HUB_IMAGE_SIZE, QUESTS_HUB_IMAGE_SIZE};
-    int hub = q->event_hub_image[event];
-    if (hub >= 0) QuestsDrawImageFit(q->hub_images[hub], image, WHITE);
+    QuestsDrawImageFit(QuestsHubImage(q, event), image, WHITE);
+    QuestsDrawEventBadge(image);
 
     char title[256];
     QuestsEventTitle(title, sizeof(title), nexus, player, event);
@@ -739,27 +776,163 @@ static void QuestsDrawCarousel(Quests *q, const Nexus *nexus, const Player *play
     if (clicked >= 0) QuestsHandleCellClick(q, nexus, player, clicked);
 }
 
-static void QuestsDrawGauntletLore(const Quests *q, const Nexus *nexus, const Player *player, Rectangle panel) {
-    char left[128];
-    QuestsHubTimeString(left, sizeof(left), nexus, player, NEXUS_GAUNTLET_EVENT);
-    QuestsStripRichTags(left);
-    UiDrawTextCentered(
+static Rectangle QuestsPanelRect(void) {
+    return UiRect(UiRoot(), 0.5f, 0.6f, 940.0f, 597.0f);
+}
+
+static Rectangle QuestsLadderPart(Rectangle panel, Rectangle part) {
+    float x = panel.width / QUESTS_PREFAB_PANEL_WIDTH, y = panel.height / QUESTS_PREFAB_PANEL_HEIGHT;
+    return (Rectangle){panel.x + part.x * x, panel.y + part.y * y, part.width * x, part.height * y};
+}
+
+static float QuestsLadderSize(Rectangle panel, float size) {
+    return size * panel.height / QUESTS_PREFAB_PANEL_HEIGHT;
+}
+
+static Rectangle QuestsRowPart(Rectangle row, Rectangle part) {
+    return (Rectangle){
+        row.x + part.x * row.width, row.y + part.y * row.height, part.width * row.width, part.height * row.height
+    };
+}
+
+static void QuestsDrawFitLeft(Font font, const char *text, Rectangle rect, float size, Color color) {
+    UiDrawTextLeftMiddle(font, text, rect, UiFitTextSize(font, text, size, 1.0f, rect.width), color);
+}
+
+void QuestsDescribeEvent(Quests *q, int event, const char *description_key) {
+    q->event_description_keys[event] = description_key;
+}
+
+static int QuestsFirstParagraphLength(const char *text) {
+    const char *written_break = strstr(text, "\\n");
+    size_t line = strcspn(text, "\n");
+    return (int)(written_break && (size_t)(written_break - text) < line ? (size_t)(written_break - text) : line);
+}
+
+static void QuestsLadderDescription(char *out, size_t size, const Quests *q, const Nexus *nexus) {
+    const char *key = q->event_description_keys[q->ladder_event];
+    const BattleGameChanger *changer = NexusEventGameChanger(nexus, q->ladder_event);
+    const char *description = key ? LocGet(key) : "";
+    if (!changer) {
+        StrCopy(out, size, description);
+        return;
+    }
+    int above_rule = QuestsFirstParagraphLength(description);
+    const char *line_break = above_rule > 0 ? "\n" : "";
+    const char *rule = NexusGameChangerText(changer);
+    snprintf(out, size, "%.*s%s<color=orange>%s</color>", above_rule, description, line_break, rule);
+}
+
+static bool QuestsLadderShowsExpiryNote(const Nexus *nexus, const Player *player, int event) {
+    return NexusEventRunGated(NexusEventAt(nexus, event)) && !QuestsEventLocked(nexus, player, event);
+}
+
+static void QuestsDrawLadderHeader(const Quests *q, const Nexus *nexus, const Player *player, Rectangle panel) {
+    const NexusEvent *e = NexusEventAt(nexus, q->ladder_event);
+    UiDrawTexture(GuiTex(GUI_NEXUS_LADDER_BAND), QuestsLadderPart(panel, QUESTS_LADDER_CATEGORY_BAND), e->highlight);
+    QuestsDrawFit(
         q->body,
-        TextFormat("%s *", left),
-        (Rectangle){panel.x, panel.y + 130.0f, panel.width, 0.0f},
-        20.0f,
+        LocGet(e->subtitle),
+        QuestsLadderPart(panel, QUESTS_LADDER_CATEGORY),
+        QuestsLadderSize(panel, QUESTS_LADDER_CATEGORY_SIZE),
+        QUESTS_TEXT
+    );
+    QuestsDrawImageFit(QuestsHubImage(q, q->ladder_event), QuestsLadderPart(panel, QUESTS_LADDER_IMAGE), WHITE);
+
+    bool expiry_note = QuestsLadderShowsExpiryNote(nexus, player, q->ladder_event);
+    char left[128];
+    QuestsHubTimeString(left, sizeof(left), nexus, player, q->ladder_event);
+    QuestsStripRichTags(left);
+    QuestsDrawFit(
+        q->font,
+        expiry_note ? TextFormat("%s *", left) : left,
+        QuestsLadderPart(panel, QUESTS_LADDER_TIME),
+        QuestsLadderSize(panel, QUESTS_LADDER_TIME_SIZE),
         QUESTS_CHANGER_COLOR
     );
-    const char *lore = LocGet("HODA_GAUNTLET_DESCRIPTION");
-    Rectangle box = {
-        panel.x + 110.0f, panel.y + QUESTS_GAUNTLET_LORE_TOP, panel.width - 220.0f, QUESTS_GAUNTLET_LORE_HEIGHT
-    };
-    float size = CampaignFitWrappedSize(q->body, lore, box, QUESTS_GAUNTLET_LORE_SIZE, QUESTS_GAUNTLET_LORE_MIN_SIZE);
-    HeroesDrawRich(q->body, lore, box, size, QUESTS_TEXT);
-    Rectangle note = {
-        box.x, panel.y + panel.height - QUESTS_GAUNTLET_NOTE_FROM_FOOT, box.width, QUESTS_GAUNTLET_NOTE_HEIGHT
-    };
-    QuestsDrawFit(q->body, LocGet("HODA_GAUNTLET_EXPIRY_NOTE"), note, 16.0f, QUESTS_TEXT_DIM);
+    float title_size = QuestsLadderSize(panel, QUESTS_LADDER_TITLE_SIZE);
+    QuestsDrawFitLeft(q->font, e->name, QuestsLadderPart(panel, QUESTS_LADDER_TITLE), title_size, QUESTS_TEXT);
+
+    char description[QUESTS_LADDER_DESCRIPTION_CAPACITY];
+    QuestsLadderDescription(description, sizeof(description), q, nexus);
+    Rectangle box = QuestsLadderPart(panel, QUESTS_LADDER_DESCRIPTION);
+    float description_size = QuestsLadderSize(panel, QUESTS_LADDER_DESCRIPTION_SIZE);
+    HeroesDrawRich(
+        q->body,
+        description,
+        box,
+        CampaignFitWrappedSize(q->body, description, box, description_size, QUESTS_LADDER_MIN_DESCRIPTION_SIZE),
+        QUESTS_TEXT
+    );
+    QuestsDrawFit(
+        q->font,
+        LocGet(expiry_note ? "TIME_OR_RUN_EXPIRATION_DISCLAIMER" : "PVE_HUB_SELECT_MAP"),
+        QuestsLadderPart(panel, QUESTS_LADDER_PROMPT),
+        title_size,
+        expiry_note ? QUESTS_EXPIRY_NOTE : QUESTS_TEXT
+    );
+}
+
+static void QuestsLadderRowTitle(char *out, size_t size, const Nexus *nexus, const Player *player, int event, int map) {
+    StrCopy(out, size, NexusDifficultyTitle(NexusDifficultyAt(nexus, event, map)));
+    if (NexusMapCompletions(nexus, player, event, map) <= 0) return;
+    char done[96];
+    LocFormat2(done, sizeof(done), "PVE_HUB_NEXUS_MAP_COMPLETED", out, "");
+    if (done[0]) StrCopy(out, size, done);
+}
+
+static bool QuestsDrawLadderRow(
+    const Quests *q, const Nexus *nexus, const Player *player, int map, Rectangle row, bool committed, bool selectable
+) {
+    const NexusEvent *e = NexusEventAt(nexus, q->ladder_event);
+    const NexusDifficulty *d = NexusDifficultyAt(nexus, q->ladder_event, map);
+    Color tint = selectable ? WHITE : QUESTS_COMMITTED_ELSEWHERE;
+    Rectangle plate = QuestsRowPart(row, QUESTS_ROW_PLATE);
+    UiDrawTexture(GuiTex(GUI_NEXUS_LADDER_ROW), plate, WHITE);
+    if (committed) DrawRectangleLinesEx(plate, 3.0f, e->highlight);
+
+    char title[96];
+    QuestsLadderRowTitle(title, sizeof(title), nexus, player, q->ladder_event, map);
+    Color text = ColorTint(QUESTS_TEXT, tint);
+    QuestsDrawFitLeft(
+        q->font, title, QuestsRowPart(row, QUESTS_ROW_TITLE), row.height * QUESTS_ROW_TITLE_OF_HEIGHT, text
+    );
+
+    float label_size = row.height * QUESTS_ROW_LABEL_OF_HEIGHT;
+    char status[48];
+    LocFormatInt(status, sizeof(status), "HODA_NEXUS_MAP_BATTLE_COUNT", d->node_count);
+    if (committed) StrCopy(status, sizeof(status), LocGet("PVE_HUB_NEXUS_EVENT_CONTINUE_BUTTON"));
+    Rectangle status_box = QuestsRowPart(row, QUESTS_ROW_BATTLES);
+    UiDrawTextRight(
+        q->body,
+        status,
+        status_box,
+        UiFitTextSize(q->body, status, label_size, 1.0f, status_box.width),
+        committed ? QUESTS_CHANGER_COLOR : ColorTint(QUESTS_TEXT_DIM, tint)
+    );
+    const char *cost_label = LocGet("PVE_HUB_MAP_COST");
+    Rectangle cost_box = QuestsRowPart(row, QUESTS_ROW_COST);
+    float cost_size = UiFitTextSize(q->body, cost_label, label_size, 1.0f, cost_box.width);
+    UiDrawTextRight(q->body, cost_label, cost_box, cost_size, text);
+    float icon = row.height * QUESTS_ROW_COST_ICON_OF_HEIGHT;
+    UiDrawTexture(q->energy, UiRect(row, QUESTS_ROW_COST_ICON_X, 0.5f, icon, icon), tint);
+    QuestsDrawFitLeft(
+        q->font,
+        TextFormat("%d", d->energy_cost),
+        QuestsRowPart(row, QUESTS_ROW_COST_VALUE),
+        row.height * QUESTS_ROW_COST_VALUE_OF_HEIGHT,
+        text
+    );
+
+    bool hover = selectable && !QuestsInputBlocked(q) && CheckCollisionPointRec(UiMouse(), row);
+    Rectangle button = UiRect(row, QUESTS_ROW_BUTTON_X, 0.5f, row.height, row.height);
+    UiDrawTexture(GuiTex(GUI_NEXUS_MAP_BUTTON), button, tint);
+    if (hover) {
+        BeginBlendMode(BLEND_ADDITIVE);
+        UiDrawTexture(GuiTex(GUI_NEXUS_MAP_BUTTON), button, Fade(WHITE, QUESTS_ROW_HOVER_LIGHT));
+        EndBlendMode();
+    }
+    return selectable && QuestsReleasedOn(q, row);
 }
 
 static bool QuestsDrawLadder(Quests *q, const Nexus *nexus, const Player *player, Rectangle panel) {
@@ -768,85 +941,21 @@ static bool QuestsDrawLadder(Quests *q, const Nexus *nexus, const Player *player
         q->ladder_event = -1;
         return false;
     }
+    QuestsDrawLadderHeader(q, nexus, player, panel);
 
-    QuestsDrawFit(
-        q->font,
-        e->name,
-        (Rectangle){panel.x + 130.0f, panel.y + 86.0f, panel.width - 260.0f, 32.0f},
-        30.0f,
-        e->highlight
-    );
-    bool gauntlet = NexusEventIsGauntlet(q->ladder_event);
-    if (gauntlet)
-        QuestsDrawGauntletLore(q, nexus, player, panel);
-    else
-        UiDrawTextCentered(
-            q->body,
-            LocGet(e->subtitle),
-            (Rectangle){panel.x, panel.y + 130.0f, panel.width, 0.0f},
-            20.0f,
-            (Color){196, 192, 182, 255}
-        );
-
-    float changer_height = gauntlet ? QUESTS_GAUNTLET_LORE_HEIGHT : 0.0f;
-    const BattleGameChanger *changer = NexusEventGameChanger(nexus, q->ladder_event);
-    if (changer) {
-        changer_height = QUESTS_CHANGER_HEIGHT;
-        Rectangle box = {panel.x + 110.0f, panel.y + 152.0f, panel.width - 220.0f, changer_height};
-        const char *rule = NexusGameChangerText(changer);
-        HeroesDrawRich(
-            q->body, rule, box, CampaignFitWrappedSize(q->body, rule, box, 16.0f, 11.0f), QUESTS_CHANGER_COLOR
-        );
-    }
-    Rectangle list = {
-        panel.x + 96.0f, panel.y + 156.0f + changer_height, panel.width - 192.0f, 376.0f - changer_height
-    };
-    float stride = fminf(list.height / (float)e->difficulty_count, 96.0f);
-    float top = list.y + (list.height - stride * e->difficulty_count) * 0.5f;
+    Rectangle list = QuestsLadderPart(panel, QUESTS_LADDER_ROWS);
+    float stride = fminf(list.height / (float)e->difficulty_count, QuestsLadderSize(panel, QUESTS_LADDER_ROW_HEIGHT));
+    int run_map =
+        NexusEventCommitted(player, q->ladder_event) ? NexusPlayerRun(player, q->ladder_event)->difficulty_index : -1;
+    bool run_blocks = NexusRunBlocking(nexus, player, q->ladder_event);
+    bool event_selectable = QuestsEventSelectable(nexus, player, q->ladder_event);
     bool entered = false;
-    for (int i = 0; i < e->difficulty_count; i++) {
-        const NexusDifficulty *d = NexusDifficultyAt(nexus, q->ladder_event, i);
-        Rectangle row = {list.x, top + i * stride, list.width, stride - 10.0f};
-        bool committed = NexusEventCommitted(player, q->ladder_event) &&
-                         NexusPlayerRun(player, q->ladder_event)->difficulty_index == i;
-        bool selectable = NexusRunBlocking(nexus, player, q->ladder_event)
-                              ? committed
-                              : QuestsEventSelectable(nexus, player, q->ladder_event);
-        Color label_color = selectable ? (Color){240, 236, 224, 255} : (Color){164, 161, 154, 255};
-        QuestsDrawFrame(q->frame, row, QUESTS_FRAME_BORDER, selectable ? WHITE : QUESTS_COMMITTED_ELSEWHERE);
-        if (committed) DrawRectangleLinesEx(row, 3.0f, e->highlight);
-
-        float cy = row.y + row.height * 0.5f;
-        Rectangle plate = {row.x + row.width - 172.0f, cy - 23.0f, 156.0f, 46.0f};
-        Rectangle nodes = {plate.x - 148.0f, row.y, 132.0f, row.height};
-        Rectangle cost = {nodes.x - 196.0f, row.y, 180.0f, row.height};
-
-        char title[96];
-        StrCopy(title, sizeof(title), NexusDifficultyTitle(d));
-        if (NexusMapCompletions(nexus, player, q->ladder_event, i) > 0) {
-            char done[96];
-            LocFormat2(done, sizeof(done), "PVE_HUB_NEXUS_MAP_COMPLETED", title, "");
-            if (done[0]) StrCopy(title, sizeof(title), done);
-        }
-        QuestsDrawFit(
-            q->font, title, (Rectangle){row.x + 22.0f, row.y, cost.x - row.x - 36.0f, row.height}, 26.0f, label_color
-        );
-
-        Color muted = selectable ? (Color){198, 194, 184, 255} : (Color){136, 133, 128, 255};
-        UiDrawTextLeftMiddle(q->body, LocGet("PVE_HUB_MAP_COST"), cost, 19.0f, muted);
-        UiDrawTexture(
-            q->energy,
-            (Rectangle){cost.x + cost.width - 78.0f, cy - 15.0f, 30.0f, 30.0f},
-            selectable ? WHITE : (Color){140, 140, 140, 220}
-        );
-        UiDrawTextRight(q->font, TextFormat("%d", d->energy_cost), cost, 24.0f, label_color);
-        char battles[48];
-        LocFormatInt(battles, sizeof(battles), "HODA_NEXUS_MAP_BATTLE_COUNT", d->node_count);
-        UiDrawTextRight(q->body, battles, nodes, 19.0f, muted);
-
-        const char *label = LocGet(committed ? "PVE_HUB_NEXUS_EVENT_CONTINUE_BUTTON" : "PVE_HUB_EVENT_ENTER_BUTTON");
-        QuestsDrawActionPlate(q, plate, label, committed, selectable ? WHITE : QUESTS_COMMITTED_ELSEWHERE);
-        if (!entered && selectable && QuestsReleasedOn(q, row) && QuestsEnterMap(q, player, q->ladder_event, i)) {
+    for (int map = 0; map < e->difficulty_count; map++) {
+        Rectangle row = {list.x, list.y + map * stride, list.width, stride};
+        bool committed = map == run_map;
+        bool selectable = run_blocks ? committed : event_selectable;
+        bool pressed = QuestsDrawLadderRow(q, nexus, player, map, row, committed, selectable);
+        if (pressed && !entered && QuestsEnterMap(q, player, q->ladder_event, map)) {
             GuiSoundPlay(SND_PVE_NODE_SELECTED);
             entered = true;
         }
@@ -861,13 +970,9 @@ static float QuestsKeyPairWidth(Font font, int count, float icon, float count_si
 
 static float QuestsKeyRowWidth(Font font, const Player *player, float icon, float count_size, float gap) {
     float width = 0.0f;
-    int pairs = 0;
-    for (int key = 0; key < NEXUS_KEY_COUNT; key++) {
-        if (player->keys[key] <= 0) continue;
+    for (int key = 0; key < NEXUS_KEY_COUNT; key++)
         width += QuestsKeyPairWidth(font, player->keys[key], icon, count_size);
-        pairs++;
-    }
-    return pairs > 0 ? width + gap * (pairs - 1) : 0.0f;
+    return width + gap * (NEXUS_KEY_COUNT - 1);
 }
 
 static void QuestsDrawKeyCounts(const Quests *q, const Player *player, Rectangle strip) {
@@ -881,7 +986,6 @@ static void QuestsDrawKeyCounts(const Quests *q, const Player *player, Rectangle
     float y = strip.y + (strip.height - icon) * 0.5f;
     for (int key = 0; key < NEXUS_KEY_COUNT; key++) {
         int count = player->keys[key];
-        if (count <= 0) continue;
         QuestsDrawImageFit(q->key_icons[key], (Rectangle){x, y, icon, icon}, QUESTS_KEY_TINTS[key]);
         UiDrawTextLeftMiddle(
             q->font,
@@ -897,33 +1001,6 @@ static void QuestsDrawKeyCounts(const Quests *q, const Player *player, Rectangle
         );
         x += QuestsKeyPairWidth(q->font, count, icon, count_size) + gap;
     }
-}
-
-static void QuestsDrawKeyStrip(Quests *q, const Player *player, Rectangle strip) {
-    Vector2 mouse = UiMouse();
-    bool hover = !QuestsInputBlocked(q) && CheckCollisionPointRec(mouse, strip);
-    if (hover && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) q->key_strip_armed = true;
-    if (hover && q->key_strip_armed && IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) {
-        q->show_key_instructions = !q->show_key_instructions;
-        GuiSoundPlay(SND_UI_TAB);
-    }
-    if (IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) q->key_strip_armed = false;
-
-    if (q->show_key_instructions) {
-        UiDrawTextCenteredWrapped(
-            q->body, LocGet("NEXUS_UNLOCK_INSTRUCTIONS"), strip, QUESTS_KEY_TEXT_SIZE, QUESTS_TEXT
-        );
-        return;
-    }
-    int owned = 0;
-    for (int key = 0; key < NEXUS_KEY_COUNT; key++) {
-        if (player->keys[key] > 0) owned++;
-    }
-    if (owned == 0) {
-        UiDrawTextCenteredWrapped(q->body, LocGet("NEXUS_UNLOCK_NO_KEYS"), strip, QUESTS_KEY_TEXT_SIZE, QUESTS_TEXT);
-        return;
-    }
-    QuestsDrawKeyCounts(q, player, strip);
 }
 
 static Rectangle QuestsKeyStrip(Rectangle panel, Rectangle continue_button) {
@@ -1071,7 +1148,7 @@ QuestButton QuestsDraw(Quests *q, const Nexus *nexus, const Player *player, cons
 
     DrawRectangle(0, 0, root.width, root.height, (Color){0, 0, 0, 170});
 
-    Rectangle panel = UiRect(root, 0.5f, 0.6f, 940.0f, 597.0f);
+    Rectangle panel = QuestsPanelRect();
     {
         Rectangle src = {0, 0, q->background.width, q->background.height};
         DrawTexturePro(q->background, src, panel, (Vector2){0, 0}, 0.0f, WHITE);
@@ -1110,7 +1187,7 @@ QuestButton QuestsDraw(Quests *q, const Nexus *nexus, const Player *player, cons
             GuiClickSoundPlay();
             clicked = QUESTS_MAP;
         }
-        QuestsDrawKeyStrip(q, player, QuestsKeyStrip(panel, dst));
+        QuestsDrawKeyCounts(q, player, QuestsKeyStrip(panel, dst));
         Rectangle news_rect = {panel.x + 36.0f, panel.y + panel.height * 0.07f, 54.0f, 54.0f};
         if (ButtonDrawEx(&q->news, news_rect, interactive)) clicked = QUESTS_NEWS;
     } else {

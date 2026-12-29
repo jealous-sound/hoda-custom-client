@@ -193,6 +193,12 @@ void NewsInitialize(News *news, const Nexus *nexus, const char *path) {
     NewsLoadAnnouncements(news, NEWS_ANNOUNCEMENTS_PATH);
 }
 
+void NewsDescribeEvents(const News *news, const Nexus *nexus, Quests *quests) {
+    for (int event = 0; event < NexusEventCount(nexus); event++)
+        QuestsDescribeEvent(quests, event, news->text[event].summary);
+    QuestsDescribeEvent(quests, NEXUS_GAUNTLET_EVENT, "HODA_GAUNTLET_DESCRIPTION");
+}
+
 static bool NewsIsAnnouncement(const NewsMessage *message) {
     return message->announcement != NEWS_NO_ANNOUNCEMENT;
 }
