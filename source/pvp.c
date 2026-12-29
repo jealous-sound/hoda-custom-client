@@ -821,6 +821,12 @@ bool PvpOpponentFromServerMatch(const cJSON *match, int trophies, PvpOpponent *o
     return true;
 }
 
+PvpOpponent PvpOpponentRematch(PvpOpponent o, int player_trophies) {
+    o.gain = PvpTrophyGain(player_trophies, o.trophies);
+    o.loss = PvpTrophyLoss(player_trophies, o.trophies);
+    return o;
+}
+
 PvpOpponent
 PvpOpponentFromDuel(const char *id, const char *name, int level, int opponent_trophies, int trophies, unsigned seed) {
     PvpOpponent o = {.bot = -1, .squad = -1, .duel = true, .from_leaderboard = true, .seed = seed ? seed : 1u};

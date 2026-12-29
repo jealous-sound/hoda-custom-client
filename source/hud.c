@@ -96,7 +96,17 @@ typedef struct {
     bool drawn_this_frame;
     bool show_trophies;
     bool show_banners;
+    int trophy_change;
+    int banner_change;
+    int banner_rank;
+    double banners_shown_at;
 } Hud;
+
+typedef enum {
+    HUD_STANDING_HIDDEN,
+    HUD_STANDING_TROPHIES,
+    HUD_STANDING_BANNERS,
+} HudStanding;
 
 void HudSetStoreSelection(Hud *hud, HudAction selection) {
     hud->store_selection = selection;
@@ -125,12 +135,17 @@ typedef struct {
     Rectangle gems_slot;
     Rectangle gems_icon;
     Rectangle gems_label;
+    Rectangle standing_icon;
+    Rectangle standing_badge;
     Rectangle options;
     Rectangle profile;
 } HudLayout;
 
 #define HUD_DIM_HEIGHT 0.12f
 #define HUD_TOP_HEIGHT 73.0f
+#define HUD_RANK_FLIP_DELAY 5.0
+#define HUD_RANK_FLIP_DURATION 0.5
+#define HUD_RANK_TEXT_CAP 64
 
 static float HudRectValue(float parent, float input) {
     if (input <= -2.0f || input >= 2.0f) return ceilf(input);
@@ -217,6 +232,8 @@ static HudLayout HudGetLayout(void) {
     l.gold_label = HudFitRect(l.gold_slot, 1.0f, 0.5f, 0.58f, 1.0f, 0.0f);
     l.gems_icon = HudFitRect(l.gems_slot, 0.0f, 0.5f, 1.0f, 1.0f, 1.0f);
     l.gems_label = HudFitRect(l.gems_slot, 1.0f, 0.5f, 0.55f, 1.0f, 0.0f);
+    l.standing_icon = HudFitRect(l.gems_slot, 0.0f, 0.5f, 1.0f, 0.9f, 1.0f);
+    l.standing_badge = HudFitRect(l.gems_slot, 0.25f, -0.1f, 0.5f, 0.5f, 1.0f);
     return l;
 }
 
@@ -514,6 +531,39 @@ static void HudDrawCurrency(
     UiDrawTextLeftMiddle(hud->font, TextFormat("%d", (int)round(tally->shown)), label_rect, 22.0f, color);
 }
 
+void HudShowStanding(Hud *hud, HudStanding standing) {
+    if (standing == HUD_STANDING_BANNERS && !hud->show_banners) hud->banners_shown_at = GetTime();
+    hud->show_banners = standing == HUD_STANDING_BANNERS;
+    hud->show_trophies = standing == HUD_STANDING_TROPHIES;
+}
+
+static float HudRankVisibility(double seconds_shown) {
+    if (seconds_shown < HUD_RANK_FLIP_DELAY) return 0.0f;
+    double since_flip = fmod(seconds_shown, HUD_RANK_FLIP_DELAY);
+    float faded = Clamp((float)(since_flip / HUD_RANK_FLIP_DURATION), 0.0f, 1.0f);
+    bool to_rank = (long long)(seconds_shown / HUD_RANK_FLIP_DELAY) % 2 == 1;
+    return to_rank ? faded : 1.0f - faded;
+}
+
+static void HudDrawStandingChange(int change, Rectangle badge) {
+    if (change != 0) UiDrawTexture(GuiTex(change > 0 ? GUI_PVP_STANDING_UP : GUI_PVP_STANDING_DOWN), badge, WHITE);
+}
+
+static void HudDrawStanding(const Hud *hud, const PlayerPvp *pvp, const HudLayout *layout) {
+    bool banners = hud->show_banners;
+    UiDrawTexture(GuiTex(banners ? GUI_PVP_BANNER : GUI_TAB_TROPHY), layout->standing_icon, WHITE);
+    bool ranked = banners && hud->banner_rank > 0;
+    float rank_visibility = ranked ? HudRankVisibility(GetTime() - hud->banners_shown_at) : 0.0f;
+    const char *standing = TextFormat("%d", banners ? pvp->event.banners : pvp->trophies);
+    UiDrawTextLeftMiddle(hud->font, standing, layout->gems_label, 22.0f, Fade(WHITE, 1.0f - rank_visibility));
+    if (rank_visibility > 0.0f) {
+        char rank[HUD_RANK_TEXT_CAP];
+        LocFormat2(rank, sizeof(rank), "PVP_EVENT_RANK", TextFormat("%d", hud->banner_rank), "");
+        UiDrawTextLeftMiddle(hud->font, rank, layout->gems_label, 22.0f, Fade(WHITE, rank_visibility));
+    }
+    HudDrawStandingChange(banners ? hud->banner_change : hud->trophy_change, layout->standing_badge);
+}
+
 Rectangle HudXpSparkleRect(const Player *player) {
     HudLayout layout = HudGetLayout();
     float size = layout.xp.height;
@@ -597,13 +647,7 @@ HudAction HudDraw(Hud *hud, Player *player, bool interactive, bool on_home) {
         &hud->gold_tally
     );
     if (hud->show_trophies || hud->show_banners)
-        HudDrawCurrency(
-            hud,
-            GuiTex(hud->show_banners ? GUI_PVP_BANNER : GUI_TAB_TROPHY),
-            layout.gems_icon,
-            layout.gems_label,
-            &(HudCurrencyTally){.shown = hud->show_banners ? player->pvp.event.banners : player->pvp.trophies}
-        );
+        HudDrawStanding(hud, &player->pvp, &layout);
     else
         HudDrawCurrency(
             hud,

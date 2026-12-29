@@ -115,7 +115,14 @@ HomeButton HomeUIDrawGuild(HomeUI *hui, bool interactive, bool unlocked, bool ch
     return clicked;
 }
 
-HomeButton HomeUIDraw(HomeUI *hui, bool interactive, int heroes_badge, int missions_badge) {
+static void HomeUIDrawHistoryBadge(Rectangle history, int missions, int trophy_change) {
+    if (missions > 0)
+        ButtonDrawBadge(history, missions);
+    else
+        HudDrawStandingChange(trophy_change, HudFitRect(history, 1.1f, -0.1f, 0.4f, 0.4f, 1.0f));
+}
+
+HomeButton HomeUIDraw(HomeUI *hui, bool interactive, int heroes_badge, int missions_badge, int trophy_change) {
     float size = 88.0f;
     float pad = 12.0f;
     float gap = 6.0f;
@@ -129,7 +136,7 @@ HomeButton HomeUIDraw(HomeUI *hui, bool interactive, int heroes_badge, int missi
     if (ButtonDrawEx(&hui->store, store, interactive)) clicked = HOME_STORE;
     Rectangle history = {pad + size + gap, y, size, size};
     if (ButtonDrawEx(&hui->history, history, interactive)) clicked = HOME_HISTORY;
-    ButtonDrawBadge(history, missions_badge);
+    HomeUIDrawHistoryBadge(history, missions_badge, trophy_change);
     if (hui->expeditions_shown) {
         Rectangle expeditions = {pad + (size + gap) * 2.0f, y, size, size};
         Button *button = hui->expeditions_open ? &hui->expeditions : &hui->expeditions_locked;

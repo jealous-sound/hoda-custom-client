@@ -45,6 +45,8 @@ typedef struct {
     int bot;
     bool next;
     int side;
+    bool retry;
+    bool from_leaderboard;
     Screen screen;
     Screen return_screen;
 } GamePvpMatchRequest;
@@ -145,6 +147,10 @@ typedef struct {
     long long pvp_revenge_at;
     PvpOpponent pvp_opponent;
     GamePvpMatch pvp_match;
+    int pvp_retries;
+    int pvp_trophy_change;
+    int pvp_banner_change;
+    long long pvp_banner_change_cycle;
     bool pvp_match_waiting;
     bool pvp_rival_waiting;
     bool pvp_rival_event;
@@ -307,7 +313,9 @@ static void GameTakePvpMatch(Game *g, PvpOpponent opponent, GamePvpMatch match, 
     g->pvp_event = request->event;
     g->pvp_match = match;
     g->pvp_opponent = opponent;
-    g->pvp_opponent.from_leaderboard = request->bot != GAME_PVP_MATCHMAKING;
+    g->pvp_opponent.from_leaderboard =
+        request->retry ? request->from_leaderboard : request->bot != GAME_PVP_MATCHMAKING;
+    g->pvp_retries = request->retry ? g->pvp_retries + 1 : 0;
     g->pvp_can_next = request->bot == GAME_PVP_MATCHMAKING;
     g->pvp_revenge_index = -1;
     g->pvp_revenge_at = 0;
@@ -320,6 +328,7 @@ static void GameEnterMatchedPvp(Game *g, PvpOpponent opponent, GamePvpMatch matc
 }
 
 static PvpOpponent GameLocalOpponent(const Game *g, const GamePvpMatchRequest *request, long long now) {
+    if (request->retry) return PvpOpponentRematch(g->pvp_opponent, g->player.pvp.trophies);
     unsigned seed = (unsigned)GetRandomValue(1, 0x7FFFFFFF);
     const PlayerPvp *pvp = &g->player.pvp;
     int level = PlayerPvpLevel(&g->player);
@@ -346,6 +355,7 @@ static cJSON *GamePvpMatchFields(const GamePvpMatchRequest *request) {
     cJSON_AddBoolToObject(fields, "event", request->event);
     if (request->bot != GAME_PVP_MATCHMAKING) cJSON_AddNumberToObject(fields, "bot", request->bot);
     if (request->next) cJSON_AddBoolToObject(fields, "next", true);
+    if (request->retry) cJSON_AddBoolToObject(fields, "retry", true);
     if (GamePvpMatchTakesPlayers(request)) cJSON_AddBoolToObject(fields, "players", true);
     if (request->event && GameCurrentPvpEvent()->rules.side_count > 0)
         cJSON_AddNumberToObject(fields, "side", request->side);
@@ -374,17 +384,7 @@ static void GameExplainHeldBattle(Game *g) {
     if (GameBattleHeld(g)) MaintenanceNoticeExplain(&g->maintenance);
 }
 
-static void GameMatchPvp(Game *g, bool event, int bot, bool next, Screen return_screen) {
-    if (g->pvp_match_waiting) return;
-    if (event && !GamePvpEventSquadEnters(g, GameCurrentPvpEvent(), PVP_RULE_ANY_SIDE, false)) return;
-    GamePvpMatchRequest request = {
-        .event = event,
-        .bot = bot,
-        .next = next,
-        .side = event ? GamePvpEventSide(g, GameCurrentPvpEvent()) : 0,
-        .screen = g->screen,
-        .return_screen = return_screen
-    };
+static void GameRequestPvpMatch(Game *g, GamePvpMatchRequest request) {
     if (!GameBattlesOnServer(g)) {
         long long now = ServerNow();
         GamePvpMatch match = {.at = now, .side = request.side};
@@ -396,6 +396,20 @@ static void GameMatchPvp(Game *g, bool event, int bot, bool next, Screen return_
     g->pvp_match_waiting = true;
     g->pvp_match_request = request;
     ServerActionSubmitTagged(fields, SERVER_REPLY_PVP_MATCH);
+}
+
+static void GameMatchPvp(Game *g, bool event, int bot, bool next, Screen return_screen) {
+    if (g->pvp_match_waiting) return;
+    if (event && !GamePvpEventSquadEnters(g, GameCurrentPvpEvent(), PVP_RULE_ANY_SIDE, false)) return;
+    GamePvpMatchRequest request = {
+        .event = event,
+        .bot = bot,
+        .next = next,
+        .side = event ? GamePvpEventSide(g, GameCurrentPvpEvent()) : 0,
+        .screen = g->screen,
+        .return_screen = return_screen
+    };
+    GameRequestPvpMatch(g, request);
 }
 
 static void GameExitBattleTo(Game *g, Screen destination);
@@ -440,7 +454,7 @@ static void GamePollPvpMatch(Game *g) {
     PvpOpponent opponent;
     GamePvpMatch issued = {.id = GameJsonWhole(match, "id"), .at = GameJsonWhole(match, "at"), .side = request->side};
     bool matched = issued.id > 0 && GameMatchedOpponent(granted, g->player.pvp.trophies, &opponent);
-    if (matched && request->event) opponent.banners = PvpEventBotStanding(opponent.bot, issued.at);
+    if (matched && request->event && !opponent.duel) opponent.banners = PvpEventBotStanding(opponent.bot, issued.at);
     if (!matched) {
         TraceLog(LOG_WARNING, "Server: no PvP opponent was matched");
         GameExplainHeldBattle(g);
@@ -470,6 +484,7 @@ GameEnterFixedPvpBattle(Game *g, PvpOpponent opponent, int revenge_index, bool e
     g->pvp_match = (GamePvpMatch){.at = ServerNow(), .side = PVP_RULE_ANY_SIDE};
     g->pvp_opponent = opponent;
     g->pvp_can_next = false;
+    g->pvp_retries = 0;
     g->pvp_revenge_index = revenge_index;
     g->pvp_revenge_at =
         revenge_index >= 0 && revenge_index < g->player.pvp.history_count ? g->player.pvp.history[revenge_index].at : 0;
@@ -652,7 +667,7 @@ static void GameDrawBattleLootWait(const Game *g) {
 static void GameAddPvpOpponent(cJSON *fields, const Game *g) {
     const PvpOpponent *o = &g->pvp_opponent;
     cJSON_AddBoolToObject(fields, "event", g->pvp_event);
-    if (o->duel && o->from_leaderboard) {
+    if (o->duel && o->from_leaderboard && g->pvp_match.id <= 0) {
         cJSON_AddStringToObject(fields, "duel", o->duel_id);
         return;
     }
@@ -745,6 +760,15 @@ static void GameResolveGauntletBattle(Game *g, bool won) {
     if (!HeroesSyncRoster(&g->heroes, &g->player)) TraceLog(LOG_FATAL, "Gauntlet: won heroes cannot sync to Heroes");
 }
 
+static void GameRememberStandingChange(Game *g) {
+    if (!g->pvp_event) {
+        g->pvp_trophy_change = g->battle_reward.trophy_delta;
+        return;
+    }
+    g->pvp_banner_change = g->battle_reward.banner_delta;
+    g->pvp_banner_change_cycle = g->player.pvp.event.cycle;
+}
+
 static void GameCommitBattleOutcome(Game *g, bool won) {
     if (g->battle_outcome_committed || g->battle_is_intro) return;
 
@@ -781,6 +805,7 @@ static void GameCommitBattleOutcome(Game *g, bool won) {
             g->pvp_event
         );
         g->pvp_revenge_index = -1;
+        GameRememberStandingChange(g);
         if (g->pvp_event) MissionsRecordEventBattle(&g->player, &g->battle_play.sim, g->battle_reward.banner_delta);
         GameRefreshSquadCards(g);
         MissionsSync(&g->player, &g->map);
@@ -835,7 +860,7 @@ static BattleResultsPresentation GameBattleResultsSnapshot(const Game *g) {
     MissionBattleFacts facts = MissionsBattleFacts(&g->battle_play.sim);
     GuildBossFight boss_fight = GuildBossFightOf(&g->guild.boss);
     long long boss_hit = GuildBossHitDamage(&g->battle_play.sim, facts.damage);
-    return (BattleResultsPresentation){
+    BattleResultsPresentation presentation = {
         .victory = g->battle_reward.won,
         .first_win = g->battle_reward.first_win,
         .mastered = g->battle_reward.mastered,
@@ -862,6 +887,7 @@ static BattleResultsPresentation GameBattleResultsSnapshot(const Game *g) {
         .escrowed = g->battle_is_nexus && !GameBattleIsGauntlet(g),
         .next_quest = GameBattleIsGauntlet(g),
         .pvp = g->battle_is_pvp,
+        .retry_duel = g->battle_is_pvp && !g->battle_reward.won && g->pvp_retries < BATTLE_RESULTS_RETRY_DUEL_LIMIT,
         .trophy_delta = g->battle_reward.trophy_delta,
         .banner_delta = g->battle_reward.banner_delta,
         .event_payout = g->battle_reward.event_payout,
@@ -873,6 +899,9 @@ static BattleResultsPresentation GameBattleResultsSnapshot(const Game *g) {
         .boss_level = GuildBossLevelAfter(&boss_fight, boss_hit),
         .boss_week_damage = g->guild.boss.damage + boss_hit,
     };
+    if (g->battle_is_pvp)
+        StrCopy(presentation.opponent, sizeof(presentation.opponent), PvpOpponentName(&g->pvp_opponent));
+    return presentation;
 }
 
 static void GameStartGauntletAnimation(Game *g) {
@@ -1019,15 +1048,37 @@ static void GameExitBattleTo(Game *g, Screen destination) {
     if (destination == SCREEN_MISSIONS) MissionsSelectTab(&g->missions, &g->player, g->missions.tab);
 }
 
-static void GameContinuePvp(Game *g) {
-    if (!g->pvp_can_next) {
-        GameExitBattleTo(g, g->pvp_return_screen);
-        return;
-    }
+static void GameLeavePvpResults(Game *g) {
     BattlePlayStop(&g->battle_play);
     BattleResultsFlowReset(&g->battle_results);
     BattleStopAmbience(&g->battle);
+}
+
+static void GameFindNewDuel(Game *g) {
+    GameLeavePvpResults(g);
     GameMatchPvp(g, g->pvp_event, GAME_PVP_MATCHMAKING, false, g->pvp_return_screen);
+}
+
+static bool GameLostDuelEventEnded(const Game *g) {
+    return g->pvp_event && PvpEventCycle(g->pvp_match.at) != PvpEventCycle(ServerNow());
+}
+
+static void GameRetryDuel(Game *g) {
+    if (GameLostDuelEventEnded(g)) {
+        GameExitBattleTo(g, g->pvp_return_screen);
+        return;
+    }
+    GameLeavePvpResults(g);
+    GamePvpMatchRequest request = {
+        .event = g->pvp_event,
+        .bot = GAME_PVP_MATCHMAKING,
+        .side = g->pvp_match.side,
+        .retry = true,
+        .from_leaderboard = g->pvp_opponent.from_leaderboard,
+        .screen = g->screen,
+        .return_screen = g->pvp_return_screen
+    };
+    GameRequestPvpMatch(g, request);
 }
 
 static void GameOpenPvpEvent(Game *g) {
@@ -2421,6 +2472,28 @@ static void GameFlyResultsCurrency(Game *g) {
     }
 }
 
+static HudStanding GameStandingShown(Game *g) {
+    if (GameTopResourceDialog(g)) return HUD_STANDING_HIDDEN;
+    if (g->screen == SCREEN_PVP_EVENT) return HUD_STANDING_BANNERS;
+    if (g->screen == SCREEN_PVP_HUB) return HUD_STANDING_TROPHIES;
+    bool matchmaking = g->screen == SCREEN_BATTLE && g->battle_is_pvp && !BattleResultsFlowActive(&g->battle_results);
+    if (!matchmaking) return HUD_STANDING_HIDDEN;
+    return g->pvp_event ? HUD_STANDING_BANNERS : HUD_STANDING_TROPHIES;
+}
+
+static void GameShowStanding(Game *g) {
+    const PlayerPvp *pvp = &g->player.pvp;
+    HudShowStanding(&g->hud, GameStandingShown(g));
+    g->hud.trophy_change = g->pvp_trophy_change;
+    g->hud.banner_change = g->pvp_banner_change_cycle == pvp->event.cycle ? g->pvp_banner_change : 0;
+    if (g->hud.show_banners) g->hud.banner_rank = pvp->event.banners > 0 ? PvpEventCurrentRank(pvp, ServerNow()) : 0;
+}
+
+static int GameHomeTrophyChange(const Game *g) {
+    const PlayerPvp *pvp = &g->player.pvp;
+    return g->pvp_trophy_change != 0 ? g->pvp_trophy_change : pvp->trophies - pvp->trophies_seen;
+}
+
 void GameDraw(Game *g) {
     float dt = GetFrameTime();
     TutorialHooksBeginFrame();
@@ -2429,9 +2502,7 @@ void GameDraw(Game *g) {
                               PvpRuleNoticeIsOpen(&g->pvp_rule_notice);
     if (overlay_owns_input) UiSetInputWindow(true, (Rectangle){0});
     Screen previous_screen = g->screen_drawn;
-    bool pvp_battle = g->screen == SCREEN_BATTLE && g->battle_is_pvp;
-    g->hud.show_banners = g->screen == SCREEN_PVP_EVENT || (pvp_battle && g->pvp_event);
-    g->hud.show_trophies = g->screen == SCREEN_PVP_HUB || (pvp_battle && !g->pvp_event);
+    GameShowStanding(g);
     AudioUpdateMusicDuck(dt);
     MusicPlayerUpdate(&g->music, GameMusicMode(g), dt);
     PlayerUpdate(&g->player, dt);
@@ -2471,10 +2542,11 @@ void GameDraw(Game *g) {
             missions_badge += MissionsUnclaimedEventCount(&g->player, ServerNow()) + GameGuildAwardBadge(g);
             missions_badge += TimedQuestsClaimableCount(&g->player);
             missions_badge += VaultInterestWaiting(&g->player.vault, ServerNow()) ? 1 : 0;
-            if (missions_badge == 0) missions_badge = abs(g->player.pvp.trophies - g->player.pvp.trophies_seen);
             bool guild_notice_open = popups_allowed && !news_open && GuildNoticePopupIsOpen(&g->guild_notice);
             if (guild_notice_open) home_interactive = false;
-            HomeButton pressed = HomeUIDraw(&g->home_ui, home_interactive, g->player.gallery.badge, missions_badge);
+            HomeButton pressed = HomeUIDraw(
+                &g->home_ui, home_interactive, g->player.gallery.badge, missions_badge, GameHomeTrophyChange(g)
+            );
             if (news_allowed) {
                 HomeButton guild_pressed = HomeUIDrawGuild(
                     &g->home_ui,
@@ -2742,7 +2814,7 @@ void GameDraw(Game *g) {
 
             UiFrameBegin();
             if (!resource_modal) GameHandleHudAction(g, HudDraw(&g->hud, &g->player, true, false));
-            HomeUIDraw(&g->home_ui, false, g->player.gallery.badge, 0);
+            HomeUIDraw(&g->home_ui, false, g->player.gallery.badge, 0, 0);
 
             GameFadePopupIn(g, GAME_POPUP_QUESTS);
             QuestButton pressed = QuestsDraw(&g->quests, &g->nexus, &g->player, &g->map);
@@ -2792,7 +2864,7 @@ void GameDraw(Game *g) {
             UiFrameBegin();
             UiSetInputBlocked(resource_modal || GuildNoticePopupIsOpen(&g->pvp_notice));
             if (!resource_modal) GameHandleHudAction(g, HudDraw(&g->hud, &g->player, true, false));
-            HomeUIDraw(&g->home_ui, false, g->player.gallery.badge, 0);
+            HomeUIDraw(&g->home_ui, false, g->player.gallery.badge, 0, 0);
             GoalsGuildAward award = GameGuildAward(g);
             GoalsBossChests chests = GameBossChests(g);
             GameFadePopupIn(g, GAME_POPUP_GOALS);
@@ -2828,7 +2900,7 @@ void GameDraw(Game *g) {
 
             UiFrameBegin();
             if (!resource_modal) GameHandleHudAction(g, HudDraw(&g->hud, &g->player, true, false));
-            HomeUIDraw(&g->home_ui, false, g->player.gallery.badge, 0);
+            HomeUIDraw(&g->home_ui, false, g->player.gallery.badge, 0, 0);
             GameFadePopupIn(g, GAME_POPUP_EXPEDITIONS);
             ExpeditionsAction pressed = ExpeditionsDraw(&g->expeditions, &g->heroes, &g->player);
             UiFrameEnd();
@@ -2846,7 +2918,7 @@ void GameDraw(Game *g) {
 
             UiFrameBegin();
             if (!resource_modal) GameHandleHudAction(g, HudDraw(&g->hud, &g->player, true, false));
-            HomeUIDraw(&g->home_ui, false, g->player.gallery.badge, 0);
+            HomeUIDraw(&g->home_ui, false, g->player.gallery.badge, 0, 0);
             GameFadePopupIn(g, GAME_POPUP_PVP_HUB);
             PvpHubAction pressed = PvpHubDraw(&g->pvp_hub, &g->player);
             UiFrameEnd();
@@ -2863,7 +2935,7 @@ void GameDraw(Game *g) {
             UiFrameBegin();
             UiSetInputBlocked(resource_modal || GuildNoticePopupIsOpen(&g->pvp_notice));
             if (!resource_modal) GameHandleHudAction(g, HudDraw(&g->hud, &g->player, true, false));
-            HomeUIDraw(&g->home_ui, false, g->player.gallery.badge, 0);
+            HomeUIDraw(&g->home_ui, false, g->player.gallery.badge, 0, 0);
             GameFadePopupIn(g, GAME_POPUP_GUILD);
             GuildViewAction pressed = GuildViewDraw(&g->guild_view, &g->guild, &g->player);
             GameDrawPvpNotice(g, resource_modal);
@@ -2887,7 +2959,7 @@ void GameDraw(Game *g) {
             UiFrameBegin();
             UiSetInputBlocked(resource_modal || GuildNoticePopupIsOpen(&g->pvp_notice));
             if (!resource_modal) GameHandleHudAction(g, HudDraw(&g->hud, &g->player, true, false));
-            HomeUIDraw(&g->home_ui, false, g->player.gallery.badge, 0);
+            HomeUIDraw(&g->home_ui, false, g->player.gallery.badge, 0, 0);
             GameFadePopupIn(g, GAME_POPUP_PVP_EVENT);
             PvpEventViewAction pressed = PvpEventViewDraw(&g->pvp_event_view, &g->player);
             GameDrawPvpNotice(g, resource_modal);
@@ -3039,7 +3111,9 @@ void GameDraw(Game *g) {
                         );
                     } else if (g->battle_is_pvp) {
                         if (result_action == BATTLE_RESULTS_ACTION_CONTINUE)
-                            GameContinuePvp(g);
+                            GameFindNewDuel(g);
+                        else if (result_action == BATTLE_RESULTS_ACTION_RETRY_DUEL)
+                            GameRetryDuel(g);
                         else
                             GameExitBattleTo(
                                 g, result_action == BATTLE_RESULTS_ACTION_HEROES ? SCREEN_HEROES : g->pvp_return_screen
