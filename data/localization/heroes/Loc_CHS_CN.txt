@@ -1549,3 +1549,46 @@ HODA_HERO_STARS_MERGE_COUNT|融合 {0}/{1}
 HODA_HERO_STARS_HELP_TITLE|英雄之星
 HODA_HERO_STARS_HELP|下一颗星所需的多余同名英雄：{0}/{1}\n\n每融合一个，可获得其经验值，等级上限提高1。在队伍中、远征中、穿戴装备或已强化的英雄不计入。
 HODA_HERO_STARS_KEPT|您不能牺牲带星的英雄。
+HODA_UNIT_WYCOMEBANDITTHUGI|维康姆强盗暴徒I
+HODA_UNIT_WYCOMEBANDITTHUGII|维康姆强盗暴徒II
+HODA_UNIT_WYCOMEBANDITTHUGIII|维康姆强盗暴徒III
+HODA_UNIT_WYCOMEBANDITTHUGIV|维康姆强盗暴徒IV
+HODA_UNIT_WYCOMEBANDITMAGEI|维康姆强盗法师I
+HODA_UNIT_WYCOMEBANDITMAGEII|维康姆强盗法师II
+HODA_UNIT_WYCOMEBANDITMAGEIII|维康姆强盗法师III
+HODA_UNIT_WYCOMEBANDITMAGEIV|维康姆强盗法师IV
+HODA_UNIT_WYCOMEBANDITLEADERI|维康姆强盗首领I
+HODA_UNIT_WYCOMEBANDITLEADERII|维康姆强盗首领II
+HODA_UNIT_WYCOMEBANDITLEADERIII|维康姆强盗首领III
+HODA_UNIT_WYCOMEBANDITLEADERIV|维康姆强盗首领IV
+HODA_UNIT_WYCOMEGUARDI|维康姆守卫I
+HODA_UNIT_WYCOMEGUARDII|维康姆守卫II
+HODA_UNIT_WYCOMEGUARDIII|维康姆守卫III
+HODA_UNIT_WYCOMEGUARDIV|维康姆守卫IV
+HODA_UNIT_WYCOMEWARRIORI|维康姆战士I
+HODA_UNIT_WYCOMEWARRIORII|维康姆战士II
+HODA_UNIT_WYCOMEWARRIORIII|维康姆战士III
+HODA_UNIT_WYCOMEWARRIORIV|维康姆战士IV
+HODA_UNIT_WYCOMEKNIGHTI|维康姆骑士I
+HODA_UNIT_WYCOMEKNIGHTII|维康姆骑士II
+HODA_UNIT_WYCOMEKNIGHTIII|维康姆骑士III
+HODA_UNIT_WYCOMEKNIGHTIV|维康姆骑士IV
+HODA_UNIT_WYCOMECOUNCILMANI|维康姆议员I
+HODA_UNIT_WYCOMECOUNCILMANII|维康姆议员II
+HODA_UNIT_WYCOMECOUNCILMANIII|维康姆议员III
+HODA_UNIT_WYCOMECOUNCILMANIV|维康姆议员IV
+HODA_UNIT_WYCOMECOUNCILWOMANI|维康姆女议员I
+HODA_UNIT_WYCOMECOUNCILWOMANII|维康姆女议员II
+HODA_UNIT_WYCOMECOUNCILWOMANIII|维康姆女议员III
+HODA_UNIT_WYCOMECOUNCILWOMANIV|维康姆女议员IV
+HODA_AURA_WYCOME_GUARD|<color=green>友军增加25%生命值。敌人死亡时友军获得少量生命值和力量。此英雄遭到攻击时友军获得少量力量</color>
+HODA_AURA_WYCOME_KNIGHT|<color=green>友军获得：增加40%生命值和力量（贵族额外增加10%），增加50%诅咒力量抗性，并在被击中时抵抗2000伤害。被击中时为友军增加20%力量，死亡时则增加100%。敌人被击中时吸取敌人2%力量。</color> <color=red>敌人减少35%击晕、减速、力量吸取和诅咒抗性。</color>
+HODA_AURA_WYCOME_BANDITLEADER|<color=green>友军增加75%生命值、力量和力量吸取抗性。友军对贵族造成25%额外伤害。遭受攻击时，赋予友军30%生命值和20%力量。该英雄遭受攻击时，吸取敌军10%力量。</color>
+HODA_AURA_WYCOME_BANDITMAGE|<color=green>友军增加30%生命值和力量。友军增加50%击晕抗性。敌人死亡时，从所有的敌人身上吸取15%力量。</color> <color=red>敌人减少10%力量。</color>
+HODA_ABILITY_DAMAGE_ALL_STUN25_ATTACKED_HEALSMALL_ALL|攻击全部敌人，有25%几率将其击晕。为所有友军恢复少量生命值。
+HODA_AURA_WYCOME_COUNCILMAN|<color=green>战士增加25%生命值和力量。友军增加50%减速抗性。贵族增加35%力量吸取抗性。增加25%伤害抗性。遭受攻击时为友军吸收群体攻击伤害</color> <color=orange>更大几率攻击后排敌人。</color>
+HODA_ATTACK_ROW_SLOW50_ATTACKED_STUN25COLUMN|攻击横排敌人并有50%几率使其减速，还有25%几率击晕一竖排敌人。
+HODA_AURA_WYCOME_BANDITTHUG|<color=green>友军增加50%减速抗性。隐形：攻击不会触发命中效果。</color> <color=orange>通常会攻击后排。</color>
+HODA_ABILITY_DAMAGE_ROW_SLOW_ATTACKED_MEDIUM_FOLLOWUP10_ASSASSINATE_ATTACKED|攻击横排敌人并有中等几率造成减速。10%的几率再次攻击并刺杀单个敌人。
+HODA_AURA_WYCOME_WARRIOR|<color=green>友军增加50%生命值。受到攻击时，将4%所受伤害返还给所有敌人。死亡时，吸取敌人25%力量并恢复友军75%生命值。</color><color=red>减少10%力量吸取抗性。</color>
+HODA_AURA_WYCOME_COUNCILWOMAN|<color=green>友军增加50%生命值、力量和25%全系抗性。友军攻击毁灭系时造成15%额外伤害。友军遭受攻击时增加15%生命值和力量。</color> <color=red>敌人减少15%力量。</color>
