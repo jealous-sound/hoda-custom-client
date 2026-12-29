@@ -29,15 +29,44 @@ typedef struct {
 #define HUD_TALLY_PULSE_PERIOD 0.75f
 #define HUD_TALLY_PULSE_TIME 0.5f
 #define HUD_TALLY_PULSE_GROWTH 0.5f
+#define HUD_FLIGHT_COINS 5
+#define HUD_FLIGHT_ROUNDS 3
+#define HUD_FLIGHT_TIME 0.8f
+#define HUD_FLIGHT_START_SPREAD 0.8f
+#define HUD_FLIGHT_FADE_IN_TIME 0.15f
+#define HUD_FLIGHT_FADE_OUT_TIME 0.2f
+#define HUD_FLIGHT_COIN_OF_HEIGHT 0.08f
+#define HUD_FLIGHT_SPREAD_OF_HEIGHT 0.05f
+#define HUD_FLIGHT_SCALE_MIN 1.2f
+#define HUD_FLIGHT_SCALE_MAX 2.5f
+#define HUD_FLIGHT_SOUNDS 6
+#define HUD_KEPT_FOR_NEXT_FRAME 2
 
 typedef struct {
     bool initialized;
-    bool held;
     bool ticking;
+    int hold_frames;
+    int value;
     double shown;
     double rate;
     float elapsed;
 } HudCurrencyTally;
+
+typedef struct {
+    float delay;
+    Vector2 offset[HUD_FLIGHT_ROUNDS];
+    float scale[HUD_FLIGHT_ROUNDS];
+} HudFlightCoin;
+
+typedef struct {
+    bool active;
+    float time;
+    int last_sound;
+    int source_frames;
+    Vector2 source;
+    Vector2 from;
+    HudFlightCoin coins[HUD_FLIGHT_COINS];
+} HudCurrencyFlight;
 
 typedef struct {
     Texture2D background;
@@ -62,6 +91,9 @@ typedef struct {
     HudChangingValue stamina_value;
     HudCurrencyTally gold_tally;
     HudCurrencyTally gems_tally;
+    HudCurrencyFlight gold_flight;
+    HudCurrencyFlight gems_flight;
+    bool drawn_this_frame;
     bool show_trophies;
     bool show_banners;
     int trophy_change;
@@ -109,6 +141,7 @@ typedef struct {
     Rectangle profile;
 } HudLayout;
 
+#define HUD_DIM_HEIGHT 0.12f
 #define HUD_TOP_HEIGHT 73.0f
 #define HUD_RANK_FLIP_DELAY 5.0
 #define HUD_RANK_FLIP_DURATION 0.5
@@ -262,6 +295,8 @@ void HudInitialize(Hud *hud) {
     hud->stamina_value = (HudChangingValue){0};
     hud->gold_tally = (HudCurrencyTally){0};
     hud->gems_tally = (HudCurrencyTally){0};
+    hud->gold_flight = (HudCurrencyFlight){0};
+    hud->gems_flight = (HudCurrencyFlight){0};
 }
 
 static Rectangle HudActionRect(HudAction action, const HudLayout *layout) {
@@ -390,50 +425,86 @@ static void HudDrawResource(
     UiDrawTextLeftMiddle(hud->font, TextFormat("/%d", maximum), denominator_rect, 21.0f, WHITE);
 }
 
-static void HudCurrencyTallyUpdate(HudCurrencyTally *tally, int value, float dt) {
+static bool HudCurrencyTallyUpdate(HudCurrencyTally *tally, int value, float dt) {
     if (!tally->initialized) {
         tally->initialized = true;
+        tally->value = value;
         tally->shown = value;
-        return;
+        return false;
     }
-    if (tally->held) return;
+    if (tally->hold_frames > 0) return false;
+    bool gained = value > tally->value;
+    if (value < tally->value) tally->ticking = false;
+    if (gained) {
+        tally->rate = (value - tally->shown) / HUD_TALLY_TIME;
+        tally->elapsed = 0.0f;
+        tally->ticking = true;
+    }
+    tally->value = value;
     if (!tally->ticking) {
         tally->shown = value;
-        return;
+        return false;
     }
     tally->elapsed += dt;
-    double step = tally->rate * dt;
-    if (fabs(value - tally->shown) <= step) {
-        tally->shown = value;
-        tally->ticking = false;
-        return;
-    }
-    tally->shown += value > tally->shown ? step : -step;
+    tally->shown = fmin(tally->shown + tally->rate * dt, value);
+    tally->ticking = tally->shown < value;
+    return gained;
 }
 
-static void HudCurrencyTallyHold(HudCurrencyTally *tally) {
-    tally->held = true;
-    tally->ticking = false;
+static void HudCurrencyTallyCorrect(HudCurrencyTally *tally, int change) {
+    tally->value += change;
+    tally->shown += change;
 }
 
-static bool HudCurrencyTallyRelease(HudCurrencyTally *tally, int value) {
-    if (!tally->held) return false;
-    tally->held = false;
-    if (value <= tally->shown) return false;
-    tally->rate = (value - tally->shown) / HUD_TALLY_TIME;
-    tally->elapsed = 0.0f;
-    tally->ticking = true;
-    return true;
+void HudCurrencyCorrect(Hud *hud, int gold_change, int gems_change) {
+    HudCurrencyTallyCorrect(&hud->gold_tally, gold_change);
+    HudCurrencyTallyCorrect(&hud->gems_tally, gems_change);
 }
 
 void HudCurrencyHold(Hud *hud, bool gems) {
-    HudCurrencyTallyHold(gems ? &hud->gems_tally : &hud->gold_tally);
+    HudCurrencyTally *tally = gems ? &hud->gems_tally : &hud->gold_tally;
+    tally->hold_frames = HUD_KEPT_FOR_NEXT_FRAME;
 }
 
-void HudCurrencyRelease(Hud *hud, const Player *player, bool gems) {
-    HudCurrencyTally *tally = gems ? &hud->gems_tally : &hud->gold_tally;
-    bool rising = HudCurrencyTallyRelease(tally, gems ? player->gems : player->gold);
-    if (rising && gems) GuiSoundPlay(SND_TALLY_GEM);
+void HudCurrencyComesFrom(Hud *hud, bool gems, Vector2 source) {
+    HudCurrencyFlight *flight = gems ? &hud->gems_flight : &hud->gold_flight;
+    flight->source = source;
+    flight->source_frames = HUD_KEPT_FOR_NEXT_FRAME;
+    bool started_this_frame = flight->active && flight->time == 0.0f;
+    if (started_this_frame) flight->from = source;
+}
+
+static float HudRandomBetween(float low, float high) {
+    const int steps = 1000;
+    return Lerp(low, high, (float)GetRandomValue(0, steps) / (float)steps);
+}
+
+static void HudFlightStart(HudCurrencyFlight *flight) {
+    flight->active = true;
+    flight->time = 0.0f;
+    flight->from = flight->source_frames > 0 ? flight->source : (Vector2){UiWidth() * 0.5f, UiHeight() * 0.5f};
+    float spread = UiHeight() * HUD_FLIGHT_SPREAD_OF_HEIGHT;
+    for (int i = 0; i < HUD_FLIGHT_COINS; i++) {
+        HudFlightCoin *coin = &flight->coins[i];
+        coin->delay = HudRandomBetween(0.0f, HUD_FLIGHT_START_SPREAD);
+        for (int round = 0; round < HUD_FLIGHT_ROUNDS; round++) {
+            coin->offset[round] = (Vector2){HudRandomBetween(-spread, spread), HudRandomBetween(-spread, spread)};
+            coin->scale[round] = HudRandomBetween(HUD_FLIGHT_SCALE_MIN, HUD_FLIGHT_SCALE_MAX);
+        }
+    }
+}
+
+static bool HudShowsGems(const Hud *hud) {
+    return !hud->show_trophies && !hud->show_banners;
+}
+
+static void HudUpdateCurrencies(Hud *hud, const Player *player, float dt) {
+    hud->drawn_this_frame = true;
+    if (HudCurrencyTallyUpdate(&hud->gold_tally, player->gold, dt)) HudFlightStart(&hud->gold_flight);
+    if (HudCurrencyTallyUpdate(&hud->gems_tally, player->gems, dt)) {
+        HudFlightStart(&hud->gems_flight);
+        if (HudShowsGems(hud)) GuiSoundPlay(SND_TALLY_GEM);
+    }
 }
 
 static void HudDrawCurrencyPulses(Texture2D icon, Rectangle rect, float elapsed) {
@@ -511,13 +582,21 @@ Vector2 HudCurrencyTarget(bool gems) {
     return (Vector2){icon.x + icon.width * 0.5f, icon.y + icon.height * 0.5f};
 }
 
+Rectangle HudResourceRect(bool stamina) {
+    HudLayout layout = HudGetLayout();
+    return stamina ? layout.stamina : layout.energy;
+}
+
+void HudDrawDim(float opacity) {
+    DrawRectangleRec((Rectangle){0.0f, 0.0f, UiWidth(), UiHeight() * HUD_DIM_HEIGHT}, Fade(BLACK, opacity));
+}
+
 HudAction HudDraw(Hud *hud, Player *player, bool interactive, bool on_home) {
     HudLayout layout = HudGetLayout();
     float dt = GetFrameTime();
     HudChangingValueUpdate(&hud->energy_value, player->energy, dt);
     HudChangingValueUpdate(&hud->stamina_value, player->stamina, dt);
-    HudCurrencyTallyUpdate(&hud->gold_tally, player->gold, dt);
-    HudCurrencyTallyUpdate(&hud->gems_tally, player->gems, dt);
+    HudUpdateCurrencies(hud, player, dt);
 
     HudAction action = HudUpdateInput(hud, &layout, interactive);
     if ((hud->show_trophies || hud->show_banners) && action == HUD_GEMS)
@@ -582,4 +661,72 @@ HudAction HudDraw(Hud *hud, Player *player, bool interactive, bool on_home) {
 
     if (home_clicked) return HUD_HOME;
     return action;
+}
+
+typedef struct {
+    int round;
+    float progress;
+    float opacity;
+} HudFlightMoment;
+
+static bool HudFlightMomentAt(const HudFlightCoin *coin, float time, HudFlightMoment *moment) {
+    float flown = time - coin->delay;
+    int round = (int)floorf(flown / HUD_FLIGHT_TIME);
+    if (flown < 0.0f || round >= HUD_FLIGHT_ROUNDS) return false;
+    float local = flown - (float)round * HUD_FLIGHT_TIME;
+    float linear = local / HUD_FLIGHT_TIME;
+    float fade_in = fminf(local / HUD_FLIGHT_FADE_IN_TIME, 1.0f);
+    float fade_out = fminf((HUD_FLIGHT_TIME - local) / HUD_FLIGHT_FADE_OUT_TIME, 1.0f);
+    *moment = (HudFlightMoment){.round = round, .progress = linear * linear, .opacity = fminf(fade_in, fade_out)};
+    return true;
+}
+
+static int HudFlightLandedRounds(float time) {
+    return (int)Clamp(floorf(time / HUD_FLIGHT_TIME), 0.0f, (float)HUD_FLIGHT_ROUNDS);
+}
+
+static void HudFlightPlaySound(HudCurrencyFlight *flight, SoundId first) {
+    int step = GetRandomValue(1, HUD_FLIGHT_SOUNDS - 1);
+    flight->last_sound = (flight->last_sound + step) % HUD_FLIGHT_SOUNDS;
+    GuiSoundPlay((SoundId)(first + flight->last_sound));
+}
+
+static void HudFlightDraw(const HudCurrencyFlight *flight, Texture2D picture, Vector2 target) {
+    for (int i = 0; i < HUD_FLIGHT_COINS; i++) {
+        const HudFlightCoin *coin = &flight->coins[i];
+        HudFlightMoment moment;
+        if (!HudFlightMomentAt(coin, flight->time, &moment)) continue;
+        Vector2 at = Vector2Lerp(Vector2Add(flight->from, coin->offset[moment.round]), target, moment.progress);
+        float size = UiHeight() * HUD_FLIGHT_COIN_OF_HEIGHT * Lerp(coin->scale[moment.round], 1.0f, moment.progress);
+        Rectangle rect = {at.x - size * 0.5f, at.y - size * 0.5f, size, size};
+        UiDrawTexture(picture, rect, Fade(WHITE, moment.opacity));
+    }
+}
+
+static void HudFlightAdvance(HudCurrencyFlight *flight, SoundId first_sound, float dt) {
+    int landed = HudFlightLandedRounds(flight->time);
+    flight->time += dt;
+    if (HudFlightLandedRounds(flight->time) > landed) HudFlightPlaySound(flight, first_sound);
+    flight->active = flight->time < HUD_FLIGHT_START_SPREAD + HUD_FLIGHT_ROUNDS * HUD_FLIGHT_TIME;
+}
+
+static void HudFlightFrame(Hud *hud, bool gems, float dt) {
+    HudCurrencyTally *tally = gems ? &hud->gems_tally : &hud->gold_tally;
+    HudCurrencyFlight *flight = gems ? &hud->gems_flight : &hud->gold_flight;
+    bool counter_shown = hud->drawn_this_frame && (!gems || HudShowsGems(hud));
+    if (!counter_shown) flight->active = false;
+    if (flight->active) {
+        HudFlightDraw(flight, GuiTex(gems ? GUI_STORE_CURRENCY_GEMS : GUI_NEXUS_LOOT_COIN), HudCurrencyTarget(gems));
+        HudFlightAdvance(flight, gems ? SND_GEM_BURST_1 : SND_COIN_BURST_1, dt);
+    }
+    if (tally->hold_frames > 0) tally->hold_frames--;
+    if (flight->source_frames > 0) flight->source_frames--;
+}
+
+void HudDrawCurrencyFlights(Hud *hud, float dt) {
+    UiFrameBegin();
+    HudFlightFrame(hud, false, dt);
+    HudFlightFrame(hud, true, dt);
+    UiFrameEnd();
+    hud->drawn_this_frame = false;
 }

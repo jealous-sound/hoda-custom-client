@@ -124,6 +124,8 @@ BattleRosterLoad(BattleRoster *r, const char *rosters_path, const char *catalog_
             TraceLog(LOG_FATAL, "Battle: %s has no tier %s in the catalog", id, TIER_NAMES[ch->tier]);
         cJSON *level = cJSON_GetObjectItemCaseSensitive(cell, "level");
         ch->level = cJSON_IsNumber(level) ? level->valueint : 1;
+        if (!BattleWornGearLoad(ch, cell))
+            TraceLog(LOG_FATAL, "Battle: %s step %d: unknown gear on %s", map_id, step, id);
 
         if (ch->giant != (s == SQUAD_SLOT_LARGE))
             TraceLog(

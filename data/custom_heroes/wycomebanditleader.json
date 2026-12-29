@@ -1,0 +1,51 @@
+{
+ "id": "UNIT_WYCOMEBANDITLEADER",
+ "based_on": "UNIT_REDWATERRAIDER",
+ "character": {
+  "name": "Wycome Bandit Leader",
+  "name_ru": "Главарь викомских бандитов",
+  "stars": 2,
+  "groups": [
+   "Human",
+   "Outlaw",
+   "FreeMarches",
+   "Warrior"
+  ],
+  "groups_en": [
+   "Humans",
+   "Outlaws",
+   "Free Marches",
+   "Warriors"
+  ],
+  "obtainable": false,
+  "original_rarity": "Legendary",
+  "speed": "Normal",
+  "specialties": [
+   "ATTACKCOLUMN",
+   "POWERDRAIN",
+   "MARK",
+   "HEAL",
+   "SLOW",
+   "POWERGAIN"
+  ],
+  "ability": {
+   "key": "attack_column_drain25_slow50_mark10",
+   "text": "Attacks a column and drains 25% power, with 50% chance to slow. Marks an enemy: allies target the mark and deal +10% damage.",
+   "target": "Column",
+   "mechanics": [
+    "ATTACK",
+    "POWER_DRAIN",
+    "SLOW",
+    "MARK"
+   ]
+  },
+  "equipped_rune": "aura_wycome_banditleader",
+  "equipped_rune_text": "<color=green>+75% health, power, and power drain resist for allies. Allies deal 25% bonus damage vs Nobility. Grants allies 30% health and 20% power when hit. Drains 10% power from enemies when this hero is attacked.</color>",
+  "target_weight": "AURA_TAUNT",
+  "target_weight_text": "<color=orange>More likely to be hit.</color>"
+ },
+ "stat_scale": {
+  "power": 0.59,
+  "health": 0.69
+ }
+}

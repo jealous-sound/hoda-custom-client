@@ -75,6 +75,7 @@ typedef enum {
     PVP_PRIZE_GEAR,
     PVP_PRIZE_VOUCHER,
     PVP_PRIZE_TOME,
+    PVP_PRIZE_RUNE,
 } PvpPrizeKind;
 
 typedef struct {
@@ -1284,6 +1285,7 @@ static Texture2D PvpItemPrizeTextureLoad(const PvpPrize *prize) {
 Texture2D PvpPrizeTexture(const PvpPrize *prize) {
     if (prize->kind == PVP_PRIZE_GEAR) return GearIconLoad(GearDefAt(prize->index));
     if (prize->kind == PVP_PRIZE_TOME) return GearTomeIconLoad();
+    if (prize->kind == PVP_PRIZE_RUNE) return RuneIconLoad(RuneDefAt(prize->index)->icon);
     static struct {
         const char *icon;
         FramedPortrait portrait;

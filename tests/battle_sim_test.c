@@ -181,6 +181,7 @@ static void TestHeroRowBonusReferencePresentation(void) {
     Rectangle target = HeroRowBonusRectAt(0.5f, 1280.0f, 720.0f);
     assert(start.y > target.y && target.y == 73.0f);
     assert(target.width == 404.0f && target.height == 202.0f);
+    assert(target.x == 547.0f);
 
     HeroesBackground scene = {0};
     HeroRowBonusStart(&scene, 1);
@@ -215,6 +216,69 @@ static void TestHeroRowBonusReferencePresentation(void) {
     LocLoad(ORIGINAL_LOCALIZATION_DIR "/Loc_RUS_RU.txt");
     assert(strcmp(LocGet("SQUAD_ROW_BONUS"), "Бонус шеренги!") == 0);
     LocUnload();
+}
+
+static void TestSquadFactionBonusCountsHeroByHero(void) {
+    static const Rarity rarity[SQUAD_FACTION_HEROES] = {RARITY_COMMON, RARITY_RARE, RARITY_EPIC, RARITY_LEGENDARY};
+    Character roster[SQUAD_SLOT_COUNT] = {0};
+    Player player = {.roster = roster, .roster_count = SQUAD_SLOT_COUNT};
+    for (int slot = 0; slot < SQUAD_SLOT_COUNT; slot++) {
+        player.squads[0][slot] = slot;
+        player.roster[slot].faction = FACTION_RED;
+        player.roster[slot].giant = slot == SQUAD_SLOT_LARGE;
+        player.roster[slot].rarity = player.roster[slot].giant ? RARITY_LEGENDARY : rarity[slot];
+    }
+    player.roster[1].faction = FACTION_RED_BLUE;
+
+    SquadFactionBonus bonus;
+    SquadFactionBonusStart(&bonus, &player, HERO_ROW_BONUS_DISPLAY_TIME);
+    assert(bonus.faction == SimFactionMask(FACTION_RED));
+    assert(SquadFactionBonusUpdate(&bonus, HERO_ROW_BONUS_DISPLAY_TIME) == -1 && bonus.time == 0.0f);
+    assert(SquadFactionPercentCounted(&bonus) == 0);
+
+    static const int counted[SQUAD_FACTION_HEROES] = {1, 4, 8, 13};
+    assert(SquadFactionBonusUpdate(&bonus, SQUAD_FACTION_SHARE_TIME) == 0);
+    for (int slot = 0; slot < SQUAD_FACTION_HEROES; slot++) {
+        assert(SquadFactionPercentCounted(&bonus) == counted[slot]);
+        int next = slot + 1 < SQUAD_FACTION_HEROES ? slot + 1 : -1;
+        assert(SquadFactionBonusUpdate(&bonus, SQUAD_FACTION_HERO_TIME) == next);
+    }
+    SquadFactionBonusUpdate(&bonus, SQUAD_FACTION_FADE_TIME);
+    assert(bonus.faction == 0u);
+
+    player.roster[2].faction = FACTION_BLUE;
+    assert(SquadFactionBonusOf(&player).faction == 0u);
+    player.roster[2].faction = FACTION_RED;
+    player.squads[0][3] = -1;
+    assert(SquadFactionBonusOf(&player).faction == 0u);
+}
+
+static void TestFactionDamageCarriesTheWinningFaction(void) {
+    static const struct {
+        Faction attacker, target;
+        GuiId damage, crit;
+    } hits[] = {
+        {FACTION_BLACK, FACTION_WHITE, GUI_MSG_DAMAGE_BLACK, GUI_MSG_CRIT_BLACK},
+        {FACTION_WHITE, FACTION_RED, GUI_MSG_DAMAGE_WHITE, GUI_MSG_CRIT_WHITE},
+        {FACTION_RED, FACTION_BLUE, GUI_MSG_DAMAGE_RED, GUI_MSG_CRIT_RED},
+        {FACTION_BLUE, FACTION_BLACK, GUI_MSG_DAMAGE_BLUE, GUI_MSG_CRIT_BLUE},
+        {FACTION_WHITE_BLUE, FACTION_RED, GUI_MSG_DAMAGE_WHITE, GUI_MSG_CRIT_WHITE},
+    };
+    for (int i = 0; i < (int)(sizeof(hits) / sizeof(hits[0])); i++) {
+        BattleSim sim = {0};
+        sim.units[0].faction = SimFactionMask(hits[i].attacker);
+        sim.units[SQUAD_SLOT_COUNT].faction = SimFactionMask(hits[i].target);
+        BattleSimAction action = {.actor = 0};
+        BattleSimTarget target = {.unit = SQUAD_SLOT_COUNT, .health_delta = -100, .health_faction_delta = -25};
+        unsigned winner = BpWinningFaction(&sim, &action, &target);
+        assert(BpDamageIcon(winner, false) == hits[i].damage);
+        assert(BpDamageIcon(winner, true) == hits[i].crit);
+
+        target.health_faction_delta = 0;
+        assert(BpWinningFaction(&sim, &action, &target) == 0u);
+    }
+    assert(BpDamageIcon(0u, false) == GUI_MSG_DAMAGE && BpDamageIcon(0u, true) == GUI_MSG_CRIT);
+    for (int icon = GUI_MSG_DAMAGE; icon <= GUI_MSG_CRIT_BLUE; icon++) assert(ResourceExists(gui_paths[icon]));
 }
 
 static int RecordedPowerDelta(const BattleSim *s, int unit) {
@@ -1444,9 +1508,9 @@ static void TestBoostsMarksAndResistsAreShown(void) {
     BattleSimAction faction_hit = {
         .actor = 0,
         .target_count = 1,
-        .targets = {{
-            .unit = SQUAD_SLOT_COUNT, .health_delta = -10, .health_faction_delta = -2, .resisted_effect = true
-        }},
+        .targets = {
+            {.unit = SQUAD_SLOT_COUNT, .health_delta = -10, .health_faction_delta = -2, .resisted_effect = true}
+        },
     };
     BpApplyAction(&bp, &b, &faction_hit);
     assert(!strcmp(ShownMessage(&bp, BP_MSG_DAMAGE)->bonus, "+2") && ShownMessage(&bp, BP_MSG_RESISTED));
@@ -2914,8 +2978,9 @@ static void TestCustomHeroesSoundLikeTheirLookDonorAndGrowLikeTheirStatDonor(voi
         for (int tier = 0; tier < TIER_COUNT; tier++) {
             if (!custom.has_tier[tier]) continue;
             custom.tier = base.tier = donor.tier = (Tier)tier;
-            assert(strcmp(custom.model_prefab[tier], base.model_prefab[tier]) != 0);
-            assert(strcmp(custom.icon_prefab[tier], base.icon_prefab[tier]) != 0);
+            bool borrows_model = !strcmp(custom.model_prefab[tier], base.model_prefab[tier]);
+            bool borrows_icon = !strcmp(custom.icon_prefab[tier], base.icon_prefab[tier]);
+            assert(borrows_model == borrows_icon && (!borrows_model || !JsonBool(hero, "obtainable")));
             assert(TestConsumeProfilesMatch(ConsumeProfileFor(&custom), ConsumeProfileFor(&donor)));
 
             SimUnit units[2 * SQUAD_SLOT_COUNT];
@@ -4277,7 +4342,7 @@ static void TestCriticalGoldCommitOnce(void) {
     assert(g.battle_reward.gold_reward == 55 + BP_CRIT_GOLD_REWARD);
     assert(g.player.gold == gold_before + 55 + BP_CRIT_GOLD_REWARD);
     BattleResultsPresentation snapshot = GameBattleResultsSnapshot(&g);
-    assert(snapshot.gold == 55 + BP_CRIT_GOLD_REWARD);
+    assert(snapshot.gold == 55 + BP_CRIT_GOLD_REWARD && snapshot.bonus_gold == BP_CRIT_GOLD_REWARD);
 
     int committed_gold = g.player.gold;
     GameCommitBattleOutcome(&g, true);
@@ -4484,6 +4549,50 @@ static void TestCampaignProgressionPanEnd(void) {
     assert(CampaignProgressionPanEnd(&map_change_pan) == 3.5f);
 }
 
+static void TestMapNodeTransitionPlaysOnce(void) {
+    const float dt = 1.0f / 60.0f;
+    int played = 0;
+    for (int frame = -30; frame < 240; frame++) played += MapNodeTransitionStarts((float)frame * dt, dt);
+    assert(played == 1);
+
+    static Battle b;
+    memset(&b, 0, sizeof(b));
+    BattleFxRegistryLoad(&b, "data/fx_presets.json");
+    const FxPreset *transition = BattleFxFindPreset(&b, MAP_NODE_TRANSITION_FX);
+    assert(transition && transition->em_count == 4);
+    const FxEmitter *streaks = NULL;
+    for (int i = 0; i < transition->em_count; i++)
+        if (transition->em[i].orient == 2) streaks = &transition->em[i];
+    assert(streaks);
+    float streak_length = streaks->size1 * streaks->stretch_length;
+    float streak_foot = streaks->offset.y - streak_length * 0.5f;
+    assert(fabsf(streak_foot) < 0.01f);
+
+    BattleFxBurst(&b, MAP_NODE_TRANSITION_FX, (Vector3){1.0f, 2.0f, 3.0f});
+    assert(b.fxi[0].alive);
+    BattleFxClear(&b);
+    assert(!b.fxi[0].alive && b.fxp_count == 0);
+}
+
+static void TestMapProgressBarFills(void) {
+    assert(MapProgressDone(0, 3) == 0.0f);
+    assert(fabsf(MapProgressDone(1, 4) - 0.25f) < 0.001f);
+    assert(MapProgressDone(9, 3) == 1.0f && MapProgressDone(1, 0) == 0.0f);
+
+    Rectangle bar = {100.0f, 50.0f, 364.0f, 64.0f};
+    Rectangle half = MapProgressFillRect(bar, 0.5f), full = MapProgressFillRect(bar, 1.0f);
+    assert(half.x == full.x && fabsf(half.width * 2.0f - full.width) < 0.01f);
+    assert(full.x > bar.x && full.x + full.width < bar.x + bar.width);
+    assert(full.y > bar.y && full.y + full.height < bar.y + bar.height);
+
+    CampaignNode node = {.wins_to_master = 3};
+    assert(!CampaignMasteryRewardAhead(&node, 0));
+    assert(CampaignMasteryRewardAhead(&node, 1) && CampaignMasteryRewardAhead(&node, 2));
+    assert(!CampaignMasteryRewardAhead(&node, 3));
+    node.grind = true;
+    assert(!CampaignMasteryRewardAhead(&node, 1));
+}
+
 static void TestCampaignMapRewardSchema(void) {
     cJSON *maps = JsonLoadFile("data/campaign_maps.json");
     assert(cJSON_IsArray(maps));
@@ -4536,6 +4645,53 @@ static void TestCampaignAndNexusTextResolves(void) {
     char label[64];
     CampaignNodeMasteryLabel(&node, 11, label, sizeof(label));
     assert(strcmp(label, "Закрыто (11 / 12)") == 0);
+}
+
+static int ResultSplashAlive(const ResultSplashEmitter *emitter, float elapsed) {
+    ResultSplashParticle particle;
+    int first = ResultSplashFirstAlive(emitter, elapsed), alive = 0;
+    while (ResultSplashParticleAt(emitter, first + alive, elapsed, &particle)) {
+        assert(particle.age >= 0.0f && particle.age <= 1.0f);
+        assert(particle.opacity >= 0.0f && particle.opacity <= 1.0f);
+        assert(fabsf(particle.position.x) <= emitter->area.x * 0.5f);
+        assert(particle.size <= emitter->largest);
+        alive++;
+    }
+    return alive;
+}
+
+static void TestResultSplashParticles(void) {
+    assert(ResultSplashAlive(&RESULT_SPLASH_BLOTS, 0.0f) == 1);
+    assert(ResultSplashAlive(&RESULT_SPLASH_BLOTS, 0.25f) == 5);
+    assert(ResultSplashAlive(&RESULT_SPLASH_BLOTS, 5.0f) == 8);
+    assert(ResultSplashAlive(&RESULT_SPLASH_BLOTS, 60.0f) == 0);
+    for (float elapsed = 2.0f; elapsed < 20.0f; elapsed += 1.0f / 60.0f) {
+        int glowing = ResultSplashAlive(&RESULT_SPLASH_GLOW, elapsed);
+        assert(glowing >= 31 && glowing <= 33);
+    }
+
+    ResultSplashParticle before, after;
+    assert(ResultSplashParticleAt(&RESULT_SPLASH_BLOTS, 3, 1.0f, &before));
+    assert(ResultSplashParticleAt(&RESULT_SPLASH_BLOTS, 3, 4.0f, &after));
+    assert(before.position.x == after.position.x && before.size == after.size && before.rotation == after.rotation);
+}
+
+static void TestResultSplashLayout(void) {
+    ResultSplashView view = ResultSplashViewFor(1280.0f, 720.0f);
+    Rectangle banner = ResultSplashSmearRect(view, RESULT_SPLASH_SMEAR_AT, RESULT_SPLASH_SMEAR_SCALE);
+    assert(fabsf(banner.width - 1280.0f * RESULT_SPLASH_BANNER_WIDTH) < 0.1f);
+    assert(fabsf(banner.x + banner.width * 0.5f - 640.0f) < 0.1f);
+
+    Vector2 blots = ResultSplashPoint(view, RESULT_SPLASH_BLOTS.position);
+    assert(blots.x > 640.0f && blots.x < banner.x + banner.width);
+    Vector2 marker = ResultSplashPoint(view, RESULT_SPLASH_NEW_MAP_MARKER.position);
+    Vector2 new_map = ResultSplashPoint(view, RESULT_SPLASH_NEW_MAP_TEXT_AT);
+    assert(marker.x < new_map.x && new_map.y > banner.y + banner.height * 0.5f);
+
+    Rectangle start = ResultSplashSweptSmear(view, banner, 0.0f);
+    Rectangle end = ResultSplashSweptSmear(view, banner, RESULT_SPLASH_SWEEP_TIME);
+    assert(start.width < banner.width * 0.11f && start.x > banner.x && start.x < banner.x + banner.width * 0.1f);
+    assert(fabsf(end.x - banner.x) < 0.1f && fabsf(end.width - banner.width) < 0.1f);
 }
 
 static void TestCampaignProgressionRewards(void) {
@@ -5452,6 +5608,74 @@ static void TestConsumeTablesAndCurves(void) {
     assert(ConsumeUnlockKindAt(&profile, standard->count) == CONSUME_UNLOCK_NONE);
 }
 
+static TrainingCard TestTrainingCard(TrainingStats before, TrainingStats after) {
+    TrainingCard training = {.card = {.level = after.level, .max_level = 30}, .before = before, .after = after};
+    TrainingCardRefresh(&training);
+    return training;
+}
+
+static const HeroCard *TestTrainingCardAt(TrainingCard *training, float time) {
+    training->time = time;
+    TrainingCardRefresh(training);
+    return &training->card;
+}
+
+static void TestTrainingCardStepsThroughEveryLevelGained(void) {
+    TrainingStats before = {.level = 4, .power = 100, .health = 1000, .crit = 5, .xp_frac = 0.25f};
+    TrainingStats after = {.level = 7, .power = 130, .health = 1100, .crit = 5, .xp_frac = 0.6f};
+    TrainingCard training = TestTrainingCard(before, after);
+    const HeroCard *card = &training.card;
+    assert(card->level == 4 && card->power == 100 && card->health == 1000);
+    assert(fabsf(card->xp_frac - 0.25f) < 0.001f && fabsf(card->training.gained_frac - 0.25f) < 0.001f);
+
+    card = TestTrainingCardAt(&training, 1.99f);
+    assert(card->level == 4 && card->training.gained_frac > 0.98f && card->xp_frac > 0.0f);
+
+    card = TestTrainingCardAt(&training, TRAINING_STEP_TIME);
+    assert(card->level == 5 && card->power == 110 && card->health == 1033 && card->xp_frac == 0.0f);
+    card = TestTrainingCardAt(&training, TRAINING_STEP_TIME + TRAINING_BAR_DELAY);
+    assert(card->training.gained_frac == 0.0f);
+    card = TestTrainingCardAt(&training, TRAINING_STEP_TIME * 2.0f);
+    assert(card->level == 6 && card->power == 120 && card->health == 1067);
+
+    card = TestTrainingCardAt(&training, TRAINING_STEP_TIME * 4.0f);
+    assert(card->level == 7 && card->power == 130 && card->health == 1100);
+    assert(fabsf(card->training.gained_frac - 0.6f) < 0.001f && card->xp_frac == 0.0f);
+    card = TestTrainingCardAt(&training, TRAINING_STEP_TIME * 50.0f);
+    assert(card->level == 7 && card->training.level_pulse == 0.0f);
+}
+
+static void TestTrainingCardPulsesTheStatsOnEachNewLevel(void) {
+    TrainingStats before = {.level = 1, .power = 10, .health = 10, .crit = 5};
+    TrainingStats after = {.level = 2, .power = 20, .health = 20, .crit = 6};
+    TrainingCard training = TestTrainingCard(before, after);
+    assert(TestTrainingCardAt(&training, TRAINING_PULSE_LEG_TIME)->training.level_pulse == 0.0f);
+    assert(training.card.crit == 6 && fabsf(training.card.training.crit_pulse - 1.0f) < 0.001f);
+    assert(TestTrainingCardAt(&training, TRAINING_STEP_TIME + TRAINING_PULSE_LEG_TIME)->training.level_pulse > 0.999f);
+    assert(training.card.training.crit_pulse == 0.0f);
+    assert(fabsf(HeroesPulseScale(1.0f) - 1.15f) < 0.001f);
+    assert(TrainingPulse(0.1f) < 0.0f && TrainingPulse(2.0f * TRAINING_PULSE_LEG_TIME) == 0.0f);
+}
+
+static void TestTrainingCardWithoutALevelOnlyFillsTheBar(void) {
+    TrainingStats before = {.level = 3, .power = 50, .health = 60, .crit = 5, .xp_frac = 0.2f};
+    TrainingStats after = {.level = 3, .power = 50, .health = 60, .crit = 5, .xp_frac = 0.6f};
+    TrainingCard training = TestTrainingCard(before, after);
+    const HeroCard *card = TestTrainingCardAt(&training, TRAINING_STEP_TIME * 0.5f);
+    assert(card->level == 3 && !card->training.levelled && fabsf(card->xp_frac - 0.2f) < 0.001f);
+    assert(fabsf(card->training.gained_frac - 0.3f) < 0.001f);
+    card = TestTrainingCardAt(&training, TRAINING_STEP_TIME * 3.0f);
+    assert(fabsf(card->training.gained_frac - 0.6f) < 0.001f && card->training.level_pulse == 0.0f);
+}
+
+static void TestTrainingCardHidesTheMaxedLabelLikeTheOriginal(void) {
+    TrainingStats before = {.level = 28, .xp_frac = 0.5f}, after = {.level = 30, .xp_frac = 1.0f};
+    TrainingCard training = TestTrainingCard(before, after);
+    assert(!HeroesShowsMaxedLabel(TestTrainingCardAt(&training, TRAINING_STEP_TIME * 3.0f)));
+    TrainingCard already_maxed = TestTrainingCard(after, after);
+    assert(HeroesShowsMaxedLabel(&already_maxed.card));
+}
+
 static void TestConsumeSeedWorthAndBonuses(void) {
     cJSON *root = ProgressionLoadCharacterCatalog();
     const cJSON *catalog = cJSON_GetObjectItemCaseSensitive(root, "characters");
@@ -6023,6 +6247,22 @@ static void TestMessagePopupBackArrowStraddlesTheTopLeftCorner(void) {
     assert(back.width > back.height && back.width < popup.width * 0.1f);
 }
 
+static float TestQuestsKeyRowWidth(const Player *player) {
+    GlyphInfo narrow_digit = {.value = '0', .advanceX = 4};
+    Rectangle bounds = {0};
+    Font font = {.baseSize = (int)QUESTS_KEY_COUNT_SIZE, .glyphCount = 1, .glyphs = &narrow_digit, .recs = &bounds};
+    return QuestsKeyRowWidth(font, player, QUESTS_KEY_ICON_SIZE, QUESTS_KEY_COUNT_SIZE, QUESTS_KEY_PAIR_GAP);
+}
+
+static void TestQuestsKeyRowShowsEveryKeyEvenWhenNoneIsOwned(void) {
+    static Player player;
+    memset(&player, 0, sizeof(player));
+    float four_icons_and_gaps = NEXUS_KEY_COUNT * QUESTS_KEY_ICON_SIZE + (NEXUS_KEY_COUNT - 1) * QUESTS_KEY_PAIR_GAP;
+    assert(TestQuestsKeyRowWidth(&player) == four_icons_and_gaps);
+    player.keys[0] = 1;
+    assert(TestQuestsKeyRowWidth(&player) == four_icons_and_gaps);
+}
+
 static void TestQuestsEnterMapNeedsRosterRoom(void) {
     static Quests q;
     static Player player;
@@ -6035,6 +6275,48 @@ static void TestQuestsEnterMapNeedsRosterRoom(void) {
     player.roster_count = 1;
     assert(QuestsEnterMap(&q, &player, 3, 1));
     assert(q.dialog.kind == QUESTS_DIALOG_NONE && q.selected_event == 3 && q.selected_difficulty == 1);
+}
+
+static void TestQuestLadderDescriptionAddsTheEventRule(void) {
+    static Quests q;
+    static Nexus nexus;
+    static Player player;
+    if (loc.count == 0) LocLoad(ORIGINAL_LOCALIZATION_DIR "/Loc_RUS_RU.txt");
+    if (NexusEventCount(&nexus) == 0) NexusInitialize(&nexus, "data/nexus_maps.json");
+    char text[QUESTS_LADDER_DESCRIPTION_CAPACITY];
+    q = (Quests){.ladder_event = NexusFindEvent(&nexus, "Danarius")};
+    const char *rule = NexusGameChangerText(NexusEventGameChanger(&nexus, q.ladder_event));
+    QuestsLadderDescription(text, sizeof(text), &q, &nexus);
+    assert(TextIsEqual(text, TextFormat("<color=orange>%s</color>", rule)));
+    QuestsDescribeEvent(&q, q.ladder_event, "Nexus_Event_Danarius_Chase_Desc_Key");
+    QuestsLadderDescription(text, sizeof(text), &q, &nexus);
+    assert(strstr(text, LocGet("Nexus_Event_Danarius_Chase_Desc_Key")) == text);
+    assert(strstr(text, rule));
+
+    q.ladder_event = NexusFindEvent(&nexus, "WitchWilds");
+    const char *repeats_the_rule = LocGet("Nexus_Event_Witch_Of_The_Wilds_Gauntlet_Desc_Key");
+    QuestsDescribeEvent(&q, q.ladder_event, "Nexus_Event_Witch_Of_The_Wilds_Gauntlet_Desc_Key");
+    QuestsLadderDescription(text, sizeof(text), &q, &nexus);
+    int first_paragraph = QuestsFirstParagraphLength(repeats_the_rule);
+    assert(first_paragraph > 0 && first_paragraph < (int)strlen(repeats_the_rule));
+    assert(strncmp(text, repeats_the_rule, first_paragraph) == 0);
+    assert(!strstr(text, repeats_the_rule + first_paragraph));
+    assert(QuestsFirstParagraphLength("one\ntwo") == 3 && QuestsFirstParagraphLength("one") == 3);
+    assert(strstr(text, NexusGameChangerText(NexusEventGameChanger(&nexus, q.ladder_event))));
+
+    memset(&player, 0, sizeof(player));
+    assert(!QuestsLadderShowsExpiryNote(&nexus, &player, q.ladder_event));
+}
+
+static void TestQuestLadderRowsFitTheOriginalPanel(void) {
+    Rectangle panel = {170.0f, 73.8f, 940.0f, 597.0f};
+    Rectangle rows = QuestsLadderPart(panel, QUESTS_LADDER_ROWS);
+    Rectangle prompt = QuestsLadderPart(panel, QUESTS_LADDER_PROMPT);
+    assert(rows.x > panel.x && rows.x + rows.width < panel.x + panel.width);
+    assert(rows.y + rows.height < panel.y + panel.height);
+    assert(prompt.y + prompt.height <= rows.y);
+    Rectangle value = QuestsRowPart(rows, QUESTS_ROW_COST_VALUE);
+    assert(value.x + value.width < rows.x + rows.width);
 }
 
 static void TestNexusAwardGrantsHeroesAtTheRarityTheyShow(void) {
@@ -7059,30 +7341,162 @@ static void TestMissionBattleRecording(void) {
 
 static void TestHudCurrencyTallyHoldsThenTicksUp(void) {
     HudCurrencyTally tally = {0};
-    HudCurrencyTallyUpdate(&tally, 100, 0.016f);
+    assert(!HudCurrencyTallyUpdate(&tally, 100, 0.016f));
     assert(tally.shown == 100.0);
 
-    HudCurrencyTallyHold(&tally);
-    HudCurrencyTallyUpdate(&tally, 325, 1.0f);
+    tally.hold_frames = 1;
+    assert(!HudCurrencyTallyUpdate(&tally, 325, 1.0f));
     assert(tally.shown == 100.0);
 
-    assert(HudCurrencyTallyRelease(&tally, 325));
-    assert(!tally.held && tally.ticking);
-    HudCurrencyTallyUpdate(&tally, 325, HUD_TALLY_TIME * 0.5f);
+    tally.hold_frames = 0;
+    assert(HudCurrencyTallyUpdate(&tally, 325, HUD_TALLY_TIME * 0.5f));
     assert(tally.ticking && fabs(tally.shown - 212.5) < 0.01);
-    HudCurrencyTallyUpdate(&tally, 325, HUD_TALLY_TIME);
+    assert(!HudCurrencyTallyUpdate(&tally, 325, HUD_TALLY_TIME));
     assert(!tally.ticking && tally.shown == 325.0);
 
-    HudCurrencyTallyUpdate(&tally, 50, 0.016f);
-    assert(tally.shown == 50.0);
+    assert(!HudCurrencyTallyUpdate(&tally, 50, 0.016f));
+    assert(!tally.ticking && tally.shown == 50.0);
 }
 
-static void TestHudCurrencyTallyReleaseWithoutGainSnaps(void) {
-    HudCurrencyTally tally = {.initialized = true, .shown = 40.0};
-    assert(!HudCurrencyTallyRelease(&tally, 40));
-    HudCurrencyTallyHold(&tally);
-    assert(!HudCurrencyTallyRelease(&tally, 40));
-    assert(!tally.held && !tally.ticking);
+static void TestHudCurrencyTallySpendingStopsTheCount(void) {
+    HudCurrencyTally tally = {.initialized = true, .value = 40, .shown = 40.0};
+    assert(HudCurrencyTallyUpdate(&tally, 140, 0.1f) && tally.ticking);
+    assert(!HudCurrencyTallyUpdate(&tally, 90, 0.1f));
+    assert(!tally.ticking && tally.shown == 90.0);
+}
+
+static void TestHudCurrencyCorrectionIsNotAGain(void) {
+    static Hud hud;
+    memset(&hud, 0, sizeof(hud));
+    HudCurrencyTallyUpdate(&hud.gold_tally, 100, 0.016f);
+    HudCurrencyTallyUpdate(&hud.gems_tally, 9, 0.016f);
+    HudCurrencyCorrect(&hud, 25, -4);
+    assert(!HudCurrencyTallyUpdate(&hud.gold_tally, 125, 0.016f) && hud.gold_tally.shown == 125.0);
+    assert(!HudCurrencyTallyUpdate(&hud.gems_tally, 5, 0.016f) && hud.gems_tally.shown == 5.0);
+}
+
+static void TestHudFlightCoinsFlyThreeRounds(void) {
+    HudFlightCoin coin = {.delay = 0.4f};
+    HudFlightMoment moment;
+    assert(!HudFlightMomentAt(&coin, 0.3f, &moment));
+    assert(HudFlightMomentAt(&coin, 0.4f, &moment));
+    assert(moment.round == 0 && moment.progress == 0.0f && moment.opacity == 0.0f);
+    assert(HudFlightMomentAt(&coin, 0.4f + HUD_FLIGHT_TIME * 1.5f, &moment));
+    assert(moment.round == 1 && fabsf(moment.progress - 0.25f) < 0.001f && moment.opacity == 1.0f);
+    assert(!HudFlightMomentAt(&coin, 0.41f + HUD_FLIGHT_TIME * HUD_FLIGHT_ROUNDS, &moment));
+    assert(HudFlightLandedRounds(HUD_FLIGHT_TIME * 0.9f) == 0);
+    assert(HudFlightLandedRounds(HUD_FLIGHT_TIME * 1.1f) == 1);
+    assert(HudFlightLandedRounds(HUD_FLIGHT_TIME * 9.0f) == HUD_FLIGHT_ROUNDS);
+}
+
+static void TestHudFlightStartsAtItsSource(void) {
+    static Hud hud;
+    memset(&hud, 0, sizeof(hud));
+    HudCurrencyComesFrom(&hud, true, (Vector2){12.0f, 34.0f});
+    HudFlightStart(&hud.gems_flight);
+    assert(hud.gems_flight.active && hud.gems_flight.from.x == 12.0f && hud.gems_flight.from.y == 34.0f);
+    HudCurrencyComesFrom(&hud, true, (Vector2){56.0f, 78.0f});
+    assert(hud.gems_flight.from.x == 56.0f);
+    hud.gems_flight.time = 0.1f;
+    HudCurrencyComesFrom(&hud, true, (Vector2){1.0f, 2.0f});
+    assert(hud.gems_flight.from.x == 56.0f);
+    assert(!hud.gold_flight.active);
+}
+
+static void TestResultsKeepRewardsOutOfTheHudUntilTheyLand(void) {
+    static BattleResultsFlow flow;
+    static Player player;
+    player.gold = 500;
+    player.gems = 7;
+    flow = (BattleResultsFlow){.stage = BATTLE_RESULTS_REWARDS, .presentation = {.gold = 120, .gems = 2}};
+    assert(BattleResultsFlowHoldsCurrency(&flow));
+    Player shown = BattleResultsFlowHudPlayer(&flow, &player);
+    assert(shown.gold == 380 && shown.gems == 5);
+    flow.stage_time = 2.0f * BATTLE_RESULTS_REWARD_WAIT_SECONDS;
+    assert(!BattleResultsFlowHoldsCurrency(&flow));
+    shown = BattleResultsFlowHudPlayer(&flow, &player);
+    assert(shown.gold == 500 && shown.gems == 7);
+}
+
+static void TestResultsCountTheBonusApartInGreen(void) {
+    BattleResultsReward gold = {.amount = 12600, .bonus = 2600, .counts_up = true};
+    BattleResultsCount count = BattleResultsCountAt(&gold, 0.5f);
+    assert(count.amount == 5000 && !count.bonus);
+    count = BattleResultsCountAt(&gold, 1.9f);
+    assert(count.amount == 10000 && !count.bonus);
+    count = BattleResultsCountAt(&gold, 2.25f);
+    assert(count.amount == 11300 && count.bonus);
+    count = BattleResultsCountAt(&gold, 9.0f);
+    assert(count.amount == 12600 && count.bonus);
+
+    BattleResultsReward plain = {.amount = 140, .counts_up = true};
+    count = BattleResultsCountAt(&plain, 9.0f);
+    assert(count.amount == 140 && !count.bonus);
+    BattleResultsReward only_bonus = {.amount = 40, .bonus = 40, .counts_up = true};
+    count = BattleResultsCountAt(&only_bonus, 0.25f);
+    assert(count.amount == 20 && count.bonus);
+    BattleResultsReward lost_trophies = {.amount = -12, .counts_up = true};
+    count = BattleResultsCountAt(&lost_trophies, 0.5f);
+    assert(count.amount == -6 && !count.bonus);
+    BattleResultsReward fortune = {.amount = 123456789, .bonus = 23456789, .counts_up = true};
+    assert(BattleResultsCountAt(&fortune, 9.0f).amount == 123456789);
+
+    char text[32];
+    BattleResultsFormatAmount(text, sizeof(text), 12600);
+    assert(!strcmp(text, "+12,600"));
+    BattleResultsFormatAmount(text, sizeof(text), -12);
+    assert(!strcmp(text, "-12"));
+    BattleResultsFormatAmount(text, sizeof(text), 0);
+    assert(!strcmp(text, "0"));
+}
+
+static void TestResultsRewardOrderAndPace(void) {
+    ChallengeDrop drop = {.kind = CHALLENGE_DROP_RUNE};
+    PvpPrize gear = {.kind = PVP_PRIZE_GEAR, .count = 1}, voucher = {.kind = PVP_PRIZE_VOUCHER, .count = 2};
+    BattleResultsPresentation p = {
+        .victory = true,
+        .xp = 20,
+        .bonus_xp = 4,
+        .gold = 150,
+        .bonus_gold = 50,
+        .gems = 1,
+        .trophy_delta = 14,
+        .event_payout = {.prizes = {&voucher, &gear}, .prize_count = 2},
+        .challenge_drop = {.drop = &drop},
+    };
+    BattleResultsReward rewards[BATTLE_RESULTS_MAX_REWARDS];
+    assert(BattleResultsBuildRewards(&p, rewards) == 7);
+    assert(rewards[0].drop == &drop && rewards[0].coolness == BATTLE_RESULTS_REWARD_AWESOME);
+    assert(rewards[1].prize == &gear && rewards[1].coolness == BATTLE_RESULTS_REWARD_AWESOME);
+    assert(rewards[2].icon == GUI_STORE_CURRENCY_GEMS && rewards[2].coolness == BATTLE_RESULTS_REWARD_COOL);
+    assert(rewards[3].icon == GUI_TAB_TROPHY && rewards[3].counts_up && !rewards[3].coolness);
+    assert(rewards[4].prize == &voucher && rewards[4].coolness == BATTLE_RESULTS_REWARD_NORMAL);
+    assert(rewards[5].icon == GUI_MM_XP && rewards[5].bonus == 4);
+    assert(rewards[6].icon == GUI_HUD_GOLD && rewards[6].bonus == 50);
+    assert(fabsf(BattleResultsRewardStart(rewards, 2) - 1.6f) < 1e-4f);
+    assert(fabsf(BattleResultsRewardStart(rewards, 7) - 6.6f) < 1e-4f);
+
+    BattleResultsFlow flow = {0};
+    BattleResultsFlowStart(&flow, p);
+    assert(flow.stage == BATTLE_RESULTS_REWARDS);
+    BattleResultsFlowUpdate(&flow, 0.1f, false);
+    assert(flow.reward_sounds_played == 1 && flow.reward_effects_started == 0);
+    while (flow.stage_time < 1.7f) BattleResultsFlowUpdate(&flow, 0.1f, false);
+    assert(flow.reward_sounds_played == 3 && flow.reward_effects_started == 2);
+    while (flow.stage_time < 7.0f) BattleResultsFlowUpdate(&flow, 0.1f, false);
+    assert(flow.reward_sounds_played == 7 && flow.reward_effects_started == 7);
+}
+
+static void TestUiFadeInRestartsWhenReopened(void) {
+    const float duration = 0.2f, dt = 0.02f;
+    UiFadeIn fade = {0};
+    assert(UiFadeInStep(&fade, duration, 10, dt) == 0.0f);
+    assert(fabsf(UiFadeInStep(&fade, duration, 11, dt) - 0.1f) < 0.001f);
+    assert(fabsf(UiFadeInStep(&fade, duration, 11, dt) - 0.1f) < 0.001f);
+    for (unsigned frame = 12; frame < 30; frame++) UiFadeInStep(&fade, duration, frame, dt);
+    assert(UiFadeInStep(&fade, duration, 30, dt) == 1.0f);
+    assert(UiFadeInStep(&fade, duration, 40, dt) == 0.0f);
+    assert(UiFadeInStep(&fade, duration, 41, 5.0f) < 0.5f);
 }
 
 static void TestMissionSaveRoundTrip(void) {
@@ -7523,7 +7937,9 @@ static void TestAnAttackerKilledByReflectedDamageStaysDown(void) {
     assert(!s.units[2].alive && s.units[2].health == 0 && s.units[2].power == 1000);
     assert(s.units[3].alive && s.units[3].health > 40000);
     const BattleSimAction *secondary = &s.actions[s.action_count - 1];
-    assert(secondary->target_count == 1 && secondary->targets[0].unit == 3 && secondary->targets[0].health_delta == 100);
+    assert(
+        secondary->target_count == 1 && secondary->targets[0].unit == 3 && secondary->targets[0].health_delta == 100
+    );
     GearTestReset();
 }
 
@@ -8278,8 +8694,11 @@ static void TestGearViewEquipFlow(void) {
     gear_view.selected = cheap;
     GearViewRequestEquip(&p);
     assert(gear_view.dialog == GEAR_VIEW_DIALOG_EQUIP);
+    gear_view.scroll = 12.0f;
     GearViewConfirm(&p);
-    assert(GearInSlot(&roster[0], 0) == GearDefAt(cheap) && !gear_view.open);
+    assert(GearInSlot(&roster[0], 0) == GearDefAt(cheap));
+    assert(gear_view.open && gear_view.hero == 0 && gear_view.slot == 1 && gear_view.selected == -1);
+    assert(gear_view.filter == GEAR_FILTER_EQUIPPABLE && gear_view.scroll == 12.0f);
 
     GearViewShow(0, 0);
     gear_view.selected = other;
@@ -8287,6 +8706,20 @@ static void TestGearViewEquipFlow(void) {
     assert(gear_view.dialog == GEAR_VIEW_DIALOG_EQUIP && strstr(gear_view.message, "Молот Кровавых Клинков"));
     GearViewConfirm(&p);
     assert(GearInSlot(&roster[0], 0) == GearDefAt(other) && p.gear.counts[cheap] == 0);
+    assert(gear_view.open && gear_view.slot == 1);
+
+    p.gear.counts[cheap] = p.gear.counts[other] = 1;
+    gear_view.selected = cheap;
+    GearViewRequestEquip(&p);
+    GearViewConfirm(&p);
+    assert(GearInSlot(&roster[0], 1) == GearDefAt(cheap));
+    assert(gear_view.open && gear_view.slot == GEAR_NO_SLOT);
+    assert(GearViewFilteredItems(&p, GEAR_FILTER_EQUIPPABLE, false, items) == 0);
+    int spare = GearDefIndex("defender_coat");
+    p.gear.counts[spare] = 1;
+    bool wearable = GearUnitCanWear(&roster[0], GearDefAt(spare));
+    assert(GearViewFilteredItems(&p, GEAR_FILTER_EQUIPPABLE, false, items) == wearable);
+    p.gear.counts[spare] = 0;
 
     GearViewOpenInventory();
     assert(gear_view.filter == GEAR_FILTER_ALL);
@@ -8296,6 +8729,21 @@ static void TestGearViewEquipFlow(void) {
     LocUnload();
     loc = saved;
     unsetenv("HOD_NO_SAVE");
+}
+
+static void TestNextEmptyGearSlotSkipsALockedPrestigeSlot(void) {
+    Character ch = {.gear_slots = 4, .has_prestige_slot = true};
+    assert(GearNextEmptySlot(&ch) == 0);
+    ch.gear.defs[0] = ch.gear.defs[2] = 1;
+    assert(GearNextEmptySlot(&ch) == 1);
+    ch.gear.defs[1] = 1;
+    assert(GearSlotIsPrestige(&ch, 3) && GearNextEmptySlot(&ch) == GEAR_NO_SLOT);
+    ch.gear.prestige_unlocked = true;
+    assert(GearNextEmptySlot(&ch) == 3);
+    ch.gear.defs[3] = 1;
+    assert(GearNextEmptySlot(&ch) == GEAR_NO_SLOT);
+    Character bare = {0};
+    assert(GearNextEmptySlot(&bare) == GEAR_NO_SLOT);
 }
 
 static void GearTestLegend(Character *ch) {
@@ -8696,6 +9144,33 @@ static void TestDueStarGuaranteeTakesThePitySlot(void) {
             assert(StorePackSlotLowestStars(&grand, slot, 0) == STORE_LEGENDARY_STAR_MIN);
         }
     }
+}
+
+static void TestHiddenItemsShowTheTileOfTheirOwnRarity(void) {
+    Texture2D loaded[GUI_COUNT];
+    memcpy(loaded, gui_tex, sizeof(loaded));
+    for (int id = 0; id < GUI_COUNT; id++) gui_tex[id].id = (unsigned)id + 1;
+    int loaded_gear_icons = gear_icon_count;
+    unsigned mythic_gear = GUI_COUNT + 1;
+    gear_icons[gear_icon_count].texture = (Texture2D){.id = mythic_gear};
+    StrCopy(gear_icons[gear_icon_count].ref, sizeof(gear_icons[0].ref), "gui/gear/tex.shadow_gear_mythic.png");
+    gear_icon_count++;
+
+    assert(HeroRarityTile(RARITY_LEGENDARY).id == GUI_STORE_UNIT_RARITY_LEGENDARY + 1u);
+    assert(HeroRarityTile(RARITY_MYTHIC).id == GUI_STORE_UNIT_RARITY_MYTHIC + 1u);
+    assert(HeroRarityTile(RUNE_PRESTIGE_RARITY).id == GUI_STORE_UNIT_RARITY_MYTHIC + 1u);
+    assert(RuneRarityTile(RARITY_COMMON - 1).id == GUI_STORE_RUNE_RARITY_COMMON + 1u);
+    assert(RuneRarityTile(RARITY_MYTHIC).id == GUI_STORE_RUNE_RARITY_MYTHIC + 1u);
+    assert(RuneRarityTile(RUNE_PRESTIGE_RARITY).id == GUI_STORE_RUNE_RARITY_PRESTIGE + 1u);
+    assert(StoreRarityTile(STORE_KIND_GEAR, RARITY_MYTHIC).id == mythic_gear);
+    assert(StoreRarityTile(STORE_KIND_RUNE, RARITY_EPIC).id == GUI_STORE_RUNE_RARITY_EPIC + 1u);
+    assert(StoreRarityTile(STORE_KIND_HERO, RARITY_EPIC).id == GUI_STORE_UNIT_RARITY_EPIC + 1u);
+    assert(PortraitHiddenTile(RARITY_MYTHIC) == GUI_GALLERY_SHADOW_MYTHIC);
+    ExpeditionDrop gear_drop = {.kind = EXPEDITION_DROP_GEAR, .max_rarity = RARITY_MYTHIC};
+    assert(ExpeditionsDropIcon(&gear_drop).id == mythic_gear);
+
+    gear_icon_count = loaded_gear_icons;
+    memcpy(gui_tex, loaded, sizeof(loaded));
 }
 
 static void TestShippedStarGuaranteesWaitLongerThanThePity(void) {
@@ -9304,6 +9779,75 @@ static void TestBattleHeroBuildCarriesStarRank(void) {
     cJSON_Delete(unit);
     PlayerUnloadRoster(&player);
     cJSON_Delete(root);
+}
+
+static void TestScreensChooseTheMusicMode(void) {
+    static Game game;
+    memset(&game, 0, sizeof(game));
+    game.screen = SCREEN_HOME;
+    assert(GameMusicMode(&game) == MUSIC_MODE_MENUS);
+    game.store.view = STORE_VIEW_OPENING;
+    assert(GameMusicMode(&game) == MUSIC_MODE_MENUS);
+    game.screen = SCREEN_STORE;
+    assert(GameMusicMode(&game) == MUSIC_MODE_PACK_OPENING);
+    game.store.view = STORE_VIEW_RESULT;
+    assert(GameMusicMode(&game) == MUSIC_MODE_PACK_OPENING);
+    game.store.view = STORE_VIEW_HEROES;
+    assert(GameMusicMode(&game) == MUSIC_MODE_MENUS);
+    game.screen = SCREEN_BATTLE;
+    assert(GameMusicMode(&game) == MUSIC_MODE_BATTLE);
+}
+
+static void TestPackOpeningSilencesHomeMusicUntilItsReturnDelayEnds(void) {
+    MusicPlayer player;
+    MusicPlayerInitialize(&player);
+    MusicPlayerUpdate(&player, MUSIC_MODE_MENUS, 0.1f);
+    int first = player.track;
+    assert(player.level == 1.0f && first >= 0 && first < MUS_HOME_COUNT);
+
+    MusicPlayerUpdate(&player, MUSIC_MODE_PACK_OPENING, 0.1f);
+    assert(player.level == 0.0f);
+    for (int i = 0; i < 100; i++) MusicPlayerUpdate(&player, MUSIC_MODE_PACK_OPENING, 0.1f);
+    assert(player.level == 0.0f);
+
+    for (float waited = 0.0f; waited < MUSIC_RETURN_DELAY_SECONDS - 0.5f; waited += 0.25f)
+        MusicPlayerUpdate(&player, MUSIC_MODE_MENUS, 0.25f);
+    assert(player.level == 0.0f && player.track == first);
+    while (player.delay > 0.0f) MusicPlayerUpdate(&player, MUSIC_MODE_MENUS, 0.25f);
+    MusicPlayerUpdate(&player, MUSIC_MODE_MENUS, 0.25f);
+    assert(player.level == 1.0f && player.track != first);
+}
+
+static void TestHomeMusicFadesOutAsABattleOpens(void) {
+    MusicPlayer player;
+    MusicPlayerInitialize(&player);
+    MusicPlayerUpdate(&player, MUSIC_MODE_MENUS, 0.1f);
+    MusicPlayerUpdate(&player, MUSIC_MODE_BATTLE, 0.25f);
+    assert(fabsf(player.level - 0.75f) < 1e-4f);
+    MusicPlayerUpdate(&player, MUSIC_MODE_BATTLE, 0.5f);
+    assert(fabsf(player.level - 0.25f) < 1e-4f);
+    MusicPlayerUpdate(&player, MUSIC_MODE_BATTLE, 0.5f);
+    assert(player.level == 0.0f);
+
+    MusicPlayerInitialize(&player);
+    MusicPlayerUpdate(&player, MUSIC_MODE_BATTLE, 0.1f);
+    assert(player.level == 0.0f && player.track == MUSIC_NO_TRACK);
+}
+
+static void TestMusicDropsUnderALongSoundAndComesBack(void) {
+    MusicDuck saved = music_duck;
+    music_duck = (MusicDuck){.seconds_left = 2.0f, .level = 1.0f};
+    AudioUpdateMusicDuck(0.5f);
+    assert(fabsf(music_duck.level - 0.5f) < 1e-4f);
+    AudioUpdateMusicDuck(0.5f);
+    AudioUpdateMusicDuck(0.5f);
+    AudioUpdateMusicDuck(0.5f);
+    assert(fabsf(music_duck.level - MUSIC_DUCK_FLOOR) < 1e-4f);
+    AudioUpdateMusicDuck(0.5f);
+    assert(fabsf(music_duck.level - 0.7f) < 1e-4f);
+    AudioUpdateMusicDuck(0.5f);
+    assert(music_duck.level == 1.0f);
+    music_duck = saved;
 }
 
 static void TestBoardIgnoresClicksBehindGearAndDetails(void) {
@@ -11735,6 +12279,57 @@ static void TestTutorialResumesAtTheSavedRestorePoint(void) {
     assert(TutorialCurrent(&t)->step == 0.2f);
 }
 
+static bool TutorialStepKeepsGuide(Tutorial *t, float step) {
+    TutorialStepAt(t, step);
+    return TutorialKeepsGuide(&t->steps[t->funnel][t->index - 1], TutorialCurrent(t));
+}
+
+static void TestTutorialGuideStaysBetweenLikeSteps(void) {
+    static Tutorial t;
+    TutorialLoad(&t);
+    float stays[] = {0.5f, 0.6f, 6.2f, 6.4f, 12.5f, 19.5f, 22.0f};
+    float arrives[] = {0.4f, 1.0f, 3.5f, 6.0f, 8.0f, 12.0f, 15.25f, 24.0f};
+    for (int i = 0; i < (int)(sizeof(stays) / sizeof(stays[0])); i++) assert(TutorialStepKeepsGuide(&t, stays[i]));
+    for (int i = 0; i < (int)(sizeof(arrives) / sizeof(arrives[0])); i++)
+        assert(!TutorialStepKeepsGuide(&t, arrives[i]));
+}
+
+static void TestTutorialWaitsForTheGuideToArrive(void) {
+    static Tutorial t;
+    TutorialLoad(&t);
+    const TutorialStep *spoken = TutorialStepAt(&t, 3.5f);
+    assert(TutorialIntroDuration(&t, spoken) == 1.25f);
+    t.guide_kept = true;
+    assert(TutorialIntroDuration(&t, spoken) == 0.0f);
+    assert(TutorialIntroDuration(&t, TutorialStepAt(&t, 11.75f)) == 0.0f);
+    t.guide_kept = false;
+    t.visible_time = 0.5f;
+    assert(TutorialSpeechOpacity(&t) == 0.0f && !TutorialTextShown(&t));
+    t.visible_time = 1.0f;
+    assert(TutorialSpeechOpacity(&t) == 1.0f && TutorialTextShown(&t));
+}
+
+static bool TutorialNear(float value, float expected) {
+    return fabsf(value - expected) < 0.001f;
+}
+
+static void TestTutorialHighlightMotion(void) {
+    assert(TutorialNear(TutorialGlowOpacity(0.0f), 0.25f));
+    assert(TutorialNear(TutorialGlowOpacity(0.75f), 0.7f));
+    assert(TutorialNear(TutorialGlowOpacity(1.5f), 0.25f));
+    assert(TutorialNear(TutorialArrowOpacity(0.0f), 0.5f));
+    assert(TutorialNear(TutorialArrowOpacity(PI / 6.0f), 1.0f));
+    assert(TutorialNear(TutorialDragProgress(0.0f), 0.0f));
+    assert(TutorialNear(TutorialDragProgress(PI / 3.0f), 0.5f));
+    assert(TutorialDragProgress(2.09f) > 0.99f);
+    Tutorial t = {.dim_kept = true};
+    assert(TutorialNear(TutorialDimOpacity(&t), 0.7f));
+    t.dim_kept = false;
+    assert(TutorialNear(TutorialDimOpacity(&t), 0.0f));
+    t.visible_time = 3.0f;
+    assert(TutorialNear(TutorialDimOpacity(&t), 0.7f));
+}
+
 static void TestTutorialPackRewardsResolve(void) {
     static Tutorial t;
     TutorialLoad(&t);
@@ -12612,7 +13207,7 @@ static void TestPvpMatchAsksTheServerForTheOpponent(void) {
 }
 
 #define TEST_MATCHED_PLAYER_REPLY                                                                                      \
-    "{\"match\":{\"id\":9,\"bot\":0,\"squad\":0,\"level\":40,\"trophies\":900,\"seed\":77,\"player\":\"champion\"},"        \
+    "{\"match\":{\"id\":9,\"bot\":0,\"squad\":0,\"level\":40,\"trophies\":900,\"seed\":77,\"player\":\"champion\"},"   \
     "\"rival\":" TEST_GROWN_RIVAL_REPLY "}"
 
 static void TestAMatchedPlayerIsFoughtThroughTheMatch(void) {
@@ -13970,6 +14565,21 @@ static void TestARenownRankUpGetsItsOwnResultsStage(void) {
     assert(flow.stage == BATTLE_RESULTS_REWARDS);
 }
 
+static bool TestSameLength(float actual, float expected) {
+    return fabsf(actual - expected) < 0.01f;
+}
+
+static void TestBattleResultsPlaceThreeRewardsPerRow(void) {
+    Rectangle area = {0.0f, 0.0f, 633.0f, 147.0f};
+    Rectangle first = BattleResultsRewardItemRect(area, 0, 3), last = BattleResultsRewardItemRect(area, 2, 3);
+    assert(TestSameLength(first.x + first.width, area.width) && TestSameLength(last.x, 0.0f));
+    assert(TestSameLength(first.height, area.height * 0.7f) && TestSameLength(first.width / first.height, 1.7f));
+    Rectangle upper = BattleResultsRewardItemRect(area, 2, 5), lower = BattleResultsRewardItemRect(area, 3, 5);
+    float slack = area.height - upper.height;
+    assert(TestSameLength(upper.y, 0.0f) && TestSameLength(lower.y, slack / 0.9f));
+    assert(TestSameLength(lower.height, area.height * 0.6f));
+}
+
 #define TEST_RANKED_LADDER_ROWS                                                                                        \
     "\"players\":[{\"id\":\"veteran\",\"name\":\"Varric\",\"level\":40,\"trophies\":1000000,\"banners\":1000000,"      \
     "\"renown_rank\":24},"                                                                                             \
@@ -14480,10 +15090,20 @@ static void TestGauntletCatalogMatchesTheOriginalMaps(void) {
     if (loc.count == 0) LocLoad(ORIGINAL_LOCALIZATION_DIR "/Loc_RUS_RU.txt");
     const GauntletCatalog *catalog = GauntletCatalogGet();
     assert(catalog->loaded && catalog->max_runs == 3 && catalog->unlock_duration == 45 * 60);
-    assert(catalog->node_energy == 5 && catalog->map_count == 2);
-    const GauntletMap *origins = GauntletMapFind("origins"), *civil_war = GauntletMapFind("civil_war");
-    assert(origins && origins->node_count == 15 && civil_war && civil_war->node_count == 40);
-    assert(!GauntletMapFind("metas") && !GauntletMapFind(NULL));
+    static const struct {
+        const char *id;
+        int node_count, node_energy;
+    } originals[] = {
+        {"lonely_path", 20, 10}, {"metas_ii", 20, 20}, {"metas", 30, 6}, {"origins", 15, 5}, {"civil_war", 40, 5}
+    };
+    assert(catalog->map_count == (int)(sizeof(originals) / sizeof(originals[0])));
+    for (int i = 0; i < catalog->map_count; i++) {
+        const GauntletMap *map = &catalog->maps[i];
+        assert(!strcmp(map->id, originals[i].id) && map->node_count == originals[i].node_count);
+        assert(map->node_energy == originals[i].node_energy);
+    }
+    const GauntletMap *origins = GauntletMapFind("origins");
+    assert(!GauntletMapFind("metas_iii") && !GauntletMapFind(NULL));
     assert(!GauntletNodeAt(origins, 0) && !GauntletNodeAt(origins, 16));
     for (int m = 0; m < catalog->map_count; m++) {
         const GauntletMap *map = &catalog->maps[m];
@@ -14509,7 +15129,7 @@ static void TestGauntletRollsMatchTheServer(void) {
         const char *map;
         int step;
         uint32_t seed;
-        const char *hero, *gear;
+        const char *hero, *item;
         bool tome;
         uint32_t after;
     } pinned[] = {
@@ -14517,12 +15137,16 @@ static void TestGauntletRollsMatchTheServer(void) {
         {"origins", 15, 32, "UNIT_PRIDEDEMON", "earnest_reprisal_staff", true, 1058741401u},
         {"civil_war", 1, 2, "UNIT_UNCOMMONWHITEWISP", "", false, 1670953222u},
         {"civil_war", 40, 359, "UNIT_EPICREDWISP", "studded_leather_pauldron", true, 3526284400u},
+        {"lonely_path", 1, 681, "UNIT_ARIANE", "rune-power-3", true, 2548211301u},
+        {"lonely_path", 20, 32, "UNIT_KEEPERZATHRIAN", "rune-knowledge-4", true, 1058741401u},
+        {"metas_ii", 20, 8908, "UNIT_EPICBLACKWISP", "first_enchanters_robes", true, 3957147900u},
+        {"metas", 30, 943, "UNIT_PHANTASMALWARRIOR", "prowler_mail", true, 693327000u},
     };
     for (size_t i = 0; i < sizeof(pinned) / sizeof(pinned[0]); i++) {
         uint32_t rng = pinned[i].seed;
         GauntletDrops drops = GauntletRoll(GauntletMapFind(pinned[i].map), pinned[i].step, &rng);
         assert(!strcmp(TestGauntletPrizeId(drops.hero), pinned[i].hero));
-        assert(!strcmp(TestGauntletPrizeId(drops.gear), pinned[i].gear));
+        assert(!strcmp(TestGauntletPrizeId(drops.item), pinned[i].item));
         assert((drops.tome != NULL) == pinned[i].tome && rng == pinned[i].after);
     }
 }
@@ -14611,7 +15235,13 @@ static void TestGauntletFullRosterGetsNoMoreHeroesThanItHolds(void) {
 static void TestGauntletMapsEndInAHeroTheyCanShow(void) {
     const struct {
         const char *map, *hero;
-    } tops[] = {{"origins", "UNIT_WILDSYLVAN"}, {"civil_war", "UNIT_QUNARIDEFENDER"}};
+    } tops[] = {
+        {"origins", "UNIT_WILDSYLVAN"},
+        {"civil_war", "UNIT_QUNARIDEFENDER"},
+        {"lonely_path", "UNIT_KEEPERDESHANNA"},
+        {"metas_ii", "UNIT_THEMADHERMIT"},
+        {"metas", "UNIT_PHANTASMALWARRIOR"},
+    };
     for (int i = 0; i < (int)(sizeof(tops) / sizeof(tops[0])); i++) {
         const GauntletMap *map = GauntletMapFind(tops[i].map);
         const PvpPrize *top = GauntletTopReward(map);
@@ -14628,7 +15258,7 @@ static void TestGauntletInfoListsEveryMilestone(void) {
     char text[GAUNTLET_INFO_TEXT_CAPACITY];
     GauntletInfoText(text, sizeof(text), GauntletMapFind("civil_war"));
     const char *lines[] = {
-        "Beat all 40 rounds and survive.\n\nFirst time milestone rewards:\nRound 10 - ",
+        "Survive 40 rounds and live to see another day.\n\nFirst time milestone rewards:\nRound 10 - ",
         "Iron Pack x3</color>\nRound 15 - <color=#ff751a>Dreamweaver Staff</color>\nRound 20 - ",
         "650000 gold\nRound 25 - ",
         "Bloodstone Pack x2</color>\nRound 30 - <color=#ff00ff>Tome of Ascension x2</color>\nRound 35 - ",
@@ -14643,6 +15273,13 @@ static void TestGauntletInfoListsEveryMilestone(void) {
     GauntletInfoText(text, sizeof(text), GauntletMapFind("origins"));
     assert(strstr(text, "Round 9 - <color=#ff00ff>Mythic Giant Wisp</color>"));
     assert(strstr(text, "Round 15 - ") && strstr(text, ">Wild Sylvan</color>"));
+    GauntletInfoText(text, sizeof(text), GauntletMapFind("lonely_path"));
+    assert(strstr(text, "Accused of bringing a plague to the people of Wycome") == text);
+    assert(strstr(text, "Round 12 - 30 gems\nRound 16 - "));
+    assert(strstr(text, ">Keeper Deshanna</color>"));
+    GauntletInfoText(text, sizeof(text), GauntletMapFind("metas"));
+    assert(strstr(text, "Round 15 - ") && strstr(text, "500000 gold\nRound 20 - "));
+    assert(strstr(text, "Round 25 - 30 gems\nRound 30 - ") && strstr(text, ">Phantasmal Warrior</color>"));
     LocUnload();
     LocLoad(ORIGINAL_LOCALIZATION_DIR "/Loc_RUS_RU.txt");
 }
@@ -14679,6 +15316,32 @@ static void TestGauntletPayoutReadsTheServerReply(void) {
     assert(GauntletPayoutFromReply(third, NULL).prize_count == 0);
     cJSON_Delete(plain);
     cJSON_Delete(first);
+}
+
+static void TestAGauntletRuneDropIsShownAndKept(void) {
+    static const char *const dropped = "rune-power-3";
+    const GauntletNode *first = GauntletNodeAt(GauntletMapFind("lonely_path"), 1);
+    cJSON *reply = cJSON_Parse(TextFormat("{\"granted\":{\"won\":true,\"granted\":{\"runes\":[\"%s\"]}}}", dropped));
+    PvpPayout loot = GauntletPayoutFromReply(first, reply);
+    cJSON_Delete(reply);
+    assert(loot.prize_count == 1 && TestGauntletPays(&loot, PVP_PRIZE_RUNE, dropped));
+    Player player = TestStarterPlayer();
+    int held = RuneAvailableCount(&player.runes, RuneNow());
+    PvpGrantItems(&player, &loot);
+    assert(RuneAvailableCount(&player.runes, RuneNow()) == held + 1);
+    PlayerUnloadRoster(&player);
+}
+
+static void TestMetasEnemiesFightInTheirGear(void) {
+    static BattleRoster roster;
+    BattleRosterLoad(&roster, GAUNTLET_ROSTERS_PATH, HOD_CACHE "characters.json", "metas_ii", 20);
+    const Character *demon = &roster.chars[SQUAD_SLOT_COUNT - 1];
+    assert(!strcmp(demon->id, "UNIT_GREATERRAGEDEMON"));
+    static const char *const recorded[] = {
+        "fade_touched_silverite", "the_skin_that_stalks", "flask_of_flame", "tome_of_rifts"
+    };
+    for (int slot = 0; slot < (int)(sizeof(recorded) / sizeof(recorded[0])); slot++)
+        assert(demon->gear.defs[slot] == GearDefIndex(recorded[slot]) + 1);
 }
 
 static void TestGauntletProgressSurvivesSaveAndLoad(void) {
@@ -14725,7 +15388,8 @@ static void TestGauntletEventFollowsItsTimerAndRuns(void) {
     NexusGauntletLoad(&nexus);
     const NexusEvent *event = NexusEventAt(&nexus, NEXUS_GAUNTLET_EVENT);
     assert(event && NexusEventCount(&nexus) == 0 && NexusFindEvent(&nexus, "Gauntlet") == NEXUS_GAUNTLET_EVENT);
-    assert(event->difficulties[0].energy_cost == 75 && event->difficulties[1].energy_cost == 200);
+    static const int full_run_energy[] = {200, 400, 180, 75, 200};
+    for (int i = 0; i < event->difficulty_count; i++) assert(event->difficulties[i].energy_cost == full_run_energy[i]);
     long long now = 5000000;
     assert(NexusEventScheduled(&nexus, &player, NEXUS_GAUNTLET_EVENT, now));
     assert(NexusEventLocked(&nexus, &player, NEXUS_GAUNTLET_EVENT, now));
@@ -14741,7 +15405,10 @@ static void TestGauntletEventFollowsItsTimerAndRuns(void) {
     assert(NexusRunExpired(&nexus, &player, run, now + 2701));
     assert(NexusRunBlocking(&nexus, &player, NEXUS_GAUNTLET_EVENT) && !NexusRunBlocking(&nexus, &player, 0));
     nexus.active_event = NEXUS_GAUNTLET_EVENT;
-    assert(NexusSelectedEnergyCost(&nexus, &player) == 5);
+    static const int battle_energy[] = {10, 20, 6, 5, 5};
+    for (nexus.active_difficulty = 0; nexus.active_difficulty < event->difficulty_count; nexus.active_difficulty++)
+        assert(NexusSelectedEnergyCost(&nexus, &player) == battle_energy[nexus.active_difficulty]);
+    nexus.active_difficulty = (int)(origins - GauntletCatalogGet()->maps);
     GauntletResetRun(&player);
     assert(NexusEventLocked(&nexus, &player, NEXUS_GAUNTLET_EVENT, now));
 
@@ -14750,6 +15417,7 @@ static void TestGauntletEventFollowsItsTimerAndRuns(void) {
 }
 
 static void TestOnlyAFreshGauntletOpensItsQuestMap(void) {
+    const int origins = (int)(GauntletMapFind("origins") - GauntletCatalogGet()->maps);
     static Nexus nexus;
     static Player player;
     memset(&nexus, 0, sizeof(nexus));
@@ -14757,10 +15425,10 @@ static void TestOnlyAFreshGauntletOpensItsQuestMap(void) {
     NexusGauntletLoad(&nexus);
     nexus.bg_loaded = true;
     StrCopy(nexus.bg_prefab, sizeof(nexus.bg_prefab), "gauntlet_origins");
-    NexusBeginGauntletCompletion(&nexus, 0);
+    NexusBeginGauntletCompletion(&nexus, origins);
     nexus.dialog = NEXUS_DIALOG_GAUNTLET_COMPLETE;
     assert(!NexusHandleBack(&nexus));
-    assert(NexusEnterMap(&nexus, &player, NEXUS_GAUNTLET_EVENT, 0));
+    assert(NexusEnterMap(&nexus, &player, NEXUS_GAUNTLET_EVENT, origins));
     assert(nexus.dialog == NEXUS_DIALOG_MAP_INFO && !NexusCompletionActive(&nexus));
     assert(!NexusDialogLocksHud(&nexus));
     assert(NexusHandleBack(&nexus) && nexus.dialog == NEXUS_DIALOG_NONE);
@@ -14768,7 +15436,7 @@ static void TestOnlyAFreshGauntletOpensItsQuestMap(void) {
     player.gauntlet.run.committed = true;
     player.gauntlet.run.current_node_step = 5;
     nexus.dialog = NEXUS_DIALOG_GAUNTLET_COMPLETE;
-    assert(NexusEnterMap(&nexus, &player, NEXUS_GAUNTLET_EVENT, 0));
+    assert(NexusEnterMap(&nexus, &player, NEXUS_GAUNTLET_EVENT, origins));
     assert(player.gauntlet.run.current_node_step == 5 && nexus.dialog == NEXUS_DIALOG_NONE);
 }
 
@@ -14799,6 +15467,7 @@ int main(void) {
     TestBattleSidesNameTheirRenownBonus();
     TestRenownSurvivesSaveAndLoad();
     TestARenownRankUpGetsItsOwnResultsStage();
+    TestBattleResultsPlaceThreeRewardsPerRow();
     TestLadderRowsCarryEachRivalsRenownRank();
     TestGuildListsAndChatCarryEachPlayersRenownRank();
     TestGuildBossLevelsGrowAndCarryDamageLikeTheServer();
@@ -14947,6 +15616,9 @@ int main(void) {
     TestTutorialScriptCoversBothFunnels();
     TestTutorialScriptsTheTwoLostBattles();
     TestTutorialResumesAtTheSavedRestorePoint();
+    TestTutorialGuideStaysBetweenLikeSteps();
+    TestTutorialWaitsForTheGuideToArrive();
+    TestTutorialHighlightMotion();
     TestTutorialPackRewardsResolve();
     TestPlayerNameFollowsTheOriginalRule();
     TestProgressionKeepsNameAndTutorialState();
@@ -15003,7 +15675,12 @@ int main(void) {
     TestGearTextFitsItsBuffersInEveryLanguage();
     TestRichTextReadsHexColors();
     TestGearViewEquipFlow();
+    TestNextEmptyGearSlotSkipsALockedPrestigeSlot();
     TestBoardIgnoresClicksBehindGearAndDetails();
+    TestScreensChooseTheMusicMode();
+    TestPackOpeningSilencesHomeMusicUntilItsReturnDelayEnds();
+    TestHomeMusicFadesOutAsABattleOpens();
+    TestMusicDropsUnderALongSoundAndComesBack();
     TestAscensionRequiresFilledSlotsAndTome();
     TestEveryGearWearerAscendsAndKeepsItsRarity();
     TestAscensionRaisesLevelCapAndMovesPrestigeGear();
@@ -15024,6 +15701,7 @@ int main(void) {
     TestStarGuaranteesRollOnlyTheirTiers();
     TestStarGuaranteesFireEveryNthPackAndDeferTheLesserOne();
     TestDueStarGuaranteeTakesThePitySlot();
+    TestHiddenItemsShowTheTileOfTheirOwnRarity();
     TestShippedStarGuaranteesWaitLongerThanThePity();
     TestStarGuaranteeCountersSurviveASave();
     TestAscendedHeroLoadsAboveTheOldLevelCap();
@@ -15044,7 +15722,14 @@ int main(void) {
     TestMissionBattleRecording();
     TestMissionSaveRoundTrip();
     TestHudCurrencyTallyHoldsThenTicksUp();
-    TestHudCurrencyTallyReleaseWithoutGainSnaps();
+    TestHudCurrencyTallySpendingStopsTheCount();
+    TestHudCurrencyCorrectionIsNotAGain();
+    TestHudFlightCoinsFlyThreeRounds();
+    TestHudFlightStartsAtItsSource();
+    TestResultsKeepRewardsOutOfTheHudUntilTheyLand();
+    TestResultsCountTheBonusApartInGreen();
+    TestResultsRewardOrderAndPace();
+    TestUiFadeInRestartsWhenReopened();
     SetTraceLogLevel(LOG_WARNING);
     TestGalleryRecordsTrackDiscoveryAndBadge();
     TestGalleryCatalogMatchesReferenceRules();
@@ -15067,7 +15752,10 @@ int main(void) {
     TestExpeditionRarityNeedsReadThePanel();
     TestNexusRecapTapOpensOnlyARevealedHeroCard();
     TestMessagePopupBackArrowStraddlesTheTopLeftCorner();
+    TestQuestsKeyRowShowsEveryKeyEvenWhenNoneIsOwned();
     TestQuestsEnterMapNeedsRosterRoom();
+    TestQuestLadderDescriptionAddsTheEventRule();
+    TestQuestLadderRowsFitTheOriginalPanel();
     TestFactionDailiesOnlyAwardHeroesOfTheirFaction();
     TestTheWispDailyAwardsOnlyWispsLegendaryIncluded();
     TestLegendaryCowsDropOnlyFromTheHardestBossesAndRarely();
@@ -15082,6 +15770,8 @@ int main(void) {
     TestGauntletMapsEndInAHeroTheyCanShow();
     TestGauntletInfoListsEveryMilestone();
     TestGauntletPayoutReadsTheServerReply();
+    TestAGauntletRuneDropIsShownAndKept();
+    TestMetasEnemiesFightInTheirGear();
     TestGauntletProgressSurvivesSaveAndLoad();
     TestGauntletEventFollowsItsTimerAndRuns();
     TestOnlyAFreshGauntletOpensItsQuestMap();
@@ -15107,6 +15797,8 @@ int main(void) {
     TestSquadSlotReferenceLayout();
     TestBattleRowBonuses();
     TestHeroRowBonusReferencePresentation();
+    TestSquadFactionBonusCountsHeroByHero();
+    TestFactionDamageCarriesTheWinningFaction();
     TestFormationBonusMetadata();
     TestFormationBonusRequiresSharedFaction();
     TestIntroQueueShowsBothFactionBonusesAfterBothSidesRunes();
@@ -15232,8 +15924,12 @@ int main(void) {
     TestMapSceneEmitterKeepsItsRate();
     TestMapSceneStartColourFollowsTheSystemLoop();
     TestMapSceneOverLifeColourPicksBetweenTwoGradients();
+    TestMapNodeTransitionPlaysOnce();
+    TestMapProgressBarFills();
     TestCampaignMapRewardSchema();
     TestCampaignAndNexusTextResolves();
+    TestResultSplashParticles();
+    TestResultSplashLayout();
     TestCampaignProgressionRewards();
     TestChallengeDropTablesCoverTheGrindMaps();
     TestChallengeDropsStayOffWithoutTheTable();
@@ -15256,6 +15952,10 @@ int main(void) {
     TestSquadTabsScrollToEverySquad();
     TestFullRosterSurvivesASave();
     TestConsumeTablesAndCurves();
+    TestTrainingCardStepsThroughEveryLevelGained();
+    TestTrainingCardPulsesTheStatsOnEachNewLevel();
+    TestTrainingCardWithoutALevelOnlyFillsTheBar();
+    TestTrainingCardHidesTheMaxedLabelLikeTheOriginal();
     TestConsumeSeedWorthAndBonuses();
     TestConsumeCommitCompactsRoster();
     TestConsumeRespectsCaps();

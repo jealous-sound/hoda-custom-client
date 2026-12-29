@@ -1093,7 +1093,7 @@ static void FortifyConfirm(FortifyScreen *f, Heroes *h, Player *p) {
     f->tally_started = f->tally_finished = false;
     f->tally_loop_left = 0.0f;
     f->dialog = FORTIFY_DIALOG_CELEBRATION;
-    GuiSoundPlay(SND_CONSUME_LEVEL_1);
+    GuiSoundPlayOverMusic(SND_CONSUME_LEVEL_1);
 }
 
 static float FortifyTallyProgress(float time, float delay) {

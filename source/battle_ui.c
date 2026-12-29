@@ -280,7 +280,7 @@ void BattleUiEnterNexusNode(
     };
     BattleUiEnterNode(ui, player, enemy, &ui->nexus_node, difficulty->id, step);
     ui->node = &ui->nexus_node;
-    if (event->node_energy > 0)
+    if (difficulty->node_energy > 0)
         StrCopy(ui->title, sizeof(ui->title), NexusDifficultyTitle(difficulty));
     else
         snprintf(ui->title, sizeof(ui->title), "%s — %s", event->name, NexusDifficultyTitle(difficulty));
@@ -584,126 +584,16 @@ static void BattleUiChanceRow(float right, float y, const ChallengeDropTable *dr
     ChallengeDropsDrawPreview(drops, icon_dst, elapsed);
 }
 
-static const float RIBBON_LEFT[14][4] = {
-    {2.9581f, -1.0548f, 0.1963f, 0.0000f},
-    {4.2316f, -0.9812f, 0.0000f, 0.0419f},
-    {2.9581f, -0.9812f, 0.1963f, 0.0419f},
-    {4.2316f, -1.0548f, 0.0000f, 0.0000f},
-    {2.3389f, -1.0548f, 0.2918f, 0.0000f},
-    {2.3614f, -0.9812f, 0.2883f, 0.0419f},
-    {1.7381f, -0.3748f, 0.3844f, 0.3875f},
-    {1.6432f, -0.3748f, 0.3990f, 0.3875f},
-    {2.3389f, 0.3052f, 0.2918f, 0.7751f},
-    {2.3614f, 0.2316f, 0.2883f, 0.7331f},
-    {2.9581f, 0.3052f, 0.1963f, 0.7751f},
-    {2.9581f, 0.2316f, 0.1963f, 0.7331f},
-    {4.2316f, 0.3052f, 0.0000f, 0.7751f},
-    {4.2316f, 0.2316f, 0.0000f, 0.7331f}
-};
-static const unsigned char RIBBON_I[36] = {0, 1, 2, 0, 3, 1, 2, 4,  0, 2, 5,  4,  6,  4,  5,  6,  7,  4,
-                                           6, 8, 7, 6, 9, 8, 9, 10, 8, 9, 11, 10, 11, 12, 10, 11, 13, 12};
-
-static void BattleUiSplashChevron(float xpoint, float xopen, float bcy, Color tint) {
-    const float dxp = 1.6432f, dxo = 4.2316f, dycy = -0.3748f;
-    float xs = (xopen - xpoint) / (dxo - dxp);
-    float ys = fabsf(xs);
-    Texture2D grunge = GuiTex(GUI_SPLASH_GRUNGE);
-    rlSetTexture(grunge.id);
-    rlBegin(RL_TRIANGLES);
-    rlColor4ub(tint.r, tint.g, tint.b, tint.a);
-    for (int k = 0; k < 36; k++) {
-        const float *r = RIBBON_LEFT[RIBBON_I[k]];
-        rlTexCoord2f(r[2], r[3]);
-        rlVertex2f(xpoint + (r[0] - dxp) * xs, bcy - (r[1] - dycy) * ys);
-    }
-    rlEnd();
-    rlSetTexture(0);
-}
-
-static void BattleUiResultSplash(BattleUi *ui, BattlePlay *bp, float W, float H, float cx, Font cool) {
+static void BattleUiResultSplash(BattleUi *ui, BattlePlay *bp, float W, float H) {
     bool won = ui->boss || bp->won;
-    float fade = bp->state == BP_END_SPLASH ? bp->t / 0.30f : 1.0f;
-    if (fade > 1.0f) fade = 1.0f;
-    if (fade < 0.0f) fade = 0.0f;
-    fade = fade * fade * (3.0f - 2.0f * fade);
-
-    float bw = W * 0.92f, bh = bw * 0.25f, bcy = H * 0.435f;
-    Rectangle banner = {cx - bw * 0.5f, bcy - bh * 0.5f, bw, bh};
-
-    if (won) {
-        Texture2D t = GuiTex(GUI_SPLASH_GLOW);
-        float gw = bw * 0.6f, gh = gw * 0.42f;
-        BeginBlendMode(BLEND_ADDITIVE);
-        UiDrawTexture(
-            t,
-            (Rectangle){cx - gw * 0.5f, bcy - gh * 0.5f, gw, gh},
-            (Color){255, 205, 110, (unsigned char)(fade * 205.0f)}
-        );
-        EndBlendMode();
-    } else {
-        Texture2D t = GuiTex(GUI_SPLASH_SMOKE);
-        UiDrawTexture(
-            t,
-            (Rectangle){cx - bw * 0.5f, bcy - bh * 0.72f, bw, bh * 1.44f},
-            (Color){16, 14, 18, (unsigned char)(fade * 165.0f)}
-        );
+    const char *message = LocGet(won ? "BATTLE_RESULTS_VICTORY_MESSAGE" : "BATTLE_RESULTS_DEFEAT_MESSAGE");
+    char boss_message[128];
+    if (ui->boss) {
+        GuildBossLevelsBeatenText(boss_message, sizeof(boss_message), BattleUiBossLevelsBeaten(ui, bp));
+        message = boss_message;
     }
-
-    {
-        Texture2D t = GuiTex(GUI_SPLASH_INKSMEAR);
-        UiDrawTexture(t, banner, (Color){0, 0, 0, (unsigned char)(fade * 255.0f)});
-    }
-
-    {
-        Texture2D t = GuiTex(GUI_SPLASH_INKSPLAT);
-        UiDrawTexture(
-            t,
-            (Rectangle){cx - bw * 0.52f, bcy - bh * 0.60f, bw * 1.04f, bh * 1.20f},
-            (Color){0, 0, 0, (unsigned char)(fade * 205.0f)}
-        );
-    }
-
-    {
-        Color arr = won ? (Color){40, 220, 70, (unsigned char)(fade * 235.0f)}
-                        : (Color){225, 34, 22, (unsigned char)(fade * 235.0f)};
-        rlDisableBackfaceCulling();
-        BattleUiSplashChevron(cx - bw * 0.47f, cx - bw * 0.29f, bcy, arr);
-        BattleUiSplashChevron(cx + bw * 0.47f, cx + bw * 0.29f, bcy, arr);
-        rlDrawRenderBatchActive();
-        rlEnableBackfaceCulling();
-    }
-
-    {
-        const char *msg = LocGet(won ? "BATTLE_RESULTS_VICTORY_MESSAGE" : "BATTLE_RESULTS_DEFEAT_MESSAGE");
-        char boss_msg[128];
-        if (ui->boss) {
-            GuildBossLevelsBeatenText(boss_msg, sizeof(boss_msg), BattleUiBossLevelsBeaten(ui, bp));
-            msg = boss_msg;
-        }
-        float fs = 120.0f;
-        Vector2 m = MeasureTextEx(cool, msg, fs, 1.0f);
-        if (m.x > 1.0f) fs *= (bw * 0.5f) / m.x;
-        if (fs > 132.0f) fs = 132.0f;
-        Vector2 ts = MeasureTextEx(cool, msg, fs, 1.0f);
-        Vector2 pos = {cx - ts.x * 0.5f, bcy - ts.y * 0.5f};
-        Color col = won ? (Color){240, 240, 240, (unsigned char)(fade * 255.0f)}
-                        : (Color){139, 0, 0, (unsigned char)(fade * 255.0f)};
-        DrawTextEx(
-            cool, msg, (Vector2){pos.x + 2.5f, pos.y + 2.5f}, fs, 1.0f, (Color){0, 0, 0, (unsigned char)(fade * 140.0f)}
-        );
-        DrawTextEx(cool, msg, pos, fs, 1.0f, col);
-    }
-
-    if (won && ui->new_map_on_win) {
-        const char *msg = LocGet("MAP_PVE_NEWMAPUNLOCK");
-        float fs = 34.0f;
-        Vector2 ts = MeasureTextEx(cool, msg, fs, 1.0f);
-        Vector2 pos = {cx - ts.x * 0.5f, bcy + bh * 0.58f};
-        DrawTextEx(
-            cool, msg, (Vector2){pos.x + 2.0f, pos.y + 2.0f}, fs, 1.0f, (Color){0, 0, 0, (unsigned char)(fade * 190.0f)}
-        );
-        DrawTextEx(cool, msg, pos, fs, 1.0f, (Color){244, 204, 99, (unsigned char)(fade * 255.0f)});
-    }
+    ResultSplashKind kind = won ? RESULT_SPLASH_VICTORY : RESULT_SPLASH_DEFEAT;
+    ResultSplashDraw(kind, message, won && ui->new_map_on_win, bp->splash_time, W, H);
 }
 
 static void BattleUiIntroText(const BpIntroEvent *event, char *dst, int cap) {
@@ -1054,22 +944,11 @@ static void BattleUiDrawCombat(BattleUi *ui, BattlePlay *bp) {
             float fs = 28.0f * m->big;
             Color col = m->color;
             col.a = (unsigned char)(alpha * 255);
-            Vector2 tsz = MeasureTextEx(cool, m->text, fs, 1.0f);
-            DrawTextEx(
-                cool,
-                m->text,
-                (Vector2){cell.x + cell.width * 0.55f - tsz.x, cell.y + cell.height * 0.42f},
-                fs,
-                1.0f,
-                col
-            );
+            UiDrawTextRight(cool, m->text, UiRect(cell, 0.0f, 0.45f, 0.55f, 0.75f), fs, col);
             if (m->bonus[0]) {
                 Color bc = m->bonus_color.a ? m->bonus_color : style_red;
                 bc.a = col.a;
-                const float bonus_size = 22.0f;
-                float bonus_width = MeasureTextEx(cool, m->bonus, bonus_size, 1.0f).x;
-                float bonus_x = cell.x + cell.width * 0.55f - fmaxf(tsz.x, bonus_width);
-                DrawTextEx(cool, m->bonus, (Vector2){bonus_x, cell.y + cell.height * 0.42f + fs}, bonus_size, 1.0f, bc);
+                UiDrawTextRight(cool, m->bonus, UiRect(cell, 0.0f, 0.76f, 0.55f, 0.23f), 22.0f, bc);
             }
         }
     }
@@ -1110,7 +989,7 @@ static void BattleUiDrawCombat(BattleUi *ui, BattlePlay *bp) {
         ui->fast_forward_armed = false;
 
     if (bp->state == BP_END_SPLASH || bp->state == BP_SUMMARY) {
-        BattleUiResultSplash(ui, bp, W, H, cx, cool);
+        BattleUiResultSplash(ui, bp, W, H);
 
         if (bp->state == BP_SUMMARY) BattleUiDrawSummary(ui, bp, W, H);
     }

@@ -336,6 +336,8 @@ GuiId PortraitHiddenTile(Rarity rarity) {
             return GUI_GALLERY_SHADOW_RARE;
         case RARITY_EPIC:
             return GUI_GALLERY_SHADOW_EPIC;
+        case RARITY_MYTHIC:
+            return GUI_GALLERY_SHADOW_MYTHIC;
         default:
             return GUI_GALLERY_SHADOW_LEGENDARY;
     }

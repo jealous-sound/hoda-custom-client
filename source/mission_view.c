@@ -7,8 +7,6 @@
 #define MISSIONS_REWARD_ICON_SIZE 46.0f
 #define MISSIONS_REWARD_FONT_SIZE 36.0f
 #define MISSIONS_REWARD_TOP_INSET 8.0f
-#define MISSIONS_BURST_TIME 1.3f
-#define MISSIONS_BURST_FADE 1.0f
 #define MISSIONS_TEXT_SIZE 256
 #define MISSIONS_TABS_INSET_X 61.0f
 #define MISSIONS_TABS_TOP 76.0f
@@ -48,10 +46,7 @@ typedef struct {
     int claim_mission;
     float claim_time;
     bool claim_gems;
-    Vector2 burst_start;
-    float burst_time;
-    bool burst_active;
-    bool burst_gems;
+    Vector2 claim_from;
     bool scrim_armed;
 } MissionsScreen;
 
@@ -147,11 +142,8 @@ static Rectangle MissionsRewardIconRect(Rectangle row, bool above_claim_button) 
 static void MissionsBeginClaim(MissionsScreen *s, Hud *hud, Player *p, int series, Rectangle row) {
     int mission = MissionSeriesCurrent(&p->missions, series);
     bool gems = MissionAt(mission)->gems > 0;
+    if (!MissionsClaim(p, mission)) return;
     HudCurrencyHold(hud, gems);
-    if (!MissionsClaim(p, mission)) {
-        HudCurrencyRelease(hud, p, gems);
-        return;
-    }
     cJSON *fields = ServerActionCreate("mission_claim");
     if (fields) cJSON_AddStringToObject(fields, "mission", MissionAt(mission)->id);
     Rectangle icon = MissionsRewardIconRect(row, true);
@@ -159,45 +151,18 @@ static void MissionsBeginClaim(MissionsScreen *s, Hud *hud, Player *p, int serie
     s->claim_mission = mission;
     s->claim_time = 0.0f;
     s->claim_gems = gems;
-    s->burst_start = (Vector2){icon.x + icon.width * 0.5f, icon.y + icon.height * 0.5f};
+    s->claim_from = (Vector2){icon.x + icon.width * 0.5f, icon.y + icon.height * 0.5f};
     ProgressionSave(p);
     ServerActionSubmit(fields);
 }
 
-static void MissionsStartBurst(MissionsScreen *s, Vector2 from, bool gems) {
-    s->burst_start = from;
-    s->burst_active = true;
-    s->burst_gems = gems;
-    s->burst_time = 0.0f;
-}
-
-static void MissionsFinishClaim(MissionsScreen *s, Hud *hud, const Player *p) {
+static void MissionsFinishClaim(MissionsScreen *s, Hud *hud) {
     s->claim_series = MISSION_NONE;
-    s->burst_active = true;
-    s->burst_gems = s->claim_gems;
-    s->burst_time = 0.0f;
-    HudCurrencyRelease(hud, p, s->claim_gems);
+    HudCurrencyComesFrom(hud, s->claim_gems, s->claim_from);
 }
 
-void MissionsClose(MissionsScreen *s, Hud *hud, const Player *p) {
-    if (s->claim_series != MISSION_NONE) MissionsFinishClaim(s, hud, p);
-    s->burst_active = false;
-}
-
-static void MissionsDrawBurst(MissionsScreen *s, float dt) {
-    if (!s->burst_active) return;
-    s->burst_time += dt;
-    if (s->burst_time >= MISSIONS_BURST_TIME) {
-        s->burst_active = false;
-        return;
-    }
-    BattleResultsDrawCurrencyParticles(
-        GuiTex(s->burst_gems ? GUI_STORE_CURRENCY_GEMS : GUI_HUD_GOLD),
-        s->burst_start,
-        HudCurrencyTarget(s->burst_gems),
-        s->burst_time,
-        MISSIONS_BURST_FADE
-    );
+void MissionsClose(MissionsScreen *s, Hud *hud) {
+    if (s->claim_series != MISSION_NONE) MissionsFinishClaim(s, hud);
 }
 
 static Texture2D MissionsCurrencyIcon(const MissionDef *def) {
@@ -360,7 +325,10 @@ MissionsAction MissionsDraw(
 
     if (s->claim_series != MISSION_NONE) {
         s->claim_time += dt;
-        if (s->claim_time >= MISSIONS_CLAIM_TIME) MissionsFinishClaim(s, hud, p);
+        if (s->claim_time >= MISSIONS_CLAIM_TIME)
+            MissionsFinishClaim(s, hud);
+        else
+            HudCurrencyHold(hud, s->claim_gems);
     }
 
     bool quests_blocking = TimedQuestViewBlocking(&s->quests);
@@ -384,7 +352,7 @@ MissionsAction MissionsDraw(
         MissionsDrawAchievements(s, hud, p, content, interactive);
     } else if (s->tab == GOALS_TAB_DAILY) {
         TimedQuestViewAction paid = TimedQuestViewDraw(&s->quests, &s->scroll, heroes, p, content, interactive);
-        if (paid.kind == TIMED_QUEST_VIEW_PAID) MissionsStartBurst(s, paid.from, paid.gems);
+        if (paid.kind == TIMED_QUEST_VIEW_PAID) HudCurrencyComesFrom(hud, paid.gems, paid.from);
     } else if (s->tab == GOALS_TAB_TROPHIES) {
         goal = GoalsDrawTrophies(&s->tabs, &s->scroll, p, content, interactive);
     } else if (s->tab == GOALS_TAB_BATTLES) {
@@ -417,7 +385,6 @@ MissionsAction MissionsDraw(
     };
     if (ButtonDrawEx(&s->close, close, !UiInputBlocked() && !quests_blocking)) action = MISSIONS_CLOSE;
 
-    MissionsDrawBurst(s, dt);
     TimedQuestViewDrawOverlay(&s->quests);
 
     Vector2 mouse = UiMouse();

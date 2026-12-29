@@ -57,16 +57,20 @@ typedef enum {
     GUI_GALLERY_SHADOW_RARE,
     GUI_GALLERY_SHADOW_EPIC,
     GUI_GALLERY_SHADOW_LEGENDARY,
+    GUI_GALLERY_SHADOW_MYTHIC,
     GUI_STORE_UNIT_RARITY_COMMON,
     GUI_STORE_UNIT_RARITY_UNCOMMON,
     GUI_STORE_UNIT_RARITY_RARE,
     GUI_STORE_UNIT_RARITY_EPIC,
     GUI_STORE_UNIT_RARITY_LEGENDARY,
+    GUI_STORE_UNIT_RARITY_MYTHIC,
     GUI_STORE_RUNE_RARITY_COMMON,
     GUI_STORE_RUNE_RARITY_UNCOMMON,
     GUI_STORE_RUNE_RARITY_RARE,
     GUI_STORE_RUNE_RARITY_EPIC,
     GUI_STORE_RUNE_RARITY_LEGENDARY,
+    GUI_STORE_RUNE_RARITY_MYTHIC,
+    GUI_STORE_RUNE_RARITY_PRESTIGE,
     GUI_BTN_SQUAD,
     GUI_BTN_SQUAD_ON,
     GUI_BTN_MAINQUEST,
@@ -125,6 +129,8 @@ typedef enum {
     GUI_HEROES_PANEL,
     GUI_HEROES_ROW_HEALTH,
     GUI_HEROES_ROW_CRIT,
+    GUI_HEROES_FACTION_BONUS,
+    GUI_HEROES_FACTION_SHARE,
 
     GUI_CARD_SELECT,
     GUI_CARD_LEVEL,
@@ -204,6 +210,8 @@ typedef enum {
     GUI_MAP_ENERGY,
     GUI_MAP_LORE,
     GUI_MAP_PROGRESS,
+    GUI_MAP_PROGRESS_FILL,
+    GUI_MAP_MASTERY_REWARD,
     GUI_MAP_HELP,
     GUI_MAP_INFO_CARD,
     GUI_MAP_INFO_HEADER,
@@ -236,7 +244,6 @@ typedef enum {
     GUI_NODE_BOSS_LOCKED_ON,
     GUI_NODE_GRIND,
     GUI_NODE_GRIND_ON,
-    GUI_NODE_UNLOCK_GLOW,
     GUI_NODE_SELECT_RING,
     GUI_GAUNTLET_LOCKED,
     GUI_GAUNTLET_LOCKED_ON,
@@ -251,6 +258,10 @@ typedef enum {
     GUI_NEXUS_TIMER_PLATE,
     GUI_NEXUS_EVENT_FRAME,
     GUI_NEXUS_EVENT_TITLEBAR,
+    GUI_NEXUS_BADGE,
+    GUI_NEXUS_LADDER_BAND,
+    GUI_NEXUS_LADDER_ROW,
+    GUI_NEXUS_MAP_BUTTON,
     GUI_NEXUS_KEY_1,
     GUI_NEXUS_KEY_2,
     GUI_NEXUS_KEY_3,
@@ -281,7 +292,15 @@ typedef enum {
     GUI_MM_HEALTH,
 
     GUI_MSG_DAMAGE,
+    GUI_MSG_DAMAGE_BLACK,
+    GUI_MSG_DAMAGE_WHITE,
+    GUI_MSG_DAMAGE_RED,
+    GUI_MSG_DAMAGE_BLUE,
     GUI_MSG_CRIT,
+    GUI_MSG_CRIT_BLACK,
+    GUI_MSG_CRIT_WHITE,
+    GUI_MSG_CRIT_RED,
+    GUI_MSG_CRIT_BLUE,
     GUI_MSG_CRIT_REWARD,
     GUI_MSG_HEAL,
     GUI_MSG_PWR_UP,
@@ -378,6 +397,9 @@ typedef enum {
     GUI_FTUE_ARROW,
     GUI_FTUE_ARROW_SMALL,
     GUI_FTUE_HAND,
+    GUI_FTUE_GLOW_RESOURCE,
+    GUI_FTUE_GLOW_PACK_HEADER,
+    GUI_FTUE_GLOW_RUNE,
     GUI_FTUE_ICON_HEALTH_POWER_SPEED,
     GUI_FTUE_ICON_HEALTH,
     GUI_FTUE_ICON_CRIT,
@@ -483,12 +505,14 @@ typedef enum {
     SND_LEVEL_UP,
     SND_PVE_NODE_TRANSITION,
     SND_MAP_TRANSITION,
+    SND_MUSIC_RETURN,
     SND_TALLY_GEM,
     SND_TALLY_START,
     SND_TALLY_HIT,
     SND_TALLY_END,
     SND_TALLY_LOSS_START,
     SND_TALLY_LOSS_END,
+    SND_TALLY_BONUS,
     SND_STORE_OPEN,
     SND_PACK_SHUFFLE,
     SND_PACK_REVEAL,
@@ -497,6 +521,10 @@ typedef enum {
     SND_RUNE_PICKUP,
     SND_RUNE_PLACE,
     SND_RUNE_ACTIVATE,
+    SND_GEAR_EQUIP,
+    SND_GEAR_SELL,
+    SND_GEAR_SLOT_UNLOCK,
+    SND_GEAR_ASCEND,
     SND_STORE_ERROR,
     SND_PACK_COMMON,
     SND_PACK_UNCOMMON,
@@ -521,6 +549,12 @@ typedef enum {
     SND_COIN_BURST_4,
     SND_COIN_BURST_5,
     SND_COIN_BURST_6,
+    SND_GEM_BURST_1,
+    SND_GEM_BURST_2,
+    SND_GEM_BURST_3,
+    SND_GEM_BURST_4,
+    SND_GEM_BURST_5,
+    SND_GEM_BURST_6,
     SND_COUNT
 } SoundId;
 
@@ -537,6 +571,8 @@ typedef enum {
     MUS_COMBAT_3,
     MUS_VICTORY,
     MUS_DEFEAT,
+    MUS_AMBIENCE_WIND,
+    MUS_AMBIENCE_FIRE,
     MUS_COUNT
 } MusicId;
 
@@ -608,16 +644,21 @@ static const char *const gui_paths[GUI_COUNT] = {
         CACHE_BUNDLE_RESOURCE("shadow_portrait_epic_borderless", "tex.shadow_portrait_epic_borderless"),
     [GUI_GALLERY_SHADOW_LEGENDARY] =
         CACHE_BUNDLE_RESOURCE("shadow_portrait_legendary_borderless", "tex.shadow_portrait_legendary_borderless"),
+    [GUI_GALLERY_SHADOW_MYTHIC] =
+        CACHE_BUNDLE_RESOURCE("shadow_portrait_legendary_borderless", "tex.shadow_portrait_legendary_borderless"),
     [GUI_STORE_UNIT_RARITY_COMMON] = CACHE_RESOURCE("tex.shadow_portrait_common"),
     [GUI_STORE_UNIT_RARITY_UNCOMMON] = CACHE_RESOURCE("tex.shadow_portrait_uncommon"),
     [GUI_STORE_UNIT_RARITY_RARE] = CACHE_RESOURCE("tex.shadow_portrait_rare"),
     [GUI_STORE_UNIT_RARITY_EPIC] = CACHE_RESOURCE("tex.shadow_portrait_epic"),
     [GUI_STORE_UNIT_RARITY_LEGENDARY] = CACHE_RESOURCE("tex.shadow_portrait_legendary"),
+    [GUI_STORE_UNIT_RARITY_MYTHIC] = CACHE_RESOURCE("tex.shadow_portrait_legendary"),
     [GUI_STORE_RUNE_RARITY_COMMON] = CACHE_RESOURCE("tex.shadow_rune_common"),
     [GUI_STORE_RUNE_RARITY_UNCOMMON] = CACHE_RESOURCE("tex.shadow_rune_uncommon"),
     [GUI_STORE_RUNE_RARITY_RARE] = CACHE_RESOURCE("tex.shadow_rune_rare"),
     [GUI_STORE_RUNE_RARITY_EPIC] = CACHE_RESOURCE("tex.shadow_rune_epic"),
     [GUI_STORE_RUNE_RARITY_LEGENDARY] = CACHE_RESOURCE("tex.shadow_rune_legendary"),
+    [GUI_STORE_RUNE_RARITY_MYTHIC] = CACHE_RESOURCE("tex.shadow_rune_legendary"),
+    [GUI_STORE_RUNE_RARITY_PRESTIGE] = CACHE_RESOURCE("tex.shadow_rune_legendary"),
     [GUI_BTN_SQUAD] = CACHE_RESOURCE("Btn_Heroes_Squad"),
     [GUI_BTN_SQUAD_ON] = CACHE_RESOURCE("Btn_Heroes_SquadActive"),
     [GUI_BTN_MAINQUEST] = CACHE_RESOURCE("ButtonMainQuest"),
@@ -676,6 +717,8 @@ static const char *const gui_paths[GUI_COUNT] = {
     [GUI_HEROES_PANEL] = CACHE_RESOURCE("bg_unittray_squads"),
     [GUI_HEROES_ROW_HEALTH] = CACHE_RESOURCE("tex.rowbonus_front_health"),
     [GUI_HEROES_ROW_CRIT] = CACHE_RESOURCE("tex.rowbonus_back_critchance"),
+    [GUI_HEROES_FACTION_BONUS] = CACHE_RESOURCE("tex.factionbonus_power"),
+    [GUI_HEROES_FACTION_SHARE] = CACHE_RESOURCE("tex.factionbonus_contribution"),
 
     [GUI_CARD_SELECT] = CACHE_RESOURCE("Unit_State_Select_Orange"),
     [GUI_CARD_LEVEL] = CACHE_BUNDLE_RESOURCE("GloablLeaderboardBasedPVPEventSmart", "Ico_XP_wStar"),
@@ -720,6 +763,9 @@ static const char *const gui_paths[GUI_COUNT] = {
     [GUI_FTUE_ARROW] = CACHE_BUNDLE_RESOURCE("FtueV", "ftue_arrow"),
     [GUI_FTUE_ARROW_SMALL] = CACHE_BUNDLE_RESOURCE("FtueV", "ftue_arrow_small"),
     [GUI_FTUE_HAND] = CACHE_BUNDLE_RESOURCE("FtueV", "hand"),
+    [GUI_FTUE_GLOW_RESOURCE] = CACHE_RESOURCE("tex.EnergyStaminaContainerGlow"),
+    [GUI_FTUE_GLOW_PACK_HEADER] = CACHE_BUNDLE_RESOURCE("PackSmart", "glow_packheader"),
+    [GUI_FTUE_GLOW_RUNE] = CACHE_BUNDLE_RESOURCE("PackOpeningScreenV", "glow_rune"),
     [GUI_FTUE_ICON_HEALTH_POWER_SPEED] = CACHE_BUNDLE_RESOURCE("FtueV", "health_power_speed"),
     [GUI_FTUE_ICON_HEALTH] = CACHE_BUNDLE_RESOURCE("FtueV", "Ico_Health"),
     [GUI_FTUE_ICON_CRIT] = CACHE_BUNDLE_RESOURCE("FtueV", "tex.Ico_CritChance"),
@@ -771,6 +817,8 @@ static const char *const gui_paths[GUI_COUNT] = {
     [GUI_MAP_ENERGY] = CACHE_RESOURCE("pve_node_energycost"),
     [GUI_MAP_LORE] = CACHE_RESOURCE("pve_node_lore"),
     [GUI_MAP_PROGRESS] = CACHE_RESOURCE("pve_node_progress_bar"),
+    [GUI_MAP_PROGRESS_FILL] = CACHE_BUNDLE_RESOURCE("BattleMapScreenV", "Bar_ProgressFill_DarkGrey_Vert"),
+    [GUI_MAP_MASTERY_REWARD] = CACHE_BUNDLE_RESOURCE("BattleMapScreenV", "gem_question"),
     [GUI_MAP_HELP] = CACHE_RESOURCE("ico_help_info"),
     [GUI_MAP_INFO_CARD] = CACHE_BUNDLE_RESOURCE("NexusInfoPopupV", "reward_container"),
     [GUI_MAP_INFO_HEADER] = CACHE_BUNDLE_RESOURCE("NexusInfoPopupV", "FrameQuestTitle"),
@@ -803,7 +851,6 @@ static const char *const gui_paths[GUI_COUNT] = {
     [GUI_NODE_BOSS_LOCKED_ON] = CACHE_RESOURCE("ico_nodeboss_locked_selected"),
     [GUI_NODE_GRIND] = CACHE_RESOURCE("ico_nodegrind"),
     [GUI_NODE_GRIND_ON] = CACHE_RESOURCE("ico_nodegrind_selected"),
-    [GUI_NODE_UNLOCK_GLOW] = CACHE_RESOURCE("GlowDot"),
     [GUI_NODE_SELECT_RING] = CACHE_RESOURCE("Ring_01"),
     [GUI_GAUNTLET_LOCKED] = CACHE_BUNDLE_RESOURCE("nexus_node_placeholder_pre", "ico_nodelocked"),
     [GUI_GAUNTLET_LOCKED_ON] = CACHE_BUNDLE_RESOURCE("nexus_node_placeholder_pre", "ico_nodelocked_selected"),
@@ -818,6 +865,10 @@ static const char *const gui_paths[GUI_COUNT] = {
     [GUI_NEXUS_TIMER_PLATE] = CACHE_RESOURCE("tex.FrameInfoTab"),
     [GUI_NEXUS_EVENT_FRAME] = CACHE_RESOURCE("NewsfeedAdSpaceFrame"),
     [GUI_NEXUS_EVENT_TITLEBAR] = CACHE_RESOURCE("FrameQuestTickerTitleTone"),
+    [GUI_NEXUS_BADGE] = CACHE_RESOURCE("tex.Ico_PvE"),
+    [GUI_NEXUS_LADDER_BAND] = CACHE_BUNDLE_RESOURCE("PVEHubNexusPopupV", "FrameQuestTitle"),
+    [GUI_NEXUS_LADDER_ROW] = CACHE_BUNDLE_RESOURCE("PVEHubNexusMapSmart", "Bar_ProgressBg_v4"),
+    [GUI_NEXUS_MAP_BUTTON] = CACHE_BUNDLE_RESOURCE("PVEHubNexusMapSmart", "ButtonQuestGray"),
     [GUI_NEWS_BUTTON] = CACHE_RESOURCE("tex.IconNewsfeed"),
     [GUI_NEWS_TICKER] = CACHE_RESOURCE("tex.event_button"),
     [GUI_NEWS_ROW_LINE] = CACHE_BUNDLE_RESOURCE("NewsFeedItemSmart", "ItemLineScaled"),
@@ -914,7 +965,15 @@ static const char *const gui_paths[GUI_COUNT] = {
     [GUI_MM_HEALTH] = CACHE_RESOURCE("tex.Ico_Health"),
 
     [GUI_MSG_DAMAGE] = CACHE_RESOURCE("tex.damage_numerical"),
+    [GUI_MSG_DAMAGE_BLACK] = CACHE_RESOURCE("tex.battle_damge_faction_black"),
+    [GUI_MSG_DAMAGE_WHITE] = CACHE_RESOURCE("tex.battle_damge_faction_white"),
+    [GUI_MSG_DAMAGE_RED] = CACHE_RESOURCE("tex.battle_damge_faction_red"),
+    [GUI_MSG_DAMAGE_BLUE] = CACHE_RESOURCE("tex.battle_damge_faction_blue"),
     [GUI_MSG_CRIT] = CACHE_RESOURCE("tex.battle_damage_crit"),
+    [GUI_MSG_CRIT_BLACK] = CACHE_RESOURCE("tex.battle_crit_faction_black"),
+    [GUI_MSG_CRIT_WHITE] = CACHE_RESOURCE("tex.battle_crit_faction_white"),
+    [GUI_MSG_CRIT_RED] = CACHE_RESOURCE("tex.battle_crit_faction_red"),
+    [GUI_MSG_CRIT_BLUE] = CACHE_RESOURCE("tex.battle_crit_faction_blue"),
     [GUI_MSG_CRIT_REWARD] = CACHE_RESOURCE("tex.battle_crit_reward"),
     [GUI_MSG_HEAL] = CACHE_RESOURCE("tex.buff_health_numerical"),
     [GUI_MSG_PWR_UP] = CACHE_RESOURCE("tex.buff_power"),
@@ -1018,6 +1077,14 @@ static const char *const gui_5x_paths[GUI_COUNT] = {
     [GUI_TAB_TROPHY_SQUAD] = GUI_5X_DIR "multisquad_defensive_second_slot.png",
     [GUI_TAB_TROPHY_SQUAD_ON] = GUI_5X_DIR "multisquad_defensive_second_slot_select.png",
     [GUI_STORE_CATEGORY_FRAME_FEATURED] = GUI_5X_DIR "FrameStoreCategory_Featured.png",
+    [GUI_STORE_CATEGORY_FEATURED] = GUI_5X_DIR "tex.StoreCategoryFEATURED.png",
+    [GUI_STORE_CATEGORY_HEROES] = GUI_5X_DIR "tex.StoreCategoryUNITS.png",
+    [GUI_STORE_CATEGORY_ITEMS] = GUI_5X_DIR "tex.StoreCategoryITEMS.png",
+    [GUI_STORE_CATEGORY_VAULT] = GUI_5X_DIR "tex.StoreCategoryVAULT.png",
+    [GUI_GALLERY_SHADOW_MYTHIC] = GUI_5X_DIR "tex.shadow_portrait_mythic_borderless.png",
+    [GUI_STORE_UNIT_RARITY_MYTHIC] = GUI_5X_DIR "tex.shadow_portrait_mythic.png",
+    [GUI_STORE_RUNE_RARITY_MYTHIC] = GUI_5X_DIR "tex.shadow_rune_mythic.png",
+    [GUI_STORE_RUNE_RARITY_PRESTIGE] = GUI_5X_DIR "tex.shadow_rune_prestige.png",
     [GUI_BTN_STORE] = GUI_5X_DIR "Button_HUD_Full_Store.png",
     [GUI_BTN_STORE_ON] = GUI_5X_DIR "Button_HUD_Full_Store_active.png",
     [GUI_BTN_HISTORY] = GUI_5X_DIR "Button_HUD_Full_History.png",
@@ -1215,7 +1282,11 @@ static const MusicDef music_defs[MUS_COUNT] = {
     [MUS_COMBAT_3] = {CACHE_RESOURCE("WOUNDED COAST COMBAT HIGH"), true},
     [MUS_VICTORY] = {CACHE_RESOURCE("mus_victory"), false},
     [MUS_DEFEAT] = {CACHE_RESOURCE("mus_defeat"), false},
+    [MUS_AMBIENCE_WIND] = {CACHE_BUNDLE_RESOURCE("shared_audiocontainer", "amb_wind"), true},
+    [MUS_AMBIENCE_FIRE] = {CACHE_BUNDLE_RESOURCE("shared_audiocontainer", "amb_fire_loop"), true},
 };
+
+#define SOUND_5X_DIR EXTRA_ASSET_DIR "audio/5x/"
 
 static const char *const sound_paths[SND_COUNT] = {
     [SND_UI_CLICK] = EXTRA_ASSET_DIR "audio/gui_gen.wav",
@@ -1232,12 +1303,14 @@ static const char *const sound_paths[SND_COUNT] = {
     [SND_LEVEL_UP] = CACHE_RESOURCE("mus_complete"),
     [SND_PVE_NODE_TRANSITION] = CACHE_RESOURCE("gui_pve_node_trans"),
     [SND_MAP_TRANSITION] = CACHE_RESOURCE("gui_map_transition"),
+    [SND_MUSIC_RETURN] = CACHE_RESOURCE("dae_deep_roads_trans_OUT_03"),
     [SND_TALLY_GEM] = CACHE_RESOURCE("gui_tally_gem"),
     [SND_TALLY_START] = CACHE_RESOURCE("gui_tally_win_start"),
     [SND_TALLY_HIT] = CACHE_RESOURCE("gui_tally_hit"),
     [SND_TALLY_END] = CACHE_RESOURCE("gui_tally_win_end"),
     [SND_TALLY_LOSS_START] = CACHE_RESOURCE("gui_tally_loss_start"),
     [SND_TALLY_LOSS_END] = CACHE_RESOURCE("gui_tally_loss_end"),
+    [SND_TALLY_BONUS] = CACHE_RESOURCE("gui_tally_bonus"),
     [SND_STORE_OPEN] = CACHE_RESOURCE("gui_store_open"),
     [SND_PACK_SHUFFLE] = CACHE_RESOURCE("gui_pack_open_shuffle"),
     [SND_PACK_REVEAL] = CACHE_RESOURCE("gui_pack_open_seq"),
@@ -1246,6 +1319,10 @@ static const char *const sound_paths[SND_COUNT] = {
     [SND_RUNE_PICKUP] = CACHE_RESOURCE("gui_rune_pickup"),
     [SND_RUNE_PLACE] = CACHE_RESOURCE("gui_rune_place"),
     [SND_RUNE_ACTIVATE] = CACHE_RESOURCE("gui_rune_activate"),
+    [SND_GEAR_EQUIP] = SOUND_5X_DIR "fx_cloth_rustle.wav",
+    [SND_GEAR_SELL] = SOUND_5X_DIR "gui_sell_gear.wav",
+    [SND_GEAR_SLOT_UNLOCK] = SOUND_5X_DIR "gui_fx_unlock_tome_slot.wav",
+    [SND_GEAR_ASCEND] = SOUND_5X_DIR "gui_tome_use_ascend_shorter.wav",
     [SND_STORE_ERROR] = CACHE_RESOURCE("gui_error"),
     [SND_PACK_COMMON] = CACHE_RESOURCE("gui_levelup_1"),
     [SND_PACK_UNCOMMON] = CACHE_RESOURCE("gui_levelup_2"),
@@ -1270,6 +1347,12 @@ static const char *const sound_paths[SND_COUNT] = {
     [SND_COIN_BURST_4] = CACHE_RESOURCE("gui_add_gold4"),
     [SND_COIN_BURST_5] = CACHE_RESOURCE("gui_add_gold5"),
     [SND_COIN_BURST_6] = CACHE_RESOURCE("gui_add_gold6"),
+    [SND_GEM_BURST_1] = CACHE_RESOURCE("gui_add_gem1"),
+    [SND_GEM_BURST_2] = CACHE_RESOURCE("gui_add_gem2"),
+    [SND_GEM_BURST_3] = CACHE_RESOURCE("gui_add_gem3"),
+    [SND_GEM_BURST_4] = CACHE_RESOURCE("gui_add_gem4"),
+    [SND_GEM_BURST_5] = CACHE_RESOURCE("gui_add_gem5"),
+    [SND_GEM_BURST_6] = CACHE_RESOURCE("gui_add_gem6"),
 };
 
 static Texture2D gui_tex[GUI_COUNT];
@@ -1311,6 +1394,7 @@ bool GuiSoundAllowsDuplicate(SoundId id) {
         case SND_CONSUME_LEVEL_2:
         case SND_CONSUME_LEVEL_3:
         case SND_CONSUME_LEVEL_4:
+        case SND_MUSIC_RETURN:
             return true;
         default:
             return false;
@@ -1335,8 +1419,25 @@ void AudioPlaySound(Sound sound, float volume) {
     PlaySound(sound);
 }
 
+#define MUSIC_DUCK_FLOOR 0.2f
+#define MUSIC_DUCK_PER_SECOND 1.0f
+typedef struct {
+    float seconds_left;
+    float level;
+} MusicDuck;
+static MusicDuck music_duck = {.level = 1.0f};
+
+void AudioUpdateMusicDuck(float dt) {
+    if (music_duck.seconds_left > 0.0f) {
+        music_duck.seconds_left -= dt;
+        music_duck.level = fmaxf(MUSIC_DUCK_FLOOR, music_duck.level - dt * MUSIC_DUCK_PER_SECOND);
+    } else {
+        music_duck.level = fminf(1.0f, music_duck.level + dt * MUSIC_DUCK_PER_SECOND);
+    }
+}
+
 void AudioUpdateMusic(Music music, float volume) {
-    SetMusicVolume(music, volume * AudioMusicGain());
+    SetMusicVolume(music, volume * music_duck.level * AudioMusicGain());
     UpdateMusicStream(music);
 }
 
@@ -1392,6 +1493,11 @@ float GuiSoundSeconds(SoundId id) {
     if (id < 0 || id >= SND_COUNT || !IsSoundValid(gui_sounds[id]) || gui_sounds[id].stream.sampleRate == 0)
         return 0.0f;
     return (float)gui_sounds[id].frameCount / (float)gui_sounds[id].stream.sampleRate;
+}
+
+void GuiSoundPlayOverMusic(SoundId id) {
+    GuiSoundPlay(id);
+    music_duck.seconds_left = GuiSoundSeconds(id);
 }
 
 void GuiClickSoundPlay(void) {
@@ -1512,6 +1618,10 @@ static void MessagePlatesCompose(Image *gui_images) {
     for (int i = 0; i < ICON_COUNT; i++) UnloadImage(icons[i]);
 }
 
+static bool AssetsSoundAwaitsContent(const char *path) {
+    return !strncmp(path, SOUND_5X_DIR, strlen(SOUND_5X_DIR)) && !ResourceExists(path);
+}
+
 static bool AssetsPlayableSoundMissing(Sound sound) {
     return IsAudioDeviceReady() && sound.frameCount == 0;
 }
@@ -1546,6 +1656,7 @@ void AssetsLoad(void) {
         if (gui_music[i].ctxData == NULL) TraceLog(LOG_FATAL, "Assets: failed to load %s", music_defs[i].path);
     }
     for (int i = 0; i < SND_COUNT; i++) {
+        if (AssetsSoundAwaitsContent(sound_paths[i])) continue;
         gui_sounds[i] = ResourceLoadSound(sound_paths[i]);
         if (AssetsPlayableSoundMissing(gui_sounds[i])) TraceLog(LOG_FATAL, "Assets: failed to load %s", sound_paths[i]);
     }

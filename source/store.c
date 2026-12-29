@@ -129,6 +129,7 @@ static const Rectangle STORE_LANDING_TILES[STORE_TILE_COUNT] = {
 #define STORE_5X_FEATURED_FRAME_OPENING                                                                                \
     ((Rectangle){29.0f / 512.0f, 55.0f / 1024.0f, 455.0f / 512.0f, 833.0f / 1024.0f})
 #define STORE_5X_FEATURED_FRAME_LABEL_BAR_CENTRE (954.0f / 1024.0f)
+#define STORE_5X_FEATURED_ART_ABOVE_LETTERING (940.0f / 1024.0f)
 
 typedef struct {
     Rectangle art;
@@ -2155,22 +2156,6 @@ static void StoreDrawNineSlice(Texture2D texture, Rectangle dst, float border, f
     }
 }
 
-static void StoreDrawTextureCover(Texture2D texture, Rectangle dst, Color tint) {
-    float src_w = (float)texture.width;
-    float src_h = (float)texture.height;
-    float src_aspect = src_w / src_h;
-    float dst_aspect = dst.width / dst.height;
-    Rectangle src = {0.0f, 0.0f, src_w, src_h};
-    if (src_aspect > dst_aspect) {
-        src.width = src_h * dst_aspect;
-        src.x = (src_w - src.width) * 0.5f;
-    } else {
-        src.height = src_w / dst_aspect;
-        src.y = (src_h - src.height) * 0.5f;
-    }
-    DrawTexturePro(texture, src, dst, (Vector2){0}, 0.0f, tint);
-}
-
 static Rectangle StorePlateRect(void) {
     float width = STORE_PLATE_HEIGHT * STORE_PLATE_ASPECT;
     return (Rectangle){(UiWidth() - width) * 0.5f, UiCentredY(STORE_PLATE_TOP), width, STORE_PLATE_HEIGHT};
@@ -2262,11 +2247,21 @@ static StoreTileLayout StoreTileLayoutIn5xFeaturedFrame(Rectangle rect) {
     return (StoreTileLayout){art, StoreTileLabelRect(rect, bar_centre - 0.5f * STORE_TILE_LABEL_HEIGHT)};
 }
 
+static void StoreDrawTileArt(const Store *store, int tile, Rectangle dst) {
+    Texture2D art = store->category_art[tile];
+    if (tile != STORE_TILE_FEATURED || !GuiTexFrom5x(GUI_STORE_CATEGORY_FEATURED)) {
+        UiDrawTextureCover(art, dst, WHITE);
+        return;
+    }
+    Rectangle above_lettering = {0.0f, 0.0f, (float)art.width, art.height * STORE_5X_FEATURED_ART_ABOVE_LETTERING};
+    DrawTexturePro(art, above_lettering, dst, (Vector2){0}, 0.0f, WHITE);
+}
+
 static bool StoreDrawCategoryTile(
-    Store *store, Rectangle rect, Texture2D art, const char *label, Texture2D frame, Color tint, StoreTileLayout layout
+    Store *store, Rectangle rect, int tile, const char *label, Texture2D frame, Color tint, StoreTileLayout layout
 ) {
     bool hover = !StoreInputBlocked(store) && CheckCollisionPointRec(UiMouse(), rect);
-    StoreDrawTextureCover(art, layout.art, WHITE);
+    StoreDrawTileArt(store, tile, layout.art);
     UiDrawTexture(frame, rect, hover ? ColorBrightness(tint, 0.12f) : tint);
     StoreDrawCenteredFit(store->title_font, label, layout.label, STORE_TILE_LABEL_SIZE, (Color){244, 241, 225, 255});
     return StoreReleasedOn(store, rect);
@@ -2305,7 +2300,7 @@ static StoreAction StoreDrawLanding(Store *store) {
                 : StoreTileLayoutIn44Frame(
                       rect, featured ? STORE_TILE_LABEL_BOTTOM_OF_FEATURED_TILE : STORE_TILE_LABEL_BOTTOM_OF_SQUARE_TILE
                   );
-        if (StoreDrawCategoryTile(store, rect, store->category_art[tile], labels[tile], frame, tint, layout)) {
+        if (StoreDrawCategoryTile(store, rect, tile, labels[tile], frame, tint, layout)) {
             StoreEnterPage(store, targets[tile]);
             GuiSoundPlay(SND_UI_TAB);
             break;
@@ -2342,14 +2337,19 @@ static void StoreDrawBuyPrice(Store *store, StoreOffer offer, const Player *play
     UiDrawTexture(icon, (Rectangle){left + text_width + gap, middle - icon_size * 0.5f, icon_size, icon_size}, WHITE);
 }
 
-static Texture2D StoreRarityBackdrop(StorePackKind kind, int rarity) {
-    int tier = rarity < RARITY_COMMON ? 0 : (rarity > RARITY_LEGENDARY ? RARITY_LEGENDARY : rarity) - RARITY_COMMON;
-    if (kind != STORE_KIND_RUNE) return GuiTex(GUI_STORE_UNIT_RARITY_COMMON + tier);
-    return GuiTex(GUI_STORE_RUNE_RARITY_COMMON + tier);
+static Texture2D StoreRarityTile(StorePackKind kind, int rarity) {
+    switch (kind) {
+        case STORE_KIND_RUNE:
+            return RuneRarityTile(rarity);
+        case STORE_KIND_GEAR:
+            return GearRarityTile(rarity);
+        default:
+            return HeroRarityTile(rarity);
+    }
 }
 
 static void StoreDrawRarityIcon(StorePackKind kind, Rectangle rect, int rarity, Color tint) {
-    UiDrawTexture(StoreRarityBackdrop(kind, rarity), rect, tint);
+    UiDrawTexture(StoreRarityTile(kind, rarity), rect, tint);
 }
 
 static int StoreVoucherBulletCount(const StorePackDef *pack, const Player *player) {
@@ -2683,6 +2683,18 @@ static void StoreDrawTimerBanner(Store *store, Rectangle cell, long long seconds
     StoreDrawCenteredFit(store->body_font, StoreShortTime(seconds), text, banner.height * 0.62f, WHITE);
 }
 
+static TutorialAnchor StoreTutorialCard(const StorePackDef *pack) {
+    if (!strcmp(pack->id, TUTORIAL_SOLDIER_PACK_ID)) return TUTORIAL_ANCHOR_STORE_SOLDIER_CARD;
+    if (!strcmp(pack->id, TUTORIAL_CHAMPION_PACK_ID)) return TUTORIAL_ANCHOR_STORE_CHAMPION_CARD;
+    return TUTORIAL_ANCHOR_NONE;
+}
+
+static bool StoreTutorialSpotlightsAnotherCard(const StorePackDef *pack) {
+    bool spotlit = TutorialSpotlights(TUTORIAL_ANCHOR_STORE_SOLDIER_CARD) ||
+                   TutorialSpotlights(TUTORIAL_ANCHOR_STORE_CHAMPION_CARD);
+    return spotlit && !TutorialSpotlights(StoreTutorialCard(pack));
+}
+
 static void StorePublishTutorialAnchors(const StorePackDef *pack, Rectangle cell, Rectangle buy) {
     if (!strcmp(pack->id, TUTORIAL_SOLDIER_PACK_ID)) {
         TutorialAnchorSet(TUTORIAL_ANCHOR_STORE_SOLDIER_CARD, cell);
@@ -2717,10 +2729,12 @@ static bool StoreDrawPackCard(
     Rectangle art = StoreCellPart(cell, STORE_CELL_ICON);
     DrawRectangleRec(art, BLACK);
     Texture2D icon = RuneIconLoad(pack->icon);
-    if (!show_info && icon.id != 0) StoreDrawTextureCover(icon, art, WHITE);
+    if (!show_info && icon.id != 0) UiDrawTextureCover(icon, art, WHITE);
     StoreDrawCardFrame(store, StoreCellPart(cell, STORE_CELL_CARD), pack->gold_frame);
 
     Rectangle top = StoreCellPart(cell, STORE_CELL_HEADER);
+    if (TutorialSpotlights(StoreTutorialCard(pack)))
+        TutorialDrawGlow(GUI_FTUE_GLOW_PACK_HEADER, UiRect(top, 0.5f, 0.5f, 1.055f, 1.25f));
     StoreDrawPackHeader(pack, top);
     StoreDrawCenteredFit(
         store->title_font,
@@ -2746,6 +2760,7 @@ static bool StoreDrawPackCard(
     StorePublishTutorialAnchors(pack, cell, buy);
     bool clicked = ButtonDrawEx(&store->buy[pack_index], buy, !StoreInputBlocked(store) && in_viewport);
     StoreDrawBuyPrice(store, StoreActiveOffer(pack, player), player, buy);
+    if (StoreTutorialSpotlightsAnotherCard(pack)) TutorialDrawDim(cell);
 
     if (in_viewport && StoreReleasedOn(store, StoreCellPart(cell, STORE_CELL_TAP_AREA))) {
         store->info_pack = show_info ? -1 : pack_index;
@@ -3172,7 +3187,7 @@ static Rectangle StoreGemCell(Rectangle grid, int slot) {
 static bool StoreDrawGemQuestCell(Store *store, Rectangle cell) {
     Rectangle card = StoreIgui(cell, STORE_GEM_CARD);
     UiDrawTexture(store->gem_card, card, WHITE);
-    StoreDrawTextureCover(store->gem_quest, StoreIgui(card, STORE_GEM_ICON), WHITE);
+    UiDrawTextureCover(store->gem_quest, StoreIgui(card, STORE_GEM_ICON), WHITE);
     Rectangle info = StoreIgui(card, STORE_GEM_QUEST_INFO);
     StoreDrawNineSlice(
         store->gem_info_frame, info, STORE_GEM_INFO_FRAME_BORDER, STORE_GEM_INFO_FRAME_MEASURED_SIDE, WHITE
@@ -3214,7 +3229,7 @@ static void StoreDrawGemSkuCell(Store *store, Rectangle cell, int index) {
     const StoreGemSku *sku = &store->gem_skus[index];
     Rectangle card = StoreIgui(cell, STORE_GEM_CARD);
     UiDrawTexture(store->gem_card, card, WHITE);
-    StoreDrawTextureCover(store->gem_icons[sku->icon], StoreIgui(card, STORE_GEM_ICON), WHITE);
+    UiDrawTextureCover(store->gem_icons[sku->icon], StoreIgui(card, STORE_GEM_ICON), WHITE);
     char quantity[16];
     snprintf(quantity, sizeof(quantity), "%d", sku->gems);
     Rectangle label = StoreIgui(card, STORE_GEM_QUANTITY);
@@ -3408,7 +3423,7 @@ static bool StoreDrawGemPurchaseComplete(Store *store, Player *player) {
     float x = reward.x + (reward.width - card_width - gap - amount_width) * 0.5f;
     Rectangle card = {x, reward.y, card_width, reward.height};
     UiDrawTexture(store->gem_card, card, tint);
-    StoreDrawTextureCover(store->gem_icons[sku->icon], StoreIgui(card, STORE_GEM_ICON), tint);
+    UiDrawTextureCover(store->gem_icons[sku->icon], StoreIgui(card, STORE_GEM_ICON), tint);
     float mid = reward.y + reward.height * 0.5f;
     Rectangle brush = {
         x + card_width + gap - STORE_GEM_CONGRATS_BRUSH_PADDING,
@@ -3553,10 +3568,7 @@ static void StoreDrawPackBonus(const Store *store, Texture2D icon, int rarity, i
     );
 }
 
-static StoreAction StoreDrawResult(Store *store, Player *player, Heroes *heroes) {
-    HeroCard *card = StoreCurrentCard(store, heroes);
-    bool last = store->reveal_index + 1 >= store->result_count;
-    if (card && store->result_time >= 0.08f) HeroesDrawDetailsAt(card, (Rectangle){17.0f, 91.0f, 433.0f, 555.0f});
+static void StoreDrawPackBonuses(const Store *store, bool last) {
     int first_bonus = store->reveal_index;
     int shown_until = last ? store->pack_bonus_count : first_bonus + 1;
     if (shown_until > store->pack_bonus_count) shown_until = store->pack_bonus_count;
@@ -3566,13 +3578,19 @@ static StoreAction StoreDrawResult(Store *store, Player *player, Heroes *heroes)
         int position = b - first_bonus;
         if (bonus.rune) {
             const RuneDef *rune = RuneDefAt(bonus.def);
+            Rectangle slot = StoreFromRightEdge(STORE_PACK_RUNE_RECT);
+            if (position == 0 && TutorialSpotlights(TUTORIAL_ANCHOR_PACK_RUNE))
+                TutorialDrawGlow(GUI_FTUE_GLOW_RUNE, HudFitRect(slot, 0.5f, 0.5f, 1.1f, 1.1f, 0.828f));
             StoreDrawPackBonus(store, RuneIconLoad(rune->icon), rune->rarity, position);
-            if (position == 0) TutorialAnchorSet(TUTORIAL_ANCHOR_PACK_RUNE, StoreFromRightEdge(STORE_PACK_RUNE_RECT));
+            if (position == 0) TutorialAnchorSet(TUTORIAL_ANCHOR_PACK_RUNE, slot);
         } else {
             const GearDef *gear = GearDefAt(bonus.def);
             StoreDrawPackBonus(store, GearIconLoad(gear), gear->rarity, position);
         }
     }
+}
+
+static StoreAction StoreDrawResultControls(Store *store, Player *player, Heroes *heroes, bool last) {
     bool squad = StoreDrawResultNavigation(store, last);
 
     bool interactive = !StoreInputBlocked(store);
@@ -3616,6 +3634,16 @@ static StoreAction StoreDrawResult(Store *store, Player *player, Heroes *heroes)
     return STORE_ACTION_NONE;
 }
 
+static StoreAction StoreDrawResult(Store *store, Player *player, Heroes *heroes) {
+    HeroCard *card = StoreCurrentCard(store, heroes);
+    bool last = store->reveal_index + 1 >= store->result_count;
+    if (card && store->result_time >= 0.08f) HeroesDrawDetailsAt(card, (Rectangle){17.0f, 91.0f, 433.0f, 555.0f});
+    StoreAction action = StoreDrawResultControls(store, player, heroes, last);
+    if (TutorialSpotlights(TUTORIAL_ANCHOR_PACK_RUNE)) TutorialDrawDim(UiRoot());
+    StoreDrawPackBonuses(store, last);
+    return action;
+}
+
 static void StoreFormatPackName(char *out, size_t size, const char *format, const char *name) {
     const char *slot = strstr(format, "{0}");
     if (!slot) {
@@ -3656,6 +3684,7 @@ static bool StoreDrawDialog(Store *store, Player *player, Heroes *heroes) {
     char body[STORE_DIALOG_TEXT_CAPACITY];
     StoreDialogText(store, player, header, body, sizeof(header));
 
+    MessagePopupFadeIn();
     DrawRectangle(0, 0, (int)UiWidth(), (int)UiHeight(), (Color){0, 0, 0, 150});
     Rectangle plate = MessagePopupRect();
     UiDrawTexture(GuiTex(GUI_STORE_OVERLAY), plate, WHITE);
