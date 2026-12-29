@@ -6023,6 +6023,22 @@ static void TestMessagePopupBackArrowStraddlesTheTopLeftCorner(void) {
     assert(back.width > back.height && back.width < popup.width * 0.1f);
 }
 
+static float TestQuestsKeyRowWidth(const Player *player) {
+    GlyphInfo narrow_digit = {.value = '0', .advanceX = 4};
+    Rectangle bounds = {0};
+    Font font = {.baseSize = (int)QUESTS_KEY_COUNT_SIZE, .glyphCount = 1, .glyphs = &narrow_digit, .recs = &bounds};
+    return QuestsKeyRowWidth(font, player, QUESTS_KEY_ICON_SIZE, QUESTS_KEY_COUNT_SIZE, QUESTS_KEY_PAIR_GAP);
+}
+
+static void TestQuestsKeyRowShowsEveryKeyEvenWhenNoneIsOwned(void) {
+    static Player player;
+    memset(&player, 0, sizeof(player));
+    float four_icons_and_gaps = NEXUS_KEY_COUNT * QUESTS_KEY_ICON_SIZE + (NEXUS_KEY_COUNT - 1) * QUESTS_KEY_PAIR_GAP;
+    assert(TestQuestsKeyRowWidth(&player) == four_icons_and_gaps);
+    player.keys[0] = 1;
+    assert(TestQuestsKeyRowWidth(&player) == four_icons_and_gaps);
+}
+
 static void TestQuestsEnterMapNeedsRosterRoom(void) {
     static Quests q;
     static Player player;
@@ -14924,6 +14940,7 @@ int main(void) {
     TestExpeditionRarityNeedsReadThePanel();
     TestNexusRecapTapOpensOnlyARevealedHeroCard();
     TestMessagePopupBackArrowStraddlesTheTopLeftCorner();
+    TestQuestsKeyRowShowsEveryKeyEvenWhenNoneIsOwned();
     TestQuestsEnterMapNeedsRosterRoom();
     TestFactionDailiesOnlyAwardHeroesOfTheirFaction();
     TestTheWispDailyAwardsOnlyWispsLegendaryIncluded();

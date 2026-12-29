@@ -46,7 +46,6 @@ typedef enum {
 #define QUESTS_TITLEBAR_MEASURED_SIDE 512.0f
 #define QUESTS_CAROUSEL_TOP 120.0f
 #define QUESTS_CONTINUE_SIZE 30.0f
-#define QUESTS_KEY_TEXT_SIZE 16.0f
 #define QUESTS_CURRENT_MAP_CENTER_X 0.761f
 #define QUESTS_CURRENT_MAP_ICON_CENTER_Y 0.801f
 #define QUESTS_CURRENT_MAP_LABEL_CENTER_Y 0.875f
@@ -103,8 +102,6 @@ typedef struct {
     Button dialog_retreat;
     Button dialog_stay;
     bool scrim_armed;
-    bool key_strip_armed;
-    bool show_key_instructions;
 
     bool hub_images_loaded;
     char hub_image_names[QUESTS_MAX_HUB_IMAGES][64];
@@ -861,13 +858,9 @@ static float QuestsKeyPairWidth(Font font, int count, float icon, float count_si
 
 static float QuestsKeyRowWidth(Font font, const Player *player, float icon, float count_size, float gap) {
     float width = 0.0f;
-    int pairs = 0;
-    for (int key = 0; key < NEXUS_KEY_COUNT; key++) {
-        if (player->keys[key] <= 0) continue;
+    for (int key = 0; key < NEXUS_KEY_COUNT; key++)
         width += QuestsKeyPairWidth(font, player->keys[key], icon, count_size);
-        pairs++;
-    }
-    return pairs > 0 ? width + gap * (pairs - 1) : 0.0f;
+    return width + gap * (NEXUS_KEY_COUNT - 1);
 }
 
 static void QuestsDrawKeyCounts(const Quests *q, const Player *player, Rectangle strip) {
@@ -881,7 +874,6 @@ static void QuestsDrawKeyCounts(const Quests *q, const Player *player, Rectangle
     float y = strip.y + (strip.height - icon) * 0.5f;
     for (int key = 0; key < NEXUS_KEY_COUNT; key++) {
         int count = player->keys[key];
-        if (count <= 0) continue;
         QuestsDrawImageFit(q->key_icons[key], (Rectangle){x, y, icon, icon}, QUESTS_KEY_TINTS[key]);
         UiDrawTextLeftMiddle(
             q->font,
@@ -897,33 +889,6 @@ static void QuestsDrawKeyCounts(const Quests *q, const Player *player, Rectangle
         );
         x += QuestsKeyPairWidth(q->font, count, icon, count_size) + gap;
     }
-}
-
-static void QuestsDrawKeyStrip(Quests *q, const Player *player, Rectangle strip) {
-    Vector2 mouse = UiMouse();
-    bool hover = !QuestsInputBlocked(q) && CheckCollisionPointRec(mouse, strip);
-    if (hover && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) q->key_strip_armed = true;
-    if (hover && q->key_strip_armed && IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) {
-        q->show_key_instructions = !q->show_key_instructions;
-        GuiSoundPlay(SND_UI_TAB);
-    }
-    if (IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) q->key_strip_armed = false;
-
-    if (q->show_key_instructions) {
-        UiDrawTextCenteredWrapped(
-            q->body, LocGet("NEXUS_UNLOCK_INSTRUCTIONS"), strip, QUESTS_KEY_TEXT_SIZE, QUESTS_TEXT
-        );
-        return;
-    }
-    int owned = 0;
-    for (int key = 0; key < NEXUS_KEY_COUNT; key++) {
-        if (player->keys[key] > 0) owned++;
-    }
-    if (owned == 0) {
-        UiDrawTextCenteredWrapped(q->body, LocGet("NEXUS_UNLOCK_NO_KEYS"), strip, QUESTS_KEY_TEXT_SIZE, QUESTS_TEXT);
-        return;
-    }
-    QuestsDrawKeyCounts(q, player, strip);
 }
 
 static Rectangle QuestsKeyStrip(Rectangle panel, Rectangle continue_button) {
@@ -1110,7 +1075,7 @@ QuestButton QuestsDraw(Quests *q, const Nexus *nexus, const Player *player, cons
             GuiClickSoundPlay();
             clicked = QUESTS_MAP;
         }
-        QuestsDrawKeyStrip(q, player, QuestsKeyStrip(panel, dst));
+        QuestsDrawKeyCounts(q, player, QuestsKeyStrip(panel, dst));
         Rectangle news_rect = {panel.x + 36.0f, panel.y + panel.height * 0.07f, 54.0f, 54.0f};
         if (ButtonDrawEx(&q->news, news_rect, interactive)) clicked = QUESTS_NEWS;
     } else {
