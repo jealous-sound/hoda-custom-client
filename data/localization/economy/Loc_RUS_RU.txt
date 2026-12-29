@@ -3,6 +3,8 @@ HODA_STORE_VAULT_TAB|Хранилище
 HODA_STORE_COMING_SOON|Скоро!
 HODA_STORE_CONFIRM_GEMS|Потратить {0}
 HODA_STORE_CONFIRM_GEMS_SUFFIX|?
+HODA_STORE_GEM_CONFIRM_TITLE|Подтвердить покупку?
+HODA_STORE_GEM_CONFIRM_BODY|Вы собираетесь совершить покупку за самоцветы. Отмените или подтвердите эту покупку.
 HODA_STORE_PURCHASE_SAVE_FAILED|Не удалось сохранить покупку
 HODA_STORE_PACK_UNAVAILABLE|Этот набор временно недоступен
 HODA_STORE_COUNTER_LIMIT|Достигнут предел счётчика покупок

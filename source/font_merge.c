@@ -12,6 +12,11 @@
 #define FONT_MERGE_GROUP_FORMAT 12
 #define FONT_MERGE_COLLECTION_TAG "ttcf"
 #define FONT_MERGE_PRIMARY_OWNER 0
+#define FONT_MERGE_UNOWNED (-1)
+#define FONT_MERGE_SYSTEM_OWNER (-2)
+#define FONT_MERGE_UNITS_PER_EM_AT 18
+#define FONT_MERGE_ASCENT_AT 4
+#define FONT_MERGE_DESCENT_AT 6
 #define FONT_MERGE_HANGUL_FIRST 0xAC00
 #define FONT_MERGE_HANGUL_LAST 0xD7AF
 
@@ -145,6 +150,43 @@ static void FontFileClose(FontFile *f) {
     *f = (FontFile){0};
 }
 
+typedef struct {
+    float ascent;
+    float span;
+} FontProportions;
+
+static int FontReadSigned16(const FontFile *f, unsigned int at) {
+    return (short)FontRead16(f, at);
+}
+
+static bool FontMeasure(const FontFile *f, FontProportions *out) {
+    unsigned int head = FontTableOffset(f, "head"), hhea = FontTableOffset(f, "hhea");
+    if (!head || !hhea) return false;
+    float em = (float)FontRead16(f, head + FONT_MERGE_UNITS_PER_EM_AT);
+    int ascent = FontReadSigned16(f, hhea + FONT_MERGE_ASCENT_AT);
+    int descent = FontReadSigned16(f, hhea + FONT_MERGE_DESCENT_AT);
+    if (em <= 0.0f || ascent <= descent) return false;
+    *out = (FontProportions){(float)ascent / em, (float)(ascent - descent) / em};
+    return true;
+}
+
+static int FontBaseline(FontProportions font, int size) {
+    return (int)((float)size * font.ascent / font.span);
+}
+
+typedef struct {
+    int size;
+    int drop;
+} FontFit;
+
+static FontFit FontFitToPrimary(const FontFile *primary, const FontFile *owner, int size) {
+    FontProportions leading, following;
+    if (owner == primary || !FontMeasure(primary, &leading) || !FontMeasure(owner, &following))
+        return (FontFit){size, 0};
+    int fitted = (int)lroundf((float)size * following.span / leading.span);
+    return (FontFit){fitted, FontBaseline(leading, size) - FontBaseline(following, fitted)};
+}
+
 static bool FontWantsFallback(int codepoint) {
     return UiIdeographic(codepoint) || (codepoint >= FONT_MERGE_HANGUL_FIRST && codepoint <= FONT_MERGE_HANGUL_LAST);
 }
@@ -153,17 +195,17 @@ static int FontAssignOwners(const FontFile *primary, const int *codepoints, int 
     int missing = 0;
     for (int i = 0; i < count; i++) {
         bool covered = !FontWantsFallback(codepoints[i]) || FontHasCodepoint(primary, codepoints[i]);
-        owners[i] = covered ? FONT_MERGE_PRIMARY_OWNER : -1;
+        owners[i] = covered ? FONT_MERGE_PRIMARY_OWNER : FONT_MERGE_UNOWNED;
         if (!covered) missing++;
     }
     return missing;
 }
 
-static int FontLoadFallbacks(FontFile *fallbacks, const int *codepoints, int count, int *owners, int missing) {
+static int FontLoadFallbacks(FontFile *fallbacks, const int *codepoints, int count, int *owners, int *missing) {
     static char paths[FONT_MERGE_FALLBACK_CAP][PLATFORM_FONT_PATH_CAP];
     int path_count = PlatformFallbackFonts(paths, FONT_MERGE_FALLBACK_CAP);
     int loaded = 0;
-    for (int p = 0; p < path_count && missing > 0; p++) {
+    for (int p = 0; p < path_count && *missing > 0; p++) {
         if (!FileExists(paths[p])) continue;
         int size = 0;
         unsigned char *data = LoadFileData(paths[p], &size);
@@ -174,7 +216,7 @@ static int FontLoadFallbacks(FontFile *fallbacks, const int *codepoints, int cou
         }
         int claimed = 0;
         for (int i = 0; i < count; i++) {
-            if (owners[i] >= 0 || !FontHasCodepoint(candidate, codepoints[i])) continue;
+            if (owners[i] != FONT_MERGE_UNOWNED || !FontHasCodepoint(candidate, codepoints[i])) continue;
             owners[i] = loaded + 1;
             claimed++;
         }
@@ -183,28 +225,79 @@ static int FontLoadFallbacks(FontFile *fallbacks, const int *codepoints, int cou
             continue;
         }
         TraceLog(LOG_INFO, "Font: %d glyphs from %s", claimed, paths[p]);
-        missing -= claimed;
+        *missing -= claimed;
         loaded++;
     }
-    if (missing > 0) TraceLog(LOG_WARNING, "Font: %d glyphs have no font", missing);
-    for (int i = 0; i < count; i++)
-        if (owners[i] < 0) owners[i] = FONT_MERGE_PRIMARY_OWNER;
     return loaded;
 }
 
-static Font
-FontBuild(const FontFile *files, int file_count, const int *codepoints, int count, const int *owners, int size) {
-    GlyphInfo *glyphs = MemAlloc((unsigned int)(count * sizeof(*glyphs)));
+static GlyphInfo
+FontSystemGlyph(int codepoint, const PlatformGlyph *drawn, const unsigned char *coverage, int baseline) {
+    unsigned int bytes = (unsigned int)(drawn->width * drawn->height);
+    Image image = {MemAlloc(bytes), drawn->width, drawn->height, 1, PIXELFORMAT_UNCOMPRESSED_GRAYSCALE};
+    memcpy(image.data, coverage + drawn->first_pixel, bytes);
+    return (GlyphInfo){
+        .value = codepoint,
+        .offsetX = drawn->left,
+        .offsetY = baseline - drawn->above_baseline,
+        .advanceX = drawn->advance,
+        .image = image,
+    };
+}
+
+static int FontDrawWithSystem(
+    const FontFile *primary, const int *codepoints, int count, int *owners, int missing, int size, GlyphInfo *glyphs
+) {
+    FontProportions proportions;
+    if (missing == 0 || !FontMeasure(primary, &proportions)) return missing;
+    int *wanted = MemAlloc((unsigned int)(missing * sizeof(*wanted)));
+    PlatformGlyph *drawn = MemAlloc((unsigned int)(missing * sizeof(*drawn)));
+    for (int i = 0, next = 0; i < count; i++)
+        if (owners[i] == FONT_MERGE_UNOWNED) wanted[next++] = codepoints[i];
+    int em_pixels = (int)lroundf((float)size / proportions.span);
+    unsigned char *coverage = PlatformSystemGlyphs(wanted, missing, em_pixels, LocLanguageCode(), drawn);
+    for (int i = 0, next = 0; coverage && i < count; i++) {
+        if (owners[i] != FONT_MERGE_UNOWNED) continue;
+        glyphs[i] = FontSystemGlyph(codepoints[i], &drawn[next++], coverage, FontBaseline(proportions, size));
+        owners[i] = FONT_MERGE_SYSTEM_OWNER;
+    }
+    if (coverage) TraceLog(LOG_INFO, "Font: %d glyphs drawn by the system", missing);
+    free(coverage);
+    MemFree(wanted);
+    MemFree(drawn);
+    return coverage ? 0 : missing;
+}
+
+static void FontLeaveToPrimary(int *owners, int count, int missing) {
+    if (missing == 0) return;
+    TraceLog(LOG_WARNING, "Font: %d glyphs have no font", missing);
+    for (int i = 0; i < count; i++)
+        if (owners[i] == FONT_MERGE_UNOWNED) owners[i] = FONT_MERGE_PRIMARY_OWNER;
+}
+
+static Font FontBuild(
+    const FontFile *files,
+    int file_count,
+    const int *codepoints,
+    int count,
+    const int *owners,
+    int size,
+    GlyphInfo *glyphs
+) {
     int *subset = MemAlloc((unsigned int)(count * sizeof(*subset)));
     for (int owner = 0; owner < file_count; owner++) {
         int subset_count = 0;
         for (int i = 0; i < count; i++)
             if (owners[i] == owner) subset[subset_count++] = codepoints[i];
         if (!subset_count) continue;
+        FontFit fit = FontFitToPrimary(&files[FONT_MERGE_PRIMARY_OWNER], &files[owner], size);
         GlyphInfo *loaded =
-            LoadFontData(files[owner].data, files[owner].size, size, subset, subset_count, FONT_DEFAULT);
-        for (int i = 0, next = 0; i < count && loaded; i++)
-            if (owners[i] == owner) glyphs[i] = loaded[next++];
+            LoadFontData(files[owner].data, files[owner].size, fit.size, subset, subset_count, FONT_DEFAULT);
+        for (int i = 0, next = 0; i < count && loaded; i++) {
+            if (owners[i] != owner) continue;
+            glyphs[i] = loaded[next++];
+            glyphs[i].offsetY += fit.drop;
+        }
         MemFree(loaded);
     }
     MemFree(subset);
@@ -228,8 +321,11 @@ Font FontLoadWithFallbacks(const char *ref, int size, int *codepoints, int count
     }
     int *owners = MemAlloc((unsigned int)(count * sizeof(*owners)));
     int missing = FontAssignOwners(&files[0], codepoints, count, owners);
-    int file_count = 1 + (missing ? FontLoadFallbacks(files + 1, codepoints, count, owners, missing) : 0);
-    Font font = FontBuild(files, file_count, codepoints, count, owners, size);
+    int file_count = 1 + (missing ? FontLoadFallbacks(files + 1, codepoints, count, owners, &missing) : 0);
+    GlyphInfo *glyphs = MemAlloc((unsigned int)(count * sizeof(*glyphs)));
+    missing = FontDrawWithSystem(&files[0], codepoints, count, owners, missing, size, glyphs);
+    FontLeaveToPrimary(owners, count, missing);
+    Font font = FontBuild(files, file_count, codepoints, count, owners, size, glyphs);
     MemFree(owners);
     for (int i = 0; i < file_count; i++) FontFileClose(&files[i]);
     return font;

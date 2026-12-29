@@ -1283,7 +1283,7 @@ static bool
 CampaignDrawEnterButton(Campaign *c, const PlayerCampaignProgress *pcp, float screen_w, float screen_h, bool enabled) {
     Texture2D plate = c->enter_map.idle;
     Rectangle enter = {screen_w - 264.0f, screen_h - 72.0f, (float)plate.width, (float)plate.height};
-    TutorialAnchorSet(TUTORIAL_ANCHOR_MAP_ENTER, enter);
+    TutorialAnchorSetLockable(TUTORIAL_ANCHOR_MAP_ENTER, enter, !enabled);
     return ButtonDrawEx(&c->enter_map, enter, enabled) && c->selected_node <= pcp->node_index;
 }
 

@@ -43,8 +43,8 @@ typedef struct {
 #define STORE_DIALOG_TEXT_CAPACITY 512
 #define STORE_PURCHASE_ROUTE "store/purchases"
 #define STORE_NO_SERVER_PURCHASE (-1)
-#define STORE_CONFIRM_TEXT_SIZE 26.0f
-#define STORE_CONFIRM_ICON_OF_TEXT 1.3f
+#define STORE_DIALOG_TEXT_SIZE 26.0f
+#define STORE_GEM_CONFIRM_ASPECT 1.56f
 #define STORE_PLATE_TOP 76.0f
 #define STORE_PLATE_HEIGHT 633.0f
 #define STORE_PLATE_ASPECT 1.482f
@@ -426,6 +426,8 @@ typedef struct {
     Button item_again;
     Button dialog_ok;
     Button dialog_cancel;
+    Button gem_confirm;
+    Button gem_cancel;
     Button gem_claim;
     Button nav_train, nav_runes, nav_squad;
     bool nav_consume_clicked;
@@ -1215,6 +1217,17 @@ void StoreInitialize(Store *store, const char *config_path, const char *catalog_
     );
     store->dialog_cancel = ButtonLoadText(
         GUI_BTN_GREY, GUI_BTN_GREY_ON, LocGet("FORTIFY_CANCEL_BUTTON"), store->title_font, (Vector2){0.5f, 0.5f}, 0.3f
+    );
+    store->gem_confirm = ButtonLoadText(
+        GUI_BTN_GOLD,
+        GUI_BTN_GOLD_ON,
+        LocGet("MAIN_MESSAGE_DIALOG_CONFIRM"),
+        store->title_font,
+        (Vector2){0.5f, 0.5f},
+        0.34f
+    );
+    store->gem_cancel = ButtonLoadText(
+        GUI_BTN_GREY, GUI_BTN_GREY_ON, LocGet("FORTIFY_CANCEL_BUTTON"), store->title_font, (Vector2){0.5f, 0.5f}, 0.34f
     );
     store->gem_claim = ButtonLoadText(
         GUI_BTN_GOLD,
@@ -2050,8 +2063,12 @@ static void StoreRevealServerItems(Store *store, int pack_index, const cJSON *gr
     StoreBeginItemReveal(store, pack_index, runes ? STORE_KIND_RUNE : STORE_KIND_GEAR, count);
 }
 
-static void StoreShowServerRefusal(Store *store, const cJSON *response) {
+static void StoreShowServerRefusal(Store *store, int pack_index, const cJSON *response) {
     const char *code = JsonStr(response, "code");
+    if (!strcmp(code, "unavailable") && TutorialScriptedPack(store->packs[pack_index].id)) {
+        TutorialRaise(TUTORIAL_EVENT_PACK_ALREADY_GIVEN);
+        return;
+    }
     if (!strcmp(code, "cant_afford")) {
         StoreOpenDialog(store, STORE_DIALOG_CANT_AFFORD);
         return;
@@ -2089,7 +2106,7 @@ static bool StorePollServerPurchase(Store *store, Player *player, Heroes *heroes
             purchased = true;
         }
     } else if (state == BACKEND_ACTION_REFUSED) {
-        StoreShowServerRefusal(store, response);
+        StoreShowServerRefusal(store, pack_index, response);
     } else {
         StoreSetStatus(
             store, LocGet(state == BACKEND_ACTION_CONFLICT ? "HODA_STORE_PROFILE_CHANGED" : "CONNECTION_ERROR_TITLE")
@@ -2113,9 +2130,21 @@ static bool StoreTryPurchase(Store *store, Player *player, Heroes *heroes, int p
     }
 }
 
+bool StoreAwaitsServer(const Store *store) {
+    return store->awaiting_pack != STORE_NO_SERVER_PURCHASE;
+}
+
+bool StoreCanAffordPack(const Store *store, const Player *player, const char *pack_id) {
+    for (int i = 0; i < store->pack_count; i++)
+        if (!strcmp(store->packs[i].id, pack_id))
+            return StoreOfferAffordable(StoreActiveOffer(&store->packs[i], player), player);
+    return false;
+}
+
 static bool StoreRequestPurchase(Store *store, Player *player, Heroes *heroes, int pack_index) {
     StoreOffer offer = StoreActiveOffer(&store->packs[pack_index], player);
     store->pending_pack = pack_index;
+    if (TutorialScriptedPack(store->packs[pack_index].id)) return StoreTryPurchase(store, player, heroes, pack_index);
     if (offer.voucher >= 0 && !StoreOfferAffordable(offer, player)) {
         StoreOpenDialog(store, STORE_DIALOG_VOUCHER);
         return false;
@@ -2137,23 +2166,6 @@ static bool StoreInputBlocked(const Store *store) {
 static bool StoreReleasedOn(const Store *store, Rectangle rect) {
     return !StoreInputBlocked(store) && CheckCollisionPointRec(UiMouse(), rect) &&
            IsMouseButtonReleased(MOUSE_BUTTON_LEFT);
-}
-
-static void StoreDrawNineSlice(Texture2D texture, Rectangle dst, float border, float measured_side, Color tint) {
-    float source_x = border * (float)texture.width / measured_side;
-    float source_y = border * (float)texture.height / measured_side;
-    float sx[4] = {0.0f, source_x, (float)texture.width - source_x, (float)texture.width};
-    float sy[4] = {0.0f, source_y, (float)texture.height - source_y, (float)texture.height};
-    float dx[4] = {dst.x, dst.x + border, dst.x + dst.width - border, dst.x + dst.width};
-    float dy[4] = {dst.y, dst.y + border, dst.y + dst.height - border, dst.y + dst.height};
-    for (int row = 0; row < 3; row++) {
-        for (int col = 0; col < 3; col++) {
-            Rectangle src = {sx[col], sy[row], sx[col + 1] - sx[col], sy[row + 1] - sy[row]};
-            Rectangle out = {dx[col], dy[row], dx[col + 1] - dx[col], dy[row + 1] - dy[row]};
-            if (src.width > 0.0f && src.height > 0.0f && out.width > 0.0f && out.height > 0.0f)
-                DrawTexturePro(texture, src, out, (Vector2){0}, 0.0f, tint);
-        }
-    }
 }
 
 static Rectangle StorePlateRect(void) {
@@ -3189,7 +3201,7 @@ static bool StoreDrawGemQuestCell(Store *store, Rectangle cell) {
     UiDrawTexture(store->gem_card, card, WHITE);
     UiDrawTextureCover(store->gem_quest, StoreIgui(card, STORE_GEM_ICON), WHITE);
     Rectangle info = StoreIgui(card, STORE_GEM_QUEST_INFO);
-    StoreDrawNineSlice(
+    UiDrawNineSlice(
         store->gem_info_frame, info, STORE_GEM_INFO_FRAME_BORDER, STORE_GEM_INFO_FRAME_MEASURED_SIDE, WHITE
     );
     Rectangle label =
@@ -3438,7 +3450,7 @@ static bool StoreDrawGemPurchaseComplete(Store *store, Player *player) {
         store->body_font,
         LocGet("STORE_PURCHASE_SUCCESSFUL_MESSAGE"),
         StoreCellPart(content, STORE_GEM_CONGRATS_MESSAGE),
-        STORE_CONFIRM_TEXT_SIZE,
+        STORE_DIALOG_TEXT_SIZE,
         tint
     );
     return ButtonDraw(&store->gem_claim, MessagePopupOkButton(plate)) && StoreClaimGemPurchase(store, player);
@@ -3666,11 +3678,6 @@ static void StoreDialogText(const Store *store, const Player *player, char *head
     if (store->dialog == STORE_DIALOG_VOUCHER) {
         StoreFormatPackName(header, size, LocGet("VOUCHER_PACK_UNAVAILABLE_TITLE"), name);
         StrCopy(body, size, LocGet("VOUCHER_PACK_UNAVAILABLE_BODY"));
-    } else if (store->dialog == STORE_DIALOG_CONFIRM_GEMS) {
-        StrCopy(header, size, name);
-        LocFormatInt(
-            body, size, "HODA_STORE_CONFIRM_GEMS", StoreActiveOffer(&store->packs[store->pending_pack], player).price
-        );
     } else {
         bool afford = store->dialog == STORE_DIALOG_CANT_AFFORD;
         StrCopy(header, size, LocGet(afford ? "MESSAGE_CANT_AFFORD_HEADER" : "MESSAGE_TOO_MANY_HEADER"));
@@ -3678,51 +3685,75 @@ static void StoreDialogText(const Store *store, const Player *player, char *head
     }
 }
 
-static bool StoreDrawDialog(Store *store, Player *player, Heroes *heroes) {
-    if (store->dialog == STORE_DIALOG_NONE) return false;
+typedef struct {
+    bool cancelled;
+    bool accepted;
+} StoreDialogAnswer;
+
+static StoreDialogAnswer StoreDrawGemConfirm(Store *store, Rectangle plate, int price) {
+    UiDrawTexture(GuiTex(GUI_STORE_OVERLAY), plate, WHITE);
+    Rectangle content = UiRect(plate, 0.5f, 0.15f, 0.86f, 0.4f);
+    StoreDrawCenteredFit(
+        store->title_font,
+        LocGet("HODA_STORE_GEM_CONFIRM_TITLE"),
+        UiRect(content, 0.5f, 0.05f, 0.85f, 0.39f),
+        MESSAGE_POPUP_TITLE_SIZE,
+        MESSAGE_POPUP_TEXT_COLOR
+    );
+    Rectangle body = UiRect(content, 0.5f, 1.0f, 0.95f, 0.5f);
+    const char *question = LocGet("HODA_STORE_GEM_CONFIRM_BODY");
+    float size = MessagePopupFitSize(store->body_font, question, body, MESSAGE_POPUP_MESSAGE_SIZE);
+    MessagePopupDrawText(store->body_font, question, body, size, MESSAGE_POPUP_TEXT_COLOR);
+    MessagePopupDrawPrice(
+        UiRect(plate, 0.65f, 0.625f, 0.2f, 0.15f), LocGet("REFRESH_COST"), GUI_STORE_CURRENCY_GEMS, price, WHITE
+    );
+    Rectangle row = UiRect(plate, 0.5f, 0.85f, 0.8f, 0.17f);
+    return (StoreDialogAnswer){
+        .cancelled = ButtonDraw(&store->gem_cancel, UiRect(row, 0.1f, 0.5f, 0.4f, 0.9f)),
+        .accepted = ButtonDraw(&store->gem_confirm, UiRect(row, 0.95f, 0.5f, 0.4f, 0.9f)),
+    };
+}
+
+static StoreDialogAnswer StoreDrawMessageDialog(Store *store, const Player *player, Rectangle plate) {
     char header[STORE_DIALOG_TEXT_CAPACITY];
     char body[STORE_DIALOG_TEXT_CAPACITY];
     StoreDialogText(store, player, header, body, sizeof(header));
-
-    MessagePopupFadeIn();
-    DrawRectangle(0, 0, (int)UiWidth(), (int)UiHeight(), (Color){0, 0, 0, 150});
-    Rectangle plate = MessagePopupRect();
     UiDrawTexture(GuiTex(GUI_STORE_OVERLAY), plate, WHITE);
     Rectangle content = UiRect(plate, 0.5f, 0.5f, 0.8f, 0.8f);
     StoreDrawCenteredFit(
         store->title_font, header, UiRect(content, 0.5f, 0.0f, 1.0f, 0.2f), 30.0f, (Color){242, 236, 218, 255}
     );
-    bool confirm = store->dialog == STORE_DIALOG_CONFIRM_GEMS;
-    Rectangle body_rect = UiRect(content, 0.5f, 0.5f, 1.0f, 0.4f);
-    if (confirm) {
-        float icon = STORE_CONFIRM_TEXT_SIZE * STORE_CONFIRM_ICON_OF_TEXT;
-        float gap = STORE_CONFIRM_TEXT_SIZE * 0.3f;
-        Vector2 amount = MeasureTextEx(store->body_font, body, STORE_CONFIRM_TEXT_SIZE, 1.0f);
-        const char *suffix_text = LocGet("HODA_STORE_CONFIRM_GEMS_SUFFIX");
-        Vector2 suffix = MeasureTextEx(store->body_font, suffix_text, STORE_CONFIRM_TEXT_SIZE, 1.0f);
-        float x = body_rect.x + (body_rect.width - (amount.x + gap + icon + suffix.x)) * 0.5f;
-        float y = body_rect.y + (body_rect.height - amount.y) * 0.5f;
-        DrawTextEx(store->body_font, body, (Vector2){x, y}, STORE_CONFIRM_TEXT_SIZE, 1.0f, WHITE);
-        x += amount.x + gap;
-        UiDrawTexture(store->currency_gems, (Rectangle){x, y + (amount.y - icon) * 0.5f, icon, icon}, WHITE);
-        DrawTextEx(store->body_font, suffix_text, (Vector2){x + icon, y}, STORE_CONFIRM_TEXT_SIZE, 1.0f, WHITE);
-    } else {
-        MessagePopupDrawText(store->body_font, body, body_rect, STORE_CONFIRM_TEXT_SIZE, WHITE);
-    }
-    bool choice = confirm || StoreDialogIsVault(store->dialog);
+    MessagePopupDrawText(
+        store->body_font, body, UiRect(content, 0.5f, 0.5f, 1.0f, 0.4f), STORE_DIALOG_TEXT_SIZE, WHITE
+    );
+    if (!StoreDialogIsVault(store->dialog))
+        return (StoreDialogAnswer){.accepted = ButtonDraw(&store->dialog_ok, MessagePopupOkButton(plate))};
     Rectangle row = MessagePopupChoiceRow(plate);
-    Rectangle ok_rect = choice ? UiRect(row, 1.0f, 0.0f, 0.5f, 1.0f) : MessagePopupOkButton(plate);
-    if (choice && ButtonDraw(&store->dialog_cancel, UiRect(row, 0.0f, 0.0f, 0.5f, 1.0f))) {
+    return (StoreDialogAnswer){
+        .cancelled = ButtonDraw(&store->dialog_cancel, UiRect(row, 0.0f, 0.0f, 0.5f, 1.0f)),
+        .accepted = ButtonDraw(&store->dialog_ok, UiRect(row, 1.0f, 0.0f, 0.5f, 1.0f)),
+    };
+}
+
+static bool StoreDrawDialog(Store *store, Player *player, Heroes *heroes) {
+    if (store->dialog == STORE_DIALOG_NONE) return false;
+    bool gems = store->dialog == STORE_DIALOG_CONFIRM_GEMS;
+    MessagePopupDrawScrim();
+    Rectangle plate = gems ? MessagePopupRectShaped(1.0f, STORE_GEM_CONFIRM_ASPECT) : MessagePopupRect();
+    StoreDialogAnswer answer =
+        gems ? StoreDrawGemConfirm(store, plate, StoreActiveOffer(&store->packs[store->pending_pack], player).price)
+             : StoreDrawMessageDialog(store, player, plate);
+    if (answer.cancelled) {
         store->dialog = STORE_DIALOG_NONE;
         return false;
     }
-    if (ButtonDraw(&store->dialog_ok, ok_rect)) {
+    if (answer.accepted) {
         StoreDialog dialog = store->dialog;
         store->dialog = STORE_DIALOG_NONE;
         store->dialog_press_armed = false;
         if (dialog == STORE_DIALOG_CANT_AFFORD) StoreShowPage(store, true);
         if (StoreDialogIsVault(dialog)) return VaultViewConfirm(player, dialog);
-        return dialog == STORE_DIALOG_CONFIRM_GEMS && StoreTryPurchase(store, player, heroes, store->pending_pack);
+        return gems && StoreTryPurchase(store, player, heroes, store->pending_pack);
     }
     if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) store->dialog_press_armed = true;
     if (!store->dialog_press_armed || CheckCollisionPointRec(UiMouse(), plate) ||

@@ -3,6 +3,8 @@ HODA_STORE_VAULT_TAB|Cofre
 HODA_STORE_COMING_SOON|Em breve!
 HODA_STORE_CONFIRM_GEMS|Gastar {0}
 HODA_STORE_CONFIRM_GEMS_SUFFIX|?
+HODA_STORE_GEM_CONFIRM_TITLE|Confirmar compra?
+HODA_STORE_GEM_CONFIRM_BODY|Você está prestes a fazer uma compra usando joias. Escolha se deseja cancelar ou confirmar esta compra.
 HODA_STORE_PURCHASE_SAVE_FAILED|Não foi possível salvar a compra
 HODA_STORE_PACK_UNAVAILABLE|Este pacote está temporariamente indisponível
 HODA_STORE_COUNTER_LIMIT|Limite de compras atingido

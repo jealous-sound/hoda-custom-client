@@ -485,7 +485,8 @@ static void ConsumeDrawRosterCard(const HeroCard *card, Rectangle cell, int rost
     }
     RosterDrawCard(card, cell, &state);
     Rectangle published;
-    if (!state.in_use && TutorialWantsDragFrom(ch) &&
+    bool usable = c->screen->target < 0 || (!state.in_squad && !state.away);
+    if (!state.in_use && usable && TutorialWantsDragFrom(ch) &&
         !TutorialAnchorRect(TUTORIAL_ANCHOR_CONSUME_DRAG_SOURCE, &published))
         TutorialAnchorSet(TUTORIAL_ANCHOR_CONSUME_DRAG_SOURCE, cell);
 }
@@ -1027,7 +1028,9 @@ static void ConsumeDrawMessage(ConsumeScreen *c) {
     Rectangle content = UiRect(popup, 0.5f, 0.5f, 0.8f, 0.8f);
     MessagePopupDrawText(GuiFont(FNT_MENU), c->message, UiRect(content, 0.0f, 0.0f, 1.0f, 0.5f), 26.0f, WHITE);
     Rectangle row = UiRect(popup, 0.0f, 0.9f, 1.0f, 0.187f);
-    if (ButtonDraw(&c->dialog_ok, UiRect(row, 0.5f, 0.5f, 0.28f, 0.8f))) c->dialog = CONSUME_DIALOG_NONE;
+    bool accepted = ButtonDraw(&c->dialog_ok, UiRect(row, 0.5f, 0.5f, 0.28f, 0.8f));
+    bool tapped = TutorialRunning() && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+    if (accepted || tapped) c->dialog = CONSUME_DIALOG_NONE;
 }
 
 static void ConsumeDrawRarityWarning(ConsumeScreen *c, HeroesBackground *scene, const Player *p) {

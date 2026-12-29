@@ -1342,6 +1342,7 @@ static void HeroesDrawRosterCard(const HeroCard *card, Rectangle cell, int roste
 }
 
 HeroesButton HeroesDrawNav(Heroes *h, HeroesButton active, bool interactive, int runes_badge, int gallery_badge) {
+    interactive = interactive && !TutorialWantsDrag();
     HeroesButton clicked = HEROES_NONE;
     float w = 112.0f;
     float x = UiWidth() - w;
@@ -1384,7 +1385,7 @@ HeroesButton HeroesDrawNav(Heroes *h, HeroesButton active, bool interactive, int
 int HeroesDrawSquadTabs(Heroes *h, const Player *p, Rectangle view) {
     float size = view.height;
     SquadTabsLayout layout = {.view = view, .tab_width = size, .stride = size - 3.0f, .number_size = size * 0.55f};
-    int requested = SquadTabsDraw(&h->squad_tabs, &layout, p->current_squad, !UiInputBlocked());
+    int requested = SquadTabsDraw(&h->squad_tabs, &layout, p->current_squad, !UiInputBlocked() && !TutorialWantsDrag());
     if (requested >= 0) GuiClickSoundPlay();
     return requested;
 }
@@ -1481,7 +1482,7 @@ HeroesButton HeroesDraw(Heroes *h, Player *p) {
             }
         }
     }
-    bool buttons_active = h->selected < 0 && !gear_open;
+    bool buttons_active = h->selected < 0 && !gear_open && !TutorialWantsDrag();
 
     {
         float gap = 8.0f;

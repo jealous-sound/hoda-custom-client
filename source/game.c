@@ -413,6 +413,8 @@ static void GameMatchPvp(Game *g, bool event, int bot, bool next, Screen return_
 }
 
 static void GameExitBattleTo(Game *g, Screen destination);
+static bool GameResourceDialogOpen(const Game *g);
+static void GameOpenConsume(Game *g);
 
 static long long GameJsonWhole(const cJSON *object, const char *key) {
     const cJSON *item = cJSON_GetObjectItemCaseSensitive(object, key);
@@ -1372,6 +1374,33 @@ static void GameRaiseSquadAddition(const Game *g, int roster_index) {
     );
 }
 
+static void GameTutorialOpenScreen(Game *g, TutorialSignal screen) {
+    if (g->screen == SCREEN_BATTLE) GameExitBattleTo(g, SCREEN_MAP);
+    if (g->screen == SCREEN_MAP && screen == TUTORIAL_SIGNAL_BATTLE_MAP) return;
+    switch (screen) {
+        case TUTORIAL_SIGNAL_BATTLE_MAP:
+            GameOpenQuests(g);
+            break;
+        case TUTORIAL_SIGNAL_STORE:
+            GameOpenStore(g, SCREEN_HOME);
+            break;
+        case TUTORIAL_SIGNAL_EDIT_FORMATION:
+            g->screen = SCREEN_HEROES;
+            break;
+        case TUTORIAL_SIGNAL_CONSUME:
+            GameOpenConsume(g);
+            break;
+        default:
+            g->screen = SCREEN_HOME;
+            break;
+    }
+}
+
+static bool GameTutorialPackTooExpensive(const Game *g) {
+    const char *pack = TutorialWantedPackId(&g->tutorial);
+    return pack && !StoreCanAffordPack(&g->store, &g->player, pack);
+}
+
 static void GameHandleTutorialRequests(Game *g) {
     TutorialRequest request;
     while (TutorialTakeRequest(&g->tutorial, &request)) {
@@ -1407,6 +1436,9 @@ static void GameHandleTutorialRequests(Game *g) {
             case TUTORIAL_REQUEST_SHOW_ABOUT:
                 if (g->screen == SCREEN_CONSUME) ConsumeShowHowTo(&g->consume);
                 break;
+            case TUTORIAL_REQUEST_OPEN_SCREEN:
+                GameTutorialOpenScreen(g, request.screen);
+                break;
             case TUTORIAL_REQUEST_NONE:
                 break;
         }
@@ -1418,6 +1450,9 @@ static void GameDrawTutorial(Game *g, float dt) {
         .signal = GameTutorialSignal(g),
         .squad = GameBattlePlayer(g),
         .enemy = g->screen == SCREEN_BATTLE ? &g->battle.enemy_roster : NULL,
+        .dialog_open = GameResourceDialogOpen(g) || (g->screen == SCREEN_STORE && StoreDialogOpen(&g->store)),
+        .waiting_for_server = StoreAwaitsServer(&g->store) || g->battle_start_waiting || g->battle_start_dropped,
+        .pack_too_expensive = GameTutorialPackTooExpensive(g),
     };
     if (g->screen == SCREEN_BATTLE && g->battle_play.state != BP_OFF) GamePlayTutorialUnitAuras(g, &frame, dt);
     UiFrameBegin();

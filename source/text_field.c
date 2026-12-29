@@ -2,6 +2,11 @@
 #define TEXT_FIELD_CARET_PERIOD 1.0f
 #define TEXT_FIELD_PADDING 10.0f
 #define TEXT_FIELD_SLICE 10
+#define TEXT_FIELD_FRAME_SIDE 64.0f
+#define TEXT_FIELD_FRAME_SLICE 12.0f
+#define TEXT_FIELD_FRAME_GLOW 6.0f
+#define TEXT_FIELD_FOCUS_SIDE 160.0f
+#define TEXT_FIELD_FOCUS_SLICE 8.0f
 #define TEXT_FIELD_FORBIDDEN "<>"
 #define TEXT_FIELD_MASK_GLYPH '*'
 
@@ -17,6 +22,7 @@ typedef struct {
     bool focused;
     bool read_only;
     bool masked;
+    bool framed;
     bool stripped;
     float time;
 } TextField;
@@ -144,6 +150,18 @@ static const char *TextFieldShownText(const TextField *field) {
 
 typedef enum { TEXT_FIELD_IDLE, TEXT_FIELD_SUBMITTED, TEXT_FIELD_BLURRED } TextFieldEvent;
 
+static void TextFieldDrawFrame(Rectangle rect, bool focused) {
+    Rectangle glow = {
+        rect.x - TEXT_FIELD_FRAME_GLOW,
+        rect.y - TEXT_FIELD_FRAME_GLOW,
+        rect.width + TEXT_FIELD_FRAME_GLOW * 2.0f,
+        rect.height + TEXT_FIELD_FRAME_GLOW * 2.0f
+    };
+    UiDrawNineSlice(GuiTex(GUI_MM_TROUGH), glow, TEXT_FIELD_FRAME_SLICE, TEXT_FIELD_FRAME_SIDE, WHITE);
+    if (focused)
+        UiDrawNineSlice(GuiTex(GUI_GUILD_EMBLEM_FRAME), rect, TEXT_FIELD_FOCUS_SLICE, TEXT_FIELD_FOCUS_SIDE, WHITE);
+}
+
 static void TextFieldDrawBox(Rectangle rect, bool focused) {
     Texture2D box = GuiTex(GUI_GUILD_TEXTBOX);
     NPatchInfo slices = {
@@ -198,7 +216,10 @@ TextFieldDraw(TextField *field, Rectangle rect, Font font, float size, const cha
         if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER)) event = TEXT_FIELD_SUBMITTED;
     }
     if (interactive && !field->read_only) TextFieldOfferToPage(field, rect);
-    TextFieldDrawBox(rect, field->focused);
+    if (field->framed)
+        TextFieldDrawFrame(rect, field->focused);
+    else
+        TextFieldDrawBox(rect, field->focused);
     Rectangle inner = {
         rect.x + TEXT_FIELD_PADDING, rect.y, fmaxf(rect.width - TEXT_FIELD_PADDING * 2.0f, 0.0f), rect.height
     };

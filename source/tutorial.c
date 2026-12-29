@@ -22,6 +22,9 @@
 #define TUTORIAL_GLOW_PULSE_DURATION 0.75f
 #define TUTORIAL_GLOW_MIN_OPACITY 0.25f
 #define TUTORIAL_UNIT_AURA_INTERVAL 1.0f
+#define TUTORIAL_PRESS_ANSWER_TIME 0.5f
+#define TUTORIAL_INPUT_HOLD_LIMIT 8.0f
+#define TUTORIAL_MISSED_PRESS_LIMIT 5
 #define GUIDE_FADE_IN_DELAY 0.5f
 #define GUIDE_FADE_IN_DURATION 0.5f
 #define GUIDE_SLIDE_IN_DELAY 1.0f
@@ -142,19 +145,31 @@ typedef enum {
     TUTORIAL_REQUEST_MAIN_FINISHED,
     TUTORIAL_REQUEST_CONSUME_FINISHED,
     TUTORIAL_REQUEST_SHOW_ABOUT,
+    TUTORIAL_REQUEST_OPEN_SCREEN,
 } TutorialRequestKind;
 
 typedef struct {
     TutorialRequestKind kind;
     char map_id[TUTORIAL_MAP_ID_CAPACITY];
     int node;
+    TutorialSignal screen;
 } TutorialRequest;
 
 typedef struct {
     TutorialSignal signal;
     const Player *squad;
     const BattleRoster *enemy;
+    bool dialog_open;
+    bool waiting_for_server;
+    bool pack_too_expensive;
 } TutorialFrame;
+
+typedef struct {
+    bool unanswered;
+    int step_index;
+    TutorialSignal screen;
+    float age;
+} TutorialPress;
 
 typedef struct {
     TutorialStep steps[TUTORIAL_FUNNEL_COUNT][TUTORIAL_MAX_STEPS];
@@ -180,6 +195,11 @@ typedef struct {
     float time;
     bool press_armed;
     bool button_window_open;
+    TutorialSignal button_screen;
+    TutorialPress press;
+    int missed_presses;
+    bool pack_already_given;
+    float input_held_time;
     int pending_pack;
     TutorialRequest requests[TUTORIAL_REQUEST_CAPACITY];
     int request_count;
@@ -489,6 +509,8 @@ static void TutorialBeginStep(Tutorial *t, const TutorialStep *previous) {
     t->visible_time = 0.0f;
     t->press_armed = false;
     t->button_window_open = false;
+    t->press = (TutorialPress){0};
+    t->input_held_time = 0.0f;
 }
 
 static void TutorialStartFunnel(Tutorial *t, TutorialFunnel funnel, int index) {
@@ -534,7 +556,7 @@ bool TutorialMainActive(const Tutorial *t) {
 
 bool TutorialHoldsBattle(const Tutorial *t) {
     const TutorialStep *step = TutorialCurrent(t);
-    return step && t->visible && step->hold_battle;
+    return step && t->entered && step->hold_battle;
 }
 
 bool TutorialWantsVictory(const Tutorial *t) {
@@ -553,11 +575,20 @@ const TutorialPackReward *TutorialPackRewardFor(const Tutorial *t, const char *p
     return NULL;
 }
 
+static const char *TutorialPackIdForAnchor(TutorialAnchor anchor) {
+    return anchor == TUTORIAL_ANCHOR_STORE_SOLDIER_BUY         ? TUTORIAL_SOLDIER_PACK_ID
+           : anchor == TUTORIAL_ANCHOR_STORE_CHAMPION_BUY      ? TUTORIAL_CHAMPION_PACK_ID
+           : anchor == TUTORIAL_ANCHOR_STORE_TUTORIAL_PACK_BUY ? TUTORIAL_CONSUME_PACK_ID
+                                                               : NULL;
+}
+
+const char *TutorialWantedPackId(const Tutorial *t) {
+    const TutorialStep *step = TutorialCurrent(t);
+    return step ? TutorialPackIdForAnchor(step->highlight) : NULL;
+}
+
 static int TutorialPackForAnchor(const Tutorial *t, TutorialAnchor anchor) {
-    const char *id = anchor == TUTORIAL_ANCHOR_STORE_SOLDIER_BUY         ? TUTORIAL_SOLDIER_PACK_ID
-                     : anchor == TUTORIAL_ANCHOR_STORE_CHAMPION_BUY      ? TUTORIAL_CHAMPION_PACK_ID
-                     : anchor == TUTORIAL_ANCHOR_STORE_TUTORIAL_PACK_BUY ? TUTORIAL_CONSUME_PACK_ID
-                                                                         : NULL;
+    const char *id = TutorialPackIdForAnchor(anchor);
     if (!id) return -1;
     for (int i = 0; i < t->pack_count; i++)
         if (!strcmp(t->packs[i].pack_id, id)) return i;
@@ -570,6 +601,18 @@ static int TutorialNextRestorePoint(const Tutorial *t) {
     return -1;
 }
 
+static int TutorialLastRestorePoint(const Tutorial *t) {
+    for (int i = t->index; i >= 0; i--)
+        if (t->steps[t->funnel][i].restore_point) return (int)t->steps[t->funnel][i].step;
+    return 0;
+}
+
+static void TutorialKeepRestorePoint(Tutorial *t, Player *player, int restore) {
+    if (restore == player->tutorial.restore_step) return;
+    player->tutorial.restore_step = restore;
+    TutorialPushKind(t, TUTORIAL_REQUEST_SAVE);
+}
+
 static void TutorialUpdateRestorePoint(Tutorial *t, Player *player) {
     const TutorialStep *step = TutorialCurrent(t);
     if (!step || t->funnel != TUTORIAL_FUNNEL_MAIN) return;
@@ -578,9 +621,7 @@ static void TutorialUpdateRestorePoint(Tutorial *t, Player *player) {
         restore = (int)step->step;
     else if (step->restore_point_for_server)
         restore = TutorialNextRestorePoint(t);
-    if (restore < 0 || restore == player->tutorial.restore_step) return;
-    player->tutorial.restore_step = restore;
-    TutorialPushKind(t, TUTORIAL_REQUEST_SAVE);
+    if (restore >= 0) TutorialKeepRestorePoint(t, player, restore);
 }
 
 static void TutorialFinishFunnel(Tutorial *t, Player *player) {
@@ -609,6 +650,82 @@ static void TutorialAdvance(Tutorial *t, Player *player) {
     t->index++;
     TutorialBeginStep(t, left);
     TutorialUpdateRestorePoint(t, player);
+}
+
+static bool TutorialIsLeadableScreen(TutorialSignal signal) {
+    switch (signal) {
+        case TUTORIAL_SIGNAL_MAIN_SCREEN:
+        case TUTORIAL_SIGNAL_BATTLE_MAP:
+        case TUTORIAL_SIGNAL_STORE:
+        case TUTORIAL_SIGNAL_EDIT_FORMATION:
+        case TUTORIAL_SIGNAL_CONSUME:
+            return true;
+        default:
+            return false;
+    }
+}
+
+static bool TutorialPlayerActsWhileWaiting(const TutorialStep *step, TutorialSignal screen) {
+    if (screen == TUTORIAL_SIGNAL_BATTLE_MAP) return !TutorialIsLeadableScreen(step->signal);
+    return !TutorialIsLeadableScreen(screen);
+}
+
+static bool TutorialPressMissed(const Tutorial *t, const TutorialFrame *frame) {
+    const TutorialStep *pressed = &t->steps[t->funnel][t->press.step_index];
+    const TutorialStep *step = TutorialCurrent(t);
+    if (frame->signal != t->press.screen || t->event_seen) return false;
+    if (step->signal == TUTORIAL_SIGNAL_ANY) return TutorialPackIdForAnchor(pressed->highlight) != NULL;
+    return step->signal != frame->signal;
+}
+
+static void TutorialRepeatPressedStep(Tutorial *t, Player *player) {
+    TraceLog(LOG_INFO, "Tutorial: the press of step %.1f did nothing", t->steps[t->funnel][t->press.step_index].step);
+    t->index = t->press.step_index;
+    t->missed_presses++;
+    TutorialBeginStep(t, NULL);
+    if (t->funnel == TUTORIAL_FUNNEL_MAIN) TutorialKeepRestorePoint(t, player, TutorialLastRestorePoint(t));
+}
+
+static void TutorialFollowPress(Tutorial *t, Player *player, const TutorialFrame *frame, float dt) {
+    if (!t->press.unanswered || frame->dialog_open || frame->waiting_for_server) return;
+    if (!TutorialPressMissed(t, frame)) {
+        t->press.unanswered = false;
+        t->missed_presses = 0;
+        return;
+    }
+    t->press.age += dt;
+    if (t->press.age >= TUTORIAL_PRESS_ANSWER_TIME) TutorialRepeatPressedStep(t, player);
+}
+
+static bool TutorialCanLeadFrom(TutorialSignal screen) {
+    return TutorialIsLeadableScreen(screen) || screen == TUTORIAL_SIGNAL_BATTLE_MATCHMAKING;
+}
+
+static void TutorialPassGivenPack(Tutorial *t, Player *player) {
+    t->pack_already_given = false;
+    t->pending_pack = -1;
+    int index = t->index;
+    while (index < t->step_count[t->funnel] && !t->steps[t->funnel][index].restore_point) index++;
+    if (index == t->step_count[t->funnel]) return;
+    t->index = index;
+    TutorialBeginStep(t, NULL);
+    TutorialUpdateRestorePoint(t, player);
+}
+
+static bool TutorialPaused(const Tutorial *t, const TutorialFrame *frame) {
+    return frame->pack_too_expensive || t->missed_presses >= TUTORIAL_MISSED_PRESS_LIMIT;
+}
+
+static void TutorialLeadToStepScreen(Tutorial *t, const TutorialStep *step, const TutorialFrame *frame) {
+    if (t->press.unanswered || frame->dialog_open || frame->waiting_for_server || TutorialPaused(t, frame)) return;
+    if (step->signal == frame->signal || !TutorialIsLeadableScreen(step->signal) || !TutorialCanLeadFrom(frame->signal))
+        return;
+    TutorialPush(t, (TutorialRequest){.kind = TUTORIAL_REQUEST_OPEN_SCREEN, .screen = step->signal});
+}
+
+static void TutorialHoldInput(Tutorial *t, bool player_acts, float dt) {
+    t->input_held_time = player_acts ? 0.0f : t->input_held_time + dt;
+    UiSetInputWindow(!player_acts && t->input_held_time < TUTORIAL_INPUT_HOLD_LIMIT, (Rectangle){0});
 }
 
 static bool TutorialStepIsSilent(const TutorialStep *step) {
@@ -649,6 +766,7 @@ static void TutorialTakeEvents(Tutorial *t, const TutorialStep *step) {
     for (int i = 0; i < tutorial_hooks.event_count; i++) {
         TutorialEvent event = tutorial_hooks.events[i];
         if (event == TUTORIAL_EVENT_UNIT_PURCHASE_SUCCEEDED) t->pending_pack = -1;
+        if (event == TUTORIAL_EVENT_PACK_ALREADY_GIVEN) t->pack_already_given = true;
         if (!step) continue;
         if (step->event == event) t->event_seen = true;
         if (step->event != TUTORIAL_EVENT_NONE && TutorialEventUndoneBy(step->event) == event) {
@@ -694,9 +812,11 @@ static float TutorialDragProgress(float time) {
     return 0.5f + 0.5f * sinf(angle);
 }
 
-static void TutorialPublishHooks(const Tutorial *t, const TutorialStep *step, bool drag_phase) {
+static void
+TutorialPublishHooks(const Tutorial *t, const TutorialStep *step, const TutorialFrame *frame, bool drag_phase) {
     bool shown = step && t->visible;
     tutorial_hooks.running = t->active;
+    tutorial_hooks.holds_navigation = !TutorialPaused(t, frame);
     tutorial_hooks.required = shown && step->highlight_required ? step->highlight : TUTORIAL_ANCHOR_NONE;
     tutorial_hooks.spotlight = shown ? step->highlight : TUTORIAL_ANCHOR_NONE;
     tutorial_hooks.dim_opacity = shown ? TutorialDimOpacity(t) : 0.0f;
@@ -1052,30 +1172,38 @@ void TutorialDraw(Tutorial *t, Player *player, const TutorialFrame *frame, float
     t->time += dt;
     const TutorialStep *step = TutorialCurrent(t);
     if (step && t->button_window_open && TutorialTapped(t, UiRoot())) {
+        TutorialPress press = {.unanswered = true, .step_index = t->index, .screen = t->button_screen};
         TutorialAdvance(t, player);
+        t->press = press;
         step = TutorialCurrent(t);
     }
     t->button_window_open = false;
     TutorialTakeEvents(t, step);
+    if (step) {
+        if (t->pack_already_given) TutorialPassGivenPack(t, player);
+        TutorialFollowPress(t, player, frame, dt);
+        step = TutorialCurrent(t);
+    }
     if (!step) {
-        TutorialPublishHooks(t, NULL, false);
+        TutorialPublishHooks(t, NULL, frame, false);
         UiSetInputWindow(false, (Rectangle){0});
         return;
     }
 
-    bool signal_matches = step->signal == TUTORIAL_SIGNAL_ANY || step->signal == frame->signal;
+    bool interrupted = frame->dialog_open || TutorialPaused(t, frame);
+    bool signal_matches = !interrupted && (step->signal == TUTORIAL_SIGNAL_ANY || step->signal == frame->signal);
     bool event_ready = step->event == TUTORIAL_EVENT_NONE || t->event_seen;
     bool drag_phase = signal_matches && step->drag_arrow && !event_ready;
     t->visible = signal_matches && event_ready;
     if (t->visible && !t->entered && !TutorialEnterStep(t, player, step)) {
-        TutorialPublishHooks(t, TutorialCurrent(t), false);
+        TutorialPublishHooks(t, TutorialCurrent(t), frame, false);
         UiSetInputWindow(false, (Rectangle){0});
         return;
     }
     if (t->visible) t->visible_time += dt;
     int buy_pack = TutorialPackForAnchor(t, step->highlight);
     if (buy_pack >= 0) t->pending_pack = buy_pack;
-    TutorialPublishHooks(t, step, drag_phase);
+    TutorialPublishHooks(t, step, frame, drag_phase);
 
     if (drag_phase) {
         TutorialAnchor from = TUTORIAL_ANCHOR_HEROES_DRAG_SOURCE, to = TUTORIAL_ANCHOR_HEROES_DRAG_TARGET;
@@ -1088,7 +1216,8 @@ void TutorialDraw(Tutorial *t, Player *player, const TutorialFrame *frame, float
         return;
     }
     if (!t->visible) {
-        UiSetInputWindow(false, (Rectangle){0});
+        TutorialLeadToStepScreen(t, step, frame);
+        TutorialHoldInput(t, interrupted || TutorialPlayerActsWhileWaiting(step, frame->signal), dt);
         return;
     }
 
@@ -1102,14 +1231,15 @@ void TutorialDraw(Tutorial *t, Player *player, const TutorialFrame *frame, float
         TutorialDrawSpeechAround(t, step, target);
     else if (step->text[0])
         TutorialDrawSpeech(t, step, NULL);
-    bool settled = t->visible_time >= TutorialIntroDuration(t, step);
+    bool settled = t->visible_time >= TutorialIntroDuration(t, step) && !TutorialAnchorLocked(step->highlight);
     if (has_target && settled) TutorialDrawArrow(t, target, step->arrow);
     if (step->highlight_required) {
         t->button_window_open = settled && has_target;
+        t->button_screen = frame->signal;
         if (t->button_window_open)
             UiAimInputAt(target);
         else
-            UiSetInputWindow(has_target, (Rectangle){0});
+            TutorialHoldInput(t, false, has_target ? 0.0f : dt);
         return;
     }
     UiSetInputWindow(true, (Rectangle){0});

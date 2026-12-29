@@ -3,6 +3,8 @@ HODA_STORE_VAULT_TAB|Bóveda
 HODA_STORE_COMING_SOON|¡Próximamente!
 HODA_STORE_CONFIRM_GEMS|¿Gastar {0}
 HODA_STORE_CONFIRM_GEMS_SUFFIX|?
+HODA_STORE_GEM_CONFIRM_TITLE|¿Confirmar compra?
+HODA_STORE_GEM_CONFIRM_BODY|Estás a punto de hacer una compra con gemas. Elige si quieres cancelar o confirmar esta compra.
 HODA_STORE_PURCHASE_SAVE_FAILED|No se pudo guardar la compra
 HODA_STORE_PACK_UNAVAILABLE|Este paquete no está disponible temporalmente
 HODA_STORE_COUNTER_LIMIT|Alcanzaste el límite de compras

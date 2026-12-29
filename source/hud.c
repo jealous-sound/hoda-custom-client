@@ -592,6 +592,7 @@ void HudDrawDim(float opacity) {
 }
 
 HudAction HudDraw(Hud *hud, Player *player, bool interactive, bool on_home) {
+    if (TutorialHoldsNavigation() && !TutorialRequires(TUTORIAL_ANCHOR_HUD_HOME)) interactive = false;
     HudLayout layout = HudGetLayout();
     float dt = GetFrameTime();
     HudChangingValueUpdate(&hud->energy_value, player->energy, dt);

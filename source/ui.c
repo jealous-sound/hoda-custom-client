@@ -209,6 +209,23 @@ void UiDrawTexture(Texture2D texture, Rectangle dst, Color tint) {
     DrawTexturePro(texture, src, dst, (Vector2){0.0f, 0.0f}, 0.0f, tint);
 }
 
+void UiDrawNineSlice(Texture2D texture, Rectangle dst, float border, float measured_side, Color tint) {
+    float source_x = border * (float)texture.width / measured_side;
+    float source_y = border * (float)texture.height / measured_side;
+    float sx[4] = {0.0f, source_x, (float)texture.width - source_x, (float)texture.width};
+    float sy[4] = {0.0f, source_y, (float)texture.height - source_y, (float)texture.height};
+    float dx[4] = {dst.x, dst.x + border, dst.x + dst.width - border, dst.x + dst.width};
+    float dy[4] = {dst.y, dst.y + border, dst.y + dst.height - border, dst.y + dst.height};
+    for (int row = 0; row < 3; row++) {
+        for (int col = 0; col < 3; col++) {
+            Rectangle src = {sx[col], sy[row], sx[col + 1] - sx[col], sy[row + 1] - sy[row]};
+            Rectangle out = {dx[col], dy[row], dx[col + 1] - dx[col], dy[row + 1] - dy[row]};
+            if (src.width > 0.0f && src.height > 0.0f && out.width > 0.0f && out.height > 0.0f)
+                DrawTexturePro(texture, src, out, (Vector2){0}, 0.0f, tint);
+        }
+    }
+}
+
 static Rectangle UiCoverSource(Texture2D texture, Rectangle dst) {
     float scale = fmaxf(dst.width / texture.width, dst.height / texture.height);
     float width = dst.width / scale, height = dst.height / scale;

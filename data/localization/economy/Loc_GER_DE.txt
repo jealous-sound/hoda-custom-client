@@ -3,6 +3,8 @@ HODA_STORE_VAULT_TAB|Tresor
 HODA_STORE_COMING_SOON|Demnächst!
 HODA_STORE_CONFIRM_GEMS|{0}
 HODA_STORE_CONFIRM_GEMS_SUFFIX| ausgeben?
+HODA_STORE_GEM_CONFIRM_TITLE|Kauf bestätigen?
+HODA_STORE_GEM_CONFIRM_BODY|Du bist dabei, etwas mit Edelsteinen zu kaufen. Bitte wähle, ob du diesen Kauf abbrechen oder bestätigen möchtest.
 HODA_STORE_PURCHASE_SAVE_FAILED|Der Kauf konnte nicht gespeichert werden
 HODA_STORE_PACK_UNAVAILABLE|Dieses Pack ist vorübergehend nicht verfügbar
 HODA_STORE_COUNTER_LIMIT|Kauflimit erreicht

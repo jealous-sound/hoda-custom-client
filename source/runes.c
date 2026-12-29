@@ -1,5 +1,4 @@
 bool ProgressionSave(const Player *player);
-static void StoreDrawNineSlice(Texture2D texture, Rectangle dst, float border, float measured_side, Color tint);
 static void CampaignDrawWrapped(
     Font font, const char *text, Vector2 pos, float size, float spacing, float line_gap, float max_width, Color tint
 );

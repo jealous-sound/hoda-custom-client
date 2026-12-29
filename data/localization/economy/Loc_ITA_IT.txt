@@ -3,6 +3,8 @@ HODA_STORE_VAULT_TAB|Caveau
 HODA_STORE_COMING_SOON|Presto disponibile!
 HODA_STORE_CONFIRM_GEMS|Spendere {0}
 HODA_STORE_CONFIRM_GEMS_SUFFIX|?
+HODA_STORE_GEM_CONFIRM_TITLE|Confermi l'acquisto?
+HODA_STORE_GEM_CONFIRM_BODY|Stai per effettuare un acquisto con le gemme. Scegli se annullare o confermare questo acquisto.
 HODA_STORE_PURCHASE_SAVE_FAILED|Impossibile salvare l'acquisto
 HODA_STORE_PACK_UNAVAILABLE|Questo pacchetto è temporaneamente non disponibile
 HODA_STORE_COUNTER_LIMIT|Limite di acquisti raggiunto
