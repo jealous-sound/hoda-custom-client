@@ -2281,6 +2281,11 @@ void BattleFxLoopStop(Battle *b, int index, unsigned serial) {
     if (ins->alive && ins->serial == serial) ins->alive = false;
 }
 
+void BattleFxClear(Battle *b) {
+    memset(b->fxi, 0, sizeof(b->fxi));
+    b->fxp_count = 0;
+}
+
 void BattleFxBurst(Battle *b, const char *name, Vector3 pos) {
     BattleFxBurstRotated(b, name, pos, QuaternionIdentity(), false);
 }
@@ -3335,9 +3340,8 @@ void BattleAudioStop(Battle *b) {
 
 void BattleExitNode(Battle *b) {
     memset(b->rings, 0, sizeof(b->rings));
-    memset(b->fxi, 0, sizeof(b->fxi));
+    BattleFxClear(b);
     memset(b->punch, 0, sizeof(b->punch));
-    b->fxp_count = 0;
     b->proj_count = 0;
     for (int i = 0; i < b->fxtex_count; i++)
         if (b->fxtex[i].tex.id > 0) UnloadTexture(b->fxtex[i].tex);

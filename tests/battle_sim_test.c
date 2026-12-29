@@ -4485,6 +4485,50 @@ static void TestCampaignProgressionPanEnd(void) {
     assert(CampaignProgressionPanEnd(&map_change_pan) == 3.5f);
 }
 
+static void TestMapNodeTransitionPlaysOnce(void) {
+    const float dt = 1.0f / 60.0f;
+    int played = 0;
+    for (int frame = -30; frame < 240; frame++) played += MapNodeTransitionStarts((float)frame * dt, dt);
+    assert(played == 1);
+
+    static Battle b;
+    memset(&b, 0, sizeof(b));
+    BattleFxRegistryLoad(&b, "data/fx_presets.json");
+    const FxPreset *transition = BattleFxFindPreset(&b, MAP_NODE_TRANSITION_FX);
+    assert(transition && transition->em_count == 4);
+    const FxEmitter *streaks = NULL;
+    for (int i = 0; i < transition->em_count; i++)
+        if (transition->em[i].orient == 2) streaks = &transition->em[i];
+    assert(streaks);
+    float streak_length = streaks->size1 * streaks->stretch_length;
+    float streak_foot = streaks->offset.y - streak_length * 0.5f;
+    assert(fabsf(streak_foot) < 0.01f);
+
+    BattleFxBurst(&b, MAP_NODE_TRANSITION_FX, (Vector3){1.0f, 2.0f, 3.0f});
+    assert(b.fxi[0].alive);
+    BattleFxClear(&b);
+    assert(!b.fxi[0].alive && b.fxp_count == 0);
+}
+
+static void TestMapProgressBarFills(void) {
+    assert(MapProgressDone(0, 3) == 0.0f);
+    assert(fabsf(MapProgressDone(1, 4) - 0.25f) < 0.001f);
+    assert(MapProgressDone(9, 3) == 1.0f && MapProgressDone(1, 0) == 0.0f);
+
+    Rectangle bar = {100.0f, 50.0f, 364.0f, 64.0f};
+    Rectangle half = MapProgressFillRect(bar, 0.5f), full = MapProgressFillRect(bar, 1.0f);
+    assert(half.x == full.x && fabsf(half.width * 2.0f - full.width) < 0.01f);
+    assert(full.x > bar.x && full.x + full.width < bar.x + bar.width);
+    assert(full.y > bar.y && full.y + full.height < bar.y + bar.height);
+
+    CampaignNode node = {.wins_to_master = 3};
+    assert(!CampaignMasteryRewardAhead(&node, 0));
+    assert(CampaignMasteryRewardAhead(&node, 1) && CampaignMasteryRewardAhead(&node, 2));
+    assert(!CampaignMasteryRewardAhead(&node, 3));
+    node.grind = true;
+    assert(!CampaignMasteryRewardAhead(&node, 1));
+}
+
 static void TestCampaignMapRewardSchema(void) {
     cJSON *maps = JsonLoadFile("data/campaign_maps.json");
     assert(cJSON_IsArray(maps));
@@ -15152,6 +15196,8 @@ int main(void) {
     TestMapSceneEmitterKeepsItsRate();
     TestMapSceneStartColourFollowsTheSystemLoop();
     TestMapSceneOverLifeColourPicksBetweenTwoGradients();
+    TestMapNodeTransitionPlaysOnce();
+    TestMapProgressBarFills();
     TestCampaignMapRewardSchema();
     TestCampaignAndNexusTextResolves();
     TestCampaignProgressionRewards();

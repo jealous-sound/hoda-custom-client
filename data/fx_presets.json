@@ -105212,6 +105212,295 @@
 ]
 },
 {
+"name": "fx_pve_nodetransition",
+"length": 2.6,
+"emitters": [
+{
+"tex": "cache:fx_pve_nodetransition/crate_03_tga",
+"keyout": 1,
+"duration": 1.5,
+"life0": 0.8,
+"life1": 0.8,
+"speed0": 1.0,
+"speed1": 1.0,
+"offset": [
+0.0,
+1.542,
+0.0
+],
+"period": 1.5,
+"one_shot": 1,
+"max_particles": 50,
+"max_screen_size": 0.5,
+"gravity": 29.43,
+"size_curve": [
+[
+0.0,
+0.0
+],
+[
+0.243332,
+1.0
+],
+[
+1.0,
+0.0
+]
+],
+"color_curve": [
+[
+0.0,
+13,
+31,
+219,
+255
+],
+[
+1.0,
+13,
+31,
+219,
+255
+]
+],
+"alpha_curve": [
+[
+0.0,
+0.0
+],
+[
+0.141176,
+1.0
+],
+[
+0.773526,
+1.0
+],
+[
+1.0,
+0.0
+]
+],
+"rot_deg": 180.0,
+"spin_deg": 360.0,
+"size0": 2.0,
+"size1": 4.0,
+"rate": 50.0
+},
+{
+"tex": "cache:fx_pve_nodetransition/GlowDot",
+"additive": 1,
+"orient": 1,
+"duration": 1.5,
+"life0": 1.0,
+"life1": 1.0,
+"speed0": -4.0,
+"speed1": -4.0,
+"offset": [
+0.0,
+3.439,
+0.0
+],
+"period": 1.5,
+"one_shot": 1,
+"max_particles": 50,
+"follows_emitter": 1,
+"max_screen_size": 0.5,
+"box": [
+0.5,
+0.5,
+0.5
+],
+"dir": [
+0.0,
+1.0,
+-0.0
+],
+"size_curve": [
+[
+0.0,
+0.532934
+],
+[
+1.0,
+1.0
+]
+],
+"color_curve": [
+[
+0.0,
+74,
+11,
+255,
+255
+],
+[
+1.0,
+74,
+11,
+255,
+255
+]
+],
+"alpha_curve": [
+[
+0.0,
+0.0
+],
+[
+0.485298,
+1.0
+],
+[
+1.0,
+0.0
+]
+],
+"size0": 3.0,
+"size1": 3.0,
+"rate": 10.0
+},
+{
+"tex": "cache:fx_pve_nodetransition/vfx_streakExplode",
+"additive": 1,
+"duration": 1.5,
+"life0": 0.8,
+"life1": 0.8,
+"speed0": 1.0,
+"speed1": 1.0,
+"offset": [
+0.0,
+1.673,
+0.0
+],
+"period": 1.5,
+"one_shot": 1,
+"max_particles": 100,
+"max_screen_size": 0.5,
+"gravity": 29.43,
+"size_curve": [
+[
+0.0,
+0.0
+],
+[
+0.431451,
+1.0
+],
+[
+1.0,
+0.0
+]
+],
+"color_curve": [
+[
+0.0,
+7,
+93,
+177,
+20
+],
+[
+1.0,
+7,
+93,
+177,
+20
+]
+],
+"alpha_curve": [
+[
+0.0,
+0.0
+],
+[
+0.141176,
+1.0
+],
+[
+0.773526,
+1.0
+],
+[
+1.0,
+0.0
+]
+],
+"rot_deg": 180.0,
+"size0": 0.1,
+"size1": 4.0,
+"rate": 50.0
+},
+{
+"tex": "cache:shared_resourcecontainer/lvlup_center",
+"additive": 1,
+"orient": 2,
+"duration": 1.5,
+"life0": 0.8,
+"life1": 0.8,
+"speed0": 1.0,
+"speed1": 1.0,
+"offset": [
+0.0,
+2.447,
+0.0
+],
+"period": 1.5,
+"one_shot": 1,
+"max_particles": 100,
+"follows_emitter": 1,
+"max_screen_size": 0.5,
+"stretch_length": 16.3167,
+"box": [
+1.0,
+0.471,
+1.0
+],
+"dir": [
+0.0,
+1.0,
+-0.0
+],
+"color_curve": [
+[
+0.0,
+255,
+255,
+255,
+255
+],
+[
+1.0,
+255,
+255,
+255,
+255
+]
+],
+"alpha_curve": [
+[
+0.0,
+0.0
+],
+[
+0.458824,
+1.0
+],
+[
+1.0,
+0.0
+]
+],
+"rot_bias_deg": 90.0,
+"rot_deg": 90.0,
+"spin_bias_deg": 180.0,
+"size0": 0.3,
+"size1": 0.3,
+"rate": 10.0
+}
+]
+},
+{
 "name": "fx_redlyriumgiant_pre",
 "length": 1.6,
 "emitters": [

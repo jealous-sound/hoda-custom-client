@@ -386,6 +386,7 @@ static void DebugPrepareNexus(Game *game, DebugShot *shot) {
         game->player.potions = EnvInt("HOD_NEXUS_POTIONS_HELD", game->player.potions);
     }
     NexusEnterMap(&game->nexus, &game->player, event, difficulty);
+    if (EnvFlag("HOD_NODE_WON") && step > 1) NexusBeginProgressionAnimation(&game->nexus, step - 1, step);
     if (EnvFlag("HOD_NEXUS_QUIT")) game->nexus.dialog = NEXUS_DIALOG_QUIT;
     if (EnvFlag("HOD_NEXUS_DIALOG")) game->nexus.dialog = (NexusDialog)EnvInt("HOD_NEXUS_DIALOG", 0);
     shot->flow_started = true;
@@ -435,6 +436,14 @@ static void DebugPrepareCampaignMap(Game *game, DebugShot *shot) {
     int selected = Clamp(EnvInt("HOD_NODE", 1) - 1, 0, game->map.maps[map_index].node_count - 1);
     for (int node = 0; node < selected; node++) game->player.campaign_progress.node_completions[map_index][node] = 1;
     CampaignSelectMap(&game->map, &game->player.campaign_progress, map_index);
+    int wins = EnvInt("HOD_NODE_WINS", 0);
+    if (wins > 0) {
+        game->player.campaign_progress.node_completions[map_index][selected] = wins;
+        game->map.selected_node = selected;
+        game->map.scroll_map = map_index;
+    }
+    if (EnvFlag("HOD_NODE_WON") && selected > 0)
+        CampaignBeginProgressionAnimation(&game->map, map_index, selected - 1, map_index, selected);
     shot->flow_started = true;
 }
 

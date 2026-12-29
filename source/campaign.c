@@ -169,7 +169,6 @@ typedef struct {
     MapScene scene;
     int scene_map;
     Texture2D lore;
-    Texture2D progress_bar;
     Texture2D help;
     Texture2D gold;
     Texture2D xp;
@@ -225,6 +224,7 @@ typedef struct {
     bool progression_reveals_challenge;
     bool progression_camera_finished;
     float progression_time;
+    Battle *effects;
     bool progression_next_sound_played;
     int progression_from_map, progression_from_node;
     int progression_to_map, progression_to_node;
@@ -279,6 +279,34 @@ CampaignRewards CampaignNodeRewardsForWins(const CampaignNode *node, int wins) {
     return r;
 }
 
+#define MAP_NODE_TRANSITION_FX "fx_pve_nodetransition"
+#define MAP_PROGRESS_FILL_X 0.0895f
+#define MAP_PROGRESS_FILL_Y 0.295f
+#define MAP_PROGRESS_FILL_WIDTH 0.8115f
+#define MAP_PROGRESS_FILL_HEIGHT 0.41f
+
+static bool MapNodeTransitionStarts(float phase, float dt) {
+    return phase > 0.0f && phase <= dt;
+}
+
+static float MapProgressDone(int steps, int total) {
+    return total > 0 ? Clamp((float)steps / (float)total, 0.0f, 1.0f) : 0.0f;
+}
+
+static Rectangle MapProgressFillRect(Rectangle bar, float done) {
+    return (Rectangle){
+        bar.x + bar.width * MAP_PROGRESS_FILL_X,
+        bar.y + bar.height * MAP_PROGRESS_FILL_Y,
+        bar.width * MAP_PROGRESS_FILL_WIDTH * done,
+        bar.height * MAP_PROGRESS_FILL_HEIGHT,
+    };
+}
+
+static void MapProgressBarDraw(Rectangle bar, float done) {
+    UiDrawTexture(GuiTex(GUI_MAP_PROGRESS), bar, WHITE);
+    if (done > 0.0f) UiDrawTexture(GuiTex(GUI_MAP_PROGRESS_FILL), MapProgressFillRect(bar, done), WHITE);
+}
+
 void CampaignNodeMasteryLabel(const CampaignNode *node, int wins, char *out, int cap) {
     if (cap <= 0) return;
     out[0] = '\0';
@@ -289,6 +317,16 @@ void CampaignNodeMasteryLabel(const CampaignNode *node, int wins, char *out, int
         StrCopy(out, cap, LocGet("PVE_UNLOCKED"));
     else
         LocFormatInt2(out, (size_t)cap, "BUTTON_BATTLERESULTS_MASTERYPROGRESS", wins, node->wins_to_master);
+}
+
+static bool CampaignMasteryRewardAhead(const CampaignNode *node, int wins) {
+    return !node->grind && wins > 0 && wins < node->wins_to_master;
+}
+
+static Rectangle CampaignMasteryRewardRect(Rectangle bar) {
+    const float left_of_bar = 0.8307f, top_of_bar = -0.1967f, size_of_bar = 1.328f;
+    float size = bar.height * size_of_bar;
+    return (Rectangle){bar.x + bar.width * left_of_bar, bar.y + bar.height * top_of_bar, size, size};
 }
 
 static int CampaignMapNumber(const char *map_id) {
@@ -435,7 +473,6 @@ void CampaignInitialize(Campaign *c, const char *maps_path) {
     c->icons.grind_selected = GuiTex(GUI_NODE_GRIND_ON);
 
     c->lore = GuiTex(GUI_MAP_LORE);
-    c->progress_bar = GuiTex(GUI_MAP_PROGRESS);
     c->help = GuiTex(GUI_MAP_HELP);
     c->gold = GuiTex(GUI_HUD_GOLD);
     c->xp = GuiTex(GUI_HUD_XP);
@@ -1289,26 +1326,15 @@ CampaignAction CampaignDraw(Campaign *c, PlayerCampaignProgress *pcp) {
             transition_phase = phase;
             flip_scale = CampaignFlipScale(phase);
         }
+        if (same_map_progression && MapNodeTransitionStarts(transition_phase, dt))
+            BattleFxBurst(c->effects, MAP_NODE_TRANSITION_FX, c->scene.nodes[j].position);
         bool emerging = c->progression_reveals_challenge && same_map_progression && j == c->progression_to_node &&
                         transition_phase < 0.5f;
         bool selected = j == c->selected_node && !c->tray_open;
         Texture2D icon = CampaignNodeIcon(c, m, j, frontier, completions, selected);
-        Vector2 centre = MapSceneNodeScreen(&c->scene, j);
         Rectangle dst = MapSceneNodeIcon(&c->scene, j);
         dst.x += dst.width * (1.0f - flip_scale) * 0.5f;
         dst.width *= flip_scale;
-        if (transition_phase >= 0.0f && transition_phase <= 1.0f) {
-            float pulse = sinf(transition_phase * PI);
-            float glow_size = 92.0f + 70.0f * pulse;
-            Texture2D glow = GuiTex(GUI_NODE_UNLOCK_GLOW);
-            BeginBlendMode(BLEND_ADDITIVE);
-            UiDrawTexture(
-                glow,
-                (Rectangle){centre.x - glow_size * 0.5f, centre.y - glow_size * 0.5f, glow_size, glow_size},
-                (Color){246, 216, 111, (unsigned char)(175.0f * pulse)}
-            );
-            EndBlendMode();
-        }
         if (emerging) continue;
         UiDrawTexture(icon, dst, WHITE);
 
@@ -1331,6 +1357,9 @@ CampaignAction CampaignDraw(Campaign *c, PlayerCampaignProgress *pcp) {
             c->tray_open = false;
         }
     }
+    UiFrameEnd();
+    BattleFxPlayOnCamera(c->effects, c->scene.camera, dt);
+    UiFrameBegin();
 
     if (c->tray_open) {
         int picked = CampaignDrawTray(c, pcp, &tray, !progression_input_locked, dt);
@@ -1379,17 +1408,16 @@ CampaignAction CampaignDraw(Campaign *c, PlayerCampaignProgress *pcp) {
         {
             Font font = GuiFont(FNT_MENU);
             float size = 16.0f, spacing = 1.0f;
-            Vector2 pos = {lore.x + 42.0f, lore.y + 148.0f};
+            Vector2 pos = {lore.x + 42.0f, lore.y + (n->grind ? 98.0f : 148.0f)};
             float wrap_w = lore.width - 46.0f;
             CampaignDrawWrapped(font, n->desc, pos, size, spacing, 4.0f, wrap_w, (Color){178, 178, 178, 255});
         }
 
-        {
+        if (!n->grind) {
             Rectangle dst = {lore.x + 24.0f, lore.y + 84.0f, 364, 64};
-            UiDrawTexture(c->progress_bar, dst, WHITE);
-
             bool unlocked = c->selected_node <= pcp->node_index;
             int wins = pcp->node_completions[pcp->campaign_index][c->selected_node];
+            MapProgressBarDraw(dst, unlocked ? MapProgressDone(wins, n->wins_to_master) : 0.0f);
             char progress[64] = {0};
             if (!unlocked)
                 StrCopy(progress, sizeof(progress), LocGet("PVE_NODE_NODE_LOCKED"));
@@ -1400,6 +1428,8 @@ CampaignAction CampaignDraw(Campaign *c, PlayerCampaignProgress *pcp) {
             Vector2 tw = MeasureTextEx(c->font, progress, size, spacing);
             Vector2 pos = {dst.x + 40.0f, dst.y + (dst.height - tw.y) / 2.0f};
             DrawTextEx(c->font, progress, pos, size, spacing, tint);
+            if (unlocked && CampaignMasteryRewardAhead(n, wins))
+                UiDrawTexture(GuiTex(GUI_MAP_MASTERY_REWARD), CampaignMasteryRewardRect(dst), WHITE);
         }
 
         {
