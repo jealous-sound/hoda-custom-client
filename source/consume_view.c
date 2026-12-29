@@ -902,12 +902,13 @@ static void ConsumeResultsStep(ConsumeScreen *c, const Character *final) {
         c->model_request = true;
         c->attack_request = CONSUME_ATTACK_TIER;
         c->fx_request = promote_fx[CharacterShownRarity(final)];
-        GuiSoundPlay((SoundId)(SND_CONSUME_LEVEL_1 + Clamp(promoted, 0, CONSUME_LEVEL_SOUND_COUNT - 1)));
+        GuiSoundPlayOverMusic((SoundId)(SND_CONSUME_LEVEL_1 + Clamp(promoted, 0, CONSUME_LEVEL_SOUND_COUNT - 1)));
         return;
     }
     c->fx_request = "fx_levelup_2p0_base";
     c->attack_request = CONSUME_ATTACK_LEVEL;
-    GuiSoundPlay((SoundId)(SND_CONSUME_LEVEL_1 + Clamp((int)c->results_tier, 0, CONSUME_LEVEL_SOUND_COUNT - 1)));
+    SoundId level_sound = SND_CONSUME_LEVEL_1 + Clamp((int)c->results_tier, 0, CONSUME_LEVEL_SOUND_COUNT - 1);
+    GuiSoundPlayOverMusic(level_sound);
 }
 
 static void ConsumeUpdateResults(ConsumeScreen *c, const Character *final, float dt) {

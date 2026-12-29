@@ -982,6 +982,12 @@ static void GameStartPendingCampaignAnimation(Game *g) {
         CampaignBeginMasteryAnimation(&g->map, animation.from_map, animation.from_node, animation.to_node);
 }
 
+static MusicMode GameMusicMode(const Game *g) {
+    if (g->screen == SCREEN_BATTLE) return MUSIC_MODE_BATTLE;
+    bool opening = g->screen == SCREEN_STORE && StoreShowsPackOpening(&g->store);
+    return opening ? MUSIC_MODE_PACK_OPENING : MUSIC_MODE_MENUS;
+}
+
 static void GameExitBattleTo(Game *g, Screen destination) {
     if (g->battle_start_waiting) {
         g->battle_start_waiting = false;
@@ -996,7 +1002,6 @@ static void GameExitBattleTo(Game *g, Screen destination) {
     BattleStopAmbience(&g->battle);
     BattleExitNode(&g->battle);
     RunesClosePopup(&g->runes);
-    MusicPlayerPlayRandom(&g->music);
     g->battle_energy_spent = false;
     GameClearBattleOutcome(g);
     g->screen = destination;
@@ -2427,7 +2432,8 @@ void GameDraw(Game *g) {
     bool pvp_battle = g->screen == SCREEN_BATTLE && g->battle_is_pvp;
     g->hud.show_banners = g->screen == SCREEN_PVP_EVENT || (pvp_battle && g->pvp_event);
     g->hud.show_trophies = g->screen == SCREEN_PVP_HUB || (pvp_battle && !g->pvp_event);
-    if (g->screen != SCREEN_BATTLE) MusicPlayerUpdate(&g->music);
+    AudioUpdateMusicDuck(dt);
+    MusicPlayerUpdate(&g->music, GameMusicMode(g), dt);
     PlayerUpdate(&g->player, dt);
     if (g->screen != SCREEN_STORE) StorePollServerPurchase(&g->store, &g->player, &g->heroes);
     GameSyncServerActions(g);
