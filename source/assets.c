@@ -514,6 +514,10 @@ typedef enum {
     SND_COIN_BURST_4,
     SND_COIN_BURST_5,
     SND_COIN_BURST_6,
+    SND_GEAR_EQUIP,
+    SND_GEAR_SELL,
+    SND_GEAR_SLOT_UNLOCK,
+    SND_GEAR_ASCEND,
     SND_COUNT
 } SoundId;
 
@@ -1203,6 +1207,8 @@ static const MusicDef music_defs[MUS_COUNT] = {
     [MUS_DEFEAT] = {CACHE_RESOURCE("mus_defeat"), false},
 };
 
+#define SOUND_5X_DIR EXTRA_ASSET_DIR "audio/5x/"
+
 static const char *const sound_paths[SND_COUNT] = {
     [SND_UI_CLICK] = EXTRA_ASSET_DIR "audio/gui_gen.wav",
     [SND_UI_BIG_BUTTON] = CACHE_RESOURCE("gui_gen_large"),
@@ -1256,6 +1262,10 @@ static const char *const sound_paths[SND_COUNT] = {
     [SND_COIN_BURST_4] = CACHE_RESOURCE("gui_add_gold4"),
     [SND_COIN_BURST_5] = CACHE_RESOURCE("gui_add_gold5"),
     [SND_COIN_BURST_6] = CACHE_RESOURCE("gui_add_gold6"),
+    [SND_GEAR_EQUIP] = SOUND_5X_DIR "fx_cloth_rustle.wav",
+    [SND_GEAR_SELL] = SOUND_5X_DIR "gui_sell_gear.wav",
+    [SND_GEAR_SLOT_UNLOCK] = SOUND_5X_DIR "gui_fx_unlock_tome_slot.wav",
+    [SND_GEAR_ASCEND] = SOUND_5X_DIR "gui_tome_use_ascend_shorter.wav",
 };
 
 static Texture2D gui_tex[GUI_COUNT];
@@ -1494,8 +1504,14 @@ static void MessagePlatesCompose(Image *gui_images) {
     Rectangle damage = {0, 0, (float)icons[ICON_DAMAGE].width, (float)icons[ICON_DAMAGE].height};
     MessagePlateSetIcon(&gui_images[GUI_MSG_DAMAGE_UP], icons[ICON_DAMAGE], damage);
     MessagePlateSetIcon(&gui_images[GUI_MSG_MARKED], icons[ICON_SWORDS], MESSAGE_CROSSED_SWORDS);
-    MessagePlateSetIcon(&gui_images[GUI_MSG_RESISTED], icons[ICON_SHIELD], GetImageAlphaBorder(icons[ICON_SHIELD], 0.1f));
+    MessagePlateSetIcon(
+        &gui_images[GUI_MSG_RESISTED], icons[ICON_SHIELD], GetImageAlphaBorder(icons[ICON_SHIELD], 0.1f)
+    );
     for (int i = 0; i < ICON_COUNT; i++) UnloadImage(icons[i]);
+}
+
+static bool AssetsSoundAwaitsContent(const char *path) {
+    return !strncmp(path, SOUND_5X_DIR, strlen(SOUND_5X_DIR)) && !ResourceExists(path);
 }
 
 static bool AssetsPlayableSoundMissing(Sound sound) {
@@ -1532,6 +1548,7 @@ void AssetsLoad(void) {
         if (gui_music[i].ctxData == NULL) TraceLog(LOG_FATAL, "Assets: failed to load %s", music_defs[i].path);
     }
     for (int i = 0; i < SND_COUNT; i++) {
+        if (AssetsSoundAwaitsContent(sound_paths[i])) continue;
         gui_sounds[i] = ResourceLoadSound(sound_paths[i]);
         if (AssetsPlayableSoundMissing(gui_sounds[i])) TraceLog(LOG_FATAL, "Assets: failed to load %s", sound_paths[i]);
     }

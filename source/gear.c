@@ -14,6 +14,7 @@
 #define GEAR_NORMAL_SLOT_MAX 3
 #define GEAR_PRESTIGE_MIN_SLOTS 4
 #define GEAR_EMPTY_SLOT 0
+#define GEAR_NO_SLOT (-1)
 #define GEAR_TEXT_KEY_CAPACITY 80
 #define GEAR_AURA_KEY_CAPACITY 8
 #define GEAR_AURA_SEPARATOR " "
@@ -513,6 +514,14 @@ bool GearUnitIsWearing(const Character *ch, int def_index, int ignored_slot) {
     for (int slot = 0; slot < GEAR_SLOT_CAPACITY; slot++)
         if (slot != ignored_slot && ch->gear.defs[slot] == def_index + 1) return true;
     return false;
+}
+
+int GearNextEmptySlot(const Character *ch) {
+    for (int slot = 0; slot < GearSlotCount(ch); slot++) {
+        bool locked = GearSlotIsPrestige(ch, slot) && !ch->gear.prestige_unlocked;
+        if (!locked && ch->gear.defs[slot] == GEAR_EMPTY_SLOT) return slot;
+    }
+    return GEAR_NO_SLOT;
 }
 
 static bool GearUnitHasDamageAbsorb(const Character *ch, int ignored_slot) {
