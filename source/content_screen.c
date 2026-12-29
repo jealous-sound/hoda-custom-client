@@ -9,8 +9,6 @@
 #define CONTENT_DETAIL_LABEL_WIDTH 0.9f
 #define CONTENT_DETAIL_LABEL_HEIGHT 0.1f
 #define CONTENT_DETAIL_FONT_SIZE 24.0f
-#define CONTENT_MESSAGE_MINIMUM_FONT_SIZE 10.0f
-#define CONTENT_MESSAGE_FONT_STEP 1.0f
 #define CONTENT_BYTES_PER_MEGABYTE 1048576.0
 #define CONTENT_DEFAULT_DECIMAL_SEPARATOR '.'
 #define CONTENT_LABEL_CAP 64
@@ -51,6 +49,7 @@ typedef struct {
     Texture2D ring;
     LoadingBar bar;
     Texture2D alert_frame;
+    Texture2D update_picture;
     Font menu_font;
     Font title_font;
     Button alert_button;
@@ -150,6 +149,7 @@ static void ContentArtUnload(ContentArt *art) {
         &art->bar.track,
         &art->bar.fill,
         &art->alert_frame,
+        &art->update_picture,
         &art->alert_button.idle,
         &art->alert_button.active,
         &art->alert_decline.idle,
@@ -171,6 +171,7 @@ static void ContentArtLoad(ContentArt *art) {
     art->ring = LoadingScreenRingTexture();
     art->bar = LoadingBarTextures();
     art->alert_frame = LoadingScreenTexture(CONTENT_ALERT_FRAME);
+    art->update_picture = LoadingScreenTexture(CLIENT_INSTALL_PICTURE);
     art->menu_font = LoadGameFont(FNT_MENU);
     art->title_font = LoadGameFont(FNT_COOL);
     art->alert_button = ButtonFromTextures(
@@ -206,16 +207,6 @@ static void ContentArtLoadWhenInstalled(ContentArt *art) {
     if (!art->attempted && FileExists(ORIGINAL_APK_PATH) && LocPreferredInstalled()) ContentArtLoad(art);
 }
 
-static float ContentFitMessageSize(Font font, const char *text, Rectangle box, float size) {
-    char lines[MESSAGE_POPUP_LINES][MESSAGE_POPUP_TEXT_CAP];
-    while (size > CONTENT_MESSAGE_MINIMUM_FONT_SIZE) {
-        int count = MessagePopupWrap(font, text, box.width, size, lines, MESSAGE_POPUP_LINES);
-        if (count < MESSAGE_POPUP_LINES && count * size * MESSAGE_POPUP_LINE_SPACING <= box.height) break;
-        size -= CONTENT_MESSAGE_FONT_STEP;
-    }
-    return size;
-}
-
 static void ContentDrawLoadingMessage(const ContentArt *art, const ContentProgress *progress, Rectangle root) {
     Rectangle plate = LoadingFitAspect(
         root,
@@ -229,7 +220,7 @@ static void ContentDrawLoadingMessage(const ContentArt *art, const ContentProgre
     Rectangle label = UiRect(plate, 0.5f, 0.5f, LOADING_SCREEN_LABEL_SIZE, LOADING_SCREEN_LABEL_SIZE);
     const char *message = LocGet(ContentLoadingMessageKey(progress));
     float size =
-        ContentFitMessageSize(art->menu_font, message, label, LOADING_SCREEN_LABEL_FONT_SIZE * LoadingCanvasScale());
+        MessagePopupFitSize(art->menu_font, message, label, LOADING_SCREEN_LABEL_FONT_SIZE * LoadingCanvasScale());
     MessagePopupDrawText(art->menu_font, message, label, size, LOADING_LABEL_COLOR);
 }
 
@@ -250,7 +241,10 @@ ContentDrawProgressLabels(const ContentArt *art, const ContentProgress *progress
 static ContentScreenChoice ContentDrawDownloadAlert(ContentArt *art, const ContentAlert *alert) {
     ClientInstallPrompt prompt = {
         .frame = art->alert_frame,
-        .title_font = art->title_font,
+        .picture = art->update_picture,
+        .loader = art->ring,
+        .bar_track = art->bar.track,
+        .bar_fill = art->bar.fill,
         .body_font = art->menu_font,
         .title = LocGet(alert->title_key),
         .fixed_message = LocGet(alert->message_key),
