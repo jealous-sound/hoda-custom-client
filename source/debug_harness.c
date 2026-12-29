@@ -102,13 +102,15 @@ typedef struct {
 typedef struct {
     const char *name;
     ClientInstallPhase phase;
+    ClientInstallError error;
 } DebugInstallPreview;
 
 static const DebugInstallPreview debug_install_previews[] = {
     {"offer", CLIENT_INSTALL_IDLE},
     {"downloading", CLIENT_INSTALL_DOWNLOADING},
     {"restarting", CLIENT_INSTALL_READY},
-    {"failed", CLIENT_INSTALL_FAILED},
+    {"failed", CLIENT_INSTALL_FAILED, CLIENT_INSTALL_ERROR_CORRUPT},
+    {"offline", CLIENT_INSTALL_FAILED, CLIENT_INSTALL_ERROR_DOWNLOAD},
 };
 
 static const char DEBUG_UPDATE_AVAILABLE_RELEASE[] =
@@ -1330,6 +1332,7 @@ static void DebugSeedInstallPreview(void) {
             sizeof(client_install.progress.version),
             ClientUpdateCurrentRelease().latest
         );
+        client_install.progress.error = debug_install_previews[i].error;
     }
 }
 

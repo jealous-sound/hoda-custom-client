@@ -36,6 +36,8 @@ typedef struct {
     Button local;
     Button online;
     Texture2D notice_frame;
+    Texture2D notice_picture;
+    Texture2D notice_loader;
     Button notice_download;
     Button notice_decline;
     PlayModeNotice notice;
@@ -64,6 +66,10 @@ static void PlayModeScreenLoad(PlayModeScreen *screen) {
         idle, active, LocGet("HODA_PLAY_MODE_ONLINE"), screen->title_font, centre, PLAY_MODE_BUTTON_LABEL_SCALE
     );
     screen->notice_frame = LoadingScreenTexture(PLAY_MODE_NOTICE_FRAME);
+    if (CLIENT_UPDATE_DOWNLOAD_REPLACES_BUILD) {
+        screen->notice_picture = LoadingScreenTexture(CLIENT_INSTALL_PICTURE);
+        screen->notice_loader = LoadingScreenTexture(LOADING_INDICATOR_RING);
+    }
     screen->notice_download = ButtonFromTextures(
         idle, active, LocGet("HODA_UPDATE_DOWNLOAD"), screen->title_font, centre, PLAY_MODE_BUTTON_LABEL_SCALE
     );
@@ -84,6 +90,8 @@ static void PlayModeScreenUnload(PlayModeScreen *screen) {
         screen->local.idle,
         screen->local.active,
         screen->notice_frame,
+        screen->notice_picture,
+        screen->notice_loader,
         screen->notice_decline.idle,
         screen->notice_decline.active,
     };
@@ -143,11 +151,12 @@ static bool PlayModeNoticeRestarts(PlayModeScreen *screen) {
     bool required = screen->notice == PLAY_MODE_NOTICE_UPDATE_REQUIRED;
     ClientInstallPrompt prompt = {
         .frame = screen->notice_frame,
-        .title_font = screen->title_font,
+        .picture = screen->notice_picture,
+        .loader = screen->notice_loader,
         .body_font = screen->menu_font,
         .title = LocGet(required ? "HODA_UPDATE_REQUIRED_TITLE" : "HODA_UPDATE_AVAILABLE_TITLE"),
         .occasion = required ? CLIENT_INSTALL_OCCASION_REQUIRED_FOR_ONLINE : CLIENT_INSTALL_OCCASION_AVAILABLE,
-        .decline_label = LocGet(required ? "MAIN_MESSAGE_DIALOG_OK" : "HODA_UPDATE_LATER"),
+        .decline_label = LocGet("HODA_UPDATE_LATER"),
         .decline = &screen->notice_decline,
         .accept = &screen->notice_download,
     };

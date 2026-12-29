@@ -16,6 +16,8 @@
 #define MESSAGE_POPUP_PRICE_AMOUNT_SIZE 26.0f
 #define MESSAGE_POPUP_PRICE_LABEL_GAP 12.0f
 #define MESSAGE_POPUP_PRICE_ICON_GAP 10.0f
+#define MESSAGE_POPUP_MINIMUM_FIT_SIZE 10.0f
+#define MESSAGE_POPUP_FIT_STEP 1.0f
 #define MESSAGE_POPUP_TEXT_COLOR ((Color){242, 236, 218, 255})
 
 static float
@@ -82,6 +84,16 @@ MessagePopupWrap(Font font, const char *text, float width, float size, char line
         c = end;
     }
     return count;
+}
+
+static float MessagePopupFitSize(Font font, const char *text, Rectangle box, float size) {
+    char lines[MESSAGE_POPUP_LINES][MESSAGE_POPUP_TEXT_CAP];
+    while (size > MESSAGE_POPUP_MINIMUM_FIT_SIZE) {
+        int count = MessagePopupWrap(font, text, box.width, size, lines, MESSAGE_POPUP_LINES);
+        if (count < MESSAGE_POPUP_LINES && count * size * MESSAGE_POPUP_LINE_SPACING <= box.height) break;
+        size -= MESSAGE_POPUP_FIT_STEP;
+    }
+    return size;
 }
 
 static void MessagePopupDrawText(Font font, const char *text, Rectangle rect, float size, Color color) {
