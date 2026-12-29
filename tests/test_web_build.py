@@ -120,6 +120,13 @@ class PageLoaderTest(unittest.TestCase):
         self.assertRegex(shell, r'<div id="loader"></div>')
         self.assertIn("hodLoaderWanted: true", shell)
 
+    def test_the_page_drops_its_loading_text_while_the_game_draws_a_percentage(self) -> None:
+        shell = (WEB_PACKAGING / "shell.html").read_text()
+        self.assertIn("hodProgressDrawn: false", shell)
+        self.assertRegex(shell, r'text = loading && !Module\.hodProgressDrawn \? hodLoadingText\(\) : ""')
+        percent = c_function_body((ROOT / "source" / "loading_screen.c").read_text(), "LoadingDrawPercent")
+        self.assertIn("WindowHidePageProgress();", percent)
+
 
 def c_function_body(source: str, name: str) -> str:
     start = re.search(rf"^static \w+\s*\*?\s*{name}\(", source, re.M).start()
