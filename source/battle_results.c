@@ -1,5 +1,17 @@
 #define BATTLE_RESULTS_MAX_PRIZES 5
-#define BATTLE_RESULTS_FULL_SIZE_REWARDS 3
+#define BATTLE_RESULTS_REWARDS_PER_ROW 3
+#define BATTLE_RESULTS_SINGLE_ROW_REWARD_HEIGHT 0.7f
+#define BATTLE_RESULTS_STACKED_ROW_REWARD_HEIGHT 0.6f
+#define BATTLE_RESULTS_STACKED_ROWS_SLACK 1.1f
+#define BATTLE_RESULTS_REWARD_ASPECT 1.7f
+#define BATTLE_RESULTS_REWARD_DESIGN_HEIGHT 129.0f
+#define BATTLE_RESULTS_STARBURST_SCALE 3.0f
+#define BATTLE_RESULTS_STARBURST_FADE_TIME 1.0f
+#define BATTLE_RESULTS_STARBURST_SPEED 90.0f
+#define BATTLE_RESULTS_SHINE_PERIOD 4.0f
+#define BATTLE_RESULTS_SHINE_DIM_TIME 2.0f
+#define BATTLE_RESULTS_SHINE_BRIGHTEN_TIME 1.0f
+#define BATTLE_RESULTS_SHINE_DIMMED 0.75f
 #define BATTLE_RESULTS_MAX_REWARDS (5 + BATTLE_RESULTS_MAX_PRIZES)
 #define BATTLE_RESULTS_CLICK_GUARD_SECONDS 0.22f
 #define BATTLE_RESULTS_ESCAPED_NEWLINE "\\n"
@@ -139,6 +151,14 @@ static float BattleResultsClamp01(float x) {
 static float BattleResultsEaseInCubic(float x) {
     x = BattleResultsClamp01(x);
     return x * x * x;
+}
+
+static float BattleResultsEaseInExpo(float x) {
+    return powf(2.0f, 10.0f * (BattleResultsClamp01(x) - 1.0f));
+}
+
+static float BattleResultsEaseOutExpo(float x) {
+    return 1.0f - powf(2.0f, -10.0f * BattleResultsClamp01(x));
 }
 
 static Color BattleResultsAlpha(Color color, float alpha) {
@@ -1012,29 +1032,42 @@ static bool BattleResultsRewardShowsAmount(const BattleResultsReward *reward, fl
     return !reward->counts_up || effect_time >= 0.0f;
 }
 
-static float BattleResultsRewardAnchor(int index, int count) {
-    if (count <= 1) return 0.5f;
-    if (count == 2) return index == 0 ? 0.75f : 0.25f;
-    return 1.0f - (float)index / (float)(count - 1);
+static float BattleResultsRewardColumn(int column, int in_row) {
+    if (in_row == 1) return 0.5f;
+    if (in_row == 2) return column == 0 ? 0.75f : 0.25f;
+    return 1.0f - (float)column / (float)(BATTLE_RESULTS_REWARDS_PER_ROW - 1);
 }
 
 static Rectangle BattleResultsRewardItemRect(Rectangle rewards_rect, int index, int count) {
-    float scale = BattleResultsPopupScale();
-    float fit = count > BATTLE_RESULTS_FULL_SIZE_REWARDS ? (float)BATTLE_RESULTS_FULL_SIZE_REWARDS / count : 1.0f;
-    float item_width = 220.0f * scale * fit;
-    float item_height = 129.0f * scale * fit;
-    float anchor = BattleResultsRewardAnchor(index, count);
+    int rows = (count - 1) / BATTLE_RESULTS_REWARDS_PER_ROW + 1;
+    int row = index / BATTLE_RESULTS_REWARDS_PER_ROW;
+    int in_row = count - row * BATTLE_RESULTS_REWARDS_PER_ROW;
+    if (in_row > BATTLE_RESULTS_REWARDS_PER_ROW) in_row = BATTLE_RESULTS_REWARDS_PER_ROW;
+    bool stacked = rows > 1;
+    float height = stacked ? BATTLE_RESULTS_STACKED_ROW_REWARD_HEIGHT : BATTLE_RESULTS_SINGLE_ROW_REWARD_HEIGHT;
+    height *= rewards_rect.height;
+    float width = height * BATTLE_RESULTS_REWARD_ASPECT;
+    float column = BattleResultsRewardColumn(index % BATTLE_RESULTS_REWARDS_PER_ROW, in_row);
+    float down = stacked ? (float)row / ((float)rows - BATTLE_RESULTS_STACKED_ROWS_SLACK) : 0.5f;
     return (Rectangle){
-        rewards_rect.x + anchor * (rewards_rect.width - item_width),
-        rewards_rect.y + (rewards_rect.height - item_height) * 0.5f,
-        item_width,
-        item_height,
+        rewards_rect.x + column * (rewards_rect.width - width),
+        rewards_rect.y + down * (rewards_rect.height - height),
+        width,
+        height,
     };
 }
 
 static Rectangle BattleResultsRewardIconRect(Rectangle item) {
-    float scale = item.height / 129.0f;
+    float scale = item.height / BATTLE_RESULTS_REWARD_DESIGN_HEIGHT;
     return (Rectangle){item.x + 116.0f * scale, item.y + 13.0f * scale, 104.0f * scale, 104.0f * scale};
+}
+
+static float BattleResultsShineBrightness(float shine_time) {
+    float phase = fmodf(shine_time, BATTLE_RESULTS_SHINE_PERIOD);
+    if (phase < BATTLE_RESULTS_SHINE_DIM_TIME)
+        return Lerp(1.0f, BATTLE_RESULTS_SHINE_DIMMED, BattleResultsEaseOutExpo(phase / BATTLE_RESULTS_SHINE_DIM_TIME));
+    float brightening = (phase - BATTLE_RESULTS_SHINE_DIM_TIME) / BATTLE_RESULTS_SHINE_BRIGHTEN_TIME;
+    return Lerp(BATTLE_RESULTS_SHINE_DIMMED, 1.0f, BattleResultsEaseOutExpo(brightening));
 }
 
 static void BattleResultsDrawRewardItem(
@@ -1054,24 +1087,24 @@ static void BattleResultsDrawRewardItem(
     Rectangle item = BattleResultsRewardItemRect(rewards_rect, index, count);
     float move = BattleResultsEaseInCubic(local / BATTLE_RESULTS_SLIDE_SECONDS);
     item.x -= 1000.0f * BattleResultsPopupScale() * (1.0f - move);
-    float scale = item.height / 129.0f;
+    float scale = item.height / BATTLE_RESULTS_REWARD_DESIGN_HEIGHT;
     Rectangle brush = {item.x, item.y + 33.0f * scale, 220.0f * scale, 74.32f * scale};
     Rectangle icon = BattleResultsRewardIconRect(item);
 
-    UiDrawTexture(GuiTex(GUI_REWARD_BRUSH), brush, BattleResultsAlpha(WHITE, alpha));
     bool celebrated = reward->coolness >= BATTLE_RESULTS_REWARD_COOL && effect_time >= 0.0f;
     if (celebrated) {
-        float burst_alpha = BattleResultsClamp01(effect_time / 1.0f) * alpha;
+        float burst_alpha = BattleResultsEaseInExpo(effect_time / BATTLE_RESULTS_STARBURST_FADE_TIME) * alpha;
+        float burst = icon.width * BATTLE_RESULTS_STARBURST_SCALE;
         BattleResultsDrawTextureRotated(
-            GuiTex(GUI_RESULTS_STARBURST), icon, effect_time * 90.0f, BattleResultsAlpha(WHITE, burst_alpha)
+            GuiTex(GUI_RESULTS_STARBURST),
+            UiRect(icon, 0.5f, 0.5f, burst, burst),
+            effect_time * BATTLE_RESULTS_STARBURST_SPEED,
+            BattleResultsAlpha(WHITE, burst_alpha)
         );
     }
+    UiDrawTexture(GuiTex(GUI_REWARD_BRUSH), brush, BattleResultsAlpha(WHITE, alpha));
 
-    float brightness = 1.0f;
-    if (celebrated) {
-        brightness = effect_time < 2.0f ? Lerp(1.0f, 0.75f, BattleResultsClamp01(effect_time / 2.0f))
-                                        : Lerp(0.75f, 1.0f, BattleResultsClamp01((effect_time - 2.0f) / 2.0f));
-    }
+    float brightness = celebrated ? BattleResultsShineBrightness(effect_time) : 1.0f;
     unsigned char channel = (unsigned char)(255.0f * brightness);
     float shown_scale = BattleResultsRewardIconScale(reward);
     Rectangle shown = UiRect(icon, 0.5f, 0.5f, shown_scale, shown_scale);
@@ -1082,14 +1115,18 @@ static void BattleResultsDrawRewardItem(
     if (!BattleResultsRewardShowsAmount(reward, effect_time)) return;
     BattleResultsCount count_now = {.amount = reward->amount};
     if (reward->counts_up) count_now = BattleResultsCountAt(reward, effect_time);
-    Font font = GuiFont(FNT_COOL);
-    Rectangle column = {item.x + 6.0f * scale, item.y + 32.0f * scale, 110.0f * scale, 65.0f * scale};
     char amount[32];
-    BattleResultsFormatAmount(amount, sizeof(amount), reward->amount);
-    float size = RenownFittedTextSize(font, amount, column.width, 42.0f * scale);
     BattleResultsFormatAmount(amount, sizeof(amount), count_now.amount);
     Color color = count_now.bonus ? BATTLE_RESULTS_BONUS_COLOR : WHITE;
-    BattleResultsDrawTextInRect(font, amount, column, size, BattleResultsAlpha(color, alpha), false);
+    BattleResultsDrawTextAligned(
+        GuiFont(FNT_COOL),
+        amount,
+        UiRect(item, 0.02f, 0.5f, 0.5f, 0.5f),
+        42.0f * scale,
+        BattleResultsAlpha(color, alpha),
+        TEXT_ALIGN_END,
+        TEXT_ALIGN_CENTER
+    );
 }
 
 static const char *BattleResultsContinueLabel(const BattleResultsPresentation *p) {

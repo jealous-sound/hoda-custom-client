@@ -13964,6 +13964,21 @@ static void TestARenownRankUpGetsItsOwnResultsStage(void) {
     assert(flow.stage == BATTLE_RESULTS_REWARDS);
 }
 
+static bool TestSameLength(float actual, float expected) {
+    return fabsf(actual - expected) < 0.01f;
+}
+
+static void TestBattleResultsPlaceThreeRewardsPerRow(void) {
+    Rectangle area = {0.0f, 0.0f, 633.0f, 147.0f};
+    Rectangle first = BattleResultsRewardItemRect(area, 0, 3), last = BattleResultsRewardItemRect(area, 2, 3);
+    assert(TestSameLength(first.x + first.width, area.width) && TestSameLength(last.x, 0.0f));
+    assert(TestSameLength(first.height, area.height * 0.7f) && TestSameLength(first.width / first.height, 1.7f));
+    Rectangle upper = BattleResultsRewardItemRect(area, 2, 5), lower = BattleResultsRewardItemRect(area, 3, 5);
+    float slack = area.height - upper.height;
+    assert(TestSameLength(upper.y, 0.0f) && TestSameLength(lower.y, slack / 0.9f));
+    assert(TestSameLength(lower.height, area.height * 0.6f));
+}
+
 #define TEST_RANKED_LADDER_ROWS                                                                                        \
     "\"players\":[{\"id\":\"veteran\",\"name\":\"Varric\",\"level\":40,\"trophies\":1000000,\"banners\":1000000,"      \
     "\"renown_rank\":24},"                                                                                             \
@@ -14793,6 +14808,7 @@ int main(void) {
     TestBattleSidesNameTheirRenownBonus();
     TestRenownSurvivesSaveAndLoad();
     TestARenownRankUpGetsItsOwnResultsStage();
+    TestBattleResultsPlaceThreeRewardsPerRow();
     TestLadderRowsCarryEachRivalsRenownRank();
     TestGuildListsAndChatCarryEachPlayersRenownRank();
     TestGuildBossLevelsGrowAndCarryDamageLikeTheServer();
