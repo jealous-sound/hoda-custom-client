@@ -957,6 +957,12 @@ static void GameStartPendingCampaignAnimation(Game *g) {
         CampaignBeginMasteryAnimation(&g->map, animation.from_map, animation.from_node, animation.to_node);
 }
 
+static MusicMode GameMusicMode(const Game *g) {
+    if (g->screen == SCREEN_BATTLE) return MUSIC_MODE_BATTLE;
+    bool opening = g->screen == SCREEN_STORE && StoreShowsPackOpening(&g->store);
+    return opening ? MUSIC_MODE_PACK_OPENING : MUSIC_MODE_MENUS;
+}
+
 static void GameExitBattleTo(Game *g, Screen destination) {
     if (g->battle_start_waiting) {
         g->battle_start_waiting = false;
@@ -2328,12 +2334,6 @@ static void GameSyncServerActions(Game *g) {
         cJSON_Delete(reply);
     }
     GamePollPvpMatch(g);
-}
-
-static MusicMode GameMusicMode(const Game *g) {
-    if (g->screen == SCREEN_BATTLE) return MUSIC_MODE_BATTLE;
-    bool opening = g->screen == SCREEN_STORE && StoreShowsPackOpening(&g->store);
-    return opening ? MUSIC_MODE_PACK_OPENING : MUSIC_MODE_MENUS;
 }
 
 void GameDraw(Game *g) {
