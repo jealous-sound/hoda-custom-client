@@ -328,21 +328,19 @@ bool BattleResultsFlowTopUiVisible(const BattleResultsFlow *flow) {
     return BattleResultsFlowActive(flow) && flow->stage == BATTLE_RESULTS_REWARDS;
 }
 
+static bool BattleResultsRewardsLanded(const BattleResultsFlow *flow) {
+    return flow->stage_time >= (float)BattleResultsRewardCount(&flow->presentation);
+}
+
+bool BattleResultsFlowHoldsCurrency(const BattleResultsFlow *flow) {
+    return flow->stage == BATTLE_RESULTS_REWARDS && !flow->presentation.escrowed && !BattleResultsRewardsLanded(flow);
+}
+
 Player BattleResultsFlowHudPlayer(const BattleResultsFlow *flow, const Player *player) {
     Player copy = *player;
-    if (flow->stage != BATTLE_RESULTS_REWARDS || flow->presentation.escrowed) return copy;
-
-    int reward_count = BattleResultsRewardCount(&flow->presentation);
-    float released = flow->stage_time - (float)reward_count;
-    float progress = BattleResultsClamp01(released / 2.25f);
-    if (flow->presentation.gold > 0) {
-        int pre = copy.gold >= flow->presentation.gold ? copy.gold - flow->presentation.gold : 0;
-        copy.gold = (int)roundf(Lerp((float)pre, (float)copy.gold, progress));
-    }
-    if (flow->presentation.gems > 0) {
-        int pre = copy.gems >= flow->presentation.gems ? copy.gems - flow->presentation.gems : 0;
-        copy.gems = (int)roundf(Lerp((float)pre, (float)copy.gems, progress));
-    }
+    if (!BattleResultsFlowHoldsCurrency(flow)) return copy;
+    copy.gold = copy.gold > flow->presentation.gold ? copy.gold - flow->presentation.gold : 0;
+    copy.gems = copy.gems > flow->presentation.gems ? copy.gems - flow->presentation.gems : 0;
     return copy;
 }
 
@@ -1003,29 +1001,6 @@ static void BattleResultsDrawRewardItem(
     }
 }
 
-static void
-BattleResultsDrawCurrencyParticles(Texture2D texture, Vector2 start, Vector2 end, float elapsed, float popup_fade) {
-    for (int pass = 0; pass < 3; pass++) {
-        for (int particle = 0; particle < 5; particle++) {
-            float local = (elapsed - (float)pass * 0.16f - (float)particle * 0.035f) / 0.8f;
-            if (local < 0.0f || local > 1.0f) continue;
-            float eased = local * local;
-            float wobble = sinf((float)(particle * 7 + pass * 11)) * UiHeight() * 0.05f;
-            Vector2 position = {
-                Lerp(start.x, end.x, eased),
-                Lerp(start.y + wobble, end.y + wobble * 0.15f, eased),
-            };
-            float sprite_scale = 1.2f + 1.3f * (float)((particle * 3 + pass * 2) % 5) / 4.0f;
-            float size = 22.0f * sprite_scale;
-            UiDrawTexture(
-                texture,
-                (Rectangle){position.x - size * 0.5f, position.y - size * 0.5f, size, size},
-                BattleResultsAlpha(WHITE, popup_fade * (1.0f - BattleResultsClamp01((local - 0.82f) / 0.18f)))
-            );
-        }
-    }
-}
-
 static const char *BattleResultsContinueLabel(const BattleResultsPresentation *p) {
     if (p->boss) return LocGet("HODA_GUILD_BOSS_BACK_BUTTON");
     if (p->pvp) return LocGet("BUTTON_MATCHMAKING_NEXT");
@@ -1197,6 +1172,22 @@ BattleResultsDrawBossOutcome(const BattleResultsPresentation *p, Rectangle title
     }
 }
 
+static Rectangle BattleResultsRewardsRect(void) {
+    return BattleResultsPopupRect(215.0f, 221.0f, 633.0f, 147.0f);
+}
+
+bool BattleResultsCurrencySource(const BattleResultsFlow *flow, bool gems, Vector2 *source) {
+    BattleResultsReward rewards[BATTLE_RESULTS_MAX_REWARDS];
+    int count = BattleResultsBuildRewards(&flow->presentation, rewards);
+    for (int i = 0; i < count; i++) {
+        if (rewards[i].icon != (gems ? GUI_STORE_CURRENCY_GEMS : GUI_HUD_GOLD)) continue;
+        Rectangle icon = BattleResultsRewardIconRect(BattleResultsRewardItemRect(BattleResultsRewardsRect(), i, count));
+        *source = (Vector2){icon.x + icon.width * 0.5f, icon.y + icon.height * 0.5f};
+        return true;
+    }
+    return false;
+}
+
 static void
 BattleResultsDrawRewards(const BattleResultsFlow *flow, const Player *player, const Heroes *heroes, int squad_index) {
     const BattleResultsPresentation *p = &flow->presentation;
@@ -1205,7 +1196,7 @@ BattleResultsDrawRewards(const BattleResultsFlow *flow, const Player *player, co
     Rectangle header = BattleResultsPopupRect(160.0f, 150.0f, 743.0f, 240.84f);
     Rectangle title = BattleResultsPopupRect(104.0f, 63.0f, 854.0f, 58.0f);
     Rectangle result_title = BattleResultsPopupRect(164.0f, 149.0f, 735.0f, 59.0f);
-    Rectangle rewards_rect = BattleResultsPopupRect(215.0f, 221.0f, 633.0f, 147.0f);
+    Rectangle rewards_rect = BattleResultsRewardsRect();
     Rectangle roster = BattleResultsPopupRect(173.0f, 390.0f, 717.0f, 135.0f);
 
     UiDrawTexture(GuiTex(GUI_RESULTS_OVERLAY), background, BattleResultsAlpha(WHITE, popup_fade));
@@ -1239,12 +1230,8 @@ BattleResultsDrawRewards(const BattleResultsFlow *flow, const Player *player, co
     for (int i = 0; i < count; i++) BattleResultsDrawRewardItem(flow, rewards[i], rewards_rect, i, count, popup_fade);
 
     int xp_index = -1;
-    int gold_index = -1;
-    int gem_index = -1;
     for (int i = 0; i < count; i++) {
         if (rewards[i].icon == GUI_MM_XP) xp_index = i;
-        if (rewards[i].icon == GUI_HUD_GOLD) gold_index = i;
-        if (rewards[i].icon == GUI_STORE_CURRENCY_GEMS) gem_index = i;
     }
     if (xp_index >= 0) {
         float sparkle_time = flow->stage_time - (float)xp_index - 0.75f;
@@ -1255,32 +1242,6 @@ BattleResultsDrawRewards(const BattleResultsFlow *flow, const Player *player, co
                 HudXpSparkleRect(player),
                 sparkle_time * 180.0f,
                 BattleResultsAlpha(WHITE, popup_fade * alpha)
-            );
-        }
-    }
-
-    float release_time = flow->stage_time - (float)count;
-    if (release_time >= 0.0f) {
-        if (gold_index >= 0) {
-            Rectangle item = BattleResultsRewardItemRect(rewards_rect, gold_index, count);
-            Rectangle icon = BattleResultsRewardIconRect(item);
-            BattleResultsDrawCurrencyParticles(
-                GuiTex(GUI_HUD_GOLD),
-                (Vector2){icon.x + icon.width * 0.5f, icon.y + icon.height * 0.5f},
-                HudCurrencyTarget(false),
-                release_time,
-                popup_fade
-            );
-        }
-        if (gem_index >= 0) {
-            Rectangle item = BattleResultsRewardItemRect(rewards_rect, gem_index, count);
-            Rectangle icon = BattleResultsRewardIconRect(item);
-            BattleResultsDrawCurrencyParticles(
-                GuiTex(GUI_STORE_CURRENCY_GEMS),
-                (Vector2){icon.x + icon.width * 0.5f, icon.y + icon.height * 0.5f},
-                HudCurrencyTarget(true),
-                release_time,
-                popup_fade
             );
         }
     }

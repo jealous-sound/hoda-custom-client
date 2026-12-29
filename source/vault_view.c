@@ -417,7 +417,7 @@ bool VaultViewConfirm(Player *player, StoreDialog dialog) {
     if (!moved) return false;
     ProgressionSave(player);
     ServerActionSubmit(VaultAction(deposit ? VAULT_ACTION_DEPOSIT : VAULT_ACTION_WITHDRAW, amount));
-    GuiSoundPlay(deposit ? SND_GEM_PURCHASE : SND_TALLY_GEM);
+    if (deposit) GuiSoundPlay(SND_GEM_PURCHASE);
     vault_view.amount = VaultViewSnap(player, amount, 0);
     return true;
 }

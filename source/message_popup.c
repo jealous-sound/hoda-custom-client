@@ -17,6 +17,9 @@
 #define MESSAGE_POPUP_PRICE_LABEL_GAP 12.0f
 #define MESSAGE_POPUP_PRICE_ICON_GAP 10.0f
 #define MESSAGE_POPUP_TEXT_COLOR ((Color){242, 236, 218, 255})
+#define MESSAGE_POPUP_FADE_TIME 0.3f
+
+static UiFadeIn message_popup_fade;
 
 static float
 MessagePopupRichRun(Font font, const char *line, Vector2 at, float size, Color base, Color *color, bool draw) {
@@ -114,7 +117,12 @@ static void MessagePopupDrawPrice(Rectangle currency, const char *label, GuiId i
     );
 }
 
+static void MessagePopupFadeIn(void) {
+    UiFadeInBegin(&message_popup_fade, MESSAGE_POPUP_FADE_TIME);
+}
+
 static void MessagePopupDrawScrim(void) {
+    MessagePopupFadeIn();
     DrawRectangle(0, 0, (int)UiWidth() + 1, (int)UiHeight() + 1, (Color){0, 0, 0, 150});
 }
 

@@ -3656,6 +3656,7 @@ static bool StoreDrawDialog(Store *store, Player *player, Heroes *heroes) {
     char body[STORE_DIALOG_TEXT_CAPACITY];
     StoreDialogText(store, player, header, body, sizeof(header));
 
+    MessagePopupFadeIn();
     DrawRectangle(0, 0, (int)UiWidth(), (int)UiHeight(), (Color){0, 0, 0, 150});
     Rectangle plate = MessagePopupRect();
     UiDrawTexture(GuiTex(GUI_STORE_OVERLAY), plate, WHITE);

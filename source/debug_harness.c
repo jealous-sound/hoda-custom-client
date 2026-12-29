@@ -770,7 +770,10 @@ static void DebugPrepareBattle(Game *game, DebugShot *shot) {
     if (!game->battle.squads_loaded) DebugEnterCampaignBattle(game);
     bool settled = shot->frames_drawn >= DEBUG_RESULTS_SETTLE_FRAMES;
     if (!shot->flow_started && !DebugShotIs(shot, "battle") && settled) {
-        BattleResultsFlowStart(&game->battle_results, DebugResultsPresentation(shot, &game->player));
+        BattleResultsPresentation presentation = DebugResultsPresentation(shot, &game->player);
+        game->player.gold += presentation.gold;
+        game->player.gems += presentation.gems;
+        BattleResultsFlowStart(&game->battle_results, presentation);
         while (!DebugShotIs(shot, "herolevel") && game->battle_results.stage == BATTLE_RESULTS_HERO_LEVEL)
             BattleResultsAdvance(&game->battle_results);
         shot->flow_started = true;

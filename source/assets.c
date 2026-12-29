@@ -514,6 +514,12 @@ typedef enum {
     SND_COIN_BURST_4,
     SND_COIN_BURST_5,
     SND_COIN_BURST_6,
+    SND_GEM_BURST_1,
+    SND_GEM_BURST_2,
+    SND_GEM_BURST_3,
+    SND_GEM_BURST_4,
+    SND_GEM_BURST_5,
+    SND_GEM_BURST_6,
     SND_COUNT
 } SoundId;
 
@@ -1256,6 +1262,12 @@ static const char *const sound_paths[SND_COUNT] = {
     [SND_COIN_BURST_4] = CACHE_RESOURCE("gui_add_gold4"),
     [SND_COIN_BURST_5] = CACHE_RESOURCE("gui_add_gold5"),
     [SND_COIN_BURST_6] = CACHE_RESOURCE("gui_add_gold6"),
+    [SND_GEM_BURST_1] = CACHE_RESOURCE("gui_add_gem1"),
+    [SND_GEM_BURST_2] = CACHE_RESOURCE("gui_add_gem2"),
+    [SND_GEM_BURST_3] = CACHE_RESOURCE("gui_add_gem3"),
+    [SND_GEM_BURST_4] = CACHE_RESOURCE("gui_add_gem4"),
+    [SND_GEM_BURST_5] = CACHE_RESOURCE("gui_add_gem5"),
+    [SND_GEM_BURST_6] = CACHE_RESOURCE("gui_add_gem6"),
 };
 
 static Texture2D gui_tex[GUI_COUNT];

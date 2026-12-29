@@ -7059,30 +7059,93 @@ static void TestMissionBattleRecording(void) {
 
 static void TestHudCurrencyTallyHoldsThenTicksUp(void) {
     HudCurrencyTally tally = {0};
-    HudCurrencyTallyUpdate(&tally, 100, 0.016f);
+    assert(!HudCurrencyTallyUpdate(&tally, 100, 0.016f));
     assert(tally.shown == 100.0);
 
-    HudCurrencyTallyHold(&tally);
-    HudCurrencyTallyUpdate(&tally, 325, 1.0f);
+    tally.hold_frames = 1;
+    assert(!HudCurrencyTallyUpdate(&tally, 325, 1.0f));
     assert(tally.shown == 100.0);
 
-    assert(HudCurrencyTallyRelease(&tally, 325));
-    assert(!tally.held && tally.ticking);
-    HudCurrencyTallyUpdate(&tally, 325, HUD_TALLY_TIME * 0.5f);
+    tally.hold_frames = 0;
+    assert(HudCurrencyTallyUpdate(&tally, 325, HUD_TALLY_TIME * 0.5f));
     assert(tally.ticking && fabs(tally.shown - 212.5) < 0.01);
-    HudCurrencyTallyUpdate(&tally, 325, HUD_TALLY_TIME);
+    assert(!HudCurrencyTallyUpdate(&tally, 325, HUD_TALLY_TIME));
     assert(!tally.ticking && tally.shown == 325.0);
 
-    HudCurrencyTallyUpdate(&tally, 50, 0.016f);
-    assert(tally.shown == 50.0);
+    assert(!HudCurrencyTallyUpdate(&tally, 50, 0.016f));
+    assert(!tally.ticking && tally.shown == 50.0);
 }
 
-static void TestHudCurrencyTallyReleaseWithoutGainSnaps(void) {
-    HudCurrencyTally tally = {.initialized = true, .shown = 40.0};
-    assert(!HudCurrencyTallyRelease(&tally, 40));
-    HudCurrencyTallyHold(&tally);
-    assert(!HudCurrencyTallyRelease(&tally, 40));
-    assert(!tally.held && !tally.ticking);
+static void TestHudCurrencyTallySpendingStopsTheCount(void) {
+    HudCurrencyTally tally = {.initialized = true, .value = 40, .shown = 40.0};
+    assert(HudCurrencyTallyUpdate(&tally, 140, 0.1f) && tally.ticking);
+    assert(!HudCurrencyTallyUpdate(&tally, 90, 0.1f));
+    assert(!tally.ticking && tally.shown == 90.0);
+}
+
+static void TestHudCurrencyCorrectionIsNotAGain(void) {
+    static Hud hud;
+    memset(&hud, 0, sizeof(hud));
+    HudCurrencyTallyUpdate(&hud.gold_tally, 100, 0.016f);
+    HudCurrencyTallyUpdate(&hud.gems_tally, 9, 0.016f);
+    HudCurrencyCorrect(&hud, 25, -4);
+    assert(!HudCurrencyTallyUpdate(&hud.gold_tally, 125, 0.016f) && hud.gold_tally.shown == 125.0);
+    assert(!HudCurrencyTallyUpdate(&hud.gems_tally, 5, 0.016f) && hud.gems_tally.shown == 5.0);
+}
+
+static void TestHudFlightCoinsFlyThreeRounds(void) {
+    HudFlightCoin coin = {.delay = 0.4f};
+    HudFlightMoment moment;
+    assert(!HudFlightMomentAt(&coin, 0.3f, &moment));
+    assert(HudFlightMomentAt(&coin, 0.4f, &moment));
+    assert(moment.round == 0 && moment.progress == 0.0f && moment.opacity == 0.0f);
+    assert(HudFlightMomentAt(&coin, 0.4f + HUD_FLIGHT_TIME * 1.5f, &moment));
+    assert(moment.round == 1 && fabsf(moment.progress - 0.25f) < 0.001f && moment.opacity == 1.0f);
+    assert(!HudFlightMomentAt(&coin, 0.41f + HUD_FLIGHT_TIME * HUD_FLIGHT_ROUNDS, &moment));
+    assert(HudFlightLandedRounds(HUD_FLIGHT_TIME * 0.9f) == 0);
+    assert(HudFlightLandedRounds(HUD_FLIGHT_TIME * 1.1f) == 1);
+    assert(HudFlightLandedRounds(HUD_FLIGHT_TIME * 9.0f) == HUD_FLIGHT_ROUNDS);
+}
+
+static void TestHudFlightStartsAtItsSource(void) {
+    static Hud hud;
+    memset(&hud, 0, sizeof(hud));
+    HudCurrencyComesFrom(&hud, true, (Vector2){12.0f, 34.0f});
+    HudFlightStart(&hud.gems_flight);
+    assert(hud.gems_flight.active && hud.gems_flight.from.x == 12.0f && hud.gems_flight.from.y == 34.0f);
+    HudCurrencyComesFrom(&hud, true, (Vector2){56.0f, 78.0f});
+    assert(hud.gems_flight.from.x == 56.0f);
+    hud.gems_flight.time = 0.1f;
+    HudCurrencyComesFrom(&hud, true, (Vector2){1.0f, 2.0f});
+    assert(hud.gems_flight.from.x == 56.0f);
+    assert(!hud.gold_flight.active);
+}
+
+static void TestResultsKeepRewardsOutOfTheHudUntilTheyLand(void) {
+    static BattleResultsFlow flow;
+    static Player player;
+    player.gold = 500;
+    player.gems = 7;
+    flow = (BattleResultsFlow){.stage = BATTLE_RESULTS_REWARDS, .presentation = {.gold = 120, .gems = 2}};
+    assert(BattleResultsFlowHoldsCurrency(&flow));
+    Player shown = BattleResultsFlowHudPlayer(&flow, &player);
+    assert(shown.gold == 380 && shown.gems == 5);
+    flow.stage_time = (float)BattleResultsRewardCount(&flow.presentation);
+    assert(!BattleResultsFlowHoldsCurrency(&flow));
+    shown = BattleResultsFlowHudPlayer(&flow, &player);
+    assert(shown.gold == 500 && shown.gems == 7);
+}
+
+static void TestUiFadeInRestartsWhenReopened(void) {
+    const float duration = 0.2f, dt = 0.02f;
+    UiFadeIn fade = {0};
+    assert(UiFadeInStep(&fade, duration, 10, dt) == 0.0f);
+    assert(fabsf(UiFadeInStep(&fade, duration, 11, dt) - 0.1f) < 0.001f);
+    assert(fabsf(UiFadeInStep(&fade, duration, 11, dt) - 0.1f) < 0.001f);
+    for (unsigned frame = 12; frame < 30; frame++) UiFadeInStep(&fade, duration, frame, dt);
+    assert(UiFadeInStep(&fade, duration, 30, dt) == 1.0f);
+    assert(UiFadeInStep(&fade, duration, 40, dt) == 0.0f);
+    assert(UiFadeInStep(&fade, duration, 41, 5.0f) < 0.5f);
 }
 
 static void TestMissionSaveRoundTrip(void) {
@@ -14901,7 +14964,12 @@ int main(void) {
     TestMissionBattleRecording();
     TestMissionSaveRoundTrip();
     TestHudCurrencyTallyHoldsThenTicksUp();
-    TestHudCurrencyTallyReleaseWithoutGainSnaps();
+    TestHudCurrencyTallySpendingStopsTheCount();
+    TestHudCurrencyCorrectionIsNotAGain();
+    TestHudFlightCoinsFlyThreeRounds();
+    TestHudFlightStartsAtItsSource();
+    TestResultsKeepRewardsOutOfTheHudUntilTheyLand();
+    TestUiFadeInRestartsWhenReopened();
     SetTraceLogLevel(LOG_WARNING);
     TestGalleryRecordsTrackDiscoveryAndBadge();
     TestGalleryCatalogMatchesReferenceRules();

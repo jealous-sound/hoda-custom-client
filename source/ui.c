@@ -119,24 +119,68 @@ Vector2 UiMouseDelta(void) {
     return (Vector2){d.x / s, d.y / s};
 }
 
+#define UI_FADE_LONGEST_STEP (1.0f / 30.0f)
+
+typedef struct {
+    unsigned last_frame;
+    float shown_for;
+} UiFadeIn;
+
+static const char *const UI_FADE_FS =
+    SHADER_GLSL_HEADER "in vec2 fragTexCoord; in vec4 fragColor;\n"
+                       "uniform sampler2D texture0; uniform vec4 colDiffuse; uniform float opacity;\n"
+                       "out vec4 finalColor;\n"
+                       "void main(){\n"
+                       "  vec4 c = texture(texture0, fragTexCoord)*colDiffuse*fragColor;\n"
+                       "  finalColor = vec4(c.rgb, c.a*opacity);\n"
+                       "}\n";
+
+static Shader ui_fade_shader;
+static bool ui_fading = false;
+
+static float UiFadeInStep(UiFadeIn *fade, float duration, unsigned frame, float dt) {
+    bool drawn_already = fade->last_frame == frame;
+    bool stayed_open = fade->last_frame + 1 == frame;
+    if (!drawn_already) fade->shown_for = stayed_open ? fade->shown_for + fminf(dt, UI_FADE_LONGEST_STEP) : 0.0f;
+    fade->last_frame = frame;
+    return Clamp(fade->shown_for / duration, 0.0f, 1.0f);
+}
+
+void UiFadeInEnd(void) {
+    if (!ui_fading) return;
+    ui_fading = false;
+    EndShaderMode();
+}
+
+void UiFadeInBegin(UiFadeIn *fade, float duration) {
+    float opacity = UiFadeInStep(fade, duration, window_frame_number, GetFrameTime());
+    if (opacity >= 1.0f) return;
+    UiFadeInEnd();
+    if (!ui_fade_shader.id) ui_fade_shader = LoadShaderFromMemory(NULL, UI_FADE_FS);
+    SetShaderValue(ui_fade_shader, GetShaderLocation(ui_fade_shader, "opacity"), &opacity, SHADER_UNIFORM_FLOAT);
+    BeginShaderMode(ui_fade_shader);
+    ui_fading = true;
+}
+
 void UiFrameBegin(void) {
     BeginMode2D((Camera2D){.zoom = UiScale()});
 }
 
 void UiFrameEnd(void) {
+    UiFadeInEnd();
     EndMode2D();
 }
 
 void UiFitWidthBegin(float width) {
     if (UiWidth() >= width) return;
-    UiFrameEnd();
+    EndMode2D();
     ui_fit_width = width;
     UiFrameBegin();
 }
 
 void UiFitWidthEnd(void) {
     if (ui_fit_width <= 0.0f) return;
-    UiFrameEnd();
+    EndMode2D();
     ui_fit_width = 0.0f;
     UiFrameBegin();
 }
