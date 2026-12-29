@@ -1,0 +1,27 @@
+{
+ "id": "UNIT_WYCOMEKNIGHT",
+ "based_on": "UNIT_FERELDANKNIGHT",
+ "character": {
+  "name": "Wycome Knight",
+  "name_ru": "Рыцарь Викома",
+  "stars": 2,
+  "groups": [
+   "Nobility",
+   "Human",
+   "FreeMarches",
+   "Warrior"
+  ],
+  "groups_en": [
+   "Nobility",
+   "Humans",
+   "Free Marches",
+   "Warriors"
+  ],
+  "obtainable": false,
+  "original_rarity": "Legendary"
+ },
+ "stat_scale": {
+  "power": 0.5,
+  "health": 0.9
+ }
+}

@@ -1,0 +1,25 @@
+{
+ "id": "UNIT_WYCOMEWARRIOR",
+ "based_on": "UNIT_FERELDANINFANTRY",
+ "character": {
+  "name": "Wycome Warrior",
+  "name_ru": "Воин Викома",
+  "stars": 2,
+  "groups": [
+   "Human",
+   "FreeMarches",
+   "Warrior"
+  ],
+  "groups_en": [
+   "Humans",
+   "Free Marches",
+   "Warriors"
+  ],
+  "obtainable": false,
+  "original_rarity": "Legendary"
+ },
+ "stat_scale": {
+  "power": 0.37,
+  "health": 2.0
+ }
+}

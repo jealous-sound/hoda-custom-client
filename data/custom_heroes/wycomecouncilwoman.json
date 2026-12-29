@@ -1,0 +1,30 @@
+{
+ "id": "UNIT_WYCOMECOUNCILWOMAN",
+ "based_on": "UNIT_APOSTATEWANDERER",
+ "character": {
+  "name": "Wycome Councilwoman",
+  "name_ru": "Советница из Викома",
+  "stars": 2,
+  "faction": "White",
+  "faction_id": 2,
+  "faction_en": "White",
+  "groups": [
+   "Nobility",
+   "Human",
+   "FreeMarches",
+   "Mage"
+  ],
+  "groups_en": [
+   "Nobility",
+   "Humans",
+   "Free Marches",
+   "Mages"
+  ],
+  "obtainable": false,
+  "original_rarity": "Legendary"
+ },
+ "stat_scale": {
+  "power": 1.12,
+  "health": 0.31
+ }
+}

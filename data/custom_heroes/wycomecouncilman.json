@@ -1,0 +1,29 @@
+{
+ "id": "UNIT_WYCOMECOUNCILMAN",
+ "based_on": "UNIT_FERELDANARL",
+ "character": {
+  "name": "Wycome Councilman",
+  "name_ru": "Советник из Викома",
+  "stars": 2,
+  "groups": [
+   "Nobility",
+   "Human",
+   "FreeMarches",
+   "Warrior"
+  ],
+  "groups_en": [
+   "Nobility",
+   "Humans",
+   "Free Marches",
+   "Warriors"
+  ],
+  "obtainable": false,
+  "original_rarity": "Legendary",
+  "equipped_rune": "aura_plus25health_and_power_to_nobility_and_tevinter",
+  "equipped_rune_text": "<color=green> +25% health and power to Nobility and Tevinter</color>"
+ },
+ "stat_scale": {
+  "power": 0.45,
+  "health": 1.07
+ }
+}

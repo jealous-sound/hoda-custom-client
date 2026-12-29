@@ -151,6 +151,23 @@ class SpecLoadingTest(unittest.TestCase):
             self.write_specs(directory, spec(id="UNIT_A"), spec(id="UNIT_B"))
             self.assertEqual([s["id"] for s in build_custom_heroes.load_specs(Path(directory))], ["UNIT_A", "UNIT_B"])
 
+    def test_a_hero_without_a_prefab_keeps_its_bases_look_and_needs_no_bake(self):
+        borrowed = spec(id="UNIT_BORROWED")
+        del borrowed["prefab"]
+        self.assertEqual(build_custom_heroes.baked_specs([spec(), borrowed]), [spec()])
+        shipped = shipped_base()
+        row = build_custom_heroes.catalog_row(borrowed, shipped)
+        for asset in ("icon", "models"):
+            self.assertEqual(row.get(asset), shipped["UNIT_BASE"].get(asset))
+
+    def test_a_look_without_a_prefab_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            looking = spec(look={"tint": [1, 1, 1]})
+            del looking["prefab"]
+            self.write_specs(directory, looking)
+            with self.assertRaises(SystemExit):
+                build_custom_heroes.load_specs(Path(directory))
+
     def test_unknown_spec_field_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             self.write_specs(directory, spec(colour="red"))

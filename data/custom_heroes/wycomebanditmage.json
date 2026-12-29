@@ -1,0 +1,29 @@
+{
+ "id": "UNIT_WYCOMEBANDITMAGE",
+ "based_on": "UNIT_REDIRONMAGE",
+ "character": {
+  "name": "Wycome Bandit Mage",
+  "name_ru": "Викомский бандит-маг",
+  "stars": 1,
+  "groups": [
+   "Apostate",
+   "Human",
+   "FreeMarches",
+   "Outlaw",
+   "Mage"
+  ],
+  "groups_en": [
+   "Apostates",
+   "Humans",
+   "Free Marches",
+   "Outlaws",
+   "Mages"
+  ],
+  "obtainable": false,
+  "original_rarity": "Legendary"
+ },
+ "stat_scale": {
+  "power": 0.75,
+  "health": 1.5
+ }
+}

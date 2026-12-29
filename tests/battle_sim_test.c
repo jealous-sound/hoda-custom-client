@@ -1444,9 +1444,9 @@ static void TestBoostsMarksAndResistsAreShown(void) {
     BattleSimAction faction_hit = {
         .actor = 0,
         .target_count = 1,
-        .targets = {{
-            .unit = SQUAD_SLOT_COUNT, .health_delta = -10, .health_faction_delta = -2, .resisted_effect = true
-        }},
+        .targets = {
+            {.unit = SQUAD_SLOT_COUNT, .health_delta = -10, .health_faction_delta = -2, .resisted_effect = true}
+        },
     };
     BpApplyAction(&bp, &b, &faction_hit);
     assert(!strcmp(ShownMessage(&bp, BP_MSG_DAMAGE)->bonus, "+2") && ShownMessage(&bp, BP_MSG_RESISTED));
@@ -2914,8 +2914,9 @@ static void TestCustomHeroesSoundLikeTheirLookDonorAndGrowLikeTheirStatDonor(voi
         for (int tier = 0; tier < TIER_COUNT; tier++) {
             if (!custom.has_tier[tier]) continue;
             custom.tier = base.tier = donor.tier = (Tier)tier;
-            assert(strcmp(custom.model_prefab[tier], base.model_prefab[tier]) != 0);
-            assert(strcmp(custom.icon_prefab[tier], base.icon_prefab[tier]) != 0);
+            bool borrows_model = !strcmp(custom.model_prefab[tier], base.model_prefab[tier]);
+            bool borrows_icon = !strcmp(custom.icon_prefab[tier], base.icon_prefab[tier]);
+            assert(borrows_model == borrows_icon && (!borrows_model || !JsonBool(hero, "obtainable")));
             assert(TestConsumeProfilesMatch(ConsumeProfileFor(&custom), ConsumeProfileFor(&donor)));
 
             SimUnit units[2 * SQUAD_SLOT_COUNT];
@@ -7523,7 +7524,9 @@ static void TestAnAttackerKilledByReflectedDamageStaysDown(void) {
     assert(!s.units[2].alive && s.units[2].health == 0 && s.units[2].power == 1000);
     assert(s.units[3].alive && s.units[3].health > 40000);
     const BattleSimAction *secondary = &s.actions[s.action_count - 1];
-    assert(secondary->target_count == 1 && secondary->targets[0].unit == 3 && secondary->targets[0].health_delta == 100);
+    assert(
+        secondary->target_count == 1 && secondary->targets[0].unit == 3 && secondary->targets[0].health_delta == 100
+    );
     GearTestReset();
 }
 
@@ -12612,7 +12615,7 @@ static void TestPvpMatchAsksTheServerForTheOpponent(void) {
 }
 
 #define TEST_MATCHED_PLAYER_REPLY                                                                                      \
-    "{\"match\":{\"id\":9,\"bot\":0,\"squad\":0,\"level\":40,\"trophies\":900,\"seed\":77,\"player\":\"champion\"},"        \
+    "{\"match\":{\"id\":9,\"bot\":0,\"squad\":0,\"level\":40,\"trophies\":900,\"seed\":77,\"player\":\"champion\"},"   \
     "\"rival\":" TEST_GROWN_RIVAL_REPLY "}"
 
 static void TestAMatchedPlayerIsFoughtThroughTheMatch(void) {
@@ -14342,9 +14345,17 @@ static void TestGauntletCatalogMatchesTheOriginalMaps(void) {
     if (loc.count == 0) LocLoad(ORIGINAL_LOCALIZATION_DIR "/Loc_RUS_RU.txt");
     const GauntletCatalog *catalog = GauntletCatalogGet();
     assert(catalog->loaded && catalog->max_runs == 3 && catalog->unlock_duration == 45 * 60);
-    assert(catalog->node_energy == 5 && catalog->map_count == 2);
-    const GauntletMap *origins = GauntletMapFind("origins"), *civil_war = GauntletMapFind("civil_war");
-    assert(origins && origins->node_count == 15 && civil_war && civil_war->node_count == 40);
+    static const struct {
+        const char *id;
+        int node_count, node_energy;
+    } originals[] = {{"lonely_path", 20, 10}, {"metas_ii", 20, 20}, {"origins", 15, 5}, {"civil_war", 40, 5}};
+    assert(catalog->map_count == (int)(sizeof(originals) / sizeof(originals[0])));
+    for (int i = 0; i < catalog->map_count; i++) {
+        const GauntletMap *map = &catalog->maps[i];
+        assert(!strcmp(map->id, originals[i].id) && map->node_count == originals[i].node_count);
+        assert(map->node_energy == originals[i].node_energy);
+    }
+    const GauntletMap *origins = GauntletMapFind("origins");
     assert(!GauntletMapFind("metas") && !GauntletMapFind(NULL));
     assert(!GauntletNodeAt(origins, 0) && !GauntletNodeAt(origins, 16));
     for (int m = 0; m < catalog->map_count; m++) {
@@ -14371,7 +14382,7 @@ static void TestGauntletRollsMatchTheServer(void) {
         const char *map;
         int step;
         uint32_t seed;
-        const char *hero, *gear;
+        const char *hero, *item;
         bool tome;
         uint32_t after;
     } pinned[] = {
@@ -14379,12 +14390,15 @@ static void TestGauntletRollsMatchTheServer(void) {
         {"origins", 15, 32, "UNIT_PRIDEDEMON", "earnest_reprisal_staff", true, 1058741401u},
         {"civil_war", 1, 2, "UNIT_UNCOMMONWHITEWISP", "", false, 1670953222u},
         {"civil_war", 40, 359, "UNIT_EPICREDWISP", "studded_leather_pauldron", true, 3526284400u},
+        {"lonely_path", 1, 681, "UNIT_ARIANE", "rune-power-3", true, 2548211301u},
+        {"lonely_path", 20, 32, "UNIT_KEEPERZATHRIAN", "rune-knowledge-4", true, 1058741401u},
+        {"metas_ii", 20, 8908, "UNIT_EPICBLACKWISP", "first_enchanters_robes", true, 3957147900u},
     };
     for (size_t i = 0; i < sizeof(pinned) / sizeof(pinned[0]); i++) {
         uint32_t rng = pinned[i].seed;
         GauntletDrops drops = GauntletRoll(GauntletMapFind(pinned[i].map), pinned[i].step, &rng);
         assert(!strcmp(TestGauntletPrizeId(drops.hero), pinned[i].hero));
-        assert(!strcmp(TestGauntletPrizeId(drops.gear), pinned[i].gear));
+        assert(!strcmp(TestGauntletPrizeId(drops.item), pinned[i].item));
         assert((drops.tome != NULL) == pinned[i].tome && rng == pinned[i].after);
     }
 }
@@ -14473,7 +14487,12 @@ static void TestGauntletFullRosterGetsNoMoreHeroesThanItHolds(void) {
 static void TestGauntletMapsEndInAHeroTheyCanShow(void) {
     const struct {
         const char *map, *hero;
-    } tops[] = {{"origins", "UNIT_WILDSYLVAN"}, {"civil_war", "UNIT_QUNARIDEFENDER"}};
+    } tops[] = {
+        {"origins", "UNIT_WILDSYLVAN"},
+        {"civil_war", "UNIT_QUNARIDEFENDER"},
+        {"lonely_path", "UNIT_KEEPERDESHANNA"},
+        {"metas_ii", "UNIT_THEMADHERMIT"},
+    };
     for (int i = 0; i < (int)(sizeof(tops) / sizeof(tops[0])); i++) {
         const GauntletMap *map = GauntletMapFind(tops[i].map);
         const PvpPrize *top = GauntletTopReward(map);
@@ -14505,6 +14524,9 @@ static void TestGauntletInfoListsEveryMilestone(void) {
     GauntletInfoText(text, sizeof(text), GauntletMapFind("origins"));
     assert(strstr(text, "Round 9 - <color=#ff00ff>Mythic Giant Wisp</color>"));
     assert(strstr(text, "Round 15 - ") && strstr(text, ">Wild Sylvan</color>"));
+    GauntletInfoText(text, sizeof(text), GauntletMapFind("lonely_path"));
+    assert(strstr(text, "Beat all 20 rounds and survive.") && strstr(text, "Round 12 - 30 gems\nRound 16 - "));
+    assert(strstr(text, ">Keeper Deshanna</color>"));
     LocUnload();
     LocLoad(ORIGINAL_LOCALIZATION_DIR "/Loc_RUS_RU.txt");
 }
@@ -14541,6 +14563,32 @@ static void TestGauntletPayoutReadsTheServerReply(void) {
     assert(GauntletPayoutFromReply(third, NULL).prize_count == 0);
     cJSON_Delete(plain);
     cJSON_Delete(first);
+}
+
+static void TestAGauntletRuneDropIsShownAndKept(void) {
+    static const char *const dropped = "rune-power-3";
+    const GauntletNode *first = GauntletNodeAt(GauntletMapFind("lonely_path"), 1);
+    cJSON *reply = cJSON_Parse(TextFormat("{\"granted\":{\"won\":true,\"granted\":{\"runes\":[\"%s\"]}}}", dropped));
+    PvpPayout loot = GauntletPayoutFromReply(first, reply);
+    cJSON_Delete(reply);
+    assert(loot.prize_count == 1 && TestGauntletPays(&loot, PVP_PRIZE_RUNE, dropped));
+    Player player = TestStarterPlayer();
+    int held = RuneAvailableCount(&player.runes, RuneNow());
+    PvpGrantItems(&player, &loot);
+    assert(RuneAvailableCount(&player.runes, RuneNow()) == held + 1);
+    PlayerUnloadRoster(&player);
+}
+
+static void TestMetasEnemiesFightInTheirGear(void) {
+    static BattleRoster roster;
+    BattleRosterLoad(&roster, GAUNTLET_ROSTERS_PATH, HOD_CACHE "characters.json", "metas_ii", 20);
+    const Character *demon = &roster.chars[SQUAD_SLOT_COUNT - 1];
+    assert(!strcmp(demon->id, "UNIT_GREATERRAGEDEMON"));
+    static const char *const recorded[] = {
+        "fade_touched_silverite", "the_skin_that_stalks", "flask_of_flame", "tome_of_rifts"
+    };
+    for (int slot = 0; slot < (int)(sizeof(recorded) / sizeof(recorded[0])); slot++)
+        assert(demon->gear.defs[slot] == GearDefIndex(recorded[slot]) + 1);
 }
 
 static void TestGauntletProgressSurvivesSaveAndLoad(void) {
@@ -14587,7 +14635,8 @@ static void TestGauntletEventFollowsItsTimerAndRuns(void) {
     NexusGauntletLoad(&nexus);
     const NexusEvent *event = NexusEventAt(&nexus, NEXUS_GAUNTLET_EVENT);
     assert(event && NexusEventCount(&nexus) == 0 && NexusFindEvent(&nexus, "Gauntlet") == NEXUS_GAUNTLET_EVENT);
-    assert(event->difficulties[0].energy_cost == 75 && event->difficulties[1].energy_cost == 200);
+    static const int full_run_energy[] = {200, 400, 75, 200};
+    for (int i = 0; i < event->difficulty_count; i++) assert(event->difficulties[i].energy_cost == full_run_energy[i]);
     long long now = 5000000;
     assert(NexusEventScheduled(&nexus, &player, NEXUS_GAUNTLET_EVENT, now));
     assert(NexusEventLocked(&nexus, &player, NEXUS_GAUNTLET_EVENT, now));
@@ -14603,7 +14652,10 @@ static void TestGauntletEventFollowsItsTimerAndRuns(void) {
     assert(NexusRunExpired(&nexus, &player, run, now + 2701));
     assert(NexusRunBlocking(&nexus, &player, NEXUS_GAUNTLET_EVENT) && !NexusRunBlocking(&nexus, &player, 0));
     nexus.active_event = NEXUS_GAUNTLET_EVENT;
-    assert(NexusSelectedEnergyCost(&nexus, &player) == 5);
+    static const int battle_energy[] = {10, 20, 5, 5};
+    for (nexus.active_difficulty = 0; nexus.active_difficulty < event->difficulty_count; nexus.active_difficulty++)
+        assert(NexusSelectedEnergyCost(&nexus, &player) == battle_energy[nexus.active_difficulty]);
+    nexus.active_difficulty = (int)(origins - GauntletCatalogGet()->maps);
     GauntletResetRun(&player);
     assert(NexusEventLocked(&nexus, &player, NEXUS_GAUNTLET_EVENT, now));
 
@@ -14612,6 +14664,7 @@ static void TestGauntletEventFollowsItsTimerAndRuns(void) {
 }
 
 static void TestOnlyAFreshGauntletOpensItsQuestMap(void) {
+    const int origins = (int)(GauntletMapFind("origins") - GauntletCatalogGet()->maps);
     static Nexus nexus;
     static Player player;
     memset(&nexus, 0, sizeof(nexus));
@@ -14619,10 +14672,10 @@ static void TestOnlyAFreshGauntletOpensItsQuestMap(void) {
     NexusGauntletLoad(&nexus);
     nexus.bg_loaded = true;
     StrCopy(nexus.bg_prefab, sizeof(nexus.bg_prefab), "gauntlet_origins");
-    NexusBeginGauntletCompletion(&nexus, 0);
+    NexusBeginGauntletCompletion(&nexus, origins);
     nexus.dialog = NEXUS_DIALOG_GAUNTLET_COMPLETE;
     assert(!NexusHandleBack(&nexus));
-    assert(NexusEnterMap(&nexus, &player, NEXUS_GAUNTLET_EVENT, 0));
+    assert(NexusEnterMap(&nexus, &player, NEXUS_GAUNTLET_EVENT, origins));
     assert(nexus.dialog == NEXUS_DIALOG_MAP_INFO && !NexusCompletionActive(&nexus));
     assert(!NexusDialogLocksHud(&nexus));
     assert(NexusHandleBack(&nexus) && nexus.dialog == NEXUS_DIALOG_NONE);
@@ -14630,7 +14683,7 @@ static void TestOnlyAFreshGauntletOpensItsQuestMap(void) {
     player.gauntlet.run.committed = true;
     player.gauntlet.run.current_node_step = 5;
     nexus.dialog = NEXUS_DIALOG_GAUNTLET_COMPLETE;
-    assert(NexusEnterMap(&nexus, &player, NEXUS_GAUNTLET_EVENT, 0));
+    assert(NexusEnterMap(&nexus, &player, NEXUS_GAUNTLET_EVENT, origins));
     assert(player.gauntlet.run.current_node_step == 5 && nexus.dialog == NEXUS_DIALOG_NONE);
 }
 
@@ -14939,6 +14992,8 @@ int main(void) {
     TestGauntletMapsEndInAHeroTheyCanShow();
     TestGauntletInfoListsEveryMilestone();
     TestGauntletPayoutReadsTheServerReply();
+    TestAGauntletRuneDropIsShownAndKept();
+    TestMetasEnemiesFightInTheirGear();
     TestGauntletProgressSurvivesSaveAndLoad();
     TestGauntletEventFollowsItsTimerAndRuns();
     TestOnlyAFreshGauntletOpensItsQuestMap();

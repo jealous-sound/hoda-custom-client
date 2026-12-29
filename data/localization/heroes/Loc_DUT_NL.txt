@@ -1549,3 +1549,35 @@ HODA_HERO_STARS_MERGE_COUNT|Samenvoegen {0}/{1}
 HODA_HERO_STARS_HELP_TITLE|Heldensterren
 HODA_HERO_STARS_HELP|Extra kopieën voor de volgende ster: {0}/{1}\n\nElke samengevoegde kopie geeft zijn XP en +1 max. level. Kopieën tellen niet als ze in een team zitten, op expeditie zijn, uitrusting dragen of versterkt zijn.
 HODA_HERO_STARS_KEPT|Je kunt geen held met sterren opofferen.
+HODA_UNIT_WYCOMEBANDITTHUGI|Bandietenschurk van Wycome I
+HODA_UNIT_WYCOMEBANDITTHUGII|Bandietenschurk van Wycome II
+HODA_UNIT_WYCOMEBANDITTHUGIII|Bandietenschurk van Wycome III
+HODA_UNIT_WYCOMEBANDITTHUGIV|Bandietenschurk van Wycome IV
+HODA_UNIT_WYCOMEBANDITMAGEI|Bandietenmagiër van Wycome I
+HODA_UNIT_WYCOMEBANDITMAGEII|Bandietenmagiër van Wycome II
+HODA_UNIT_WYCOMEBANDITMAGEIII|Bandietenmagiër van Wycome III
+HODA_UNIT_WYCOMEBANDITMAGEIV|Bandietenmagiër van Wycome IV
+HODA_UNIT_WYCOMEBANDITLEADERI|Bandietenleider van Wycome I
+HODA_UNIT_WYCOMEBANDITLEADERII|Bandietenleider van Wycome II
+HODA_UNIT_WYCOMEBANDITLEADERIII|Bandietenleider van Wycome III
+HODA_UNIT_WYCOMEBANDITLEADERIV|Bandietenleider van Wycome IV
+HODA_UNIT_WYCOMEGUARDI|Wachter van Wycome I
+HODA_UNIT_WYCOMEGUARDII|Wachter van Wycome II
+HODA_UNIT_WYCOMEGUARDIII|Wachter van Wycome III
+HODA_UNIT_WYCOMEGUARDIV|Wachter van Wycome IV
+HODA_UNIT_WYCOMEWARRIORI|Krijger van Wycome I
+HODA_UNIT_WYCOMEWARRIORII|Krijger van Wycome II
+HODA_UNIT_WYCOMEWARRIORIII|Krijger van Wycome III
+HODA_UNIT_WYCOMEWARRIORIV|Krijger van Wycome IV
+HODA_UNIT_WYCOMEKNIGHTI|Ridder van Wycome I
+HODA_UNIT_WYCOMEKNIGHTII|Ridder van Wycome II
+HODA_UNIT_WYCOMEKNIGHTIII|Ridder van Wycome III
+HODA_UNIT_WYCOMEKNIGHTIV|Ridder van Wycome IV
+HODA_UNIT_WYCOMECOUNCILMANI|Raadsheer van Wycome I
+HODA_UNIT_WYCOMECOUNCILMANII|Raadsheer van Wycome II
+HODA_UNIT_WYCOMECOUNCILMANIII|Raadsheer van Wycome III
+HODA_UNIT_WYCOMECOUNCILMANIV|Raadsheer van Wycome IV
+HODA_UNIT_WYCOMECOUNCILWOMANI|Raadsvrouw van Wycome I
+HODA_UNIT_WYCOMECOUNCILWOMANII|Raadsvrouw van Wycome II
+HODA_UNIT_WYCOMECOUNCILWOMANIII|Raadsvrouw van Wycome III
+HODA_UNIT_WYCOMECOUNCILWOMANIV|Raadsvrouw van Wycome IV

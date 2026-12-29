@@ -1,0 +1,27 @@
+{
+ "id": "UNIT_WYCOMEBANDITLEADER",
+ "based_on": "UNIT_REDWATERRAIDER",
+ "character": {
+  "name": "Wycome Bandit Leader",
+  "name_ru": "Главарь викомских бандитов",
+  "stars": 2,
+  "groups": [
+   "Human",
+   "FreeMarches",
+   "Outlaw",
+   "Rogue"
+  ],
+  "groups_en": [
+   "Humans",
+   "Free Marches",
+   "Outlaws",
+   "Rogues"
+  ],
+  "obtainable": false,
+  "original_rarity": "Legendary"
+ },
+ "stat_scale": {
+  "power": 0.91,
+  "health": 1.54
+ }
+}

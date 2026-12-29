@@ -23,6 +23,7 @@ from build_custom_heroes import (
     bake_stamp,
     bake_stamp_path,
     catalog_row,
+    baked_specs,
     load_specs,
     shipped_rows,
     tier_base,
@@ -1082,7 +1083,7 @@ def main():
     rarities, bands = hero_retier.proposed_rarities(), hero_retier.load_bands()
     scales = json.loads(DISPLAY_SCALES.read_text())
     baked = []
-    for spec in load_specs():
+    for spec in baked_specs(load_specs()):
         if args.only and spec["id"] not in args.only:
             continue
         template = frame_template(catalog_row(spec, shipped, rarities, bands), shipped)

@@ -23,7 +23,9 @@ class EnemyRostersTest(unittest.TestCase):
         )
 
     def test_sourced_squad_keeps_its_evidence(self):
-        self.assertEqual(enemy_rosters.problems(rosters("UNIT_SHIELDED", authenticity="sourced"), FLAT_RESIST), [])
+        for authenticity in ("sourced", "level_inferred"):
+            document = rosters("UNIT_SHIELDED", authenticity=authenticity)
+            self.assertEqual(enemy_rosters.problems(document, FLAT_RESIST), [])
 
     def test_hero_without_flat_resist_passes(self):
         self.assertEqual(enemy_rosters.problems(rosters("UNIT_PLAIN"), FLAT_RESIST), [])

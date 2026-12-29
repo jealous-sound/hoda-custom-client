@@ -1549,3 +1549,35 @@ HODA_HERO_STARS_MERGE_COUNT|Verschmelzen {0}/{1}
 HODA_HERO_STARS_HELP_TITLE|Heldensterne
 HODA_HERO_STARS_HELP|Überzählige Kopien für den nächsten Stern: {0}/{1}\n\nJede verschmolzene Kopie gibt ihre EP und +1 max. Level. Kopien zählen nicht, solange sie in einer Gruppe oder auf einer Expedition sind, Ausrüstung tragen oder erhöht sind.
 HODA_HERO_STARS_KEPT|Du kannst keinen Helden mit Sternen opfern.
+HODA_UNIT_WYCOMEBANDITTHUGI|Banditenschläger aus Wycome I
+HODA_UNIT_WYCOMEBANDITTHUGII|Banditenschläger aus Wycome II
+HODA_UNIT_WYCOMEBANDITTHUGIII|Banditenschläger aus Wycome III
+HODA_UNIT_WYCOMEBANDITTHUGIV|Banditenschläger aus Wycome IV
+HODA_UNIT_WYCOMEBANDITMAGEI|Banditenmagier aus Wycome I
+HODA_UNIT_WYCOMEBANDITMAGEII|Banditenmagier aus Wycome II
+HODA_UNIT_WYCOMEBANDITMAGEIII|Banditenmagier aus Wycome III
+HODA_UNIT_WYCOMEBANDITMAGEIV|Banditenmagier aus Wycome IV
+HODA_UNIT_WYCOMEBANDITLEADERI|Banditenanführer aus Wycome I
+HODA_UNIT_WYCOMEBANDITLEADERII|Banditenanführer aus Wycome II
+HODA_UNIT_WYCOMEBANDITLEADERIII|Banditenanführer aus Wycome III
+HODA_UNIT_WYCOMEBANDITLEADERIV|Banditenanführer aus Wycome IV
+HODA_UNIT_WYCOMEGUARDI|Wache von Wycome I
+HODA_UNIT_WYCOMEGUARDII|Wache von Wycome II
+HODA_UNIT_WYCOMEGUARDIII|Wache von Wycome III
+HODA_UNIT_WYCOMEGUARDIV|Wache von Wycome IV
+HODA_UNIT_WYCOMEWARRIORI|Krieger von Wycome I
+HODA_UNIT_WYCOMEWARRIORII|Krieger von Wycome II
+HODA_UNIT_WYCOMEWARRIORIII|Krieger von Wycome III
+HODA_UNIT_WYCOMEWARRIORIV|Krieger von Wycome IV
+HODA_UNIT_WYCOMEKNIGHTI|Ritter von Wycome I
+HODA_UNIT_WYCOMEKNIGHTII|Ritter von Wycome II
+HODA_UNIT_WYCOMEKNIGHTIII|Ritter von Wycome III
+HODA_UNIT_WYCOMEKNIGHTIV|Ritter von Wycome IV
+HODA_UNIT_WYCOMECOUNCILMANI|Ratsherr von Wycome I
+HODA_UNIT_WYCOMECOUNCILMANII|Ratsherr von Wycome II
+HODA_UNIT_WYCOMECOUNCILMANIII|Ratsherr von Wycome III
+HODA_UNIT_WYCOMECOUNCILMANIV|Ratsherr von Wycome IV
+HODA_UNIT_WYCOMECOUNCILWOMANI|Ratsherrin von Wycome I
+HODA_UNIT_WYCOMECOUNCILWOMANII|Ratsherrin von Wycome II
+HODA_UNIT_WYCOMECOUNCILWOMANIII|Ratsherrin von Wycome III
+HODA_UNIT_WYCOMECOUNCILWOMANIV|Ratsherrin von Wycome IV

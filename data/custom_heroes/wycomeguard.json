@@ -1,0 +1,25 @@
+{
+ "id": "UNIT_WYCOMEGUARD",
+ "based_on": "UNIT_KIRKWALLGUARD",
+ "character": {
+  "name": "Wycome Guard",
+  "name_ru": "Страж Викома",
+  "stars": 1,
+  "groups": [
+   "Human",
+   "FreeMarches",
+   "Warrior"
+  ],
+  "groups_en": [
+   "Humans",
+   "Free Marches",
+   "Warriors"
+  ],
+  "obtainable": false,
+  "original_rarity": "Legendary"
+ },
+ "stat_scale": {
+  "power": 0.3,
+  "health": 0.95
+ }
+}

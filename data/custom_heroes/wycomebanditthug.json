@@ -1,0 +1,27 @@
+{
+ "id": "UNIT_WYCOMEBANDITTHUG",
+ "based_on": "UNIT_SHARPSHIGHWAYMAN",
+ "character": {
+  "name": "Wycome Bandit Thug",
+  "name_ru": "Викомский бандит-головорез",
+  "stars": 1,
+  "groups": [
+   "Human",
+   "FreeMarches",
+   "Outlaw",
+   "Rogue"
+  ],
+  "groups_en": [
+   "Humans",
+   "Free Marches",
+   "Outlaws",
+   "Rogues"
+  ],
+  "obtainable": false,
+  "original_rarity": "Legendary"
+ },
+ "stat_scale": {
+  "power": 1.0,
+  "health": 2.0
+ }
+}

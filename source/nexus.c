@@ -138,7 +138,7 @@ typedef struct {
 typedef struct {
     char id[80];
     char difficulty[16];
-    int energy_cost, potion_cost;
+    int energy_cost, node_energy, potion_cost;
     char battle_environment[48];
     char title_key[GAUNTLET_KEY_CAPACITY];
     char scene[GAUNTLET_KEY_CAPACITY];
@@ -165,7 +165,6 @@ typedef struct {
     int reward_hero_count;
     long long duration;
     long long unlock_duration;
-    int node_energy;
     int node_count;
     int difficulty_count;
     NexusDifficulty difficulties[NEXUS_MAX_DIFFICULTIES];
@@ -280,11 +279,12 @@ static void NexusNodeListRarities(NexusNode *node, const GauntletNode *loot) {
             node->reward_rarity[node->reward_rarity_count++] = rarity;
 }
 
-static void NexusGauntletMapLoad(NexusDifficulty *d, const GauntletMap *map, int node_energy) {
+static void NexusGauntletMapLoad(NexusDifficulty *d, const GauntletMap *map) {
     StrCopy(d->id, sizeof(d->id), map->id);
     StrCopy(d->title_key, sizeof(d->title_key), map->title_key);
     StrCopy(d->scene, sizeof(d->scene), map->scene);
-    d->energy_cost = node_energy * map->node_count;
+    d->node_energy = map->node_energy;
+    d->energy_cost = map->node_energy * map->node_count;
     d->node_count = map->node_count;
     for (int i = 0; i < map->node_count; i++) {
         const GauntletNode *node = &map->nodes[i];
@@ -304,9 +304,8 @@ static void NexusGauntletLoad(Nexus *n) {
     e->highlight = c->highlight;
     e->max_runs = c->max_runs;
     e->unlock_duration = c->unlock_duration;
-    e->node_energy = c->node_energy;
     e->difficulty_count = c->map_count;
-    for (int i = 0; i < c->map_count; i++) NexusGauntletMapLoad(&e->difficulties[i], &c->maps[i], c->node_energy);
+    for (int i = 0; i < c->map_count; i++) NexusGauntletMapLoad(&e->difficulties[i], &c->maps[i]);
 }
 
 static void NexusGameChangersLoad(Nexus *n, const char *path) {
@@ -924,7 +923,7 @@ bool NexusEnterMap(Nexus *n, Player *player, int event, int difficulty) {
 int NexusSelectedEnergyCost(const Nexus *n, const Player *player) {
     const NexusDifficulty *d = NexusActiveDifficulty(n);
     if (!d) return 0;
-    if (NexusEventIsGauntlet(n->active_event)) return n->gauntlet.node_energy;
+    if (NexusEventIsGauntlet(n->active_event)) return d->node_energy;
     const PlayerNexusRun *run = &player->nexus_run;
     if (n->selected_node != 0) return 0;
     return run->nodes[0].losses > 0 ? 0 : d->energy_cost;
@@ -1806,8 +1805,8 @@ NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
         }
     }
 
-    if (e->node_energy > 0 && !n->final_complete)
-        NexusDrawEnergyBanner(n, node_world[current_step - 1], unit, e->node_energy);
+    if (d->node_energy > 0 && !n->final_complete)
+        NexusDrawEnergyBanner(n, node_world[current_step - 1], unit, d->node_energy);
     else if (d->energy_cost > 0 && !run->committed)
         NexusDrawEnergyBanner(n, node_world[0], unit, d->energy_cost);
 

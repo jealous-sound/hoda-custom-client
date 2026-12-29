@@ -35,6 +35,10 @@ def shipped_heroes():
     return heroes
 
 
+def enemy_only(hero):
+    return hero.get("based_on") is not None and not hero["obtainable"]
+
+
 def original_cap(hero, tier):
     promotions = TIERS.index(tier) if len(hero["tiers"]) > 1 else len(TIERS) - 1
     return TIER_I_CAPS[(hero["original_rarity"], hero["stars"])] + CAP_RISE_PER_TIER * promotions
@@ -50,10 +54,21 @@ class LevelCaps(unittest.TestCase):
         wrong = [
             f"{hero['id']} {tier}: {stats['max_level']}, want {original_cap(hero, tier)}"
             for hero in shipped_heroes()
+            if not enemy_only(hero)
             for tier, stats in hero["tiers"].items()
             if (stats.get("max_level") or 0) > 1 and stats["max_level"] != original_cap(hero, tier)
         ]
         self.assertEqual(wrong, [])
+
+    def test_an_enemy_only_hero_grows_like_the_hero_its_stats_come_from(self):
+        heroes = {hero["id"]: hero for hero in shipped_heroes()}
+        enemies = [hero for hero in heroes.values() if enemy_only(hero)]
+        self.assertTrue(enemies)
+        for hero in enemies:
+            donor = heroes[hero["stats_from"]]
+            with self.subTest(hero=hero["id"]):
+                caps = {tier: stats["max_level"] for tier, stats in hero["tiers"].items()}
+                self.assertEqual(caps, {tier: donor["tiers"][tier]["max_level"] for tier in caps})
 
     def test_a_retiered_hero_keeps_its_cap_and_reaches_the_band_strength_there(self):
         band = {"costs": {hero_retier.HERO_KIND: {"I": 1600}}}

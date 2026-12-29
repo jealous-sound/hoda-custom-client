@@ -1549,3 +1549,35 @@ HODA_HERO_STARS_MERGE_COUNT|Fusionar {0}/{1}
 HODA_HERO_STARS_HELP_TITLE|Estrellas del héroe
 HODA_HERO_STARS_HELP|Copias sobrantes para la próxima estrella: {0}/{1}\n\nCada copia fusionada da su EXP y +1 al nivel máx. Las copias no cuentan si están en un pelotón, de expedición, llevan equipo o están fortificadas.
 HODA_HERO_STARS_KEPT|No puedes sacrificar a un héroe con estrellas.
+HODA_UNIT_WYCOMEBANDITTHUGI|Matón de los Bandidos de Wycome I
+HODA_UNIT_WYCOMEBANDITTHUGII|Matón de los Bandidos de Wycome II
+HODA_UNIT_WYCOMEBANDITTHUGIII|Matón de los Bandidos de Wycome III
+HODA_UNIT_WYCOMEBANDITTHUGIV|Matón de los Bandidos de Wycome IV
+HODA_UNIT_WYCOMEBANDITMAGEI|Mago de los Bandidos de Wycome I
+HODA_UNIT_WYCOMEBANDITMAGEII|Mago de los Bandidos de Wycome II
+HODA_UNIT_WYCOMEBANDITMAGEIII|Mago de los Bandidos de Wycome III
+HODA_UNIT_WYCOMEBANDITMAGEIV|Mago de los Bandidos de Wycome IV
+HODA_UNIT_WYCOMEBANDITLEADERI|Líder de los Bandidos de Wycome I
+HODA_UNIT_WYCOMEBANDITLEADERII|Líder de los Bandidos de Wycome II
+HODA_UNIT_WYCOMEBANDITLEADERIII|Líder de los Bandidos de Wycome III
+HODA_UNIT_WYCOMEBANDITLEADERIV|Líder de los Bandidos de Wycome IV
+HODA_UNIT_WYCOMEGUARDI|Guardia de Wycome I
+HODA_UNIT_WYCOMEGUARDII|Guardia de Wycome II
+HODA_UNIT_WYCOMEGUARDIII|Guardia de Wycome III
+HODA_UNIT_WYCOMEGUARDIV|Guardia de Wycome IV
+HODA_UNIT_WYCOMEWARRIORI|Guerrero de Wycome I
+HODA_UNIT_WYCOMEWARRIORII|Guerrero de Wycome II
+HODA_UNIT_WYCOMEWARRIORIII|Guerrero de Wycome III
+HODA_UNIT_WYCOMEWARRIORIV|Guerrero de Wycome IV
+HODA_UNIT_WYCOMEKNIGHTI|Caballero de Wycome I
+HODA_UNIT_WYCOMEKNIGHTII|Caballero de Wycome II
+HODA_UNIT_WYCOMEKNIGHTIII|Caballero de Wycome III
+HODA_UNIT_WYCOMEKNIGHTIV|Caballero de Wycome IV
+HODA_UNIT_WYCOMECOUNCILMANI|Consejero de Wycome I
+HODA_UNIT_WYCOMECOUNCILMANII|Consejero de Wycome II
+HODA_UNIT_WYCOMECOUNCILMANIII|Consejero de Wycome III
+HODA_UNIT_WYCOMECOUNCILMANIV|Consejero de Wycome IV
+HODA_UNIT_WYCOMECOUNCILWOMANI|Consejera de Wycome I
+HODA_UNIT_WYCOMECOUNCILWOMANII|Consejera de Wycome II
+HODA_UNIT_WYCOMECOUNCILWOMANIII|Consejera de Wycome III
+HODA_UNIT_WYCOMECOUNCILWOMANIV|Consejera de Wycome IV
