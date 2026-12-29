@@ -138,10 +138,14 @@ static void MessagePopupDrawScrim(void) {
     DrawRectangle(0, 0, (int)UiWidth() + 1, (int)UiHeight() + 1, (Color){0, 0, 0, 150});
 }
 
-static Rectangle MessagePopupRectScaled(float scale) {
+static Rectangle MessagePopupRectShaped(float scale, float aspect) {
     float height = UI_DESIGN_H * MESSAGE_POPUP_HEIGHT * scale;
-    float width = fminf(height * MESSAGE_POPUP_ASPECT, UiFullScaleWidth());
+    float width = fminf(height * aspect, UiFullScaleWidth());
     return (Rectangle){(UiWidth() - width) * 0.5f, (UiHeight() - height) * 0.5f, width, height};
+}
+
+static Rectangle MessagePopupRectScaled(float scale) {
+    return MessagePopupRectShaped(scale, MESSAGE_POPUP_ASPECT);
 }
 
 static Rectangle MessagePopupRect(void) {

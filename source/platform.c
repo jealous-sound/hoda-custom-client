@@ -513,6 +513,16 @@ int PlatformFallbackFonts(char paths[][PLATFORM_FONT_PATH_CAP], int capacity) {
     return count;
 }
 
+unsigned char *
+PlatformSystemGlyphs(const int *codepoints, int count, int em_pixels, const char *language, PlatformGlyph *glyphs) {
+    (void)codepoints;
+    (void)count;
+    (void)em_pixels;
+    (void)language;
+    (void)glyphs;
+    return NULL;
+}
+
 bool PlatformPreferredLanguage(char *out, size_t capacity) {
     wchar_t name[LOCALE_NAME_MAX_LENGTH];
     LCID interface_language = MAKELCID(GetUserDefaultUILanguage(), SORT_DEFAULT);
@@ -2054,6 +2064,67 @@ int PlatformFallbackFonts(char paths[][PLATFORM_FONT_PATH_CAP], int capacity) {
     (void)capacity;
     return 0;
 }
+
+#define PLATFORM_WEB_TRADITIONAL_CHINESE "zh-hant"
+#define PLATFORM_WEB_TRADITIONAL_FAMILIES                                                                              \
+    "'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', 'Noto Sans CJK TC', 'Source Han Sans TC', sans-serif"
+#define PLATFORM_WEB_SIMPLIFIED_FAMILIES                                                                               \
+    "'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', 'Noto Sans CJK SC', 'Source Han Sans SC', sans-serif"
+
+_Static_assert(sizeof(PlatformGlyph) == 6 * sizeof(int), "PlatformWebDrawGlyphs writes six ints a glyph");
+
+// clang-format off
+EM_JS(unsigned char *, PlatformWebDrawGlyphs,
+      (const int *codepoints, int count, int em_pixels, const char *families, PlatformGlyph *glyphs), {
+    var margin = Math.ceil(em_pixels / 2), side = em_pixels + margin * 2, baseline = margin + em_pixels;
+    var canvas = document.createElement("canvas");
+    canvas.width = canvas.height = side;
+    var pen = canvas.getContext("2d", { willReadFrequently: true });
+    if (!pen) return 0;
+    pen.font = em_pixels + "px " + UTF8ToString(families);
+    pen.fillStyle = "#fff";
+    var pieces = [], total = 0;
+    for (var i = 0; i < count; i++) {
+        var text = String.fromCodePoint(HEAP32[(codepoints >> 2) + i]);
+        pen.clearRect(0, 0, side, side);
+        pen.fillText(text, margin, baseline);
+        var pixels = pen.getImageData(0, 0, side, side).data;
+        var left = side, right = -1, top = side, bottom = -1;
+        for (var y = 0; y < side; y++)
+            for (var x = 0; x < side; x++)
+                if (pixels[(y * side + x) * 4 + 3]) {
+                    left = Math.min(left, x);
+                    right = Math.max(right, x);
+                    top = Math.min(top, y);
+                    bottom = Math.max(bottom, y);
+                }
+        if (right < 0) left = right = margin, top = bottom = baseline;
+        var width = right - left + 1, height = bottom - top + 1, coverage = new Uint8Array(width * height);
+        for (var row = 0; row < height; row++)
+            for (var column = 0; column < width; column++)
+                coverage[row * width + column] = pixels[((top + row) * side + left + column) * 4 + 3];
+        var advance = Math.round(pen.measureText(text).width);
+        HEAP32.set([total, width, height, left - margin, baseline - top, advance], (glyphs >> 2) + i * 6);
+        pieces.push(coverage);
+        total += coverage.length;
+    }
+    var all = _malloc(total);
+    if (!all) return 0;
+    var at = all;
+    pieces.forEach(function (coverage) {
+        HEAPU8.set(coverage, at);
+        at += coverage.length;
+    });
+    return all;
+});
+// clang-format on
+
+unsigned char *
+PlatformSystemGlyphs(const int *codepoints, int count, int em_pixels, const char *language, PlatformGlyph *glyphs) {
+    bool traditional = strcmp(language, PLATFORM_WEB_TRADITIONAL_CHINESE) == 0;
+    const char *families = traditional ? PLATFORM_WEB_TRADITIONAL_FAMILIES : PLATFORM_WEB_SIMPLIFIED_FAMILIES;
+    return PlatformWebDrawGlyphs(codepoints, count, em_pixels, families, glyphs);
+}
 #else
 int PlatformFallbackFonts(char paths[][PLATFORM_FONT_PATH_CAP], int capacity) {
     int count = 0;
@@ -2061,6 +2132,16 @@ int PlatformFallbackFonts(char paths[][PLATFORM_FONT_PATH_CAP], int capacity) {
          i++)
         snprintf(paths[count++], PLATFORM_FONT_PATH_CAP, "%s", platform_fallback_fonts[i]);
     return count;
+}
+
+unsigned char *
+PlatformSystemGlyphs(const int *codepoints, int count, int em_pixels, const char *language, PlatformGlyph *glyphs) {
+    (void)codepoints;
+    (void)count;
+    (void)em_pixels;
+    (void)language;
+    (void)glyphs;
+    return NULL;
 }
 #endif
 

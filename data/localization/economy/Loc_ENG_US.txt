@@ -3,6 +3,8 @@ HODA_STORE_VAULT_TAB|Vault
 HODA_STORE_COMING_SOON|Coming Soon!
 HODA_STORE_CONFIRM_GEMS|Spend {0}
 HODA_STORE_CONFIRM_GEMS_SUFFIX|?
+HODA_STORE_GEM_CONFIRM_TITLE|Confirm Purchase?
+HODA_STORE_GEM_CONFIRM_BODY|You are about to make a purchase using gems. Please choose whether to Cancel or Confirm this purchase.
 HODA_STORE_PURCHASE_SAVE_FAILED|Couldn't save the purchase
 HODA_STORE_PACK_UNAVAILABLE|This pack is temporarily unavailable
 HODA_STORE_COUNTER_LIMIT|Purchase limit reached

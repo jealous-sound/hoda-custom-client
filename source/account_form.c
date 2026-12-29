@@ -9,24 +9,16 @@
 #define ACCOUNT_FORM_NOTE_SIZE 19.0f
 #define ACCOUNT_FORM_LABEL_SIZE 20.0f
 #define ACCOUNT_FORM_FIELD_TEXT_SIZE 22.0f
-#define ACCOUNT_FORM_TITLE_HEIGHT 0.13f
-#define ACCOUNT_FORM_NOTE_Y 0.18f
-#define ACCOUNT_FORM_NOTE_HEIGHT 0.22f
-#define ACCOUNT_FORM_ROWS_Y 0.38f
-#define ACCOUNT_FORM_ROW_HEIGHT 0.115f
-#define ACCOUNT_FORM_ROW_STEP 0.135f
-#define ACCOUNT_FORM_FIELD_BORDER 1.5f
-#define ACCOUNT_FORM_LABEL_WIDTH 0.34f
-#define ACCOUNT_FORM_FIELD_X 0.37f
-#define ACCOUNT_FORM_FIELD_WIDTH 0.55f
-#define ACCOUNT_FORM_LONE_FIELD_WIDTH 0.8f
+#define ACCOUNT_FORM_LABEL_GAP 14.0f
+#define ACCOUNT_FORM_RULE_HEIGHT 6.0f
+#define ACCOUNT_FORM_FULL_ROW_STEP 0.5f
+#define ACCOUNT_FORM_ROOMY_ROW_STEP 0.7f
+#define ACCOUNT_FORM_WARRIOR_HEIGHT 0.841f
 #define ACCOUNT_FORM_SPINNER_HEIGHT 0.8f
 #define ACCOUNT_FORM_BUTTON_LABEL_SCALE 0.34f
 #define ACCOUNT_FORM_TEXT_COLOR ((Color){242, 236, 218, 255})
 #define ACCOUNT_FORM_NOTE_COLOR ((Color){200, 192, 172, 255})
 #define ACCOUNT_FORM_ERROR_COLOR ((Color){235, 110, 90, 255})
-#define ACCOUNT_FORM_FIELD_BORDER_COLOR ((Color){120, 104, 76, 255})
-#define ACCOUNT_FORM_FIELD_FOCUS_COLOR ((Color){226, 184, 96, 255})
 
 typedef enum {
     ACCOUNT_FORM_SIGN_IN,
@@ -121,6 +113,17 @@ static const AccountFormSpec ACCOUNT_FORM_SPECS[] = {
 };
 
 typedef struct {
+    Rectangle title;
+    Rectangle rule;
+    Rectangle note;
+    Rectangle rows;
+    float row_height;
+    float label_width;
+    Rectangle cancel;
+    Rectangle submit;
+} AccountFormLayout;
+
+typedef struct {
     bool open;
     bool busy;
     int field_at_work;
@@ -176,6 +179,7 @@ void AccountFormOpen(AccountForm *form, AccountFormKind kind) {
     for (int i = 0; i < spec->field_count; i++) {
         TextFieldInit(&form->fields[i], spec->fields[i].max_runes, false);
         form->fields[i].masked = spec->fields[i].masked;
+        form->fields[i].framed = true;
     }
     TextFieldFocus(&form->fields[0]);
 }
@@ -269,8 +273,53 @@ static void AccountFormFocusNext(AccountForm *form) {
     TextFieldFocus(&form->fields[(focused + 1) % count]);
 }
 
-static void AccountFormDrawNote(const AccountForm *form, Rectangle content, Font font) {
-    Rectangle area = UiRect(content, 0.5f, ACCOUNT_FORM_NOTE_Y, 1.0f, ACCOUNT_FORM_NOTE_HEIGHT);
+static bool AccountFormShowsWarrior(const AccountForm *form) {
+    return form->kind != ACCOUNT_FORM_RENAME;
+}
+
+static Rectangle AccountFormWarriorRect(Rectangle popup) {
+    Texture2D warrior = GuiTex(GUI_ACCOUNT_WARRIOR);
+    float height = popup.height * ACCOUNT_FORM_WARRIOR_HEIGHT;
+    float width = height * (float)warrior.width / (float)warrior.height;
+    return UiRect(popup, 0.09f, 0.55f, width, height);
+}
+
+static AccountFormLayout AccountFormLayOutBesideWarrior(Rectangle popup) {
+    Rectangle side = UiRect(popup, 0.785f, 0.5f, 0.535f, 1.0f);
+    return (AccountFormLayout){
+        .title = UiRect(side, 0.5f, 0.08f, 1.0f, 0.12f),
+        .rule = UiRect(side, 0.5f, 0.2f, 1.0f, ACCOUNT_FORM_RULE_HEIGHT),
+        .note = UiRect(side, 0.5f, 0.25f, 1.0f, 0.15f),
+        .rows = UiRect(side, 0.5f, 0.55f, 1.0f, 0.33f),
+        .row_height = 0.29f,
+        .label_width = 0.36f,
+        .cancel = UiRect(popup, 0.46f, 0.88f, 0.282f, 0.15f),
+        .submit = UiRect(popup, 0.877f, 0.88f, 0.282f, 0.15f),
+    };
+}
+
+static AccountFormLayout AccountFormLayOutAlone(Rectangle popup) {
+    Rectangle buttons = MessagePopupChoiceRow(popup);
+    return (AccountFormLayout){
+        .title = UiRect(popup, 0.5f, 0.1f, 0.8f, 0.14f),
+        .rule = UiRect(popup, 0.5f, 0.24f, 0.75f, ACCOUNT_FORM_RULE_HEIGHT),
+        .note = UiRect(popup, 0.5f, 0.32f, 0.75f, 0.16f),
+        .rows = UiRect(popup, 0.5f, 0.56f, 0.75f, 0.12f),
+        .row_height = 1.0f,
+        .cancel = UiRect(buttons, 0.0f, 0.0f, 0.5f, 1.0f),
+        .submit = UiRect(buttons, 1.0f, 0.0f, 0.5f, 1.0f),
+    };
+}
+
+static void AccountFormDrawTitle(const AccountForm *form, const AccountFormLayout *layout) {
+    Font font = GuiFont(FNT_COOL);
+    const char *title = LocGet(AccountFormSpecOf(form)->title_key);
+    float size = UiFitTextSize(font, title, ACCOUNT_FORM_TITLE_SIZE, 1.0f, layout->title.width);
+    UiDrawTextCentered(font, title, layout->title, size, ACCOUNT_FORM_TEXT_COLOR);
+    UiDrawTexture(GuiTex(GUI_OPTIONS_RULE), layout->rule, WHITE);
+}
+
+static void AccountFormDrawNote(const AccountForm *form, Rectangle area, Font font) {
     if (form->busy) {
         Rectangle spinner = LoadingIndicatorBox(area, 0.5f, 0.5f, ACCOUNT_FORM_SPINNER_HEIGHT);
         LoadingIndicatorDraw(GuiTex(GUI_LOADING_RING), spinner);
@@ -282,30 +331,32 @@ static void AccountFormDrawNote(const AccountForm *form, Rectangle content, Font
     const char *argument = AccountFormSpecOf(form)->note_argument;
     LocFormat1(text, sizeof(text), key, argument ? argument : "");
     Color color = form->error_key ? ACCOUNT_FORM_ERROR_COLOR : ACCOUNT_FORM_NOTE_COLOR;
-    MessagePopupDrawText(font, text, area, ACCOUNT_FORM_NOTE_SIZE, color);
+    MessagePopupDrawText(font, text, area, MessagePopupFitSize(font, text, area, ACCOUNT_FORM_NOTE_SIZE), color);
 }
 
-static bool AccountFormDrawFields(AccountForm *form, Rectangle content, Font font) {
+static Rectangle AccountFormFieldRow(const AccountFormLayout *layout, int index, int count) {
+    float middle = (float)(count - 1) * 0.5f;
+    float step = count < ACCOUNT_FORM_FIELD_CAP ? ACCOUNT_FORM_ROOMY_ROW_STEP : ACCOUNT_FORM_FULL_ROW_STEP;
+    float place = 0.5f + ((float)index - middle) * step;
+    return UiRect(layout->rows, 0.5f, place, 1.0f, layout->row_height);
+}
+
+static bool AccountFormDrawFields(AccountForm *form, const AccountFormLayout *layout, Font font) {
     const AccountFormSpec *spec = AccountFormSpecOf(form);
-    float unused_rows = (float)(ACCOUNT_FORM_FIELD_CAP - spec->field_count);
-    float top = ACCOUNT_FORM_ROWS_Y + unused_rows * ACCOUNT_FORM_ROW_STEP * 0.5f;
     bool entered = false;
     for (int i = 0; i < spec->field_count; i++) {
-        float y = content.y + content.height * (top + i * ACCOUNT_FORM_ROW_STEP);
-        Rectangle row = {content.x, y, content.width, content.height * ACCOUNT_FORM_ROW_HEIGHT};
-        Rectangle box = UiRect(row, 0.5f, 0.0f, ACCOUNT_FORM_LONE_FIELD_WIDTH, 1.0f);
+        Rectangle box = AccountFormFieldRow(layout, i, spec->field_count);
         const char *label_key = spec->fields[i].label_key;
         if (label_key) {
-            Rectangle label = {row.x, row.y, row.width * ACCOUNT_FORM_LABEL_WIDTH, row.height};
-            UiDrawTextRight(font, LocGet(label_key), label, ACCOUNT_FORM_LABEL_SIZE, ACCOUNT_FORM_NOTE_COLOR);
-            box = (Rectangle){
-                row.x + row.width * ACCOUNT_FORM_FIELD_X, row.y, row.width * ACCOUNT_FORM_FIELD_WIDTH, row.height
-            };
+            const char *text = LocGet(label_key);
+            Rectangle label = {box.x, box.y, box.width * layout->label_width - ACCOUNT_FORM_LABEL_GAP, box.height};
+            float size = UiFitTextSize(font, text, ACCOUNT_FORM_LABEL_SIZE, 1.0f, label.width);
+            UiDrawTextRight(font, text, label, size, ACCOUNT_FORM_NOTE_COLOR);
+            box.x += box.width * layout->label_width;
+            box.width *= 1.0f - layout->label_width;
         }
         TextFieldEvent event =
             TextFieldDraw(&form->fields[i], box, font, ACCOUNT_FORM_FIELD_TEXT_SIZE, "", !form->busy);
-        Color border = form->fields[i].focused ? ACCOUNT_FORM_FIELD_FOCUS_COLOR : ACCOUNT_FORM_FIELD_BORDER_COLOR;
-        DrawRectangleLinesEx(box, ACCOUNT_FORM_FIELD_BORDER, border);
         entered = entered || event == TEXT_FIELD_SUBMITTED;
     }
     return entered;
@@ -314,24 +365,19 @@ static bool AccountFormDrawFields(AccountForm *form, Rectangle content, Font fon
 AccountFormEvent AccountFormDraw(AccountForm *form) {
     if (!form->open) return ACCOUNT_FORM_OPEN;
     Rectangle popup = MessagePopupDrawFrame();
-    Rectangle content = MessagePopupContent(popup);
+    bool warrior = AccountFormShowsWarrior(form);
+    AccountFormLayout layout = warrior ? AccountFormLayOutBesideWarrior(popup) : AccountFormLayOutAlone(popup);
     Font body_font = GuiFont(FNT_MENU);
-    UiDrawTextCentered(
-        GuiFont(FNT_COOL),
-        LocGet(AccountFormSpecOf(form)->title_key),
-        UiRect(content, 0.5f, 0.0f, 1.0f, ACCOUNT_FORM_TITLE_HEIGHT),
-        ACCOUNT_FORM_TITLE_SIZE,
-        ACCOUNT_FORM_TEXT_COLOR
-    );
-    AccountFormDrawNote(form, content, body_font);
+    if (warrior) UiDrawTexture(GuiTex(GUI_ACCOUNT_WARRIOR), AccountFormWarriorRect(popup), WHITE);
+    AccountFormDrawTitle(form, &layout);
+    AccountFormDrawNote(form, layout.note, body_font);
     if (!form->busy && IsKeyPressed(KEY_TAB)) AccountFormFocusNext(form);
-    bool entered = AccountFormDrawFields(form, content, body_font);
+    bool entered = AccountFormDrawFields(form, &layout, body_font);
 
-    Rectangle buttons = MessagePopupChoiceRow(popup);
     bool ready = !form->busy && AccountFormFilled(form);
     if (entered && !ready && !form->busy) AccountFormFocusNext(form);
-    bool cancelled = ButtonDrawEx(&form->cancel, UiRect(buttons, 0.0f, 0.0f, 0.5f, 1.0f), !form->busy);
-    bool submitted = ButtonDrawEx(&form->submit, UiRect(buttons, 1.0f, 0.0f, 0.5f, 1.0f), ready);
+    bool cancelled = ButtonDrawEx(&form->cancel, layout.cancel, !form->busy);
+    bool submitted = ButtonDrawEx(&form->submit, layout.submit, ready);
     if (cancelled) return ACCOUNT_FORM_CANCELLED;
     if (!ready || (!submitted && !entered)) return ACCOUNT_FORM_OPEN;
     const char *problem = AccountFormProblem(form);

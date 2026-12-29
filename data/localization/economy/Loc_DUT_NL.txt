@@ -3,6 +3,8 @@ HODA_STORE_VAULT_TAB|Kluis
 HODA_STORE_COMING_SOON|Binnenkort verwacht!
 HODA_STORE_CONFIRM_GEMS|Wil je {0}
 HODA_STORE_CONFIRM_GEMS_SUFFIX| uitgeven?
+HODA_STORE_GEM_CONFIRM_TITLE|Aankoop bevestigen?
+HODA_STORE_GEM_CONFIRM_BODY|Je staat op het punt een aankoop met Gems te doen. Kies of je deze aankoop wilt annuleren of bevestigen.
 HODA_STORE_PURCHASE_SAVE_FAILED|Kan de aankoop niet opslaan
 HODA_STORE_PACK_UNAVAILABLE|Dit pakket is tijdelijk niet beschikbaar
 HODA_STORE_COUNTER_LIMIT|Aankooplimiet bereikt

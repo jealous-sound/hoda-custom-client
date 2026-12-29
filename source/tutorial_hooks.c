@@ -44,6 +44,7 @@ typedef enum {
     TUTORIAL_EVENT_SEED_UNIT_ADDED,
     TUTORIAL_EVENT_VICTORY_OR_DEFEAT,
     TUTORIAL_EVENT_BATTLE_MAP_NODE_PAN_FINISHED,
+    TUTORIAL_EVENT_PACK_ALREADY_GIVEN,
     TUTORIAL_EVENT_COUNT
 } TutorialEvent;
 
@@ -65,9 +66,11 @@ typedef struct {
 
 typedef struct {
     bool running;
+    bool holds_navigation;
     unsigned frame;
     Rectangle rects[TUTORIAL_ANCHOR_COUNT];
     unsigned published[TUTORIAL_ANCHOR_COUNT];
+    bool locked[TUTORIAL_ANCHOR_COUNT];
     TutorialEvent events[TUTORIAL_EVENT_QUEUE_CAPACITY];
     int event_count;
     TutorialAnchor required;
@@ -93,6 +96,16 @@ void TutorialAnchorSet(TutorialAnchor anchor, Rectangle rect) {
     if (anchor <= TUTORIAL_ANCHOR_NONE || anchor >= TUTORIAL_ANCHOR_COUNT) return;
     tutorial_hooks.rects[anchor] = rect;
     tutorial_hooks.published[anchor] = tutorial_hooks.frame;
+    tutorial_hooks.locked[anchor] = false;
+}
+
+void TutorialAnchorSetLockable(TutorialAnchor anchor, Rectangle rect, bool locked) {
+    TutorialAnchorSet(anchor, rect);
+    tutorial_hooks.locked[anchor] = locked;
+}
+
+bool TutorialAnchorLocked(TutorialAnchor anchor) {
+    return tutorial_hooks.locked[anchor];
 }
 
 bool TutorialAnchorRect(TutorialAnchor anchor, Rectangle *out) {
@@ -109,6 +122,10 @@ void TutorialRaise(TutorialEvent event) {
 
 bool TutorialRunning(void) {
     return tutorial_hooks.running;
+}
+
+bool TutorialHoldsNavigation(void) {
+    return tutorial_hooks.running && tutorial_hooks.holds_navigation;
 }
 
 bool TutorialRequires(TutorialAnchor anchor) {

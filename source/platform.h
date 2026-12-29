@@ -57,6 +57,16 @@ bool PlatformHttpSend(const PlatformHttpRequest *request, PlatformHttpResponse *
 bool PlatformReadAt(FILE *file, long long offset, void *out, size_t size);
 bool PlatformReadFileRanges(const char *path, PlatformFileRange *ranges, int count);
 void PlatformExpectGameFile(const char *path);
+
+typedef struct {
+    int first_pixel;
+    int width;
+    int height;
+    int left;
+    int above_baseline;
+    int advance;
+} PlatformGlyph;
+
 int PlatformCoalesceRanges(const PlatformFileRange *ranges, int count, long long gap, PlatformByteSpan *spans);
 bool PlatformReplaceFile(const char *source, const char *target);
 bool PlatformRemoveFile(const char *path);
@@ -74,6 +84,8 @@ long PlatformLastFailure(void);
 void PlatformKeepLog(const char *path);
 bool PlatformPreferredLanguage(char *out, size_t capacity);
 int PlatformFallbackFonts(char paths[][PLATFORM_FONT_PATH_CAP], int capacity);
+unsigned char *
+PlatformSystemGlyphs(const int *codepoints, int count, int em_pixels, const char *language, PlatformGlyph *glyphs);
 bool PlatformMakeExecutable(const char *path);
 bool PlatformRemoveTree(const char *path);
 bool PlatformStartProgram(const char *executable);

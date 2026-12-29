@@ -261,6 +261,7 @@ static void DebugPrepareStore(Game *game, DebugShot *shot) {
         "store_vault_deposit",
         "store_vault_withdraw",
         "store_voucher",
+        "store_gem_confirm",
         "pack",
         "pack_reveal",
         "pack_summary",
@@ -293,10 +294,10 @@ static void DebugPrepareStore(Game *game, DebugShot *shot) {
             DebugSeedVault(&game->player);
             if (DebugShotIs(shot, "store_vault_deposit")) game->store.dialog = STORE_DIALOG_VAULT_DEPOSIT;
             if (DebugShotIs(shot, "store_vault_withdraw")) game->store.dialog = STORE_DIALOG_VAULT_WITHDRAW;
-        } else if (DebugShotIs(shot, "store_voucher")) {
+        } else if (DebugShotIs(shot, "store_voucher") || DebugShotIs(shot, "store_gem_confirm")) {
             game->store.view = STORE_VIEW_HEROES;
             game->store.pending_pack = Clamp(EnvInt("HOD_PACK", 0), 0, game->store.pack_count - 1);
-            game->store.dialog = STORE_DIALOG_VOUCHER;
+            game->store.dialog = DebugShotIs(shot, "store_voucher") ? STORE_DIALOG_VOUCHER : STORE_DIALOG_CONFIRM_GEMS;
         } else if (!DebugShotIs(shot, "store")) {
             int pack = Clamp(EnvInt("HOD_PACK", STORE_PACK_CHAMPION), 0, game->store.pack_count - 1);
             game->player.gold = DEBUG_PACK_FUNDS;
