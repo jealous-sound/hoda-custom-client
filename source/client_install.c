@@ -9,6 +9,7 @@
 #define CLIENT_INSTALL_STATE_FORMAT 1
 #define CLIENT_INSTALL_LAUNCH_ATTEMPTS 2
 #define CLIENT_INSTALL_DOWNLOAD_ATTEMPTS 3
+#define CLIENT_INSTALL_TRIES_BEFORE_WEBSITE 3
 #define CLIENT_INSTALL_MAX_SIGNED_FILE_BYTES 65536LL
 #define CLIENT_INSTALL_MAX_ARCHIVE_BYTES (256LL * 1024 * 1024)
 #define CLIENT_INSTALL_MAX_UNPACKED_BYTES (512LL * 1024 * 1024)
@@ -68,6 +69,7 @@ typedef struct {
     ClientInstallError error;
     long long total_bytes;
     long long received_bytes;
+    int tries;
     char version[CLIENT_UPDATE_VERSION_CAP];
 } ClientInstallProgress;
 
@@ -645,7 +647,10 @@ static void ClientInstallStart(void) {
     if (startable) {
         job->working = true;
         job->cancel = false;
-        job->progress = (ClientInstallProgress){.phase = CLIENT_INSTALL_CHECKING};
+        bool trying_again =
+            job->progress.error == CLIENT_INSTALL_ERROR_DOWNLOAD && strcmp(job->progress.version, release.latest) == 0;
+        int earlier_tries = trying_again ? job->progress.tries : 0;
+        job->progress = (ClientInstallProgress){.phase = CLIENT_INSTALL_CHECKING, .tries = earlier_tries + 1};
         StrCopy(job->progress.version, sizeof(job->progress.version), release.latest);
         job->plan = (ClientInstallPlan){0};
         StrCopy(job->plan.root, sizeof(job->plan.root), client_install_site.root);
@@ -671,10 +676,22 @@ static void ClientInstallCancel(void) {
     pthread_mutex_unlock(&client_install.lock);
 }
 
+static bool ClientInstallRetryHelps(const ClientInstallProgress *progress) {
+    return progress->error == CLIENT_INSTALL_ERROR_DOWNLOAD && progress->tries < CLIENT_INSTALL_TRIES_BEFORE_WEBSITE;
+}
+
 static void ClientInstallAcknowledgeFailure(void) {
     pthread_mutex_lock(&client_install.lock);
-    if (client_install.progress.phase == CLIENT_INSTALL_FAILED) client_install.progress.phase = CLIENT_INSTALL_IDLE;
+    if (client_install.progress.phase == CLIENT_INSTALL_FAILED) {
+        client_install.progress.phase = CLIENT_INSTALL_IDLE;
+        if (ClientInstallRetryHelps(&client_install.progress)) client_install.failed[0] = '\0';
+    }
     pthread_mutex_unlock(&client_install.lock);
+}
+
+static void ClientInstallRetry(void) {
+    ClientInstallAcknowledgeFailure();
+    ClientInstallStart();
 }
 
 static bool ClientInstallRestartPending(void) {

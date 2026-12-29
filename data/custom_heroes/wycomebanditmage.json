@@ -1,0 +1,50 @@
+{
+ "id": "UNIT_WYCOMEBANDITMAGE",
+ "based_on": "UNIT_REDIRONMAGE",
+ "character": {
+  "name": "Wycome Bandit Mage",
+  "name_ru": "Викомский бандит-маг",
+  "stars": 1,
+  "groups": [
+   "Apostate",
+   "Human",
+   "Outlaw",
+   "FreeMarches",
+   "Mage"
+  ],
+  "groups_en": [
+   "Apostates",
+   "Humans",
+   "Outlaws",
+   "Free Marches",
+   "Mages"
+  ],
+  "obtainable": false,
+  "original_rarity": "Legendary",
+  "speed": "Slow",
+  "specialties": [
+   "STUN",
+   "ATTACKALL",
+   "HEAL",
+   "POWERDRAIN"
+  ],
+  "ability": {
+   "key": "ABILITY_DAMAGE_ALL_STUN25_ATTACKED_HEALSMALL_ALL",
+   "text": "Attacks all enemies with a 25% chance to stun. Heals all allies a small amount.",
+   "target": "All",
+   "mechanics": [
+    "ATTACK",
+    "STUN",
+    "HEAL_ALLIES"
+   ]
+  },
+  "equipped_rune": "aura_wycome_banditmage",
+  "equipped_rune_text": "<color=green>+30% Health and Power for allies. +50% stun resist for allies. Drains 15% Power from all enemies on enemy death.</color> <color=red>-10% Power to enemies.</color>",
+  "target_weight": "AURA_ELUSIVE",
+  "target_weight_text": "<color=orange>Less likely to be hit.</color>"
+ },
+ "stat_scale": {
+  "power": 0.67,
+  "health": 0.96
+ }
+}

@@ -689,23 +689,77 @@ static void TestUpdateButtonInstallsInTheBackgroundAndRestarts(void) {
     client_install.progress = (ClientInstallProgress){0};
 }
 
-static void TestFailedInstallOffersTheWebsiteInstead(void) {
-    TestSite site = TestSiteCreate();
-    TestUseAsGameData(&site);
-    assert(!ClientInstallHandOver());
-    ClientRelease release = {.latest = TEST_NEW_VERSION};
-    ClientUpdateAdopt(&release, false);
-    assert(ClientInstallOffered());
-
-    ClientInstallStart();
-    ClientInstallProgress progress = TestWaitForTheInstallToSettle();
-    assert(progress.phase == CLIENT_INSTALL_FAILED && progress.error == CLIENT_INSTALL_ERROR_DOWNLOAD);
-    assert(!ClientInstallOffered() && !ClientInstallRestartPending());
-    ClientInstallAcknowledgeFailure();
-    assert(ClientInstallPoll().phase == CLIENT_INSTALL_IDLE && !ClientInstallOffered());
+static void TestForgetInstallAttempts(void) {
+    client_install.progress = (ClientInstallProgress){0};
+    client_install.failed[0] = '\0';
 }
 
-static void TestUpdateOfferNamesTheLatestReleaseOnce(void) {
+static void TestExpectRelease(TestSite *site, const char *version) {
+    TestUseAsGameData(site);
+    assert(!ClientInstallHandOver());
+    ClientRelease release = {0};
+    StrCopy(release.latest, sizeof(release.latest), version);
+    ClientUpdateAdopt(&release, false);
+    assert(ClientInstallOffered());
+}
+
+static void TestDownloadThatKeepsFailingOffersTheWebsite(void) {
+    TestSite site = TestSiteCreate();
+    TestExpectRelease(&site, TEST_NEW_VERSION);
+    ClientInstallStart();
+    for (int try = 1; try <= CLIENT_INSTALL_TRIES_BEFORE_WEBSITE; try++) {
+        ClientInstallProgress progress = TestWaitForTheInstallToSettle();
+        assert(progress.phase == CLIENT_INSTALL_FAILED && progress.error == CLIENT_INSTALL_ERROR_DOWNLOAD);
+        assert(progress.tries == try && !ClientInstallOffered() && !ClientInstallRestartPending());
+        assert(ClientInstallRetryHelps(&progress) == (try < CLIENT_INSTALL_TRIES_BEFORE_WEBSITE));
+        if (try < CLIENT_INSTALL_TRIES_BEFORE_WEBSITE) ClientInstallRetry();
+    }
+    ClientInstallAcknowledgeFailure();
+    assert(ClientInstallPoll().phase == CLIENT_INSTALL_IDLE && !ClientInstallOffered());
+    TestForgetInstallAttempts();
+}
+
+static void TestPuttingOffAFailedDownloadKeepsTheUpdateOnOffer(void) {
+    TestSite site = TestSiteCreate();
+    TestExpectRelease(&site, TEST_NEW_VERSION);
+    ClientInstallStart();
+    assert(TestWaitForTheInstallToSettle().phase == CLIENT_INSTALL_FAILED);
+    ClientInstallAcknowledgeFailure();
+    assert(ClientInstallPoll().phase == CLIENT_INSTALL_IDLE && ClientInstallOffered());
+    TestForgetInstallAttempts();
+}
+
+static void TestTryingAgainInstallsOnceTheConnectionIsBack(void) {
+    TestSite site = TestSiteCreate();
+    TestExpectRelease(&site, TEST_LATER_RELEASE);
+    ClientInstallStart();
+    assert(TestWaitForTheInstallToSettle().phase == CLIENT_INSTALL_FAILED);
+    TestPublishRelease(&site, TEST_LATER_RELEASE, CLIENT_INSTALL_PLATFORM, startable_build, startable_build_count);
+    ClientInstallRetry();
+    ClientInstallProgress progress = TestWaitForTheInstallToSettle();
+    assert(progress.phase == CLIENT_INSTALL_READY && progress.tries == 2);
+    TestForgetInstallAttempts();
+}
+
+static void TestBarFollowsTheDownloadAndStaysFullWhileUnpacking(void) {
+    ClientInstallProgress progress = {.phase = CLIENT_INSTALL_CHECKING};
+    assert(ClientInstallShareDone(&progress) == 0.0f);
+    progress = (ClientInstallProgress){.phase = CLIENT_INSTALL_DOWNLOADING, .total_bytes = 200, .received_bytes = 50};
+    assert(ClientInstallShareDone(&progress) == 0.25f);
+    progress.received_bytes = 300;
+    assert(ClientInstallShareDone(&progress) == 1.0f);
+    progress = (ClientInstallProgress){.phase = CLIENT_INSTALL_UNPACKING};
+    assert(ClientInstallShareDone(&progress) == 1.0f);
+}
+
+static void TestOnlyConnectionTroubleIsWorthRetrying(void) {
+    for (int error = CLIENT_INSTALL_ERROR_NONE; error <= CLIENT_INSTALL_ERROR_CANCELLED; error++) {
+        ClientInstallProgress progress = {.phase = CLIENT_INSTALL_FAILED, .error = error, .tries = 1};
+        assert(ClientInstallRetryHelps(&progress) == (error == CLIENT_INSTALL_ERROR_DOWNLOAD));
+    }
+}
+
+static void TestUpdateOfferHighlightsTheLatestRelease(void) {
     ClientRelease previous = ClientUpdateCurrentRelease();
     ClientRelease release = {.latest = TEST_NEW_VERSION};
     ClientUpdateAdopt(&release, false);
@@ -714,7 +768,9 @@ static void TestUpdateOfferNamesTheLatestReleaseOnce(void) {
     ClientInstallOfferText(&prompt, true, message, sizeof(message));
     assert(
         strcmp(
-            message, "Heroes of Dragon Age " TEST_NEW_VERSION " is out. Update now to get the latest heroes and fixes."
+            message,
+            "Heroes of Dragon Age <color=orange>" TEST_NEW_VERSION
+            "</color> is out. Update now to get the latest heroes and fixes."
         ) == 0
     );
     ClientUpdateAdopt(&previous, false);
@@ -728,7 +784,9 @@ int main(void) {
     );
     assert(mkdtemp(test_base));
 
-    TestUpdateOfferNamesTheLatestReleaseOnce();
+    TestUpdateOfferHighlightsTheLatestRelease();
+    TestOnlyConnectionTroubleIsWorthRetrying();
+    TestBarFollowsTheDownloadAndStaysFullWhileUnpacking();
     TestStandardEd25519SignaturesVerify();
     TestSignaturesAndKeysMustBeWholeHexStrings();
     TestOnlyTaggedReleasesAreInstalled();
@@ -756,7 +814,9 @@ int main(void) {
         TestLaunchHandsOverUntilTheInstalledBuildFailsTwice();
         TestMissingBuildFolderIsForgottenInsteadOfLaunched();
         TestOptOutKeepsTheInstalledAppInCharge();
-        TestFailedInstallOffersTheWebsiteInstead();
+        TestDownloadThatKeepsFailingOffersTheWebsite();
+        TestPuttingOffAFailedDownloadKeepsTheUpdateOnOffer();
+        TestTryingAgainInstallsOnceTheConnectionIsBack();
         TestUpdateButtonInstallsInTheBackgroundAndRestarts();
     }
 

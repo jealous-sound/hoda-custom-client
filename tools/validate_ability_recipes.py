@@ -7,10 +7,13 @@ from pathlib import Path
 import re
 from typing import Any, Iterable
 
+from build_ability_recipes import DEFAULT_CUSTOM_HEROES, ability_rows
+
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "client-additional-data" / "characters.json"
 RECIPES = ROOT / "data" / "ability_recipes.json"
+RECIPE_COUNT = 424
 TARGETS = {"one", "row", "column", "all", "one_ally", "back_row", "any"}
 
 
@@ -94,7 +97,7 @@ catalog = json.loads(CATALOG.read_text())
 root = json.loads(RECIPES.read_text())
 if root.get("version") != 1:
     fail(f"expected version 1, got {root.get('version')!r}")
-rows = catalog["characters"]
+rows = ability_rows(CATALOG, DEFAULT_CUSTOM_HEROES)
 catalog_by_key: dict[str, dict[str, Any]] = {}
 for row in rows:
     catalog_by_key.setdefault(row["ability"]["key"], row)
@@ -102,8 +105,8 @@ recipes = root.get("recipes")
 if not isinstance(recipes, list):
     fail("recipes is not an array")
 by_key = {recipe.get("key"): recipe for recipe in recipes}
-if len(recipes) != 421 or root.get("recipe_count") != 421 or len(by_key) != 421:
-    fail(f"expected 421 unique recipes, got rows={len(recipes)} unique={len(by_key)}")
+if len(recipes) != RECIPE_COUNT or root.get("recipe_count") != RECIPE_COUNT or len(by_key) != RECIPE_COUNT:
+    fail(f"expected {RECIPE_COUNT} unique recipes, got rows={len(recipes)} unique={len(by_key)}")
 if set(by_key) != set(catalog_by_key):
     fail(f"key mismatch missing={sorted(set(catalog_by_key)-set(by_key))} extra={sorted(set(by_key)-set(catalog_by_key))}")
 
@@ -173,13 +176,13 @@ for key, recipe in by_key.items():
                 fail(f"{key}: {field} does not preserve advertised {value}%")
 
     require_field(r"\bdrain(?:s|ed|ing)?\s+(\d+)%\s+power", "drain_pct", hits)
-    require_field(r"(\d+)%\s+chance[^.]{0,35}\bto\s+stun", "stun_pct", hits)
-    require_field(r"with\s+(?:a\s+)?(\d+)%\s+chance[^.]{0,25}\bto\s+stun", "stun_pct", hits)
-    require_field(r"(\d+)%\s+chance[^.]{0,35}\bto\s+slow", "slow_pct", hits)
-    require_field(r"with\s+(?:a\s+)?(\d+)%\s+chance[^.]{0,25}\bto\s+slow", "slow_pct", hits)
+    require_field(r"(\d+)%\s+chance[^.%]{0,35}\bto\s+stun", "stun_pct", hits)
+    require_field(r"with\s+(?:a\s+)?(\d+)%\s+chance[^.%]{0,25}\bto\s+stun", "stun_pct", hits)
+    require_field(r"(\d+)%\s+chance[^.%]{0,35}\bto\s+slow", "slow_pct", hits)
+    require_field(r"with\s+(?:a\s+)?(\d+)%\s+chance[^.%]{0,25}\bto\s+slow", "slow_pct", hits)
     require_field(r"(?:with\s+)?(\d+)%\s+[Ll]evy", "levy_pct", hits)
     require_field(r"[Mm]arks?[^.]{0,90}?\+?(\d+)%\s+(?:bonus\s+)?damage", "mark_pct", hits)
-    require_field(r"(\d+)%\s+chance[^.]{0,35}\bto\s+assassinate", "assassinate_pct", hits)
+    require_field(r"(\d+)%\s+chance[^.%]{0,35}\bto\s+assassinate", "assassinate_pct", hits)
 
 
 def expect_steps(key: str, expected: list[tuple[str, int, int]]) -> None:

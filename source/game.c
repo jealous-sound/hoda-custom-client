@@ -25,7 +25,6 @@ typedef enum {
 #define GAME_TUTORIAL_INTRO_MAP "TUTORIAL_INTRO"
 #define GAME_TUTORIAL_SEED_ATTEMPTS 1024
 #define GAME_TUTORIAL_UNIT_MARKER_SIZE 80.0f
-#define GAME_TUTORIAL_UNIT_HEAD_LIFT 1.6f
 
 #define GAME_TUTORIAL_CAMPAIGN_MAPS 2
 #define GAME_PVP_KIND_REVENGE "revenge"
@@ -90,6 +89,7 @@ typedef struct {
     HomeUI home_ui;
     HomeBackground scene;
     HeroesBackground heroes_scene;
+    SquadFactionBonus faction_bonus;
     Battle battle;
     BattleUi battle_ui;
     BattlePlay battle_play;
@@ -122,6 +122,9 @@ typedef struct {
     bool restart_requested;
     bool quit_requested;
     bool update_buttons_ready;
+    Texture2D update_picture;
+    Texture2D update_bar_track;
+    Texture2D update_bar_fill;
     Button update_quit;
     Button update_download;
 
@@ -168,10 +171,12 @@ typedef struct {
     bool battle_results_queued;
     float battle_loot_wait;
     bool battle_end_announced;
+    bool map_fx_shown;
     bool battle_back_continue;
     GameNotice notice;
 
     Tutorial tutorial;
+    float tutorial_aura_wait;
     bool tutorial_init_signal;
     bool battle_is_intro;
     Player intro_player;
@@ -1270,15 +1275,20 @@ static Rectangle GameTutorialMarker(Vector3 world, Camera3D camera) {
     return (Rectangle){at.x / scale - size * 0.5f, at.y / scale - size * 0.5f, size, size};
 }
 
-static void GamePublishBattleUnitAnchors(const Game *g) {
-    for (int side = 0; side < 2; side++) {
-        TutorialAnchor first = side == 0 ? TUTORIAL_ANCHOR_PLAYER_UNIT_0 : TUTORIAL_ANCHOR_ENEMY_UNIT_0;
+static void GamePlayTutorialUnitAuras(Game *g, const TutorialFrame *frame, float dt) {
+    bool marked = false;
+    g->tutorial_aura_wait -= dt;
+    for (int side = 0; side < 2; side++)
         for (int slot = 0; slot < SQUAD_SLOT_COUNT; slot++) {
-            const BattleSpot *spot = BpSpot(side, slot);
-            Vector3 head = {spot->x, BattleFeetY(1.0f) + GAME_TUTORIAL_UNIT_HEAD_LIFT, spot->z};
-            TutorialAnchorSet(first + slot, GameTutorialMarker(head, g->battle.cam));
+            if (!TutorialMarksUnit(&g->tutorial, frame, side == 1, slot)) continue;
+            marked = true;
+            if (g->tutorial_aura_wait <= 0.0f)
+                BattleFxUnitColorAura(&g->battle, BATTLE_FX[BATTLE_FX_RUNE_AURA], side, slot, WHITE);
         }
-    }
+    if (!marked)
+        g->tutorial_aura_wait = 0.0f;
+    else if (g->tutorial_aura_wait <= 0.0f)
+        g->tutorial_aura_wait = TUTORIAL_UNIT_AURA_INTERVAL;
 }
 
 static int GameTutorialDragTargetSlot(const Player *p) {
@@ -1353,7 +1363,7 @@ static void GameDrawTutorial(Game *g, float dt) {
         .squad = GameBattlePlayer(g),
         .enemy = g->screen == SCREEN_BATTLE ? &g->battle.enemy_roster : NULL,
     };
-    if (g->screen == SCREEN_BATTLE && TutorialRunning()) GamePublishBattleUnitAnchors(g);
+    if (g->screen == SCREEN_BATTLE && g->battle_play.state != BP_OFF) GamePlayTutorialUnitAuras(g, &frame, dt);
     UiFrameBegin();
     TutorialDraw(&g->tutorial, &g->player, &frame, dt);
     UiFrameEnd();
@@ -1446,6 +1456,9 @@ static void GameDrawClientUpdate(Game *g) {
     if (!ClientUpdateOnlineRefused()) return;
     if (!g->update_buttons_ready) {
         g->update_buttons_ready = true;
+        g->update_picture = LoadingScreenTexture(CLIENT_INSTALL_PICTURE);
+        g->update_bar_track = LoadingScreenTexture(CLIENT_INSTALL_BAR_TRACK);
+        g->update_bar_fill = LoadingScreenTexture(CLIENT_INSTALL_BAR_FILL);
         g->update_quit = ButtonLoadText(
             GUI_BTN_GREY, GUI_BTN_GREY_ON, LocGet("HODA_UPDATE_QUIT"), GuiFont(FNT_COOL), (Vector2){0.5f, 0.5f}, 0.34f
         );
@@ -1460,7 +1473,10 @@ static void GameDrawClientUpdate(Game *g) {
     }
     ClientInstallPrompt prompt = {
         .frame = GuiTex(GUI_STORE_OVERLAY),
-        .title_font = GuiFont(FNT_COOL),
+        .picture = g->update_picture,
+        .loader = GuiTex(GUI_LOADING_RING),
+        .bar_track = g->update_bar_track,
+        .bar_fill = g->update_bar_fill,
         .body_font = GuiFont(FNT_MENU),
         .title = LocGet("HODA_UPDATE_REQUIRED_TITLE"),
         .occasion = CLIENT_INSTALL_OCCASION_REQUIRED,
@@ -1632,14 +1648,14 @@ bool GameInitialize(Game *g) {
 
     HudInitialize(&g->hud);
     HomeUIInitialize(&g->home_ui);
-    LoadingScreenPresent();
+    LoadingScreenAdvance(STARTUP_HOME_INTERFACE);
     SeasonLoad(SEASONS_PATH, ServerNow());
     HomeBackgroundInitialize(&g->scene, HOD_CACHE "meshes", HOD_CACHE "char_pack", &g->player);
-    LoadingScreenPresent();
+    LoadingScreenAdvance(STARTUP_HOME_SCENE);
     HeroesBackgroundInitialize(&g->heroes_scene, HOD_CACHE "meshes", HOD_CACHE "char_pack", &g->player);
-    LoadingScreenPresent();
+    LoadingScreenAdvance(STARTUP_HEROES_SCENE);
     BattleInitialize(&g->battle);
-    LoadingScreenPresent();
+    LoadingScreenAdvance(STARTUP_BATTLE);
     BattleUiInitialize(&g->battle_ui);
     memset(&g->battle_play, 0, sizeof(g->battle_play));
     MusicPlayerInitialize(&g->music);
@@ -1651,7 +1667,9 @@ bool GameInitialize(Game *g) {
     RuneGrantStarterSet(&g->player.runes, RuneNow());
     StoreInitialize(&g->store, "data/store_packs.json", HOD_CACHE "characters.json");
     QuestsInitialize(&g->quests);
+    LoadingScreenAdvance(STARTUP_STORE);
     CampaignInitialize(&g->map, "data/campaign_maps.json");
+    LoadingScreenAdvance(STARTUP_MAPS);
     MissionsInitialize(&g->missions);
     PvpHubInitialize(&g->pvp_hub);
     ExpeditionsInitialize(&g->expeditions);
@@ -1665,7 +1683,10 @@ bool GameInitialize(Game *g) {
     MissionsSync(&g->player, &g->map);
     CampaignProgressSync(&g->map, &g->player.campaign_progress);
     NexusInitialize(&g->nexus, "data/nexus_maps.json");
+    g->map.effects = &g->battle;
+    g->nexus.effects = &g->battle;
     NewsInitialize(&g->news, &g->nexus, "data/news_feed.json");
+    NewsDescribeEvents(&g->news, &g->nexus, &g->quests);
     NexusRecapInitialize(&g->nexus_recap);
     EnergyDialogInitialize(&g->energy_dialog);
     StaminaDialogInitialize(&g->stamina_dialog);
@@ -1987,9 +2008,36 @@ static void GameStopUnseenWispLoops(Game *g) {
     g->wisp_frame++;
 }
 
+static void GameKeepMapFxOnMaps(Game *g) {
+    bool on_map = g->screen == SCREEN_MAP || g->screen == SCREEN_NEXUS;
+    if (on_map != g->map_fx_shown) BattleFxClear(&g->battle);
+    g->map_fx_shown = on_map;
+}
+
 static void GameDrawSceneFx(Game *g, Camera3D camera, float dt) {
     GameEmitWispFx(g);
     BattleFxPlayOnCamera(&g->battle, camera, dt);
+}
+
+static void GameClearSquadBonuses(Game *g) {
+    HeroesBackgroundClearRowBonus(&g->heroes_scene);
+    SquadFactionBonusClear(&g->faction_bonus);
+}
+
+static void GameStartFactionBonus(Game *g) {
+    SquadFactionBonusClear(&g->faction_bonus);
+    if (!HeroesBackgroundTakePlacement(&g->heroes_scene)) return;
+    bool row_bonus_first = g->heroes_scene.row_bonus_effect != HFX_NONE;
+    SquadFactionBonusStart(&g->faction_bonus, &g->player, row_bonus_first ? HERO_ROW_BONUS_DISPLAY_TIME : 0.0f);
+}
+
+static void GameUpdateFactionBonus(Game *g, float dt) {
+    unsigned faction = g->faction_bonus.faction;
+    int slot = SquadFactionBonusUpdate(&g->faction_bonus, dt);
+    if (slot < 0) return;
+    Vector3 root = HeroesBackgroundSlotPosition(slot);
+    root.y = HERO_PLAYER_POS_Y;
+    BattleFxBurst(&g->battle, BpFactionFx(faction), root);
 }
 
 static void GameOpenConsume(Game *g) {
@@ -2393,6 +2441,7 @@ void GameDraw(Game *g) {
     if (g->player.roster_count != g->player.gallery.synced_roster_count) PlayerGallerySync(&g->player);
 
     ClearBackground(RAYWHITE);
+    GameKeepMapFxOnMaps(g);
 
     bool resource_modal = GameResourceDialogOpen(g);
     UiSetInputBlocked(resource_modal);
@@ -2513,6 +2562,7 @@ void GameDraw(Game *g) {
         case SCREEN_HEROES: {
             HeroesBackgroundUpdate(&g->heroes_scene, dt);
             HeroesBackgroundDraw(&g->heroes_scene);
+            GameUpdateFactionBonus(g, dt);
             GameDrawSceneFx(g, g->heroes_scene.cam, dt);
 
             UiFrameBegin();
@@ -2524,9 +2574,9 @@ void GameDraw(Game *g) {
             HeroesButton heroes_action = HeroesDraw(&g->heroes, &g->player);
             bool squad_tab_changed = g->player.current_squad != prev_squad;
             bool leaving_for_battle = heroes_action == HEROES_QUEST || heroes_action == HEROES_PVP;
-            if (squad_tab_changed || g->screen != SCREEN_HEROES || leaving_for_battle)
-                HeroesBackgroundClearRowBonus(&g->heroes_scene);
+            if (squad_tab_changed || g->screen != SCREEN_HEROES || leaving_for_battle) GameClearSquadBonuses(g);
             HeroesBackgroundDrawRowBonus(&g->heroes_scene);
+            SquadFactionBonusDraw(&g->faction_bonus);
             if (gallery_modal) GameDrawGalleryPopup(g, resource_modal);
             UiFrameEnd();
 
@@ -2573,6 +2623,7 @@ void GameDraw(Game *g) {
                     int dragged = HeroesBackgroundDragRosterIndex(&g->heroes_scene);
                     bool from_board = HeroesBackgroundDragFromBoard(&g->heroes_scene);
                     squad_changed = HeroesBackgroundDragDrop(&g->heroes_scene, &g->player, over_tray);
+                    if (squad_changed) GameStartFactionBonus(g);
                     if (squad_changed && !from_board) GameRaiseSquadAddition(g, dragged);
                     g->heroes.drag_icon = -1;
                 }
@@ -3128,7 +3179,7 @@ void GameDraw(Game *g) {
     }
     GameHandleHudAction(g, popup_hud_action);
     if (previous_screen == SCREEN_HEROES && g->screen != SCREEN_HEROES && g->screen != SCREEN_RUNES)
-        HeroesBackgroundClearRowBonus(&g->heroes_scene);
+        GameClearSquadBonuses(g);
     if (previous_screen == SCREEN_FORTIFY && g->screen != SCREEN_FORTIFY) {
         FortifyPortraitsUnload(&g->fortify);
         HomeBackgroundMarkSquadStale(&g->scene);
@@ -3163,6 +3214,9 @@ void GameDraw(Game *g) {
 
 void GameDestroy(Game *g) {
     LevelPacePromptClose(&g->level_pace_prompt);
+    if (g->update_picture.id) UnloadTexture(g->update_picture);
+    if (g->update_bar_track.id) UnloadTexture(g->update_bar_track);
+    if (g->update_bar_fill.id) UnloadTexture(g->update_bar_fill);
     if (g->battle_is_intro) PlayerUnloadRoster(&g->intro_player);
     ConsumeCatalogUnload();
     FortifyDestroy(&g->fortify);
