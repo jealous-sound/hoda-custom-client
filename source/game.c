@@ -25,7 +25,6 @@ typedef enum {
 #define GAME_TUTORIAL_INTRO_MAP "TUTORIAL_INTRO"
 #define GAME_TUTORIAL_SEED_ATTEMPTS 1024
 #define GAME_TUTORIAL_UNIT_MARKER_SIZE 80.0f
-#define GAME_TUTORIAL_UNIT_HEAD_LIFT 1.6f
 
 #define GAME_TUTORIAL_CAMPAIGN_MAPS 2
 #define GAME_PVP_KIND_REVENGE "revenge"
@@ -155,6 +154,7 @@ typedef struct {
     GameNotice notice;
 
     Tutorial tutorial;
+    float tutorial_aura_wait;
     bool tutorial_init_signal;
     bool battle_is_intro;
     Player intro_player;
@@ -1252,15 +1252,20 @@ static Rectangle GameTutorialMarker(Vector3 world, Camera3D camera) {
     return (Rectangle){at.x / scale - size * 0.5f, at.y / scale - size * 0.5f, size, size};
 }
 
-static void GamePublishBattleUnitAnchors(const Game *g) {
-    for (int side = 0; side < 2; side++) {
-        TutorialAnchor first = side == 0 ? TUTORIAL_ANCHOR_PLAYER_UNIT_0 : TUTORIAL_ANCHOR_ENEMY_UNIT_0;
+static void GamePlayTutorialUnitAuras(Game *g, const TutorialFrame *frame, float dt) {
+    bool marked = false;
+    g->tutorial_aura_wait -= dt;
+    for (int side = 0; side < 2; side++)
         for (int slot = 0; slot < SQUAD_SLOT_COUNT; slot++) {
-            const BattleSpot *spot = BpSpot(side, slot);
-            Vector3 head = {spot->x, BattleFeetY(1.0f) + GAME_TUTORIAL_UNIT_HEAD_LIFT, spot->z};
-            TutorialAnchorSet(first + slot, GameTutorialMarker(head, g->battle.cam));
+            if (!TutorialMarksUnit(&g->tutorial, frame, side == 1, slot)) continue;
+            marked = true;
+            if (g->tutorial_aura_wait <= 0.0f)
+                BattleFxUnitColorAura(&g->battle, BATTLE_FX[BATTLE_FX_RUNE_AURA], side, slot, WHITE);
         }
-    }
+    if (!marked)
+        g->tutorial_aura_wait = 0.0f;
+    else if (g->tutorial_aura_wait <= 0.0f)
+        g->tutorial_aura_wait = TUTORIAL_UNIT_AURA_INTERVAL;
 }
 
 static int GameTutorialDragTargetSlot(const Player *p) {
@@ -1335,7 +1340,7 @@ static void GameDrawTutorial(Game *g, float dt) {
         .squad = GameBattlePlayer(g),
         .enemy = g->screen == SCREEN_BATTLE ? &g->battle.enemy_roster : NULL,
     };
-    if (g->screen == SCREEN_BATTLE && TutorialRunning()) GamePublishBattleUnitAnchors(g);
+    if (g->screen == SCREEN_BATTLE && g->battle_play.state != BP_OFF) GamePlayTutorialUnitAuras(g, &frame, dt);
     UiFrameBegin();
     TutorialDraw(&g->tutorial, &g->player, &frame, dt);
     UiFrameEnd();

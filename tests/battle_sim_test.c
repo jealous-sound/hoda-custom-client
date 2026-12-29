@@ -11914,6 +11914,57 @@ static void TestTutorialResumesAtTheSavedRestorePoint(void) {
     assert(TutorialCurrent(&t)->step == 0.2f);
 }
 
+static bool TutorialStepKeepsGuide(Tutorial *t, float step) {
+    TutorialStepAt(t, step);
+    return TutorialKeepsGuide(&t->steps[t->funnel][t->index - 1], TutorialCurrent(t));
+}
+
+static void TestTutorialGuideStaysBetweenLikeSteps(void) {
+    static Tutorial t;
+    TutorialLoad(&t);
+    float stays[] = {0.5f, 0.6f, 6.2f, 6.4f, 12.5f, 19.5f, 22.0f};
+    float arrives[] = {0.4f, 1.0f, 3.5f, 6.0f, 8.0f, 12.0f, 15.25f, 24.0f};
+    for (int i = 0; i < (int)(sizeof(stays) / sizeof(stays[0])); i++) assert(TutorialStepKeepsGuide(&t, stays[i]));
+    for (int i = 0; i < (int)(sizeof(arrives) / sizeof(arrives[0])); i++)
+        assert(!TutorialStepKeepsGuide(&t, arrives[i]));
+}
+
+static void TestTutorialWaitsForTheGuideToArrive(void) {
+    static Tutorial t;
+    TutorialLoad(&t);
+    const TutorialStep *spoken = TutorialStepAt(&t, 3.5f);
+    assert(TutorialIntroDuration(&t, spoken) == 1.25f);
+    t.guide_kept = true;
+    assert(TutorialIntroDuration(&t, spoken) == 0.0f);
+    assert(TutorialIntroDuration(&t, TutorialStepAt(&t, 11.75f)) == 0.0f);
+    t.guide_kept = false;
+    t.visible_time = 0.5f;
+    assert(TutorialSpeechOpacity(&t) == 0.0f && !TutorialTextShown(&t));
+    t.visible_time = 1.0f;
+    assert(TutorialSpeechOpacity(&t) == 1.0f && TutorialTextShown(&t));
+}
+
+static bool TutorialNear(float value, float expected) {
+    return fabsf(value - expected) < 0.001f;
+}
+
+static void TestTutorialHighlightMotion(void) {
+    assert(TutorialNear(TutorialGlowOpacity(0.0f), 0.25f));
+    assert(TutorialNear(TutorialGlowOpacity(0.75f), 0.7f));
+    assert(TutorialNear(TutorialGlowOpacity(1.5f), 0.25f));
+    assert(TutorialNear(TutorialArrowOpacity(0.0f), 0.5f));
+    assert(TutorialNear(TutorialArrowOpacity(PI / 6.0f), 1.0f));
+    assert(TutorialNear(TutorialDragProgress(0.0f), 0.0f));
+    assert(TutorialNear(TutorialDragProgress(PI / 3.0f), 0.5f));
+    assert(TutorialDragProgress(2.09f) > 0.99f);
+    Tutorial t = {.dim_kept = true};
+    assert(TutorialNear(TutorialDimOpacity(&t), 0.7f));
+    t.dim_kept = false;
+    assert(TutorialNear(TutorialDimOpacity(&t), 0.0f));
+    t.visible_time = 3.0f;
+    assert(TutorialNear(TutorialDimOpacity(&t), 0.7f));
+}
+
 static void TestTutorialPackRewardsResolve(void) {
     static Tutorial t;
     TutorialLoad(&t);
@@ -15041,6 +15092,9 @@ int main(void) {
     TestTutorialScriptCoversBothFunnels();
     TestTutorialScriptsTheTwoLostBattles();
     TestTutorialResumesAtTheSavedRestorePoint();
+    TestTutorialGuideStaysBetweenLikeSteps();
+    TestTutorialWaitsForTheGuideToArrive();
+    TestTutorialHighlightMotion();
     TestTutorialPackRewardsResolve();
     TestPlayerNameFollowsTheOriginalRule();
     TestProgressionKeepsNameAndTutorialState();

@@ -1302,6 +1302,7 @@ static bool DebugPrepareTutorial(Game *game, DebugShot *shot) {
     if (screen && !strcmp(screen, "map")) game->screen = SCREEN_MAP;
     if (screen && !strcmp(screen, "heroes")) game->screen = SCREEN_HEROES;
     if (screen && !strcmp(screen, "store")) GameOpenStore(game, SCREEN_HOME);
+    if (screen && !strcmp(screen, "consume")) GameOpenConsume(game);
     bool fight = screen && !strcmp(screen, "fight");
     if (fight || (screen && !strcmp(screen, "battle"))) {
         game->battle_map_index = EnvInt("HOD_MAP", 1) - 1;
