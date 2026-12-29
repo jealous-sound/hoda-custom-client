@@ -490,6 +490,10 @@ typedef enum {
     SND_RUNE_PICKUP,
     SND_RUNE_PLACE,
     SND_RUNE_ACTIVATE,
+    SND_GEAR_EQUIP,
+    SND_GEAR_SELL,
+    SND_GEAR_SLOT_UNLOCK,
+    SND_GEAR_ASCEND,
     SND_STORE_ERROR,
     SND_PACK_COMMON,
     SND_PACK_UNCOMMON,
@@ -514,10 +518,6 @@ typedef enum {
     SND_COIN_BURST_4,
     SND_COIN_BURST_5,
     SND_COIN_BURST_6,
-    SND_GEAR_EQUIP,
-    SND_GEAR_SELL,
-    SND_GEAR_SLOT_UNLOCK,
-    SND_GEAR_ASCEND,
     SND_COUNT
 } SoundId;
 
@@ -1238,6 +1238,10 @@ static const char *const sound_paths[SND_COUNT] = {
     [SND_RUNE_PICKUP] = CACHE_RESOURCE("gui_rune_pickup"),
     [SND_RUNE_PLACE] = CACHE_RESOURCE("gui_rune_place"),
     [SND_RUNE_ACTIVATE] = CACHE_RESOURCE("gui_rune_activate"),
+    [SND_GEAR_EQUIP] = SOUND_5X_DIR "fx_cloth_rustle.wav",
+    [SND_GEAR_SELL] = SOUND_5X_DIR "gui_sell_gear.wav",
+    [SND_GEAR_SLOT_UNLOCK] = SOUND_5X_DIR "gui_fx_unlock_tome_slot.wav",
+    [SND_GEAR_ASCEND] = SOUND_5X_DIR "gui_tome_use_ascend_shorter.wav",
     [SND_STORE_ERROR] = CACHE_RESOURCE("gui_error"),
     [SND_PACK_COMMON] = CACHE_RESOURCE("gui_levelup_1"),
     [SND_PACK_UNCOMMON] = CACHE_RESOURCE("gui_levelup_2"),
@@ -1262,10 +1266,6 @@ static const char *const sound_paths[SND_COUNT] = {
     [SND_COIN_BURST_4] = CACHE_RESOURCE("gui_add_gold4"),
     [SND_COIN_BURST_5] = CACHE_RESOURCE("gui_add_gold5"),
     [SND_COIN_BURST_6] = CACHE_RESOURCE("gui_add_gold6"),
-    [SND_GEAR_EQUIP] = SOUND_5X_DIR "fx_cloth_rustle.wav",
-    [SND_GEAR_SELL] = SOUND_5X_DIR "gui_sell_gear.wav",
-    [SND_GEAR_SLOT_UNLOCK] = SOUND_5X_DIR "gui_fx_unlock_tome_slot.wav",
-    [SND_GEAR_ASCEND] = SOUND_5X_DIR "gui_tome_use_ascend_shorter.wav",
 };
 
 static Texture2D gui_tex[GUI_COUNT];
