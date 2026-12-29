@@ -36,6 +36,9 @@ typedef struct {
 #define DEBUG_PVP_PLAYER_TROPHY_SWING 31
 #define DEBUG_BFX_DEFAULT_AGE 30
 #define DEBUG_PACK_FUNDS 999999
+static const char *const DEBUG_FACTION_SQUAD[SQUAD_FACTION_HEROES] = {
+    "UNIT_CARTATHUG", "UNIT_STEN", "UNIT_MORRIGAN", "UNIT_THEARISHOK"
+};
 #define DEBUG_STAR_HERO "UNIT_DESIREDEMON"
 #define DEBUG_STAR_RANK 7
 #define DEBUG_REVEAL_STEPS_PER_SECOND 60.0f
@@ -1072,6 +1075,20 @@ static int DebugAddStarHero(Game *game, const char *id, int rank) {
     ch->xp = ConsumeHeroLevelXp(ch, ch->level);
     ConsumeNormalizeCharacter(ch);
     return index;
+}
+
+static void DebugPrepareFactionBonus(Game *game, DebugShot *shot) {
+    if (!DebugShotIs(shot, "heroes_faction_bonus") || shot->flow_started) return;
+    shot->flow_started = true;
+    Player *player = &game->player;
+    for (int slot = 0; slot < SQUAD_FACTION_HEROES; slot++) {
+        int index = -1;
+        DebugConsumeDefinition(game, DEBUG_FACTION_SQUAD[slot], &index);
+        PlayerSquadPlace(player, player->current_squad, slot, index);
+    }
+    HeroesSyncRoster(&game->heroes, player);
+    HeroesBackgroundReloadSquad(&game->heroes_scene, player);
+    SquadFactionBonusStart(&game->faction_bonus, player, 0.0f);
 }
 
 static void DebugPrepareHeroStars(Game *game, DebugShot *shot) {
@@ -2141,6 +2158,7 @@ static void DebugShotPrepare(Game *game, DebugShot *shot) {
     DebugPrepareFortify(game, shot);
     DebugPrepareGear(game, shot);
     DebugPrepareGallery(game, shot);
+    DebugPrepareFactionBonus(game, shot);
     DebugPrepareHeroStars(game, shot);
     DebugPrepareRosterMenu(game, shot);
     DebugSeedGoals(game, shot);
