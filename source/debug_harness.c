@@ -36,6 +36,9 @@ typedef struct {
 #define DEBUG_PVP_PLAYER_TROPHY_SWING 31
 #define DEBUG_BFX_DEFAULT_AGE 30
 #define DEBUG_PACK_FUNDS 999999
+static const char *const DEBUG_FACTION_SQUAD[SQUAD_FACTION_HEROES] = {
+    "UNIT_CARTATHUG", "UNIT_STEN", "UNIT_MORRIGAN", "UNIT_THEARISHOK"
+};
 #define DEBUG_STAR_HERO "UNIT_DESIREDEMON"
 #define DEBUG_STAR_RANK 7
 #define DEBUG_REVEAL_STEPS_PER_SECOND 60.0f
@@ -386,6 +389,7 @@ static void DebugPrepareNexus(Game *game, DebugShot *shot) {
         game->player.potions = EnvInt("HOD_NEXUS_POTIONS_HELD", game->player.potions);
     }
     NexusEnterMap(&game->nexus, &game->player, event, difficulty);
+    if (EnvFlag("HOD_NODE_WON") && step > 1) NexusBeginProgressionAnimation(&game->nexus, step - 1, step);
     if (EnvFlag("HOD_NEXUS_QUIT")) game->nexus.dialog = NEXUS_DIALOG_QUIT;
     if (EnvFlag("HOD_NEXUS_DIALOG")) game->nexus.dialog = (NexusDialog)EnvInt("HOD_NEXUS_DIALOG", 0);
     shot->flow_started = true;
@@ -435,6 +439,14 @@ static void DebugPrepareCampaignMap(Game *game, DebugShot *shot) {
     int selected = Clamp(EnvInt("HOD_NODE", 1) - 1, 0, game->map.maps[map_index].node_count - 1);
     for (int node = 0; node < selected; node++) game->player.campaign_progress.node_completions[map_index][node] = 1;
     CampaignSelectMap(&game->map, &game->player.campaign_progress, map_index);
+    int wins = EnvInt("HOD_NODE_WINS", 0);
+    if (wins > 0) {
+        game->player.campaign_progress.node_completions[map_index][selected] = wins;
+        game->map.selected_node = selected;
+        game->map.scroll_map = map_index;
+    }
+    if (EnvFlag("HOD_NODE_WON") && selected > 0)
+        CampaignBeginProgressionAnimation(&game->map, map_index, selected - 1, map_index, selected);
     shot->flow_started = true;
 }
 
@@ -1063,6 +1075,20 @@ static int DebugAddStarHero(Game *game, const char *id, int rank) {
     ch->xp = ConsumeHeroLevelXp(ch, ch->level);
     ConsumeNormalizeCharacter(ch);
     return index;
+}
+
+static void DebugPrepareFactionBonus(Game *game, DebugShot *shot) {
+    if (!DebugShotIs(shot, "heroes_faction_bonus") || shot->flow_started) return;
+    shot->flow_started = true;
+    Player *player = &game->player;
+    for (int slot = 0; slot < SQUAD_FACTION_HEROES; slot++) {
+        int index = -1;
+        DebugConsumeDefinition(game, DEBUG_FACTION_SQUAD[slot], &index);
+        PlayerSquadPlace(player, player->current_squad, slot, index);
+    }
+    HeroesSyncRoster(&game->heroes, player);
+    HeroesBackgroundReloadSquad(&game->heroes_scene, player);
+    SquadFactionBonusStart(&game->faction_bonus, player, 0.0f);
 }
 
 static void DebugPrepareHeroStars(Game *game, DebugShot *shot) {
@@ -2132,6 +2158,7 @@ static void DebugShotPrepare(Game *game, DebugShot *shot) {
     DebugPrepareFortify(game, shot);
     DebugPrepareGear(game, shot);
     DebugPrepareGallery(game, shot);
+    DebugPrepareFactionBonus(game, shot);
     DebugPrepareHeroStars(game, shot);
     DebugPrepareRosterMenu(game, shot);
     DebugSeedGoals(game, shot);

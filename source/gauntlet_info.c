@@ -79,6 +79,11 @@ static Color GauntletInfoPrizeName(char *out, size_t size, const GauntletMap *ma
         case PVP_PRIZE_TOME:
             StrCopy(out, size, LocGet("HODA_TOME_POPUP_TITLE"));
             return GearRarityColor(RARITY_MYTHIC);
+        case PVP_PRIZE_RUNE: {
+            const RuneDef *def = RuneDefAt(prize->index);
+            StrCopy(out, size, LocGet(def->name_key));
+            return GearRarityColor(def->rarity);
+        }
         case PVP_PRIZE_VOUCHER:
             break;
     }
@@ -98,6 +103,13 @@ static void GauntletInfoAppendReward(char *text, size_t size, int step, const ch
     GauntletInfoAppend(text, size, line);
 }
 
+static void GauntletInfoAppendAmount(char *text, size_t size, int step, const char *key, int amount) {
+    if (amount <= 0) return;
+    char reward[GAUNTLET_INFO_LINE_CAPACITY];
+    LocFormatInt(reward, sizeof(reward), key, amount);
+    GauntletInfoAppendReward(text, size, step, reward);
+}
+
 static void GauntletInfoAppendPrize(char *text, size_t size, const GauntletMap *map, int step, const PvpPrize *prize) {
     char name[GAUNTLET_INFO_LINE_CAPACITY / 2], reward[GAUNTLET_INFO_LINE_CAPACITY];
     Color color = GauntletInfoPrizeName(name, sizeof(name), map, prize);
@@ -107,16 +119,13 @@ static void GauntletInfoAppendPrize(char *text, size_t size, const GauntletMap *
 }
 
 void GauntletInfoText(char *text, size_t size, const GauntletMap *map) {
-    LocFormatInt(text, size, map->info_key, map->node_count);
+    StrCopy(text, size, LocGet(map->info_key));
     GauntletInfoAppend(text, size, "");
     GauntletInfoAppend(text, size, LocGet("HODA_GAUNTLET_MILESTONES"));
     for (int step = 1; step <= map->node_count; step++) {
         const PvpReward *reward = &GauntletNodeAt(map, step)->first_clear;
-        if (reward->gold > 0) {
-            char gold[GAUNTLET_INFO_LINE_CAPACITY];
-            LocFormatInt(gold, sizeof(gold), "HODA_GAUNTLET_GOLD", reward->gold);
-            GauntletInfoAppendReward(text, size, step, gold);
-        }
+        GauntletInfoAppendAmount(text, size, step, "HODA_GAUNTLET_GOLD", reward->gold);
+        GauntletInfoAppendAmount(text, size, step, "HODA_GAUNTLET_GEMS", reward->gems);
         for (int i = 0; i < reward->prize_count; i++)
             GauntletInfoAppendPrize(text, size, map, step, &reward->prizes[i]);
     }

@@ -12,7 +12,11 @@ from pathlib import Path
 from typing import Any
 
 from build_unit_vfx import (
+    EFFECTS_NAMED_AFTER_HERO,
+    EXPORTED_JAW_MUZZLES,
     MODEL_OVERRIDES,
+    RELATIVE_DONORS,
+    RELATIVE_REASONS,
     SEMANTIC_FAMILY_DONORS,
     TIERS,
     WIRE_FIELDS,
@@ -41,11 +45,17 @@ PROVENANCE = {
     "model_override",
     "family_fallback",
     "noncombat_fallback",
+    "effect_name_match",
+    "model_match",
+    "body_match",
 }
 EXPECTED_RESOLUTION = {
-    "family_fallback": 580,
+    "body_match": 76,
+    "effect_name_match": 152,
+    "family_fallback": 360,
+    "model_match": 20,
     "model_override": 12,
-    "noncombat_fallback": 52,
+    "noncombat_fallback": 24,
     "serialized_exact": 2054,
     "tier_fallback": 6,
 }
@@ -186,7 +196,12 @@ def reference_wire_hash(manifest: dict[str, Any]) -> str:
     rows: list[list[Any]] = []
     for unit_id, character in sorted(manifest.items()):
         for tier, wire in sorted(character["tiers"].items()):
-            if wire["provenance"] in {"family_fallback", "noncombat_fallback"}:
+            if wire["provenance"] in {
+                "family_fallback",
+                "noncombat_fallback",
+                "effect_name_match",
+                *RELATIVE_REASONS,
+            }:
                 continue
             rows.append([unit_id, tier, *[wire[field] for field in WIRE_FIELDS]])
     payload = json.dumps(rows, ensure_ascii=False, separators=(",", ":")).encode()
@@ -261,7 +276,7 @@ def validate(
                 fail(f"{label}: family disagrees with project model")
             if not isinstance(source, str):
                 fail(f"{label}: source prefab must be a string")
-            if provenance != "noncombat_fallback" and "cab-" + source not in cab_index:
+            if provenance not in {"noncombat_fallback", "effect_name_match"} and "cab-" + source not in cab_index:
                 fail(f"{label}: source prefab has no local CAB: {source!r}")
 
             if provenance == "serialized_exact":
@@ -283,6 +298,21 @@ def validate(
                     fail(f"{label}: invalid renamed-model override")
                 if not wire.get("reason"):
                     fail(f"{label}: model override has no reason")
+            elif provenance == "effect_name_match":
+                if source != wanted or source_tier != tier or wire.get("source_unit") is not None:
+                    fail(f"{label}: an effect named after the hero has no donor")
+                if wire["ability"] != EFFECTS_NAMED_AFTER_HERO.get(unit_id) or not wire.get("reason"):
+                    fail(f"{label}: ability is not the effect named after this hero")
+                if (unit_id in EXPORTED_JAW_MUZZLES) != ("muzzle_anchor" in wire):
+                    fail(f"{label}: a breath needs the jaw muzzle of its exported prefab")
+            elif provenance in RELATIVE_REASONS:
+                source_unit = wire.get("source_unit")
+                if RELATIVE_DONORS.get(unit_id) != (provenance, source_unit) or source_tier not in TIERS:
+                    fail(f"{label}: this hero does not take its effect from {source_unit!r}")
+                if source != prefab_key(requested_prefab(references[source_unit], source_tier)):
+                    fail(f"{label}: source prefab does not belong to {source_unit!r}")
+                if wire.get("reason") != RELATIVE_REASONS[provenance]:
+                    fail(f"{label}: the reason does not say how the donor is related")
             else:
                 if provenance == "noncombat_fallback":
                     if not expected_noncombat:
@@ -373,8 +403,14 @@ def validate(
             "vfx_ogresmash_pre",
         ),
         "UNIT_GREYWARDENBANNER": (
-            "noncombat_fallback",
+            "effect_name_match",
             "creature:banner",
+            None,
+            "fx_banner_pre",
+        ),
+        "UNIT_MOTHERGISELLE": (
+            "noncombat_fallback",
+            "humanoid:hf:nc",
             None,
             "fx_null_pre",
         ),

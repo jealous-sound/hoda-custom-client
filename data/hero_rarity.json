@@ -686,6 +686,14 @@
   {"id": "UNIT_CINDERHOOF", "rarity": "Legendary", "reason": "Custom hero: one of the four legendary cows of the Secret Cow Level."},
   {"id": "UNIT_FADEBORNHEIFER", "rarity": "Legendary", "reason": "Custom hero: one of the four legendary cows of the Secret Cow Level."},
   {"id": "UNIT_BLIGHTMOTHER", "rarity": "Legendary", "reason": "Custom hero: one of the four legendary cows of the Secret Cow Level."},
-  {"id": "UNIT_HERDLORD", "rarity": "Legendary", "reason": "Custom hero: the Secret Cow Level's giant boss."}
+  {"id": "UNIT_HERDLORD", "rarity": "Legendary", "reason": "Custom hero: the Secret Cow Level's giant boss."},
+  {"id": "UNIT_WYCOMEBANDITTHUG", "rarity": "Common", "reason": "Gauntlet enemy: bandit hired against Clan Lavellan."},
+  {"id": "UNIT_WYCOMEBANDITMAGE", "rarity": "Uncommon", "reason": "Gauntlet enemy: apostate riding with the Wycome bandits."},
+  {"id": "UNIT_WYCOMEBANDITLEADER", "rarity": "Rare", "reason": "Gauntlet enemy: leader of the Wycome bandits."},
+  {"id": "UNIT_WYCOMEGUARD", "rarity": "Uncommon", "reason": "Gauntlet enemy: city guard of Wycome."},
+  {"id": "UNIT_WYCOMEWARRIOR", "rarity": "Uncommon", "reason": "Gauntlet enemy: soldier of the Duke of Wycome."},
+  {"id": "UNIT_WYCOMEKNIGHT", "rarity": "Uncommon", "reason": "Gauntlet enemy: knight of the Duke of Wycome."},
+  {"id": "UNIT_WYCOMECOUNCILMAN", "rarity": "Rare", "reason": "Gauntlet enemy: councillor of Wycome."},
+  {"id": "UNIT_WYCOMECOUNCILWOMAN", "rarity": "Rare", "reason": "Gauntlet enemy: councillor of Wycome."}
  ]
 }

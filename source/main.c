@@ -101,6 +101,7 @@
 #include "battle.c"
 #include "music_player.c"
 #include "heroes.c"
+#include "squad_faction_bonus.c"
 #include "training_card.c"
 #include "message_popup.c"
 #include "client_install_prompt.c"

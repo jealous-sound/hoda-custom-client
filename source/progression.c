@@ -303,6 +303,8 @@ static void PvpGrantItems(Player *player, const PvpPayout *payout) {
         if (prize->kind == PVP_PRIZE_GEAR)
             for (int n = 0; n < prize->count; n++) GearGrant(&player->gear, prize->index);
         if (prize->kind == PVP_PRIZE_TOME) player->gear.tomes += prize->count;
+        if (prize->kind == PVP_PRIZE_RUNE)
+            for (int n = 0; n < prize->count; n++) RuneGrant(&player->runes, prize->index, RuneNow());
         if (prize->kind == PVP_PRIZE_VOUCHER)
             player->pack_vouchers[prize->index] =
                 ProgressionSaturatingAdd(player->pack_vouchers[prize->index], prize->count);
