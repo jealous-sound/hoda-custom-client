@@ -5452,6 +5452,74 @@ static void TestConsumeTablesAndCurves(void) {
     assert(ConsumeUnlockKindAt(&profile, standard->count) == CONSUME_UNLOCK_NONE);
 }
 
+static TrainingCard TestTrainingCard(TrainingStats before, TrainingStats after) {
+    TrainingCard training = {.card = {.level = after.level, .max_level = 30}, .before = before, .after = after};
+    TrainingCardRefresh(&training);
+    return training;
+}
+
+static const HeroCard *TestTrainingCardAt(TrainingCard *training, float time) {
+    training->time = time;
+    TrainingCardRefresh(training);
+    return &training->card;
+}
+
+static void TestTrainingCardStepsThroughEveryLevelGained(void) {
+    TrainingStats before = {.level = 4, .power = 100, .health = 1000, .crit = 5, .xp_frac = 0.25f};
+    TrainingStats after = {.level = 7, .power = 130, .health = 1100, .crit = 5, .xp_frac = 0.6f};
+    TrainingCard training = TestTrainingCard(before, after);
+    const HeroCard *card = &training.card;
+    assert(card->level == 4 && card->power == 100 && card->health == 1000);
+    assert(fabsf(card->xp_frac - 0.25f) < 0.001f && fabsf(card->training.gained_frac - 0.25f) < 0.001f);
+
+    card = TestTrainingCardAt(&training, 1.99f);
+    assert(card->level == 4 && card->training.gained_frac > 0.98f && card->xp_frac > 0.0f);
+
+    card = TestTrainingCardAt(&training, TRAINING_STEP_TIME);
+    assert(card->level == 5 && card->power == 110 && card->health == 1033 && card->xp_frac == 0.0f);
+    card = TestTrainingCardAt(&training, TRAINING_STEP_TIME + TRAINING_BAR_DELAY);
+    assert(card->training.gained_frac == 0.0f);
+    card = TestTrainingCardAt(&training, TRAINING_STEP_TIME * 2.0f);
+    assert(card->level == 6 && card->power == 120 && card->health == 1067);
+
+    card = TestTrainingCardAt(&training, TRAINING_STEP_TIME * 4.0f);
+    assert(card->level == 7 && card->power == 130 && card->health == 1100);
+    assert(fabsf(card->training.gained_frac - 0.6f) < 0.001f && card->xp_frac == 0.0f);
+    card = TestTrainingCardAt(&training, TRAINING_STEP_TIME * 50.0f);
+    assert(card->level == 7 && card->training.level_pulse == 0.0f);
+}
+
+static void TestTrainingCardPulsesTheStatsOnEachNewLevel(void) {
+    TrainingStats before = {.level = 1, .power = 10, .health = 10, .crit = 5};
+    TrainingStats after = {.level = 2, .power = 20, .health = 20, .crit = 6};
+    TrainingCard training = TestTrainingCard(before, after);
+    assert(TestTrainingCardAt(&training, TRAINING_PULSE_LEG_TIME)->training.level_pulse == 0.0f);
+    assert(training.card.crit == 6 && fabsf(training.card.training.crit_pulse - 1.0f) < 0.001f);
+    assert(TestTrainingCardAt(&training, TRAINING_STEP_TIME + TRAINING_PULSE_LEG_TIME)->training.level_pulse > 0.999f);
+    assert(training.card.training.crit_pulse == 0.0f);
+    assert(fabsf(HeroesPulseScale(1.0f) - 1.15f) < 0.001f);
+    assert(TrainingPulse(0.1f) < 0.0f && TrainingPulse(2.0f * TRAINING_PULSE_LEG_TIME) == 0.0f);
+}
+
+static void TestTrainingCardWithoutALevelOnlyFillsTheBar(void) {
+    TrainingStats before = {.level = 3, .power = 50, .health = 60, .crit = 5, .xp_frac = 0.2f};
+    TrainingStats after = {.level = 3, .power = 50, .health = 60, .crit = 5, .xp_frac = 0.6f};
+    TrainingCard training = TestTrainingCard(before, after);
+    const HeroCard *card = TestTrainingCardAt(&training, TRAINING_STEP_TIME * 0.5f);
+    assert(card->level == 3 && !card->training.levelled && fabsf(card->xp_frac - 0.2f) < 0.001f);
+    assert(fabsf(card->training.gained_frac - 0.3f) < 0.001f);
+    card = TestTrainingCardAt(&training, TRAINING_STEP_TIME * 3.0f);
+    assert(fabsf(card->training.gained_frac - 0.6f) < 0.001f && card->training.level_pulse == 0.0f);
+}
+
+static void TestTrainingCardHidesTheMaxedLabelLikeTheOriginal(void) {
+    TrainingStats before = {.level = 28, .xp_frac = 0.5f}, after = {.level = 30, .xp_frac = 1.0f};
+    TrainingCard training = TestTrainingCard(before, after);
+    assert(!HeroesShowsMaxedLabel(TestTrainingCardAt(&training, TRAINING_STEP_TIME * 3.0f)));
+    TrainingCard already_maxed = TestTrainingCard(after, after);
+    assert(HeroesShowsMaxedLabel(&already_maxed.card));
+}
+
 static void TestConsumeSeedWorthAndBonuses(void) {
     cJSON *root = ProgressionLoadCharacterCatalog();
     const cJSON *catalog = cJSON_GetObjectItemCaseSensitive(root, "characters");
@@ -15113,6 +15181,10 @@ int main(void) {
     TestSquadTabsScrollToEverySquad();
     TestFullRosterSurvivesASave();
     TestConsumeTablesAndCurves();
+    TestTrainingCardStepsThroughEveryLevelGained();
+    TestTrainingCardPulsesTheStatsOnEachNewLevel();
+    TestTrainingCardWithoutALevelOnlyFillsTheBar();
+    TestTrainingCardHidesTheMaxedLabelLikeTheOriginal();
     TestConsumeSeedWorthAndBonuses();
     TestConsumeCommitCompactsRoster();
     TestConsumeRespectsCaps();
