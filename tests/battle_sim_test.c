@@ -4484,53 +4484,6 @@ static void TestCampaignProgressionPanEnd(void) {
     assert(CampaignProgressionPanEnd(&map_change_pan) == 3.5f);
 }
 
-static int ResultSplashAlive(const ResultSplashEmitter *emitter, float elapsed) {
-    ResultSplashParticle particle;
-    int first = ResultSplashFirstAlive(emitter, elapsed), alive = 0;
-    while (ResultSplashParticleAt(emitter, first + alive, elapsed, &particle)) {
-        assert(particle.age >= 0.0f && particle.age <= 1.0f);
-        assert(particle.opacity >= 0.0f && particle.opacity <= 1.0f);
-        assert(fabsf(particle.position.x) <= emitter->area.x * 0.5f);
-        assert(particle.size <= emitter->largest);
-        alive++;
-    }
-    return alive;
-}
-
-static void TestResultSplashParticles(void) {
-    assert(ResultSplashAlive(&RESULT_SPLASH_BLOTS, 0.0f) == 1);
-    assert(ResultSplashAlive(&RESULT_SPLASH_BLOTS, 0.25f) == 5);
-    assert(ResultSplashAlive(&RESULT_SPLASH_BLOTS, 5.0f) == 8);
-    assert(ResultSplashAlive(&RESULT_SPLASH_BLOTS, 60.0f) == 0);
-    for (float elapsed = 2.0f; elapsed < 20.0f; elapsed += 1.0f / 60.0f) {
-        int glowing = ResultSplashAlive(&RESULT_SPLASH_GLOW, elapsed);
-        assert(glowing >= 31 && glowing <= 33);
-    }
-
-    ResultSplashParticle before, after;
-    assert(ResultSplashParticleAt(&RESULT_SPLASH_BLOTS, 3, 1.0f, &before));
-    assert(ResultSplashParticleAt(&RESULT_SPLASH_BLOTS, 3, 4.0f, &after));
-    assert(before.position.x == after.position.x && before.size == after.size && before.rotation == after.rotation);
-}
-
-static void TestResultSplashLayout(void) {
-    ResultSplashView view = ResultSplashViewFor(1280.0f, 720.0f);
-    Rectangle banner = ResultSplashSmearRect(view, RESULT_SPLASH_SMEAR_AT, RESULT_SPLASH_SMEAR_SCALE);
-    assert(fabsf(banner.width - 1280.0f * RESULT_SPLASH_BANNER_WIDTH) < 0.1f);
-    assert(fabsf(banner.x + banner.width * 0.5f - 640.0f) < 0.1f);
-
-    Vector2 blots = ResultSplashPoint(view, RESULT_SPLASH_BLOTS.position);
-    assert(blots.x > 640.0f && blots.x < banner.x + banner.width);
-    Vector2 marker = ResultSplashPoint(view, RESULT_SPLASH_NEW_MAP_MARKER.position);
-    Vector2 new_map = ResultSplashPoint(view, RESULT_SPLASH_NEW_MAP_TEXT_AT);
-    assert(marker.x < new_map.x && new_map.y > banner.y + banner.height * 0.5f);
-
-    Rectangle start = ResultSplashSweptSmear(view, banner, 0.0f);
-    Rectangle end = ResultSplashSweptSmear(view, banner, RESULT_SPLASH_SWEEP_TIME);
-    assert(start.width < banner.width * 0.11f && start.x > banner.x && start.x < banner.x + banner.width * 0.1f);
-    assert(fabsf(end.x - banner.x) < 0.1f && fabsf(end.width - banner.width) < 0.1f);
-}
-
 static void TestCampaignMapRewardSchema(void) {
     cJSON *maps = JsonLoadFile("data/campaign_maps.json");
     assert(cJSON_IsArray(maps));
@@ -4583,6 +4536,53 @@ static void TestCampaignAndNexusTextResolves(void) {
     char label[64];
     CampaignNodeMasteryLabel(&node, 11, label, sizeof(label));
     assert(strcmp(label, "Закрыто (11 / 12)") == 0);
+}
+
+static int ResultSplashAlive(const ResultSplashEmitter *emitter, float elapsed) {
+    ResultSplashParticle particle;
+    int first = ResultSplashFirstAlive(emitter, elapsed), alive = 0;
+    while (ResultSplashParticleAt(emitter, first + alive, elapsed, &particle)) {
+        assert(particle.age >= 0.0f && particle.age <= 1.0f);
+        assert(particle.opacity >= 0.0f && particle.opacity <= 1.0f);
+        assert(fabsf(particle.position.x) <= emitter->area.x * 0.5f);
+        assert(particle.size <= emitter->largest);
+        alive++;
+    }
+    return alive;
+}
+
+static void TestResultSplashParticles(void) {
+    assert(ResultSplashAlive(&RESULT_SPLASH_BLOTS, 0.0f) == 1);
+    assert(ResultSplashAlive(&RESULT_SPLASH_BLOTS, 0.25f) == 5);
+    assert(ResultSplashAlive(&RESULT_SPLASH_BLOTS, 5.0f) == 8);
+    assert(ResultSplashAlive(&RESULT_SPLASH_BLOTS, 60.0f) == 0);
+    for (float elapsed = 2.0f; elapsed < 20.0f; elapsed += 1.0f / 60.0f) {
+        int glowing = ResultSplashAlive(&RESULT_SPLASH_GLOW, elapsed);
+        assert(glowing >= 31 && glowing <= 33);
+    }
+
+    ResultSplashParticle before, after;
+    assert(ResultSplashParticleAt(&RESULT_SPLASH_BLOTS, 3, 1.0f, &before));
+    assert(ResultSplashParticleAt(&RESULT_SPLASH_BLOTS, 3, 4.0f, &after));
+    assert(before.position.x == after.position.x && before.size == after.size && before.rotation == after.rotation);
+}
+
+static void TestResultSplashLayout(void) {
+    ResultSplashView view = ResultSplashViewFor(1280.0f, 720.0f);
+    Rectangle banner = ResultSplashSmearRect(view, RESULT_SPLASH_SMEAR_AT, RESULT_SPLASH_SMEAR_SCALE);
+    assert(fabsf(banner.width - 1280.0f * RESULT_SPLASH_BANNER_WIDTH) < 0.1f);
+    assert(fabsf(banner.x + banner.width * 0.5f - 640.0f) < 0.1f);
+
+    Vector2 blots = ResultSplashPoint(view, RESULT_SPLASH_BLOTS.position);
+    assert(blots.x > 640.0f && blots.x < banner.x + banner.width);
+    Vector2 marker = ResultSplashPoint(view, RESULT_SPLASH_NEW_MAP_MARKER.position);
+    Vector2 new_map = ResultSplashPoint(view, RESULT_SPLASH_NEW_MAP_TEXT_AT);
+    assert(marker.x < new_map.x && new_map.y > banner.y + banner.height * 0.5f);
+
+    Rectangle start = ResultSplashSweptSmear(view, banner, 0.0f);
+    Rectangle end = ResultSplashSweptSmear(view, banner, RESULT_SPLASH_SWEEP_TIME);
+    assert(start.width < banner.width * 0.11f && start.x > banner.x && start.x < banner.x + banner.width * 0.1f);
+    assert(fabsf(end.x - banner.x) < 0.1f && fabsf(end.width - banner.width) < 0.1f);
 }
 
 static void TestCampaignProgressionRewards(void) {
@@ -15136,10 +15136,10 @@ int main(void) {
     TestMapSceneEmitterKeepsItsRate();
     TestMapSceneStartColourFollowsTheSystemLoop();
     TestMapSceneOverLifeColourPicksBetweenTwoGradients();
-    TestResultSplashParticles();
-    TestResultSplashLayout();
     TestCampaignMapRewardSchema();
     TestCampaignAndNexusTextResolves();
+    TestResultSplashParticles();
+    TestResultSplashLayout();
     TestCampaignProgressionRewards();
     TestChallengeDropTablesCoverTheGrindMaps();
     TestChallengeDropsStayOffWithoutTheTable();
