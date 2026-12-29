@@ -514,6 +514,7 @@ typedef enum {
     SND_COIN_BURST_4,
     SND_COIN_BURST_5,
     SND_COIN_BURST_6,
+    SND_MUSIC_RETURN,
     SND_COUNT
 } SoundId;
 
@@ -530,6 +531,8 @@ typedef enum {
     MUS_COMBAT_3,
     MUS_VICTORY,
     MUS_DEFEAT,
+    MUS_AMBIENCE_WIND,
+    MUS_AMBIENCE_FIRE,
     MUS_COUNT
 } MusicId;
 
@@ -1201,6 +1204,8 @@ static const MusicDef music_defs[MUS_COUNT] = {
     [MUS_COMBAT_3] = {CACHE_RESOURCE("WOUNDED COAST COMBAT HIGH"), true},
     [MUS_VICTORY] = {CACHE_RESOURCE("mus_victory"), false},
     [MUS_DEFEAT] = {CACHE_RESOURCE("mus_defeat"), false},
+    [MUS_AMBIENCE_WIND] = {CACHE_BUNDLE_RESOURCE("shared_audiocontainer", "amb_wind"), true},
+    [MUS_AMBIENCE_FIRE] = {CACHE_BUNDLE_RESOURCE("shared_audiocontainer", "amb_fire_loop"), true},
 };
 
 static const char *const sound_paths[SND_COUNT] = {
@@ -1256,6 +1261,7 @@ static const char *const sound_paths[SND_COUNT] = {
     [SND_COIN_BURST_4] = CACHE_RESOURCE("gui_add_gold4"),
     [SND_COIN_BURST_5] = CACHE_RESOURCE("gui_add_gold5"),
     [SND_COIN_BURST_6] = CACHE_RESOURCE("gui_add_gold6"),
+    [SND_MUSIC_RETURN] = CACHE_RESOURCE("dae_deep_roads_trans_OUT_03"),
 };
 
 static Texture2D gui_tex[GUI_COUNT];
@@ -1297,6 +1303,7 @@ bool GuiSoundAllowsDuplicate(SoundId id) {
         case SND_CONSUME_LEVEL_2:
         case SND_CONSUME_LEVEL_3:
         case SND_CONSUME_LEVEL_4:
+        case SND_MUSIC_RETURN:
             return true;
         default:
             return false;
@@ -1321,8 +1328,25 @@ void AudioPlaySound(Sound sound, float volume) {
     PlaySound(sound);
 }
 
+#define MUSIC_DUCK_FLOOR 0.2f
+#define MUSIC_DUCK_PER_SECOND 1.0f
+typedef struct {
+    float seconds_left;
+    float level;
+} MusicDuck;
+static MusicDuck music_duck = {.level = 1.0f};
+
+void AudioUpdateMusicDuck(float dt) {
+    if (music_duck.seconds_left > 0.0f) {
+        music_duck.seconds_left -= dt;
+        music_duck.level = fmaxf(MUSIC_DUCK_FLOOR, music_duck.level - dt * MUSIC_DUCK_PER_SECOND);
+    } else {
+        music_duck.level = fminf(1.0f, music_duck.level + dt * MUSIC_DUCK_PER_SECOND);
+    }
+}
+
 void AudioUpdateMusic(Music music, float volume) {
-    SetMusicVolume(music, volume * AudioMusicGain());
+    SetMusicVolume(music, volume * music_duck.level * AudioMusicGain());
     UpdateMusicStream(music);
 }
 
@@ -1378,6 +1402,11 @@ float GuiSoundSeconds(SoundId id) {
     if (id < 0 || id >= SND_COUNT || !IsSoundValid(gui_sounds[id]) || gui_sounds[id].stream.sampleRate == 0)
         return 0.0f;
     return (float)gui_sounds[id].frameCount / (float)gui_sounds[id].stream.sampleRate;
+}
+
+void GuiSoundPlayOverMusic(SoundId id) {
+    GuiSoundPlay(id);
+    music_duck.seconds_left = GuiSoundSeconds(id);
 }
 
 void GuiClickSoundPlay(void) {

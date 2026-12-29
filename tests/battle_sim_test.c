@@ -9306,6 +9306,75 @@ static void TestBattleHeroBuildCarriesStarRank(void) {
     cJSON_Delete(root);
 }
 
+static void TestScreensChooseTheMusicMode(void) {
+    static Game game;
+    memset(&game, 0, sizeof(game));
+    game.screen = SCREEN_HOME;
+    assert(GameMusicMode(&game) == MUSIC_MODE_MENUS);
+    game.store.view = STORE_VIEW_OPENING;
+    assert(GameMusicMode(&game) == MUSIC_MODE_MENUS);
+    game.screen = SCREEN_STORE;
+    assert(GameMusicMode(&game) == MUSIC_MODE_PACK_OPENING);
+    game.store.view = STORE_VIEW_RESULT;
+    assert(GameMusicMode(&game) == MUSIC_MODE_PACK_OPENING);
+    game.store.view = STORE_VIEW_HEROES;
+    assert(GameMusicMode(&game) == MUSIC_MODE_MENUS);
+    game.screen = SCREEN_BATTLE;
+    assert(GameMusicMode(&game) == MUSIC_MODE_BATTLE);
+}
+
+static void TestPackOpeningSilencesHomeMusicUntilItsReturnDelayEnds(void) {
+    MusicPlayer player;
+    MusicPlayerInitialize(&player);
+    MusicPlayerUpdate(&player, MUSIC_MODE_MENUS, 0.1f);
+    int first = player.track;
+    assert(player.level == 1.0f && first >= 0 && first < MUS_HOME_COUNT);
+
+    MusicPlayerUpdate(&player, MUSIC_MODE_PACK_OPENING, 0.1f);
+    assert(player.level == 0.0f);
+    for (int i = 0; i < 100; i++) MusicPlayerUpdate(&player, MUSIC_MODE_PACK_OPENING, 0.1f);
+    assert(player.level == 0.0f);
+
+    for (float waited = 0.0f; waited < MUSIC_RETURN_DELAY_SECONDS - 0.5f; waited += 0.25f)
+        MusicPlayerUpdate(&player, MUSIC_MODE_MENUS, 0.25f);
+    assert(player.level == 0.0f && player.track == first);
+    while (player.delay > 0.0f) MusicPlayerUpdate(&player, MUSIC_MODE_MENUS, 0.25f);
+    MusicPlayerUpdate(&player, MUSIC_MODE_MENUS, 0.25f);
+    assert(player.level == 1.0f && player.track != first);
+}
+
+static void TestHomeMusicFadesOutAsABattleOpens(void) {
+    MusicPlayer player;
+    MusicPlayerInitialize(&player);
+    MusicPlayerUpdate(&player, MUSIC_MODE_MENUS, 0.1f);
+    MusicPlayerUpdate(&player, MUSIC_MODE_BATTLE, 0.25f);
+    assert(fabsf(player.level - 0.75f) < 1e-4f);
+    MusicPlayerUpdate(&player, MUSIC_MODE_BATTLE, 0.5f);
+    assert(fabsf(player.level - 0.25f) < 1e-4f);
+    MusicPlayerUpdate(&player, MUSIC_MODE_BATTLE, 0.5f);
+    assert(player.level == 0.0f);
+
+    MusicPlayerInitialize(&player);
+    MusicPlayerUpdate(&player, MUSIC_MODE_BATTLE, 0.1f);
+    assert(player.level == 0.0f && player.track == MUSIC_NO_TRACK);
+}
+
+static void TestMusicDropsUnderALongSoundAndComesBack(void) {
+    MusicDuck saved = music_duck;
+    music_duck = (MusicDuck){.seconds_left = 2.0f, .level = 1.0f};
+    AudioUpdateMusicDuck(0.5f);
+    assert(fabsf(music_duck.level - 0.5f) < 1e-4f);
+    AudioUpdateMusicDuck(0.5f);
+    AudioUpdateMusicDuck(0.5f);
+    AudioUpdateMusicDuck(0.5f);
+    assert(fabsf(music_duck.level - MUSIC_DUCK_FLOOR) < 1e-4f);
+    AudioUpdateMusicDuck(0.5f);
+    assert(fabsf(music_duck.level - 0.7f) < 1e-4f);
+    AudioUpdateMusicDuck(0.5f);
+    assert(music_duck.level == 1.0f);
+    music_duck = saved;
+}
+
 static void TestBoardIgnoresClicksBehindGearAndDetails(void) {
     Heroes heroes = {.selected = -1};
     GearViewClose();
@@ -14861,6 +14930,10 @@ int main(void) {
     TestRichTextReadsHexColors();
     TestGearViewEquipFlow();
     TestBoardIgnoresClicksBehindGearAndDetails();
+    TestScreensChooseTheMusicMode();
+    TestPackOpeningSilencesHomeMusicUntilItsReturnDelayEnds();
+    TestHomeMusicFadesOutAsABattleOpens();
+    TestMusicDropsUnderALongSoundAndComesBack();
     TestAscensionRequiresFilledSlotsAndTome();
     TestEveryGearWearerAscendsAndKeepsItsRarity();
     TestAscensionRaisesLevelCapAndMovesPrestigeGear();

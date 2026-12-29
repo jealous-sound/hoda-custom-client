@@ -205,7 +205,7 @@ static void HeroLevelScreenShow(HeroLevelScreen *screen, const BattleHeroLevelin
     screen->value = (float)hero->pre.xp;
     float target = hero->pre.level < hero->post.level ? screen->max : (float)hero->post.xp;
     screen->easing = HeroLevelEasingStart(screen->value, target);
-    GuiSoundPlay(HeroLevelSound(hero->post.level));
+    GuiSoundPlayOverMusic(HeroLevelSound(hero->post.level));
 }
 
 static void HeroLevelScreenUpdate(HeroLevelScreen *screen, const BattleHeroLeveling *hero, float dt) {
