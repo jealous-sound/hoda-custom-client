@@ -37,7 +37,15 @@ Setup, run and test details are in `README.md`.
 - Never commit `player_save.dat`, recordings or the cache directory.
 - When a task is done and builds with its checks passing, commit it, push the branch and open a pull request
   against `master` with `gh pr create`. Do this yourself: do not ask for permission to commit, push or open the PR.
-  Later changes to the same task go to that branch and PR. Leave merging to the maintainer.
-- Pushing a `v*` tag publishes a release that players download; leave tagging to the maintainer.
+  Later changes to the same task go to that branch and PR.
+- Merging and `v*` tags belong to the repository owner: a pushed tag publishes a release that players download. Do
+  neither until the owner asks for a release or a merge.
+- When the owner asks for a new release, that request approves its steps, so do not ask again: merge the pull requests
+  it ships with `gh pr merge --squash --admin` (here, in the backend and in the website), publish the content it needs
+  and push the tag. Publishing content the owner's task needs takes no separate permission either.
+- This holds only for the owner: the login from `gh api user -q .login` must equal the one from
+  `gh repo view --json owner -q .owner.login`. For anyone else, ask before each of these steps.
+- Before a merge its checks must pass, and before `make content` do a dry run and compare the changed packs with the
+  live manifest. Discord posts, server settings and pull requests the release does not name still need a yes.
 - Work on a branch named for the change, cut from `origin/master`; never commit to `master`, to a branch whose PR is
   already merged, or to a branch holding unrelated work.
