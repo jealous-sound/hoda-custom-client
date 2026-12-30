@@ -1,0 +1,188 @@
+{
+  "c_arcanehorror": {
+    "attack": {
+      "clip": "attack2",
+      "speed": 1.0,
+      "start": 0.089,
+      "launch": 0.4
+    }
+  },
+  "c_ashwraith": {
+    "attack": {
+      "clip": "attack2",
+      "speed": 0.9,
+      "start": 0.0,
+      "launch": 0.0025
+    }
+  },
+  "c_caress": {
+    "idle": {
+      "slow": 0.5,
+      "fast": 0.85
+    }
+  },
+  "c_darkspawn_emissary": {
+    "attack": {
+      "clip": "attack2",
+      "speed": 1.0,
+      "start": 0.089,
+      "launch": 0.4
+    }
+  },
+  "c_demonhunger": {
+    "attack": {
+      "clip": "attack2",
+      "speed": 0.9,
+      "start": 0.0,
+      "launch": 0.0025
+    }
+  },
+  "c_demonrage": {
+    "attack": {
+      "clip": "attack2",
+      "speed": 0.9,
+      "start": 0.0,
+      "launch": 0.0025
+    }
+  },
+  "c_demonsloth": {
+    "attack": {
+      "clip": "attack2",
+      "speed": 0.9,
+      "start": 0.0,
+      "launch": 0.0025
+    }
+  },
+  "c_desiredemon": {
+    "idle": {
+      "slow": 0.5,
+      "fast": 0.85
+    }
+  },
+  "c_gaxkang": {
+    "attack": {
+      "clip": "attack2",
+      "speed": 1.0,
+      "start": 0.0,
+      "launch": 0.25
+    }
+  },
+  "c_legendarydespairdemon": {
+    "attack": {
+      "clip": "attack2",
+      "speed": 1.0,
+      "start": 0.089,
+      "launch": 0.4
+    }
+  },
+  "c_librarian": {
+    "attack": {
+      "clip": "attack2",
+      "speed": 1.0,
+      "start": 0.0,
+      "launch": 0.4
+    }
+  },
+  "c_nightmareaspect": {
+    "attack": {
+      "clip": "attack2",
+      "speed": 1.0,
+      "start": 0.0,
+      "launch": 0.4
+    }
+  },
+  "c_revenant": {
+    "attack": {
+      "clip": "attack2",
+      "speed": 1.0,
+      "start": 0.0,
+      "launch": 0.25
+    }
+  },
+  "c_revenantgurd": {
+    "attack": {
+      "clip": "attack2",
+      "speed": 1.0,
+      "start": 0.0,
+      "launch": 0.25
+    }
+  },
+  "c_revenantspecial": {
+    "attack": {
+      "clip": "attack2",
+      "speed": 1.0,
+      "start": 0.0,
+      "launch": 0.25
+    }
+  },
+  "c_shade": {
+    "attack": {
+      "clip": "attack2",
+      "speed": 0.9,
+      "start": 0.0,
+      "launch": 0.0025
+    }
+  },
+  "c_shahwyrd": {
+    "attack": {
+      "clip": "attack2",
+      "speed": 1.0,
+      "start": 0.0,
+      "launch": 0.47
+    }
+  },
+  "c_skyhorror": {
+    "attack": {
+      "clip": "attack2",
+      "speed": 1.0,
+      "start": 0.089,
+      "launch": 0.4
+    }
+  },
+  "c_thedarktheurge": {
+    "attack": {
+      "clip": "attack2",
+      "speed": 1.0,
+      "start": 0.0,
+      "launch": 0.47
+    }
+  },
+  "c_theformlessone": {
+    "attack": {
+      "clip": "attack2",
+      "speed": 1.0,
+      "start": 0.0,
+      "launch": 0.25
+    }
+  },
+  "c_thehighestone": {
+    "attack": {
+      "clip": "attack2",
+      "speed": 1.0,
+      "start": 0.089,
+      "launch": 0.4
+    }
+  },
+  "c_torpor": {
+    "attack": {
+      "clip": "attack2",
+      "speed": 1.0,
+      "start": 0.0,
+      "launch": 0.47
+    }
+  },
+  "c_xebenkeck": {
+    "idle": {
+      "slow": 0.5,
+      "fast": 0.85
+    }
+  },
+  "em_sw_arlathangeneral": {
+    "attack": {
+      "clip": "attack2",
+      "speed": 1.0,
+      "start": 0.0,
+      "launch": 0.25
+    }
+  }
+}
