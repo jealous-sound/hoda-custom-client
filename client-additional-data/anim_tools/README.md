@@ -13,6 +13,8 @@ game prefers `*_rl.glb` over the raw pack GLBs.
   (about 4 degrees for human rigs, 8 for dwarves).
 - `human_muscles.py`: on a rig with no Chest bone (the dwarf-male rig) adds the clip's chest muscles to the
   spine, as Unity does for a missing optional bone. Dropping them tipped those dwarves 15 to 25 degrees forward.
+- `extra_bones.py`: keeps a humanoid clip's plain Transform curves for bones outside the human rig, such as the
+  Desire Demon's tail. Those curves are in metres, so their offsets are scaled up for a centimetre rig.
 - `glb_writer.py`: rewrites a pack GLB with the baked skeleton and animation channels. A joint that the source
   parks behind a stray plain node (Wintersend Cullen's `HumanMale_` neck twin) is hung back under its avatar parent;
   raylib binds the skin from the joints' rest nodes, not the inverse bind matrices, so a skipped neck drops the head.
