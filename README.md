@@ -46,8 +46,10 @@ in `ANDROID_HOME`; `make -s android-sdk-packages` names the packages to install 
 megabytes and downloads the game data on first launch.
 
 A local build is signed with a debug key made on the spot, and Android will not install it over an app signed with
-another key. Release builds set `ANDROID_KEYSTORE` and `ANDROID_KEYSTORE_PASSWORD`; the workflow reads them from the
-`ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD` secrets and leaves Android out of a release without them.
+another key. `make android ANDROID_RELEASE=1 ANDROID_RELEASE_KEY=<pem>` builds the app players get. It is signed with a
+key that `tools/sign_android_release.py` derives from the Ed25519 release key, because Android does not take that key
+itself. Players' apps update only under `packaging/android/release-certificate.pem`, so keep that file and the release
+key. To release your own build, use your own package id and make a certificate with `--create-certificate`.
 
 A debug build takes the variables above as launch extras, and `adb reverse` lets it reach a server on this computer:
 

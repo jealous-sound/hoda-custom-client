@@ -130,8 +130,7 @@ jobs:
     name: android
     runs-on: ubuntu-24.04
     env:
-      APK: build/android/Heroes-of-Dragon-Age-android-arm64.apk
-      IS_RELEASE: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
+      ANDROID_RELEASE: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && '1' || '' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -141,39 +140,31 @@ jobs:
       - name: Install the pinned Android SDK packages
         run: make -s android-sdk-packages | xargs "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install
 
-      - name: Build with a throwaway debug key
-        if: env.IS_RELEASE != 'true'
-        run: make -j4 android
+      - name: Build
+        run: make -j4 android-unsigned
 
-      - name: Build with the release key
-        id: signed
-        if: env.IS_RELEASE == 'true'
+      - name: Sign with a throwaway debug key
+        if: env.ANDROID_RELEASE == ''
+        run: make android
+
+      - name: Sign with the release key
+        if: env.ANDROID_RELEASE != ''
         env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
         run: |
-          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ]; then
-            echo "::warning::ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD are not set, so this release has no Android app."
-            exit 0
+          if [ -z "$RELEASE_SIGNING_KEY" ]; then
+            echo "::error::The RELEASE_SIGNING_KEY secret is not set, so the Android app cannot be signed."
+            exit 1
           fi
-          keystore="$RUNNER_TEMP/android-release.keystore"
-          trap 'rm -f "$keystore"' EXIT
-          (umask 077 && printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$keystore")
-          make -j4 android ANDROID_KEYSTORE="$keystore"
-          echo "built=true" >> "$GITHUB_OUTPUT"
+          key="$RUNNER_TEMP/release-signing-key.pem"
+          trap 'rm -f "$key"' EXIT
+          (umask 077 && printf '%s\n' "$RELEASE_SIGNING_KEY" > "$key")
+          make android ANDROID_RELEASE_KEY="$key"
 
       - uses: actions/upload-artifact@v4
-        if: env.IS_RELEASE != 'true'
         with:
-          name: android-debug-build
-          path: ${{ env.APK }}
-          if-no-files-found: error
-
-      - uses: actions/upload-artifact@v4
-        if: steps.signed.outputs.built == 'true'
-        with:
-          name: Heroes-of-Dragon-Age-android
-          path: ${{ env.APK }}
+          name: ${{ env.ANDROID_RELEASE != '' && 'Heroes-of-Dragon-Age-android' || 'android-debug-build' }}
+          path: build/android/Heroes-of-Dragon-Age-android-arm64.apk
           if-no-files-found: error
 
   release:

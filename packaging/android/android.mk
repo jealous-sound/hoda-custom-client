@@ -29,16 +29,15 @@ ANDROID_LIB = $(ANDROID_DIR)/apk/lib/$(ANDROID_ABI)/libhoda.so
 ANDROID_MANIFEST = packaging/android/AndroidManifest.xml
 ANDROID_RESOURCES = $(wildcard packaging/android/res/*/*)
 ANDROID_JAVA = $(wildcard packaging/android/java/com/hodareborn/client/*.java)
+ANDROID_ALIGNED_APK = $(ANDROID_DIR)/aligned.apk
 ANDROID_APK = $(ANDROID_DIR)/Heroes-of-Dragon-Age-android-arm64.apk
 
+ANDROID_RELEASE ?=
+ANDROID_RELEASE_KEY ?=
+ANDROID_RELEASE_CERTIFICATE = packaging/android/release-certificate.pem
 ANDROID_DEBUG_KEYSTORE = $(ANDROID_DIR)/debug.keystore
-ANDROID_KEYSTORE ?= $(ANDROID_DEBUG_KEYSTORE)
-ANDROID_KEYSTORE_PASSWORD ?= android
-export ANDROID_KEYSTORE_PASSWORD
-ANDROID_KEY_ALIAS ?= hoda
-ANDROID_DEBUGGABLE = $(if $(filter $(ANDROID_DEBUG_KEYSTORE),$(ANDROID_KEYSTORE)),1,)
 ANDROID_BAKED = $(ANDROID_DIR)/baked.txt
-ANDROID_BAKED_TEXT = $(CONTENT_URL) $(SERVER_URL) $(CLIENT_VERSION) $(ANDROID_KEYSTORE)
+ANDROID_BAKED_TEXT = $(CONTENT_URL) $(SERVER_URL) $(CLIENT_VERSION) $(if $(ANDROID_RELEASE),release,debug)
 
 ANDROID_CFLAGS = -Wall -O2 -g -std=c99 -fPIC -ffp-contract=off -D_DEFAULT_SOURCE -I$(ANDROID_RAYLIB_SRC)/src \
 	-I$(ANDROID_GLUE_SRC) -DHOD_CONTENT_URL='"$(CONTENT_URL)"' -DHOD_SERVER_URL='"$(SERVER_URL)"' \
@@ -82,14 +81,14 @@ $(ANDROID_DEBUG_KEYSTORE):
 	$(ANDROID_JAVA_ENV) keytool -genkeypair -keystore "$@" -storepass android -keypass android -alias hoda \
 		-keyalg RSA -keysize 2048 -validity 10000 -dname "CN=HoDA debug build"
 
-$(ANDROID_APK): $(ANDROID_LIB) $(ANDROID_MANIFEST) $(ANDROID_RESOURCES) $(ANDROID_JAVA) $(ANDROID_KEYSTORE) \
+$(ANDROID_ALIGNED_APK): $(ANDROID_LIB) $(ANDROID_MANIFEST) $(ANDROID_RESOURCES) $(ANDROID_JAVA) \
 		tools/android_version.py packaging/android/android.mk
 	mkdir -p "$(ANDROID_DIR)/java" "$(ANDROID_DIR)/classes"
 	"$(ANDROID_BUILD_TOOLS)/aapt2" compile --dir packaging/android/res -o "$(ANDROID_DIR)/resources.zip"
 	"$(ANDROID_BUILD_TOOLS)/aapt2" link -I "$(ANDROID_JAR)" --manifest "$(ANDROID_MANIFEST)" \
 		--min-sdk-version $(ANDROID_MINIMUM_API) --target-sdk-version $(ANDROID_TARGET_API) \
 		--version-name "$(CLIENT_VERSION)" --version-code "$$(python3 tools/android_version.py "$(CLIENT_VERSION)")" \
-		$(if $(ANDROID_DEBUGGABLE),--debug-mode) --java "$(ANDROID_DIR)/java" -o "$(ANDROID_DIR)/unsigned.apk" \
+		$(if $(ANDROID_RELEASE),,--debug-mode) --java "$(ANDROID_DIR)/java" -o "$(ANDROID_DIR)/unsigned.apk" \
 		"$(ANDROID_DIR)/resources.zip"
 	$(ANDROID_JAVA_ENV) javac -Xlint:-options -source 11 -target 11 -classpath "$(ANDROID_JAR)" \
 		-d "$(ANDROID_DIR)/classes" $(ANDROID_JAVA) "$(ANDROID_DIR)/java/com/hodareborn/client/R.java"
@@ -97,14 +96,25 @@ $(ANDROID_APK): $(ANDROID_LIB) $(ANDROID_MANIFEST) $(ANDROID_RESOURCES) $(ANDROI
 		--output "$(ANDROID_DIR)/apk" "$(ANDROID_DIR)"/classes/com/hodareborn/client/*.class
 	cd "$(ANDROID_DIR)/apk" && zip -q ../unsigned.apk classes.dex
 	cd "$(ANDROID_DIR)/apk" && zip -q -0 ../unsigned.apk lib/$(ANDROID_ABI)/libhoda.so
-	"$(ANDROID_BUILD_TOOLS)/zipalign" -f -P 16 4 "$(ANDROID_DIR)/unsigned.apk" "$(ANDROID_DIR)/aligned.apk"
-	$(ANDROID_JAVA_ENV) "$(ANDROID_BUILD_TOOLS)/apksigner" sign \
-		--ks "$(ANDROID_KEYSTORE)" --ks-key-alias "$(ANDROID_KEY_ALIAS)" --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
-		--v4-signing-enabled false --out "$@" "$(ANDROID_DIR)/aligned.apk"
+	"$(ANDROID_BUILD_TOOLS)/zipalign" -f -P 16 4 "$(ANDROID_DIR)/unsigned.apk" "$@"
+
+ifeq ($(ANDROID_RELEASE),)
+$(ANDROID_APK): $(ANDROID_ALIGNED_APK) $(ANDROID_DEBUG_KEYSTORE)
+	$(ANDROID_JAVA_ENV) "$(ANDROID_BUILD_TOOLS)/apksigner" sign --ks "$(ANDROID_DEBUG_KEYSTORE)" --ks-pass pass:android \
+		--v4-signing-enabled false --out "$@" "$<"
+else
+$(ANDROID_APK): $(ANDROID_ALIGNED_APK) $(ANDROID_RELEASE_CERTIFICATE) tools/sign_android_release.py
+	$(ANDROID_JAVA_ENV) python3 tools/sign_android_release.py --release-key "$(ANDROID_RELEASE_KEY)" \
+		--certificate "$(ANDROID_RELEASE_CERTIFICATE)" --apksigner "$(ANDROID_BUILD_TOOLS)/apksigner" \
+		--app "$<" --out "$@"
+	$(ANDROID_JAVA_ENV) "$(ANDROID_BUILD_TOOLS)/apksigner" verify --print-certs "$@"
+endif
 
 android: $(ANDROID_APK)
+
+android-unsigned: $(ANDROID_ALIGNED_APK)
 
 android-sdk-packages:
 	@echo "ndk;$(ANDROID_NDK_VERSION)" "build-tools;$(ANDROID_BUILD_TOOLS_VERSION)" "platforms;$(ANDROID_PLATFORM)"
 
-.PHONY: android android-sdk-packages
+.PHONY: android android-unsigned android-sdk-packages
