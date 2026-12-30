@@ -1,6 +1,6 @@
 HODA_PLAY_MODE_LOCAL|Partie locale
 HODA_PLAY_MODE_ONLINE|Partie en ligne
-HODA_PLAY_MODE_LOCAL_HINT|Progression enregistrée sur cet ordinateur
+HODA_PLAY_MODE_LOCAL_HINT|Progression enregistrée sur cet appareil
 HODA_PLAY_MODE_ONLINE_HINT|Progression sur le serveur, guildes et chat
 HODA_OPTIONS_LANGUAGE|Langue
 HODA_LANGUAGE_SYSTEM|Langue du système
@@ -34,7 +34,7 @@ HODA_PROFILE_PVP|JcJ
 HODA_PROFILE_PVP_VALUE|{0} victoires, {1} défaites
 HODA_PROFILE_PLAYING_SINCE|Joue depuis
 HODA_ACCOUNT_GUEST|Compte invité
-HODA_ACCOUNT_GUEST_HINT|Votre progression est liée à cet ordinateur. Créez un identifiant pour la protéger et jouer sur d'autres appareils.
+HODA_ACCOUNT_GUEST_HINT|Votre progression est liée à cet appareil. Créez un identifiant pour la protéger et jouer sur d'autres appareils.
 HODA_ACCOUNT_SIGNED_IN|Connecté : {0}
 HODA_ACCOUNT_DEVICES|Appareils connectés : {0}
 HODA_ACCOUNT_CREATE_LOGIN|Créer un identifiant
@@ -58,12 +58,12 @@ HODA_ACCOUNT_WRONG_CREDENTIALS|Identifiant ou mot de passe incorrect.
 HODA_ACCOUNT_WRONG_PASSWORD|Mot de passe incorrect.
 HODA_ACCOUNT_TOO_MANY_ATTEMPTS|Trop de tentatives. Patientez une minute et réessayez.
 HODA_ACCOUNT_UNREACHABLE|Impossible de joindre le serveur. Réessayez.
-HODA_ACCOUNT_SWITCH_WARNING|La connexion remplace le compte invité de cet ordinateur. Sa progression sera perdue si vous ne lui créez pas d'abord un identifiant.
+HODA_ACCOUNT_SWITCH_WARNING|La connexion remplace le compte invité de cet appareil. Sa progression sera perdue si vous ne lui créez pas d'abord un identifiant.
 HODA_ACCOUNT_SIGN_OUT_MESSAGE|Il vous faudra votre identifiant et votre mot de passe pour revenir sur ce compte.
 HODA_ACCOUNT_LOGIN_CREATED|Identifiant créé. Utilisez-le pour vous connecter sur n'importe quel appareil.
 HODA_ACCOUNT_PASSWORD_CHANGED|Mot de passe modifié. Les autres appareils ont été déconnectés.
-HODA_ACCOUNT_SIGNED_OUT_MESSAGE|Vous avez été déconnecté sur cet ordinateur. Reconnectez-vous pour continuer.
-HODA_ACCOUNT_GUEST_START_HINT|Commencer une nouvelle partie sur cet ordinateur
+HODA_ACCOUNT_SIGNED_OUT_MESSAGE|Vous avez été déconnecté sur cet appareil. Reconnectez-vous pour continuer.
+HODA_ACCOUNT_GUEST_START_HINT|Commencer une nouvelle partie sur cet appareil
 HODA_ACCOUNT_LOG_IN_HINT|Continuer avec votre identifiant et votre mot de passe
 HODA_SETTINGS_AUDIO|Audio
 HODA_SETTINGS_DISPLAY|Affichage

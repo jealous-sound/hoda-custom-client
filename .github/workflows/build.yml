@@ -126,10 +126,51 @@ jobs:
           path: package/
           if-no-files-found: error
 
+  android:
+    name: android
+    runs-on: ubuntu-24.04
+    env:
+      ANDROID_RELEASE: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && '1' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Install the pinned Android SDK packages
+        run: make -s android-sdk-packages | xargs "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install
+
+      - name: Build
+        run: make -j4 android-unsigned
+
+      - name: Sign with a throwaway debug key
+        if: env.ANDROID_RELEASE == ''
+        run: make android
+
+      - name: Sign with the release key
+        if: env.ANDROID_RELEASE != ''
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: |
+          if [ -z "$RELEASE_SIGNING_KEY" ]; then
+            echo "::error::The RELEASE_SIGNING_KEY secret is not set, so the Android app cannot be signed."
+            exit 1
+          fi
+          key="$RUNNER_TEMP/release-signing-key.pem"
+          trap 'rm -f "$key"' EXIT
+          (umask 077 && printf '%s\n' "$RELEASE_SIGNING_KEY" > "$key")
+          make android ANDROID_RELEASE_KEY="$key"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ANDROID_RELEASE != '' && 'Heroes-of-Dragon-Age-android' || 'android-debug-build' }}
+          path: build/android/Heroes-of-Dragon-Age-android-arm64.apk
+          if-no-files-found: error
+
   release:
     name: release
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [build, android]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -138,6 +179,7 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
+          pattern: Heroes-of-Dragon-Age-*
           path: release
           merge-multiple: true
 
@@ -181,9 +223,10 @@ jobs:
 
   web:
     name: web
-    needs: [build, release]
+    needs: [build, android, release]
     if: >-
-      !cancelled() && needs.build.result == 'success' && needs.release.result != 'failure' &&
+      !cancelled() && needs.build.result == 'success' && needs.android.result == 'success' &&
+      needs.release.result != 'failure' &&
       ((github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
       (github.event_name == 'workflow_dispatch' && inputs.web != 'skip'))
     runs-on: ubuntu-24.04

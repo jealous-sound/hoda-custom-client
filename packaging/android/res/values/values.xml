@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HoDA Reborn</string>
+    <string name="text_bar_done">OK</string>
+    <color name="icon_background">#26262C</color>
+    <color name="text_bar_background">#F2181410</color>
+    <color name="text_bar_text">#F2ECDA</color>
+    <color name="text_bar_hint">#8CF2ECDA</color>
+    <style name="GameTheme" parent="@android:style/Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">never</item>
+    </style>
+    <style name="TextBarTheme" parent="@android:style/Theme.Material.Dialog">
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:colorAccent">#D8B26A</item>
+    </style>
+</resources>

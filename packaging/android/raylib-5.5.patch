@@ -1,0 +1,471 @@
+diff --git a/src/platforms/rcore_android.c b/src/platforms/rcore_android.c
+index 85ce82a..6d8c845 100644
+--- a/src/platforms/rcore_android.c
++++ b/src/platforms/rcore_android.c
+@@ -62,6 +62,7 @@ typedef struct {
+     struct android_poll_source *source; // Android events polling source
+     bool appEnabled;                    // Flag to detect if app is active ** = true
+     bool contextRebindRequired;         // Used to know context rebind required
++    bool frameClockStale;               // Loop was blocked, that time is not part of a frame
+ 
+     // Display data
+     EGLDisplay device;                  // Native display device (physical screen connection)
+@@ -80,6 +81,23 @@ static PlatformData platform = { 0 };   // Platform specific data
+ //----------------------------------------------------------------------------------
+ // Local Variables Definition
+ //----------------------------------------------------------------------------------
++#define MAX_POINTER_SAMPLES 64
++#define NO_POINTER -1
++
++typedef struct {
++    Vector2 position;
++    bool down;
++    bool transition;
++} PointerSample;
++
++// Touches wait here so that a frame sees at most one press or release: a tap shorter than a frame still counts
++static PointerSample pointerSamples[MAX_POINTER_SAMPLES] = { 0 };
++static int pointerSampleCount = 0;
++static int primaryPointer = NO_POINTER;
++static bool keyReleasePending[MAX_KEYBOARD_KEYS] = { 0 };
++
++extern void SetAudioDeviceRunning(bool running);
++
+ #define KEYCODE_MAP_SIZE 162
+ static const KeyboardKey mapKeycode[KEYCODE_MAP_SIZE] = {
+     KEY_NULL,           // AKEYCODE_UNKNOWN
+@@ -254,6 +272,10 @@ void ClosePlatform(void);        // Close platform
+ 
+ static void AndroidCommandCallback(struct android_app *app, int32_t cmd);           // Process Android activity lifecycle commands
+ static int32_t AndroidInputCallback(struct android_app *app, AInputEvent *event);   // Process Android inputs
++static bool AndroidCanDraw(void);                                                           // Check if there is a window on screen
++static void AndroidFollowWindowSize(void);                                                  // Follow native window size changes
++static void AndroidTakePointerSamples(void);                                                // Apply this frame's touches
++static void AndroidDropPointer(void);                                                       // Lift a finger the window lost sight of
+ static GamepadButton AndroidTranslateGamepadButton(int button);                     // Map Android gamepad button to raylib gamepad button
+ 
+ //----------------------------------------------------------------------------------
+@@ -294,6 +316,9 @@ void android_main(struct android_app *app)
+             if (platform.source != NULL) platform.source->process(app, platform.source);
+         }
+     }
++
++    // The process outlives its activity and would start the next one with this run's globals
++    _exit(0);
+ }
+ 
+ // NOTE: Add this to header (if apps really need it)
+@@ -683,13 +708,21 @@ void PollInputEvents(void)
+         CORE.Input.Keyboard.keyRepeatInFrame[i] = 0;
+     }
+ 
++    for (int i = 0; i < MAX_KEYBOARD_KEYS; i++)
++    {
++        if (keyReleasePending[i]) CORE.Input.Keyboard.currentKeyState[i] = 0;
++        keyReleasePending[i] = false;
++    }
++
++    CORE.Window.resizedLastFrame = false;
++
+     // Android ALooper_pollOnce() variables
+     int pollResult = 0;
+     int pollEvents = 0;
+ 
+     // Poll Events (registered events) until we reach TIMEOUT which indicates there are no events left to poll
+-    // NOTE: Activity is paused if not enabled (platform.appEnabled)
+-    while ((pollResult = ALooper_pollOnce(platform.appEnabled? 0 : -1, NULL, &pollEvents, (void**)&platform.source)) > ALOOPER_POLL_TIMEOUT)
++    // NOTE: Activity is paused if not enabled (platform.appEnabled) or while it has no window to draw on
++    while (!CORE.Window.shouldClose && (pollResult = ALooper_pollOnce(AndroidCanDraw()? 0 : -1, NULL, &pollEvents, (void**)&platform.source)) > ALOOPER_POLL_TIMEOUT)
+     {
+         // Process this event
+         if (platform.source != NULL) platform.source->process(platform.app, platform.source);
+@@ -701,13 +734,89 @@ void PollInputEvents(void)
+         {
+             CORE.Window.shouldClose = true;
+         }
++
++        if (!AndroidCanDraw()) platform.frameClockStale = true;
+     }
++
++    if (platform.frameClockStale)
++    {
++        CORE.Time.previous = GetTime();
++        platform.frameClockStale = false;
++    }
++
++    AndroidFollowWindowSize();
++    AndroidTakePointerSamples();
+ }
+ 
+ //----------------------------------------------------------------------------------
+ // Module Internal Functions Definition
+ //----------------------------------------------------------------------------------
+ 
++// Check if there is a window on screen to draw to
++static bool AndroidCanDraw(void)
++{
++    return platform.appEnabled && !platform.contextRebindRequired && (platform.app->window != NULL);
++}
++
++// Follow the native window: rotation, split screen and folding resize it while the activity lives on
++static void AndroidFollowWindowSize(void)
++{
++    if (!CORE.Window.ready || !AndroidCanDraw()) return;
++
++    int width = ANativeWindow_getWidth(platform.app->window);
++    int height = ANativeWindow_getHeight(platform.app->window);
++    if ((width <= 0) || (height <= 0)) return;
++    if ((width == CORE.Window.display.width) && (height == CORE.Window.display.height)) return;
++
++    CORE.Window.display.width = width;
++    CORE.Window.display.height = height;
++    CORE.Window.screen.width = width;
++    CORE.Window.screen.height = height;
++    CORE.Window.currentFbo.width = width;
++    CORE.Window.currentFbo.height = height;
++    SetupViewport(width, height);
++    CORE.Window.resizedLastFrame = true;
++}
++
++// Queue a touch, moves only replace an earlier move so that presses and releases keep their place
++static void AndroidQueuePointerSample(Vector2 position, bool down, bool transition)
++{
++    if (!transition && (pointerSampleCount > 0) && !pointerSamples[pointerSampleCount - 1].transition) pointerSampleCount--;
++    if (pointerSampleCount == MAX_POINTER_SAMPLES) return;
++    pointerSamples[pointerSampleCount++] = (PointerSample){ position, down, transition };
++}
++
++// Apply queued touches up to and including the next press or release
++static void AndroidTakePointerSamples(void)
++{
++    CORE.Input.Mouse.previousPosition = CORE.Input.Mouse.currentPosition;
++
++    int taken = 0;
++    bool transition = false;
++    while ((taken < pointerSampleCount) && !transition)
++    {
++        PointerSample sample = pointerSamples[taken++];
++        transition = sample.transition;
++        CORE.Input.Mouse.currentPosition = sample.position;
++        CORE.Input.Touch.position[0] = sample.position;
++        CORE.Input.Touch.pointCount = sample.down? 1 : 0;
++        CORE.Input.Touch.currentTouchState[MOUSE_BUTTON_LEFT] = sample.down;
++        if (transition && sample.down) CORE.Input.Mouse.previousPosition = sample.position;
++    }
++
++    pointerSampleCount -= taken;
++    memmove(pointerSamples, pointerSamples + taken, pointerSampleCount*sizeof(PointerSample));
++}
++
++// Lift a finger the window lost sight of
++static void AndroidDropPointer(void)
++{
++    if (primaryPointer == NO_POINTER) return;
++    Vector2 position = (pointerSampleCount > 0)? pointerSamples[pointerSampleCount - 1].position : CORE.Input.Mouse.currentPosition;
++    AndroidQueuePointerSample(position, false, true);
++    primaryPointer = NO_POINTER;
++}
++
+ // Initialize platform: graphics, inputs and more
+ int InitPlatform(void)
+ {
+@@ -838,14 +947,14 @@ static int InitGraphicsDevice(void)
+         TRACELOG(LOG_INFO, "DISPLAY: Trying to enable MSAA x4");
+     }
+ 
+-    const EGLint framebufferAttribs[] =
++    EGLint framebufferAttribs[] =
+     {
+         EGL_RENDERABLE_TYPE, (rlGetVersion() == RL_OPENGL_ES_30)? EGL_OPENGL_ES3_BIT : EGL_OPENGL_ES2_BIT,      // Type of context support
+         EGL_RED_SIZE, 8,            // RED color bit depth (alternative: 5)
+         EGL_GREEN_SIZE, 8,          // GREEN color bit depth (alternative: 6)
+         EGL_BLUE_SIZE, 8,           // BLUE color bit depth (alternative: 5)
+         //EGL_TRANSPARENT_TYPE, EGL_NONE, // Request transparent framebuffer (EGL_TRANSPARENT_RGB does not work on RPI)
+-        EGL_DEPTH_SIZE, 16,         // Depth buffer size (Required to use Depth testing!)
++        EGL_DEPTH_SIZE, 24,         // Depth buffer size (Required to use Depth testing!)
+         //EGL_STENCIL_SIZE, 8,      // Stencil buffer size
+         EGL_SAMPLE_BUFFERS, sampleBuffer,    // Activate MSAA
+         EGL_SAMPLES, samples,       // 4x Antialiasing if activated (Free on MALI GPUs)
+@@ -854,7 +963,7 @@ static int InitGraphicsDevice(void)
+ 
+     const EGLint contextAttribs[] =
+     {
+-        EGL_CONTEXT_CLIENT_VERSION, 2,
++        EGL_CONTEXT_CLIENT_VERSION, (rlGetVersion() == RL_OPENGL_ES_30)? 3 : 2,
+         EGL_NONE
+     };
+ 
+@@ -877,7 +986,15 @@ static int InitGraphicsDevice(void)
+     }
+ 
+     // Get an appropriate EGL framebuffer configuration
+-    eglChooseConfig(platform.device, framebufferAttribs, &platform.config, 1, &numConfigs);
++    if ((eglChooseConfig(platform.device, framebufferAttribs, &platform.config, 1, &numConfigs) == EGL_FALSE) || (numConfigs == 0))
++    {
++        TRACELOG(LOG_WARNING, "DISPLAY: No MSAA framebuffer, drawing without it");
++        for (int i = 0; framebufferAttribs[i] != EGL_NONE; i += 2)
++        {
++            if ((framebufferAttribs[i] == EGL_SAMPLE_BUFFERS) || (framebufferAttribs[i] == EGL_SAMPLES)) framebufferAttribs[i + 1] = 0;
++        }
++        eglChooseConfig(platform.device, framebufferAttribs, &platform.config, 1, &numConfigs);
++    }
+ 
+     // Set rendering API
+     eglBindAPI(EGL_OPENGL_ES_API);
+@@ -905,8 +1022,7 @@ static int InitGraphicsDevice(void)
+     //  -> CORE.Window.screenScale
+     SetupFramebuffer(CORE.Window.display.width, CORE.Window.display.height);
+ 
+-    ANativeWindow_setBuffersGeometry(platform.app->window, CORE.Window.render.width, CORE.Window.render.height, displayFormat);
+-    //ANativeWindow_setBuffersGeometry(platform.app->window, 0, 0, displayFormat);       // Force use of native display size
++    ANativeWindow_setBuffersGeometry(platform.app->window, 0, 0, displayFormat);       // Force use of native display size
+ 
+     platform.surface = eglCreateWindowSurface(platform.device, platform.config, platform.app->window, NULL);
+ 
+@@ -952,7 +1068,12 @@ static void AndroidCommandCallback(struct android_app *app, int32_t cmd)
+         {
+             //rendering = true;
+         } break;
+-        case APP_CMD_RESUME: break;
++        case APP_CMD_RESUME:
++        {
++            platform.appEnabled = true;
++            CORE.Window.flags &= ~FLAG_WINDOW_UNFOCUSED;
++            SetAudioDeviceRunning(true);
++        } break;
+         case APP_CMD_INIT_WINDOW:
+         {
+             if (app->window != NULL)
+@@ -963,17 +1084,15 @@ static void AndroidCommandCallback(struct android_app *app, int32_t cmd)
+                     EGLint displayFormat = 0;
+                     eglGetConfigAttrib(platform.device, platform.config, EGL_NATIVE_VISUAL_ID, &displayFormat);
+ 
+-                    // Adding renderOffset here feels rather hackish, but the viewport scaling is wrong after the
+-                    // context rebinding if the screen is scaled unless offsets are added. There's probably a more
+-                    // appropriate way to fix this
+-                    ANativeWindow_setBuffersGeometry(app->window,
+-                        CORE.Window.render.width + CORE.Window.renderOffset.x,
+-                        CORE.Window.render.height + CORE.Window.renderOffset.y,
+-                        displayFormat);
++                    ANativeWindow_setBuffersGeometry(app->window, 0, 0, displayFormat);
+ 
+                     // Recreate display surface and re-attach OpenGL context
+                     platform.surface = eglCreateWindowSurface(platform.device, platform.config, app->window, NULL);
+-                    eglMakeCurrent(platform.device, platform.surface, platform.surface, platform.context);
++                    if (eglMakeCurrent(platform.device, platform.surface, platform.surface, platform.context) == EGL_FALSE)
++                    {
++                        TRACELOG(LOG_WARNING, "DISPLAY: Graphics context lost, closing");
++                        CORE.Window.shouldClose = true;
++                    }
+ 
+                     platform.contextRebindRequired = false;
+                 }
+@@ -1045,19 +1164,15 @@ static void AndroidCommandCallback(struct android_app *app, int32_t cmd)
+                 }
+             }
+         } break;
+-        case APP_CMD_GAINED_FOCUS:
+-        {
+-            platform.appEnabled = true;
+-            CORE.Window.flags &= ~FLAG_WINDOW_UNFOCUSED;
+-            //ResumeMusicStream();
+-        } break;
+-        case APP_CMD_PAUSE: break;
+-        case APP_CMD_LOST_FOCUS:
++        case APP_CMD_GAINED_FOCUS: break;
++        case APP_CMD_PAUSE:
+         {
+             platform.appEnabled = false;
+             CORE.Window.flags |= FLAG_WINDOW_UNFOCUSED;
+-            //PauseMusicStream();
++            SetAudioDeviceRunning(false);
++            AndroidDropPointer();
+         } break;
++        case APP_CMD_LOST_FOCUS: break; // The keyboard's text bar takes focus while the game keeps drawing
+         case APP_CMD_TERM_WINDOW:
+         {
+             // Detach OpenGL context and destroy display surface
+@@ -1229,6 +1344,7 @@ static int32_t AndroidInputCallback(struct android_app *app, AInputEvent *event)
+                 CORE.Input.Keyboard.keyPressedQueueCount++;
+             }
+             else if (AKeyEvent_getAction(event) == AKEY_EVENT_ACTION_MULTIPLE) CORE.Input.Keyboard.keyRepeatInFrame[key] = 1;
++            else if (CORE.Input.Keyboard.previousKeyState[key] == 0) keyReleasePending[key] = true; // Pressed this very frame
+             else CORE.Input.Keyboard.currentKeyState[key] = 0;  // Key up
+         }
+ 
+@@ -1255,85 +1371,33 @@ static int32_t AndroidInputCallback(struct android_app *app, AInputEvent *event)
+         return 0;
+     }
+ 
+-    // Register touch points count
+-    CORE.Input.Touch.pointCount = AMotionEvent_getPointerCount(event);
+-
+-    for (int i = 0; (i < CORE.Input.Touch.pointCount) && (i < MAX_TOUCH_POINTS); i++)
+-    {
+-        // Register touch points id
+-        CORE.Input.Touch.pointId[i] = AMotionEvent_getPointerId(event, i);
+-
+-        // Register touch points position
+-        CORE.Input.Touch.position[i] = (Vector2){ AMotionEvent_getX(event, i), AMotionEvent_getY(event, i) };
+-
+-        // Normalize CORE.Input.Touch.position[i] for CORE.Window.screen.width and CORE.Window.screen.height
+-        float widthRatio = (float)(CORE.Window.screen.width + CORE.Window.renderOffset.x)/(float)CORE.Window.display.width;
+-        float heightRatio = (float)(CORE.Window.screen.height + CORE.Window.renderOffset.y)/(float)CORE.Window.display.height;
+-        CORE.Input.Touch.position[i].x = CORE.Input.Touch.position[i].x*widthRatio - (float)CORE.Window.renderOffset.x/2;
+-        CORE.Input.Touch.position[i].y = CORE.Input.Touch.position[i].y*heightRatio - (float)CORE.Window.renderOffset.y/2;
+-    }
+-
++    // The first finger down is the mouse, others are ignored until it lifts
+     int32_t action = AMotionEvent_getAction(event);
+-    unsigned int flags = action & AMOTION_EVENT_ACTION_MASK;
++    int32_t kind = action & AMOTION_EVENT_ACTION_MASK;
++    size_t actionIndex = (action & AMOTION_EVENT_ACTION_POINTER_INDEX_MASK) >> AMOTION_EVENT_ACTION_POINTER_INDEX_SHIFT;
+ 
+-#if defined(SUPPORT_GESTURES_SYSTEM)
+-    GestureEvent gestureEvent = { 0 };
+-
+-    gestureEvent.pointCount = CORE.Input.Touch.pointCount;
+-
+-    // Register touch actions
+-    if (flags == AMOTION_EVENT_ACTION_DOWN) gestureEvent.touchAction = TOUCH_ACTION_DOWN;
+-    else if (flags == AMOTION_EVENT_ACTION_UP) gestureEvent.touchAction = TOUCH_ACTION_UP;
+-    else if (flags == AMOTION_EVENT_ACTION_MOVE) gestureEvent.touchAction = TOUCH_ACTION_MOVE;
+-    else if (flags == AMOTION_EVENT_ACTION_CANCEL) gestureEvent.touchAction = TOUCH_ACTION_CANCEL;
+-
+-    for (int i = 0; (i < gestureEvent.pointCount) && (i < MAX_TOUCH_POINTS); i++)
++    if (kind == AMOTION_EVENT_ACTION_DOWN)
+     {
+-        gestureEvent.pointId[i] = CORE.Input.Touch.pointId[i];
+-        gestureEvent.position[i] = CORE.Input.Touch.position[i];
+-        gestureEvent.position[i].x /= (float)GetScreenWidth();
+-        gestureEvent.position[i].y /= (float)GetScreenHeight();
++        AndroidDropPointer();
++        primaryPointer = AMotionEvent_getPointerId(event, 0);
++        AndroidQueuePointerSample((Vector2){ AMotionEvent_getX(event, 0), AMotionEvent_getY(event, 0) }, true, true);
+     }
+-
+-    // Gesture data is sent to gestures system for processing
+-    ProcessGestureEvent(gestureEvent);
+-#endif
+-
+-    int32_t pointerIndex = (action & AMOTION_EVENT_ACTION_POINTER_INDEX_MASK) >> AMOTION_EVENT_ACTION_POINTER_INDEX_SHIFT;
+-
+-    if (flags == AMOTION_EVENT_ACTION_POINTER_UP || flags == AMOTION_EVENT_ACTION_UP)
++    else if (kind == AMOTION_EVENT_ACTION_CANCEL) AndroidDropPointer();
++    else if (primaryPointer != NO_POINTER)
+     {
+-        // One of the touchpoints is released, remove it from touch point arrays
+-        for (int i = pointerIndex; (i < CORE.Input.Touch.pointCount - 1) && (i < MAX_TOUCH_POINTS); i++)
++        for (size_t i = 0; i < AMotionEvent_getPointerCount(event); i++)
+         {
+-            CORE.Input.Touch.pointId[i] = CORE.Input.Touch.pointId[i+1];
+-            CORE.Input.Touch.position[i] = CORE.Input.Touch.position[i+1];
++            if (AMotionEvent_getPointerId(event, i) != primaryPointer) continue;
++            bool lifted = (kind == AMOTION_EVENT_ACTION_UP) || ((kind == AMOTION_EVENT_ACTION_POINTER_UP) && (actionIndex == i));
++            AndroidQueuePointerSample((Vector2){ AMotionEvent_getX(event, i), AMotionEvent_getY(event, i) }, !lifted, lifted);
++            if (lifted) primaryPointer = NO_POINTER;
++            break;
+         }
+-
+-        CORE.Input.Touch.pointCount--;
+-    }
+-
+-    // When all touchpoints are tapped and released really quickly, this event is generated
+-    if (flags == AMOTION_EVENT_ACTION_CANCEL) CORE.Input.Touch.pointCount = 0;
+-
+-    if (CORE.Input.Touch.pointCount > 0) CORE.Input.Touch.currentTouchState[MOUSE_BUTTON_LEFT] = 1;
+-    else CORE.Input.Touch.currentTouchState[MOUSE_BUTTON_LEFT] = 0;
+-
+-    // Stores the previous position of touch[0] only while it's active to calculate the delta.
+-    if (flags == AMOTION_EVENT_ACTION_MOVE)
+-    {
+-        CORE.Input.Mouse.previousPosition = CORE.Input.Mouse.currentPosition;
+-    }
+-    else
+-    {
+-        CORE.Input.Mouse.previousPosition = CORE.Input.Touch.position[0];
+     }
+ 
+-    // Map touch[0] as mouse input for convenience
+-    CORE.Input.Mouse.currentPosition = CORE.Input.Touch.position[0];
+     CORE.Input.Mouse.currentWheelMove = (Vector2){ 0.0f, 0.0f };
+ 
+-    return 0;
++    return 1;
+ }
+ 
+ // EOF
+diff --git a/src/raudio.c b/src/raudio.c
+index 15859a6..03a03fe 100644
+--- a/src/raudio.c
++++ b/src/raudio.c
+@@ -540,6 +540,16 @@ void CloseAudioDevice(void)
+     else TRACELOG(LOG_WARNING, "AUDIO: Device could not be closed, not currently initialized");
+ }
+ 
++#if defined(PLATFORM_ANDROID)
++// Stop or restart the audio device, an open stream keeps a paused phone awake
++void SetAudioDeviceRunning(bool running)
++{
++    if (!AUDIO.System.isReady) return;
++    if (running) ma_device_start(&AUDIO.System.device);
++    else ma_device_stop(&AUDIO.System.device);
++}
++#endif
++
+ // Check if device has been initialized successfully
+ bool IsAudioDeviceReady(void)
+ {
+diff --git a/src/rlgl.h b/src/rlgl.h
+index 756656e..8e94afa 100644
+--- a/src/rlgl.h
++++ b/src/rlgl.h
+@@ -1905,11 +1905,7 @@ void rlActiveDrawBuffers(int count)
+ #endif
+             };
+ 
+-#if defined(GRAPHICS_API_OPENGL_ES3)
+-            glDrawBuffersEXT(count, buffers);
+-#else
+             glDrawBuffers(count, buffers);
+-#endif
+         }
+     }
+     else TRACELOG(LOG_WARNING, "GL: One color buffer active by default");
+diff --git a/src/utils.c b/src/utils.c
+index c5d9748..be833e1 100644
+--- a/src/utils.c
++++ b/src/utils.c
+@@ -456,9 +456,7 @@ FILE *android_fopen(const char *fileName, const char *mode)
+         // assets directory through AAssetManager but we want to also be able to
+         // write data when required using the standard stdio FILE access functions
+         // Ref: https://stackoverflow.com/questions/11294487/android-writing-saving-files-from-native-code-only
+-        #undef fopen
+         return fopen(TextFormat("%s/%s", internalDataPath, fileName), mode);
+-        #define fopen(name, mode) android_fopen(name, mode)
+     }
+     else
+     {
+@@ -472,10 +470,8 @@ FILE *android_fopen(const char *fileName, const char *mode)
+         }
+         else
+         {
+-            #undef fopen
+             // Just do a regular open if file is not found in the assets
+             return fopen(TextFormat("%s/%s", internalDataPath, fileName), mode);
+-            #define fopen(name, mode) android_fopen(name, mode)
+         }
+     }
+ }
+diff --git a/src/utils.h b/src/utils.h
+index 23eca8e..ae7f4ab 100644
+--- a/src/utils.h
++++ b/src/utils.h
+@@ -49,7 +49,6 @@
+ // Some basic Defines
+ //----------------------------------------------------------------------------------
+ #if defined(PLATFORM_ANDROID)
+-    #define fopen(name, mode) android_fopen(name, mode)
+ #endif
+ 
+ //----------------------------------------------------------------------------------

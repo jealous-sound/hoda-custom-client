@@ -28,7 +28,7 @@
 
 #define RESOURCE_INDEX_OUT_ENV "HOD_RESOURCE_INDEX_OUT"
 
-#ifdef __EMSCRIPTEN__
+#if defined(__EMSCRIPTEN__) || defined(__ANDROID__)
 #define SHADER_GLSL_HEADER "#version 300 es\nprecision highp float;\n"
 #else
 #define SHADER_GLSL_HEADER "#version 330\n"
@@ -165,7 +165,7 @@ static bool RunLoadedGame(Game *game) {
 
     while (!WindowShouldClose()) {
         bool server_wait = GameBusyOverlayUpdate(game, GetFrameTime());
-        if (!server_wait && IsKeyPressed(KEY_ESCAPE) && !GameHandlePopupBack(game)) break;
+        if (!server_wait && WindowBackPressed() && !GameHandlePopupBack(game)) break;
         if (mouse_override) SetMousePosition((int)(mouse_x * UiScale()), (int)(mouse_y * UiScale()));
         if (shot.output) DebugShotPrepare(game, &shot);
 
@@ -225,7 +225,7 @@ int main(void) {
     if (screenshot_mode) flags |= FLAG_WINDOW_HIDDEN | FLAG_WINDOW_UNFOCUSED;
     if (!screenshot_mode && SettingsSwitchOn(SETTINGS_SWITCH_VSYNC)) flags |= FLAG_VSYNC_HINT;
     SetConfigFlags(flags);
-    InitWindow(win_w, win_h, APP_NAME);
+    WindowOpen(win_w, win_h);
     if (player_window) WindowFitToDisplay();
     UiSetChosenScale(screenshot_mode ? EnvFloat("HOD_UI_SCALE", SETTINGS_FULL_UI_SCALE) : SettingsUiScale());
     if (player_window && SettingsSwitchOn(SETTINGS_SWITCH_FULLSCREEN)) WindowSetFullscreen(true);

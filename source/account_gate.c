@@ -72,7 +72,7 @@ static void AccountGateDrawMessage(const AccountGate *gate) {
 static void AccountGateDrawForm(AccountGate *gate) {
     AccountFormEvent event = AccountFormDraw(&gate->form);
     if (event == ACCOUNT_FORM_SUBMITTED) AccountGateSubmit(gate);
-    bool left = event == ACCOUNT_FORM_CANCELLED || (!gate->signing_in && IsKeyPressed(KEY_ESCAPE));
+    bool left = event == ACCOUNT_FORM_CANCELLED || (!gate->signing_in && WindowBackPressed());
     if (left) AccountFormClose(&gate->form);
 }
 
@@ -90,5 +90,5 @@ AccountGateChoice AccountGateDraw(AccountGate *gate) {
     AccountGateDrawMessage(gate);
     if (ButtonDraw(&gate->guest, row.first)) return ACCOUNT_GATE_GUEST;
     if (ButtonDraw(&gate->sign_in, row.second)) AccountFormOpen(&gate->form, ACCOUNT_FORM_SIGN_IN);
-    return IsKeyPressed(KEY_ESCAPE) ? ACCOUNT_GATE_QUIT : ACCOUNT_GATE_UNDECIDED;
+    return WindowBackPressed() ? ACCOUNT_GATE_QUIT : ACCOUNT_GATE_UNDECIDED;
 }

@@ -1,6 +1,6 @@
 HODA_PLAY_MODE_LOCAL|Lokales Spiel
 HODA_PLAY_MODE_ONLINE|Online-Spiel
-HODA_PLAY_MODE_LOCAL_HINT|Fortschritt wird auf diesem Computer gespeichert
+HODA_PLAY_MODE_LOCAL_HINT|Fortschritt wird auf diesem Gerät gespeichert
 HODA_PLAY_MODE_ONLINE_HINT|Fortschritt auf dem Server, Gilden und Chat
 HODA_OPTIONS_LANGUAGE|Sprache
 HODA_LANGUAGE_SYSTEM|Systemsprache
@@ -34,7 +34,7 @@ HODA_PROFILE_PVP|PvP
 HODA_PROFILE_PVP_VALUE|{0} Siege, {1} Niederlagen
 HODA_PROFILE_PLAYING_SINCE|Dabei seit
 HODA_ACCOUNT_GUEST|Gastkonto
-HODA_ACCOUNT_GUEST_HINT|Dein Fortschritt ist an diesen Computer gebunden. Erstelle einen Login, um ihn zu sichern und auf anderen Geräten zu spielen.
+HODA_ACCOUNT_GUEST_HINT|Dein Fortschritt ist an dieses Gerät gebunden. Erstelle einen Login, um ihn zu sichern und auf anderen Geräten zu spielen.
 HODA_ACCOUNT_SIGNED_IN|Angemeldet als {0}
 HODA_ACCOUNT_DEVICES|Angemeldete Geräte: {0}
 HODA_ACCOUNT_CREATE_LOGIN|Login erstellen
@@ -58,12 +58,12 @@ HODA_ACCOUNT_WRONG_CREDENTIALS|Login oder Passwort ist falsch.
 HODA_ACCOUNT_WRONG_PASSWORD|Falsches Passwort.
 HODA_ACCOUNT_TOO_MANY_ATTEMPTS|Zu viele Versuche. Warte eine Minute und versuche es erneut.
 HODA_ACCOUNT_UNREACHABLE|Der Server ist nicht erreichbar. Versuche es erneut.
-HODA_ACCOUNT_SWITCH_WARNING|Die Anmeldung ersetzt das Gastkonto auf diesem Computer. Sein Fortschritt geht verloren, wenn du nicht vorher einen Login dafür erstellst.
+HODA_ACCOUNT_SWITCH_WARNING|Die Anmeldung ersetzt das Gastkonto auf diesem Gerät. Sein Fortschritt geht verloren, wenn du nicht vorher einen Login dafür erstellst.
 HODA_ACCOUNT_SIGN_OUT_MESSAGE|Du brauchst deinen Login und dein Passwort, um in dieses Konto zurückzukehren.
 HODA_ACCOUNT_LOGIN_CREATED|Login erstellt. Melde dich damit auf jedem Gerät an.
 HODA_ACCOUNT_PASSWORD_CHANGED|Passwort geändert. Andere Geräte wurden abgemeldet.
-HODA_ACCOUNT_SIGNED_OUT_MESSAGE|Du wurdest auf diesem Computer abgemeldet. Melde dich erneut an, um fortzufahren.
-HODA_ACCOUNT_GUEST_START_HINT|Neues Spiel auf diesem Computer beginnen
+HODA_ACCOUNT_SIGNED_OUT_MESSAGE|Du wurdest auf diesem Gerät abgemeldet. Melde dich erneut an, um fortzufahren.
+HODA_ACCOUNT_GUEST_START_HINT|Neues Spiel auf diesem Gerät beginnen
 HODA_ACCOUNT_LOG_IN_HINT|Mit Login und Passwort fortfahren
 HODA_SETTINGS_AUDIO|Audio
 HODA_SETTINGS_DISPLAY|Anzeige

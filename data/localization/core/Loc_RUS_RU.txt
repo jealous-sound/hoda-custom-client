@@ -1,6 +1,6 @@
 HODA_PLAY_MODE_LOCAL|Локальная игра
 HODA_PLAY_MODE_ONLINE|Онлайн-игра
-HODA_PLAY_MODE_LOCAL_HINT|Сохранения на этом компьютере
+HODA_PLAY_MODE_LOCAL_HINT|Сохранения на этом устройстве
 HODA_PLAY_MODE_ONLINE_HINT|Сохранения на сервере, гильдии и чат
 HODA_OPTIONS_LANGUAGE|Язык
 HODA_LANGUAGE_SYSTEM|Язык системы
@@ -34,7 +34,7 @@ HODA_PROFILE_PVP|PvP
 HODA_PROFILE_PVP_VALUE|Побед: {0}, поражений: {1}
 HODA_PROFILE_PLAYING_SINCE|В игре с
 HODA_ACCOUNT_GUEST|Гостевой аккаунт
-HODA_ACCOUNT_GUEST_HINT|Прогресс привязан к этому компьютеру. Создайте логин, чтобы сохранить его и играть на других устройствах.
+HODA_ACCOUNT_GUEST_HINT|Прогресс привязан к этому устройству. Создайте логин, чтобы сохранить его и играть на других устройствах.
 HODA_ACCOUNT_SIGNED_IN|Вы вошли как {0}
 HODA_ACCOUNT_DEVICES|Устройств в аккаунте: {0}
 HODA_ACCOUNT_CREATE_LOGIN|Создать логин
@@ -58,12 +58,12 @@ HODA_ACCOUNT_WRONG_CREDENTIALS|Неверный логин или пароль.
 HODA_ACCOUNT_WRONG_PASSWORD|Неверный пароль.
 HODA_ACCOUNT_TOO_MANY_ATTEMPTS|Слишком много попыток. Подождите минуту и попробуйте снова.
 HODA_ACCOUNT_UNREACHABLE|Не удалось связаться с сервером. Попробуйте ещё раз.
-HODA_ACCOUNT_SWITCH_WARNING|Вход заменит гостевой аккаунт на этом компьютере. Его прогресс пропадёт, если сначала не создать для него логин.
+HODA_ACCOUNT_SWITCH_WARNING|Вход заменит гостевой аккаунт на этом устройстве. Его прогресс пропадёт, если сначала не создать для него логин.
 HODA_ACCOUNT_SIGN_OUT_MESSAGE|Чтобы вернуться в этот аккаунт, понадобятся логин и пароль.
 HODA_ACCOUNT_LOGIN_CREATED|Логин создан. С ним можно войти на любом устройстве.
 HODA_ACCOUNT_PASSWORD_CHANGED|Пароль изменён. Остальные устройства вышли из аккаунта.
-HODA_ACCOUNT_SIGNED_OUT_MESSAGE|Вы вышли из аккаунта на этом компьютере. Войдите снова, чтобы продолжить.
-HODA_ACCOUNT_GUEST_START_HINT|Начать новую игру на этом компьютере
+HODA_ACCOUNT_SIGNED_OUT_MESSAGE|Вы вышли из аккаунта на этом устройстве. Войдите снова, чтобы продолжить.
+HODA_ACCOUNT_GUEST_START_HINT|Начать новую игру на этом устройстве
 HODA_ACCOUNT_LOG_IN_HINT|Продолжить с логином и паролем
 HODA_SETTINGS_AUDIO|Звук
 HODA_SETTINGS_DISPLAY|Экран

@@ -17,8 +17,10 @@ static const Color TEXT_FIELD_PLACEHOLDER = {150, 142, 128, 255};
 
 typedef struct {
     char text[TEXT_FIELD_CAPACITY];
+    const char *label_key;
     int max_runes;
     bool digits_only;
+    bool prose;
     bool focused;
     bool read_only;
     bool masked;
@@ -101,7 +103,7 @@ static void TextFieldType(TextField *field) {
 }
 
 static void TextFieldTakePageTyping(TextField *field) {
-    char typed[TEXT_FIELD_CAPACITY];
+    char typed[WINDOW_TYPED_TEXT_CAP];
     if (!WindowTakeTypedText(field, typed, (int)sizeof(typed))) return;
     field->text[0] = '\0';
     for (const char *c = typed; *c;) {
@@ -113,18 +115,17 @@ static void TextFieldTakePageTyping(TextField *field) {
     }
 }
 
-static void TextFieldOfferToPage(const TextField *field, Rectangle rect) {
-    float scale = UiScale();
-    float width = (float)GetScreenWidth(), height = (float)GetScreenHeight();
-    if (width <= 0.0f || height <= 0.0f) return;
+static void TextFieldOfferToPage(const TextField *field, Rectangle rect, const char *placeholder) {
+    if (GetScreenWidth() <= 0 || GetScreenHeight() <= 0) return;
     WindowOfferTextField((WindowTextField){
-        .page_box =
-            {rect.x * scale / width, rect.y * scale / height, rect.width * scale / width, rect.height * scale / height},
+        .page_box = UiPageBox(rect),
         .id = field,
         .text = field->text,
+        .hint = field->label_key ? LocGet(field->label_key) : placeholder,
         .focused = field->focused,
         .masked = field->masked,
         .digits_only = field->digits_only,
+        .prose = field->prose,
         .max_runes = field->max_runes,
     });
 }
@@ -149,6 +150,13 @@ static const char *TextFieldShownText(const TextField *field) {
 }
 
 typedef enum { TEXT_FIELD_IDLE, TEXT_FIELD_SUBMITTED, TEXT_FIELD_BLURRED } TextFieldEvent;
+
+static TextFieldEvent TextFieldTakeTypingEnd(TextField *field, TextFieldEvent event) {
+    WindowTypingEnd end = WindowTakeTypingEnd(field);
+    if (end == WINDOW_TYPING_GOES_ON) return event;
+    field->focused = false;
+    return end == WINDOW_TYPING_SUBMITTED ? TEXT_FIELD_SUBMITTED : TEXT_FIELD_BLURRED;
+}
 
 static void TextFieldDrawFrame(Rectangle rect, bool focused) {
     Rectangle glow = {
@@ -214,8 +222,9 @@ TextFieldDraw(TextField *field, Rectangle rect, Font font, float size, const cha
         TextFieldType(field);
         TextFieldTakePageTyping(field);
         if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER)) event = TEXT_FIELD_SUBMITTED;
+        event = TextFieldTakeTypingEnd(field, event);
     }
-    if (interactive && !field->read_only) TextFieldOfferToPage(field, rect);
+    if (interactive && !field->read_only) TextFieldOfferToPage(field, rect, placeholder);
     if (field->framed)
         TextFieldDrawFrame(rect, field->focused);
     else

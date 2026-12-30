@@ -171,7 +171,7 @@ static bool PlayModeNoticeRestarts(PlayModeScreen *screen) {
     };
     ClientInstallPromptResult result = ClientInstallPromptDraw(&prompt);
     if (result == CLIENT_INSTALL_PROMPT_DECLINED && !required) ClientUpdateSkipOffered();
-    bool escaped = !ClientInstallBusy() && IsKeyPressed(KEY_ESCAPE);
+    bool escaped = !ClientInstallBusy() && WindowBackPressed();
     if (escaped) ClientInstallAcknowledgeFailure();
     if (ClientInstallPromptAnswered(result) || escaped) screen->notice = PLAY_MODE_NOTICE_NONE;
     return result == CLIENT_INSTALL_PROMPT_RESTART;
@@ -194,7 +194,7 @@ static PlayModeChoice PlayModeScreenDraw(PlayModeScreen *screen) {
         return PLAY_MODE_UNDECIDED;
     }
     if (online_chosen) return PLAY_MODE_ONLINE;
-    return IsKeyPressed(KEY_ESCAPE) ? PLAY_MODE_QUIT : PLAY_MODE_UNDECIDED;
+    return WindowBackPressed() ? PLAY_MODE_QUIT : PLAY_MODE_UNDECIDED;
 }
 
 static bool PlayModeScreenRun(void) {

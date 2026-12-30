@@ -1,6 +1,6 @@
 HODA_PLAY_MODE_LOCAL|Jogo local
 HODA_PLAY_MODE_ONLINE|Jogo online
-HODA_PLAY_MODE_LOCAL_HINT|Progresso salvo neste computador
+HODA_PLAY_MODE_LOCAL_HINT|Progresso salvo neste dispositivo
 HODA_PLAY_MODE_ONLINE_HINT|Progresso no servidor, guildas e chat
 HODA_OPTIONS_LANGUAGE|Idioma
 HODA_LANGUAGE_SYSTEM|Idioma do sistema
@@ -34,7 +34,7 @@ HODA_PROFILE_PVP|JxJ
 HODA_PROFILE_PVP_VALUE|{0} vitórias, {1} derrotas
 HODA_PROFILE_PLAYING_SINCE|Jogando desde
 HODA_ACCOUNT_GUEST|Conta de convidado
-HODA_ACCOUNT_GUEST_HINT|Seu progresso está preso a este computador. Crie um login para protegê-lo e jogar em outros dispositivos.
+HODA_ACCOUNT_GUEST_HINT|Seu progresso está preso a este dispositivo. Crie um login para protegê-lo e jogar em outros dispositivos.
 HODA_ACCOUNT_SIGNED_IN|Conectado como {0}
 HODA_ACCOUNT_DEVICES|Dispositivos conectados: {0}
 HODA_ACCOUNT_CREATE_LOGIN|Criar login
@@ -58,12 +58,12 @@ HODA_ACCOUNT_WRONG_CREDENTIALS|Login ou senha incorretos.
 HODA_ACCOUNT_WRONG_PASSWORD|Senha incorreta.
 HODA_ACCOUNT_TOO_MANY_ATTEMPTS|Muitas tentativas. Espere um minuto e tente de novo.
 HODA_ACCOUNT_UNREACHABLE|Não foi possível conectar ao servidor. Tente de novo.
-HODA_ACCOUNT_SWITCH_WARNING|Entrar substitui a conta de convidado deste computador. O progresso dela será perdido se você não criar um login para ela antes.
+HODA_ACCOUNT_SWITCH_WARNING|Entrar substitui a conta de convidado deste dispositivo. O progresso dela será perdido se você não criar um login para ela antes.
 HODA_ACCOUNT_SIGN_OUT_MESSAGE|Você precisará do login e da senha para voltar a esta conta.
 HODA_ACCOUNT_LOGIN_CREATED|Login criado. Use-o para entrar em qualquer dispositivo.
 HODA_ACCOUNT_PASSWORD_CHANGED|Senha alterada. Os outros dispositivos foram desconectados.
-HODA_ACCOUNT_SIGNED_OUT_MESSAGE|Você foi desconectado neste computador. Entre de novo para continuar.
-HODA_ACCOUNT_GUEST_START_HINT|Começar um jogo novo neste computador
+HODA_ACCOUNT_SIGNED_OUT_MESSAGE|Você foi desconectado neste dispositivo. Entre de novo para continuar.
+HODA_ACCOUNT_GUEST_START_HINT|Começar um jogo novo neste dispositivo
 HODA_ACCOUNT_LOG_IN_HINT|Continuar com seu login e senha
 HODA_SETTINGS_AUDIO|Áudio
 HODA_SETTINGS_DISPLAY|Tela

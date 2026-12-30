@@ -1,6 +1,6 @@
 HODA_PLAY_MODE_LOCAL|Local Game
 HODA_PLAY_MODE_ONLINE|Online Game
-HODA_PLAY_MODE_LOCAL_HINT|Progress saved on this computer
+HODA_PLAY_MODE_LOCAL_HINT|Progress saved on this device
 HODA_PLAY_MODE_ONLINE_HINT|Progress saved on the server, guilds and chat
 HODA_OPTIONS_LANGUAGE|Language
 HODA_LANGUAGE_SYSTEM|System Language
@@ -34,7 +34,7 @@ HODA_PROFILE_PVP|PvP
 HODA_PROFILE_PVP_VALUE|{0} wins, {1} losses
 HODA_PROFILE_PLAYING_SINCE|Playing since
 HODA_ACCOUNT_GUEST|Guest account
-HODA_ACCOUNT_GUEST_HINT|Your progress is tied to this computer. Create a login to keep it safe and play on other devices.
+HODA_ACCOUNT_GUEST_HINT|Your progress is tied to this device. Create a login to keep it safe and play on other devices.
 HODA_ACCOUNT_SIGNED_IN|Logged in as {0}
 HODA_ACCOUNT_DEVICES|Devices logged in: {0}
 HODA_ACCOUNT_CREATE_LOGIN|Create Login
@@ -58,12 +58,12 @@ HODA_ACCOUNT_WRONG_CREDENTIALS|Wrong login or password.
 HODA_ACCOUNT_WRONG_PASSWORD|Wrong password.
 HODA_ACCOUNT_TOO_MANY_ATTEMPTS|Too many attempts. Wait a minute and try again.
 HODA_ACCOUNT_UNREACHABLE|Could not reach the server. Try again.
-HODA_ACCOUNT_SWITCH_WARNING|Logging in replaces the guest account on this computer. Its progress will be lost unless you create a login for it first.
+HODA_ACCOUNT_SWITCH_WARNING|Logging in replaces the guest account on this device. Its progress will be lost unless you create a login for it first.
 HODA_ACCOUNT_SIGN_OUT_MESSAGE|You will need your login and password to get back into this account.
 HODA_ACCOUNT_LOGIN_CREATED|Login created. Use it to log in on any device.
 HODA_ACCOUNT_PASSWORD_CHANGED|Password changed. Other devices were logged out.
-HODA_ACCOUNT_SIGNED_OUT_MESSAGE|You were logged out on this computer. Log in again to continue.
-HODA_ACCOUNT_GUEST_START_HINT|Start a new game on this computer
+HODA_ACCOUNT_SIGNED_OUT_MESSAGE|You were logged out on this device. Log in again to continue.
+HODA_ACCOUNT_GUEST_START_HINT|Start a new game on this device
 HODA_ACCOUNT_LOG_IN_HINT|Continue with your login and password
 HODA_SETTINGS_AUDIO|Audio
 HODA_SETTINGS_DISPLAY|Display

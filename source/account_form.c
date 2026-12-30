@@ -178,6 +178,7 @@ void AccountFormOpen(AccountForm *form, AccountFormKind kind) {
     form->submit.label = LocGet(spec->submit_key);
     for (int i = 0; i < spec->field_count; i++) {
         TextFieldInit(&form->fields[i], spec->fields[i].max_runes, false);
+        form->fields[i].label_key = spec->fields[i].label_key;
         form->fields[i].masked = spec->fields[i].masked;
         form->fields[i].framed = true;
     }

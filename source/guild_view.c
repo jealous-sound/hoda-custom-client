@@ -342,6 +342,11 @@ void GuildViewInitialize(GuildView *v) {
     TextFieldInit(&v->min_level, GUILD_REQUIRED_LEVEL_DIGITS, true);
     TextFieldInit(&v->chat_input, GUILD_CHAT_MAX_RUNES, false);
     TextFieldInit(&v->application, GUILD_APPLICATION_MAX_RUNES, false);
+    v->name.label_key = "GUILD_CREATE_GUILD_NAME";
+    v->min_level.label_key = "GUILD_CREATE_GUILD_MINIMUM_LEVEL_TITLE";
+    v->description.label_key = "GUILD_CREATE_GUILD_DESCRIPTION_TITLE";
+    v->motd.label_key = "GUILD_CREATE_GUILD_MOTD_TITLE";
+    v->description.prose = v->motd.prose = v->chat_input.prose = v->application.prose = true;
     v->expanded_member = -1;
 }
 

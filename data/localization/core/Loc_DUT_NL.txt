@@ -1,6 +1,6 @@
 HODA_PLAY_MODE_LOCAL|Lokaal spel
 HODA_PLAY_MODE_ONLINE|Online spel
-HODA_PLAY_MODE_LOCAL_HINT|Voortgang wordt op deze computer opgeslagen
+HODA_PLAY_MODE_LOCAL_HINT|Voortgang wordt op dit apparaat opgeslagen
 HODA_PLAY_MODE_ONLINE_HINT|Voortgang op de server, guilds en chat
 HODA_OPTIONS_LANGUAGE|Taal
 HODA_LANGUAGE_SYSTEM|Systeemtaal
@@ -34,7 +34,7 @@ HODA_PROFILE_PVP|PvP
 HODA_PROFILE_PVP_VALUE|{0} gewonnen, {1} verloren
 HODA_PROFILE_PLAYING_SINCE|Speelt sinds
 HODA_ACCOUNT_GUEST|Gastaccount
-HODA_ACCOUNT_GUEST_HINT|Je voortgang is aan deze computer gebonden. Maak een login aan om hem veilig te stellen en op andere apparaten te spelen.
+HODA_ACCOUNT_GUEST_HINT|Je voortgang is aan dit apparaat gebonden. Maak een login aan om hem veilig te stellen en op andere apparaten te spelen.
 HODA_ACCOUNT_SIGNED_IN|Ingelogd als {0}
 HODA_ACCOUNT_DEVICES|Ingelogde apparaten: {0}
 HODA_ACCOUNT_CREATE_LOGIN|Login aanmaken
@@ -58,12 +58,12 @@ HODA_ACCOUNT_WRONG_CREDENTIALS|Onjuiste login of onjuist wachtwoord.
 HODA_ACCOUNT_WRONG_PASSWORD|Onjuist wachtwoord.
 HODA_ACCOUNT_TOO_MANY_ATTEMPTS|Te veel pogingen. Wacht een minuut en probeer het opnieuw.
 HODA_ACCOUNT_UNREACHABLE|De server is niet bereikbaar. Probeer het opnieuw.
-HODA_ACCOUNT_SWITCH_WARNING|Inloggen vervangt het gastaccount op deze computer. De voortgang ervan gaat verloren als je er niet eerst een login voor aanmaakt.
+HODA_ACCOUNT_SWITCH_WARNING|Inloggen vervangt het gastaccount op dit apparaat. De voortgang ervan gaat verloren als je er niet eerst een login voor aanmaakt.
 HODA_ACCOUNT_SIGN_OUT_MESSAGE|Je hebt je login en wachtwoord nodig om weer in dit account te komen.
 HODA_ACCOUNT_LOGIN_CREATED|Login aangemaakt. Gebruik hem om op elk apparaat in te loggen.
 HODA_ACCOUNT_PASSWORD_CHANGED|Wachtwoord gewijzigd. Andere apparaten zijn uitgelogd.
-HODA_ACCOUNT_SIGNED_OUT_MESSAGE|Je bent op deze computer uitgelogd. Log opnieuw in om verder te gaan.
-HODA_ACCOUNT_GUEST_START_HINT|Een nieuw spel op deze computer beginnen
+HODA_ACCOUNT_SIGNED_OUT_MESSAGE|Je bent op dit apparaat uitgelogd. Log opnieuw in om verder te gaan.
+HODA_ACCOUNT_GUEST_START_HINT|Een nieuw spel op dit apparaat beginnen
 HODA_ACCOUNT_LOG_IN_HINT|Verdergaan met je login en wachtwoord
 HODA_SETTINGS_AUDIO|Audio
 HODA_SETTINGS_DISPLAY|Beeld
