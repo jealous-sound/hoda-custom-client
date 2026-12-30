@@ -253,7 +253,7 @@ static ContentScreenChoice ContentDrawDownloadAlert(ContentArt *art, const Conte
         .accept = &art->alert_button,
     };
     ClientInstallPromptResult result = ClientInstallPromptDraw(&prompt);
-    bool escaped = !ClientInstallBusy() && IsKeyPressed(KEY_ESCAPE);
+    bool escaped = !ClientInstallBusy() && WindowBackPressed();
     bool staying = result == CLIENT_INSTALL_PROMPT_OPEN || result == CLIENT_INSTALL_PROMPT_WEBSITE;
     return staying && !escaped ? CONTENT_SCREEN_WAIT : CONTENT_SCREEN_QUIT;
 }
@@ -281,7 +281,7 @@ static ContentScreenChoice ContentDrawArt(ContentArt *art, const ContentProgress
         &art->alert_button
     );
     if (pressed) return alert.quits ? CONTENT_SCREEN_QUIT : CONTENT_SCREEN_RETRY;
-    return IsKeyPressed(KEY_ESCAPE) ? CONTENT_SCREEN_QUIT : CONTENT_SCREEN_WAIT;
+    return WindowBackPressed() ? CONTENT_SCREEN_QUIT : CONTENT_SCREEN_WAIT;
 }
 
 static void ContentDrawBootProgress(const ContentProgress *progress) {
@@ -310,7 +310,7 @@ static void ContentDrawBootProgress(const ContentProgress *progress) {
 
 static ContentScreenChoice ContentDrawBlank(ContentScreen *screen, const ContentProgress *progress) {
     ContentDrawBootProgress(progress);
-    if (IsKeyPressed(KEY_ESCAPE)) return CONTENT_SCREEN_QUIT;
+    if (WindowBackPressed()) return CONTENT_SCREEN_QUIT;
     if (progress->phase != CONTENT_PHASE_FAILED) return CONTENT_SCREEN_WAIT;
     if (!screen->failure_seen) {
         screen->failure_seen = true;

@@ -55,6 +55,7 @@ static const char *const NAME_PROMPT_SUGGESTIONS[] = {
 typedef struct {
     bool open;
     bool invalid;
+    bool typing_on_screen;
     char text[PLAYER_NAME_CAPACITY];
     float time;
     Button ok;
@@ -72,6 +73,7 @@ void NamePromptOpen(NamePrompt *prompt) {
     StrCopy(prompt->text, sizeof(prompt->text), NAME_PROMPT_SUGGESTIONS[GetRandomValue(0, count - 1)]);
     prompt->open = true;
     prompt->invalid = false;
+    prompt->typing_on_screen = false;
     prompt->time = 0.0f;
 }
 
@@ -92,18 +94,51 @@ static void NamePromptErase(NamePrompt *prompt) {
     prompt->text[length] = '\0';
 }
 
-static void NamePromptType(NamePrompt *prompt) {
-    for (int codepoint = GetCharPressed(); codepoint > 0; codepoint = GetCharPressed()) {
+static void NamePromptInsert(NamePrompt *prompt, int codepoint) {
+    int bytes = 0;
+    const char *encoded = CodepointToUTF8(codepoint, &bytes);
+    int length = (int)strlen(prompt->text);
+    if (NamePromptCharacterCount(prompt->text) >= PLAYER_NAME_MAX_CHARACTERS ||
+        length + bytes >= (int)sizeof(prompt->text))
+        return;
+    memcpy(prompt->text + length, encoded, (size_t)bytes);
+    prompt->text[length + bytes] = '\0';
+    prompt->invalid = false;
+}
+
+static void NamePromptTakeScreenTyping(NamePrompt *prompt) {
+    char typed[WINDOW_TYPED_TEXT_CAP];
+    if (!WindowTakeTypedText(prompt, typed, (int)sizeof(typed))) return;
+    prompt->text[0] = '\0';
+    prompt->invalid = false;
+    for (const char *c = typed; *c;) {
         int bytes = 0;
-        const char *encoded = CodepointToUTF8(codepoint, &bytes);
-        int length = (int)strlen(prompt->text);
-        if (NamePromptCharacterCount(prompt->text) >= PLAYER_NAME_MAX_CHARACTERS ||
-            length + bytes >= (int)sizeof(prompt->text))
-            continue;
-        memcpy(prompt->text + length, encoded, (size_t)bytes);
-        prompt->text[length + bytes] = '\0';
-        prompt->invalid = false;
+        int codepoint = GetCodepointNext(c, &bytes);
+        if (bytes <= 0) break;
+        NamePromptInsert(prompt, codepoint);
+        c += bytes;
     }
+}
+
+static bool NamePromptTypeOnScreen(NamePrompt *prompt, Rectangle field) {
+    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) prompt->typing_on_screen = CheckCollisionPointRec(UiMouse(), field);
+    if (prompt->typing_on_screen) NamePromptTakeScreenTyping(prompt);
+    WindowTypingEnd end = WindowTakeTypingEnd(prompt);
+    if (end != WINDOW_TYPING_GOES_ON) prompt->typing_on_screen = false;
+    WindowOfferTextField((WindowTextField){
+        .page_box = UiPageBox(field),
+        .id = prompt,
+        .text = prompt->text,
+        .hint = LocGet("ENTER_NAME_PROMPT"),
+        .focused = prompt->typing_on_screen,
+        .max_runes = PLAYER_NAME_MAX_CHARACTERS,
+    });
+    return end == WINDOW_TYPING_SUBMITTED;
+}
+
+static void NamePromptType(NamePrompt *prompt) {
+    for (int codepoint = GetCharPressed(); codepoint > 0; codepoint = GetCharPressed())
+        NamePromptInsert(prompt, codepoint);
     if (IsKeyPressed(KEY_BACKSPACE) || IsKeyPressedRepeat(KEY_BACKSPACE)) {
         NamePromptErase(prompt);
         prompt->invalid = false;
@@ -138,6 +173,7 @@ bool NamePromptDraw(NamePrompt *prompt, Player *player, float dt) {
     );
 
     Rectangle field = UiRect(content, 0.5f, 0.4f, 0.9f, 0.24f);
+    bool submitted_on_screen = NamePromptTypeOnScreen(prompt, field);
     DrawRectangleRec(field, (Color){18, 16, 14, 230});
     DrawRectangleLinesEx(field, 2.0f, (Color){170, 140, 90, 255});
     bool caret = fmodf(prompt->time, NAME_PROMPT_CARET_PERIOD) < NAME_PROMPT_CARET_PERIOD * 0.5f;
@@ -155,7 +191,7 @@ bool NamePromptDraw(NamePrompt *prompt, Player *player, float dt) {
 
     bool ready = prompt->text[0] != '\0';
     bool pressed = ButtonDrawEx(&prompt->ok, MessagePopupOkButton(popup), ready);
-    if (ready && (pressed || IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER)))
+    if (ready && (pressed || submitted_on_screen || IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER)))
         return NamePromptSubmit(prompt, player);
     return false;
 }

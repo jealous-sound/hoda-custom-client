@@ -34,6 +34,28 @@ checkout it runs the game alone, and Online Game plays on the live server.
 | `HOD_SKIP_TUTORIAL=1` | skips the tutorial |
 | `HOD_SAVE_PATH`, `HOD_ACCOUNT_PATH` | the local save and the device's account file |
 
+### Android
+
+```sh
+make android
+adb install -r build/android/Heroes-of-Dragon-Age-android-arm64.apk
+```
+
+This builds an app for 64-bit phones and tablets with Android 8 or newer. It needs JDK 17 or newer and the Android SDK
+in `ANDROID_HOME`; `make -s android-sdk-packages` names the packages to install with `sdkmanager`. The app is a few
+megabytes and downloads the game data on first launch.
+
+A local build is signed with a debug key made on the spot, and Android will not install it over an app signed with
+another key. Release builds set `ANDROID_KEYSTORE` and `ANDROID_KEYSTORE_PASSWORD`; the workflow reads them from the
+`ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD` secrets and leaves Android out of a release without them.
+
+A debug build takes the variables above as launch extras, and `adb reverse` lets it reach a server on this computer:
+
+```sh
+adb reverse tcp:8787 tcp:8787
+adb shell am start -n com.hodareborn.client/.GameActivity -e HOD_SERVER_URL http://127.0.0.1:8787
+```
+
 ## Test
 
 ```sh

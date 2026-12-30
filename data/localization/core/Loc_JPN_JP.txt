@@ -1,6 +1,6 @@
 HODA_PLAY_MODE_LOCAL|ローカルプレイ
 HODA_PLAY_MODE_ONLINE|オンラインプレイ
-HODA_PLAY_MODE_LOCAL_HINT|このコンピューターに進行状況を保存します
+HODA_PLAY_MODE_LOCAL_HINT|この端末に進行状況を保存します
 HODA_PLAY_MODE_ONLINE_HINT|サーバーに保存、ギルドとチャット
 HODA_OPTIONS_LANGUAGE|言語
 HODA_LANGUAGE_SYSTEM|システムの言語
@@ -34,7 +34,7 @@ HODA_PROFILE_PVP|PvP
 HODA_PROFILE_PVP_VALUE|{0}勝 {1}敗
 HODA_PROFILE_PLAYING_SINCE|プレイ開始日
 HODA_ACCOUNT_GUEST|ゲストアカウント
-HODA_ACCOUNT_GUEST_HINT|進行状況はこのパソコンに紐づいています。ログインIDを作成すると、データを守り、ほかの端末でも遊べます。
+HODA_ACCOUNT_GUEST_HINT|進行状況はこの端末に紐づいています。ログインIDを作成すると、データを守り、ほかの端末でも遊べます。
 HODA_ACCOUNT_SIGNED_IN|{0} でログイン中
 HODA_ACCOUNT_DEVICES|ログイン中の端末：{0}
 HODA_ACCOUNT_CREATE_LOGIN|ログインID作成
@@ -58,12 +58,12 @@ HODA_ACCOUNT_WRONG_CREDENTIALS|ログインIDまたはパスワードが違い�
 HODA_ACCOUNT_WRONG_PASSWORD|パスワードが違います。
 HODA_ACCOUNT_TOO_MANY_ATTEMPTS|試行回数が多すぎます。1分待ってからもう一度お試しください。
 HODA_ACCOUNT_UNREACHABLE|サーバーに接続できませんでした。もう一度お試しください。
-HODA_ACCOUNT_SWITCH_WARNING|ログインすると、このパソコンのゲストアカウントは置き換えられます。先にログインIDを作成しないと、その進行状況は失われます。
+HODA_ACCOUNT_SWITCH_WARNING|ログインすると、この端末のゲストアカウントは置き換えられます。先にログインIDを作成しないと、その進行状況は失われます。
 HODA_ACCOUNT_SIGN_OUT_MESSAGE|このアカウントに戻るにはログインIDとパスワードが必要です。
 HODA_ACCOUNT_LOGIN_CREATED|ログインIDを作成しました。どの端末でもこのIDでログインできます。
 HODA_ACCOUNT_PASSWORD_CHANGED|パスワードを変更しました。ほかの端末はログアウトされました。
-HODA_ACCOUNT_SIGNED_OUT_MESSAGE|このパソコンでログアウトされました。続けるにはもう一度ログインしてください。
-HODA_ACCOUNT_GUEST_START_HINT|このパソコンで新しくゲームを始める
+HODA_ACCOUNT_SIGNED_OUT_MESSAGE|この端末でログアウトされました。続けるにはもう一度ログインしてください。
+HODA_ACCOUNT_GUEST_START_HINT|この端末で新しくゲームを始める
 HODA_ACCOUNT_LOG_IN_HINT|ログインIDとパスワードで続ける
 HODA_SETTINGS_AUDIO|サウンド
 HODA_SETTINGS_DISPLAY|画面

@@ -11,6 +11,8 @@
 #define HOD_PLATFORM "windows"
 #elif defined(__APPLE__)
 #define HOD_PLATFORM "macos"
+#elif defined(__ANDROID__)
+#define HOD_PLATFORM "android"
 #elif defined(__linux__)
 #define HOD_PLATFORM "linux"
 #else

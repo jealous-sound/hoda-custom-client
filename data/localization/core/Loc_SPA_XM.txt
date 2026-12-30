@@ -1,6 +1,6 @@
 HODA_PLAY_MODE_LOCAL|Partida local
 HODA_PLAY_MODE_ONLINE|Partida en línea
-HODA_PLAY_MODE_LOCAL_HINT|Progreso guardado en este ordenador
+HODA_PLAY_MODE_LOCAL_HINT|Progreso guardado en este dispositivo
 HODA_PLAY_MODE_ONLINE_HINT|Progreso en el servidor, gremios y chat
 HODA_OPTIONS_LANGUAGE|Idioma
 HODA_LANGUAGE_SYSTEM|Idioma del sistema
@@ -34,7 +34,7 @@ HODA_PROFILE_PVP|JcJ
 HODA_PROFILE_PVP_VALUE|{0} victorias, {1} derrotas
 HODA_PROFILE_PLAYING_SINCE|Jugando desde
 HODA_ACCOUNT_GUEST|Cuenta de invitado
-HODA_ACCOUNT_GUEST_HINT|Tu progreso está ligado a este ordenador. Crea un usuario para protegerlo y jugar en otros dispositivos.
+HODA_ACCOUNT_GUEST_HINT|Tu progreso está ligado a este dispositivo. Crea un usuario para protegerlo y jugar en otros dispositivos.
 HODA_ACCOUNT_SIGNED_IN|Sesión iniciada como {0}
 HODA_ACCOUNT_DEVICES|Dispositivos conectados: {0}
 HODA_ACCOUNT_CREATE_LOGIN|Crear usuario
@@ -58,12 +58,12 @@ HODA_ACCOUNT_WRONG_CREDENTIALS|Usuario o contraseña incorrectos.
 HODA_ACCOUNT_WRONG_PASSWORD|Contraseña incorrecta.
 HODA_ACCOUNT_TOO_MANY_ATTEMPTS|Demasiados intentos. Espera un minuto y vuelve a intentarlo.
 HODA_ACCOUNT_UNREACHABLE|No se pudo conectar con el servidor. Inténtalo de nuevo.
-HODA_ACCOUNT_SWITCH_WARNING|Iniciar sesión sustituye la cuenta de invitado de este ordenador. Su progreso se perderá si antes no le creas un usuario.
+HODA_ACCOUNT_SWITCH_WARNING|Iniciar sesión sustituye la cuenta de invitado de este dispositivo. Su progreso se perderá si antes no le creas un usuario.
 HODA_ACCOUNT_SIGN_OUT_MESSAGE|Necesitarás tu usuario y tu contraseña para volver a esta cuenta.
 HODA_ACCOUNT_LOGIN_CREATED|Usuario creado. Úsalo para iniciar sesión en cualquier dispositivo.
 HODA_ACCOUNT_PASSWORD_CHANGED|Contraseña cambiada. Se cerró la sesión en los demás dispositivos.
-HODA_ACCOUNT_SIGNED_OUT_MESSAGE|Se cerró tu sesión en este ordenador. Inicia sesión de nuevo para continuar.
-HODA_ACCOUNT_GUEST_START_HINT|Empezar una partida nueva en este ordenador
+HODA_ACCOUNT_SIGNED_OUT_MESSAGE|Se cerró tu sesión en este dispositivo. Inicia sesión de nuevo para continuar.
+HODA_ACCOUNT_GUEST_START_HINT|Empezar una partida nueva en este dispositivo
 HODA_ACCOUNT_LOG_IN_HINT|Continuar con tu usuario y contraseña
 HODA_SETTINGS_AUDIO|Audio
 HODA_SETTINGS_DISPLAY|Pantalla

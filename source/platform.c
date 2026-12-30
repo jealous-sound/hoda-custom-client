@@ -596,6 +596,9 @@ bool PlatformContinueAs(const char *executable) {
 #include <emscripten/wasmfs.h>
 #include <fcntl.h>
 #include <limits.h>
+#elif defined(__ANDROID__)
+#include <android_native_app_glue.h>
+#include <jni.h>
 #else
 #include <curl/curl.h>
 #include <dlfcn.h>
@@ -621,7 +624,7 @@ extern char **environ;
 static const char *const platform_curl_libraries[] = {"/usr/lib/libcurl.4.dylib", "libcurl.4.dylib"};
 #elif defined(__EMSCRIPTEN__)
 #define PLATFORM_USER_DATA_SUFFIX ".local/share"
-#else
+#elif !defined(__ANDROID__)
 #define PLATFORM_USER_DATA_SUFFIX ".local/share"
 static const char *const platform_curl_libraries[] = {"libcurl.so.4", "libcurl-gnutls.so.4", "libcurl.so"};
 #endif
@@ -1694,6 +1697,8 @@ bool PlatformPrepareGameFiles(void) {
     return chdir(PLATFORM_WEB_ROOT) == 0;
 }
 
+#elif defined(__ANDROID__)
+#include "platform_android.c"
 #else
 bool PlatformPrepareGameFiles(void) {
     return true;
@@ -1994,6 +1999,7 @@ bool PlatformHttpSend(const PlatformHttpRequest *request, PlatformHttpResponse *
 }
 #endif
 
+#ifndef __ANDROID__
 bool PlatformUserDataDirectory(const char *app_name, char *out, size_t capacity) {
     const char *xdg = getenv(PLATFORM_XDG_DATA_ENV);
     const char *home = getenv(PLATFORM_HOME_ENV);
@@ -2007,6 +2013,7 @@ bool PlatformUserDataDirectory(const char *app_name, char *out, size_t capacity)
         length = snprintf(out, capacity, "%s/%s/%s", home, PLATFORM_USER_DATA_SUFFIX, app_name);
     return length > 0 && (size_t)length < capacity;
 }
+#endif
 
 bool PlatformCompactDataDirectory(const char *compact_name, char *out, size_t capacity) {
     (void)compact_name;
@@ -2044,7 +2051,7 @@ static const char *const platform_fallback_fonts[] = {
     "/System/Library/Fonts/Supplemental/Songti.ttc",
     "/System/Library/Fonts/AppleSDGothicNeo.ttc",
 };
-#elif !defined(__EMSCRIPTEN__)
+#elif !defined(__EMSCRIPTEN__) && !defined(__ANDROID__)
 static const char *const platform_fallback_fonts[] = {
     "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
     "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
@@ -2125,7 +2132,7 @@ PlatformSystemGlyphs(const int *codepoints, int count, int em_pixels, const char
     const char *families = traditional ? PLATFORM_WEB_TRADITIONAL_FAMILIES : PLATFORM_WEB_SIMPLIFIED_FAMILIES;
     return PlatformWebDrawGlyphs(codepoints, count, em_pixels, families, glyphs);
 }
-#else
+#elif !defined(__ANDROID__)
 int PlatformFallbackFonts(char paths[][PLATFORM_FONT_PATH_CAP], int capacity) {
     int count = 0;
     for (size_t i = 0; i < sizeof(platform_fallback_fonts) / sizeof(platform_fallback_fonts[0]) && count < capacity;
@@ -2155,7 +2162,7 @@ bool PlatformPreferredLanguage(char *out, size_t capacity) {
     CFRelease(languages);
     return found;
 }
-#else
+#elif !defined(__ANDROID__)
 static const char *const platform_language_variables[] = {"LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"};
 
 bool PlatformPreferredLanguage(char *out, size_t capacity) {
@@ -2253,7 +2260,7 @@ bool PlatformRemoveTree(const char *path) {
     return rmdir(path) == 0 && emptied;
 }
 
-#ifdef __EMSCRIPTEN__
+#if defined(__EMSCRIPTEN__) || defined(__ANDROID__)
 bool PlatformStartProgram(const char *executable) {
     (void)executable;
     return false;

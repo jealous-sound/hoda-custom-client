@@ -91,6 +91,32 @@ bool PlatformRemoveTree(const char *path);
 bool PlatformStartProgram(const char *executable);
 bool PlatformContinueAs(const char *executable);
 
+#ifdef __ANDROID__
+#define PLATFORM_TEXT_BAR_CAP 1024
+#define PLATFORM_TEXT_BAR_OTHER_FIELD (-1)
+
+typedef struct {
+    const char *text;
+    const char *hint;
+    int seen_revision;
+    bool masked;
+    bool digits_only;
+    bool prose;
+} PlatformTextBar;
+
+typedef enum {
+    PLATFORM_TEXT_BAR_OPEN,
+    PLATFORM_TEXT_BAR_SUBMITTED,
+    PLATFORM_TEXT_BAR_DISMISSED,
+} PlatformTextBarEnd;
+
+void PlatformSendToBack(void);
+void PlatformTextBarShow(const PlatformTextBar *bar);
+void PlatformTextBarHide(void);
+bool PlatformTextBarTyped(char *out, size_t capacity, int *seen_revision);
+PlatformTextBarEnd PlatformTextBarTakeEnd(void);
+#endif
+
 #ifdef __APPLE__
 bool PlatformNativeFullscreen(void *window);
 void PlatformToggleNativeFullscreen(void *window);

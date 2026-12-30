@@ -1525,7 +1525,7 @@ static bool GameAwaitServerRetry(void) {
         (Vector2){0.5f, 0.5f},
         0.34f
     );
-    while (!WindowShouldClose() && !IsKeyPressed(KEY_ESCAPE)) {
+    while (!WindowShouldClose() && !WindowBackPressed()) {
         WindowBeginFrame();
         ClearBackground(BLACK);
         UiFrameBegin();
@@ -1600,7 +1600,7 @@ static void GameDrawMaintenance(Game *g) {
 }
 
 static void GameAwaitClientUpdate(Game *g) {
-    while (!g->quit_requested && !WindowShouldClose() && !IsKeyPressed(KEY_ESCAPE)) {
+    while (!g->quit_requested && !WindowShouldClose() && !WindowBackPressed()) {
         WindowBeginFrame();
         ClearBackground(BLACK);
         GameDrawClientUpdate(g);

@@ -1,5 +1,6 @@
 #define WINDOW_MONITOR_SHARE_LIMIT 0.8f
 #define WINDOW_TEXT_FIELD_CAP 16
+#define WINDOW_TYPED_TEXT_CAP 1024
 
 static unsigned window_frame_number = 0;
 
@@ -7,11 +8,19 @@ typedef struct {
     Rectangle page_box;
     const void *id;
     const char *text;
+    const char *hint;
     bool focused;
     bool masked;
     bool digits_only;
+    bool prose;
     int max_runes;
 } WindowTextField;
+
+typedef enum {
+    WINDOW_TYPING_GOES_ON,
+    WINDOW_TYPING_SUBMITTED,
+    WINDOW_TYPING_DISMISSED,
+} WindowTypingEnd;
 
 #if defined(__APPLE__)
 #define WINDOW_PIXEL_DENSITY_FLAGS FLAG_WINDOW_HIGHDPI
@@ -30,6 +39,8 @@ static void WindowSetFullscreen(bool fullscreen) {
 static void WindowSendToBack(void) {
     PlatformHideApplication();
 }
+#elif defined(__ANDROID__)
+#include "window_android.c"
 #else
 #define WINDOW_PIXEL_DENSITY_FLAGS 0
 
@@ -305,6 +316,14 @@ static void WindowSendToBack(void) {
 }
 #endif
 
+#ifndef __ANDROID__
+#define WINDOW_ALWAYS_FILLS_SCREEN 0
+
+static void WindowOpen(int width, int height) {
+    InitWindow(width, height, APP_NAME);
+}
+#endif
+
 #ifndef __EMSCRIPTEN__
 #define WINDOW_RESIZE_FLAGS FLAG_WINDOW_RESIZABLE
 #define WINDOW_SAMPLING_FLAGS FLAG_MSAA_4X_HINT
@@ -328,6 +347,7 @@ static bool WindowShowPageLoader(void) {
 static void WindowHidePageProgress(void) {
 }
 
+#ifndef __ANDROID__
 static void WindowOfferTextField(WindowTextField field) {
     (void)field;
 }
@@ -339,15 +359,31 @@ static bool WindowTakeTypedText(const void *field, char *out, int capacity) {
     return false;
 }
 
+static void WindowPublishTextFields(void) {
+}
+#endif
+
 static void WindowBeginFrame(void) {
     BeginDrawing();
     window_frame_number++;
 }
 
 static void WindowEndFrame(void) {
+    WindowPublishTextFields();
     EndDrawing();
 }
 #endif
+
+#ifndef __ANDROID__
+static WindowTypingEnd WindowTakeTypingEnd(const void *field) {
+    (void)field;
+    return WINDOW_TYPING_GOES_ON;
+}
+#endif
+
+static bool WindowBackPressed(void) {
+    return IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_BACK);
+}
 
 static Vector2 WindowPointer(void) {
     Vector2 page = GetMousePosition();

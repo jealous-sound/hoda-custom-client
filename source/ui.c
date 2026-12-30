@@ -51,6 +51,13 @@ Rectangle UiBottomRect(Rectangle design) {
     return design;
 }
 
+Rectangle UiPageBox(Rectangle rect) {
+    float scale = UiScale(), width = (float)GetScreenWidth(), height = (float)GetScreenHeight();
+    return (Rectangle){
+        rect.x * scale / width, rect.y * scale / height, rect.width * scale / width, rect.height * scale / height
+    };
+}
+
 Rectangle UiRoot(void) {
     return (Rectangle){0.0f, 0.0f, UiWidth(), UiHeight()};
 }
