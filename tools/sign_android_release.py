@@ -26,8 +26,7 @@ DERIVATION_SALT = bytes(hashlib.sha256().digest_size)
 DERIVED_BYTES = 48
 P256_ORDER = 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551
 P256_SCALAR_BYTES = 32
-P256_PRIVATE_KEY_DER_PREFIX = bytes.fromhex("30310201010420")
-P256_PRIVATE_KEY_DER_SUFFIX = bytes.fromhex("a00a06082a8648ce3d030107")
+P256_PRIVATE_KEY_DER_PREFIX = bytes.fromhex("3041020100301306072a8648ce3d020106082a8648ce3d030107042730250201010420")
 CERTIFICATE_SUBJECT = "/CN=HoDA Reborn"
 CERTIFICATE_DAYS = "36500"
 
@@ -64,6 +63,11 @@ def android_scalar(seed: bytes) -> int:
     return int.from_bytes(derived, "big") % (P256_ORDER - 1) + 1
 
 
+def android_private_key(release_key: Path) -> bytes:
+    scalar = android_scalar(ed25519_seed(release_key.read_text(encoding="ascii")))
+    return P256_PRIVATE_KEY_DER_PREFIX + scalar.to_bytes(P256_SCALAR_BYTES, "big")
+
+
 def run_openssl(arguments: list[str], failure: str, stdin: bytes = b"") -> bytes:
     try:
         result = subprocess.run(["openssl", *arguments], input=stdin, capture_output=True, check=False)
@@ -72,15 +76,6 @@ def run_openssl(arguments: list[str], failure: str, stdin: bytes = b"") -> bytes
     if result.returncode != 0:
         raise AndroidSigningError(f"{failure}: {result.stderr.decode(errors='replace').strip()}")
     return result.stdout
-
-
-def android_private_key(release_key: Path) -> bytes:
-    scalar = android_scalar(ed25519_seed(release_key.read_text(encoding="ascii")))
-    traditional = (
-        P256_PRIVATE_KEY_DER_PREFIX + scalar.to_bytes(P256_SCALAR_BYTES, "big") + P256_PRIVATE_KEY_DER_SUFFIX
-    )
-    arguments = ["pkcs8", "-topk8", "-nocrypt", "-inform", "DER", "-outform", "DER"]
-    return run_openssl(arguments, "openssl did not take the derived key", traditional)
 
 
 def private_key_owner(private_key: bytes) -> bytes:
