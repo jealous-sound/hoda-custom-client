@@ -171,7 +171,7 @@ static void ContentArtLoad(ContentArt *art) {
     art->ring = LoadingScreenRingTexture();
     art->bar = LoadingBarTextures();
     art->alert_frame = LoadingScreenTexture(CONTENT_ALERT_FRAME);
-    art->update_picture = LoadingScreenTexture(CLIENT_INSTALL_PICTURE);
+    if (ResourceCacheInstalled()) art->update_picture = LoadingScreenTexture(CLIENT_INSTALL_PICTURE);
     art->menu_font = LoadGameFont(FNT_MENU);
     art->title_font = LoadGameFont(FNT_COOL);
     art->alert_button = ButtonFromTextures(

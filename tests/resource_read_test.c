@@ -178,6 +178,21 @@ static void TestAMissingModelListsNoImages(void) {
     assert(batch.count == 0);
 }
 
+static void TestTheCacheCountsAsInstalledFromItsFirstBundle(void) {
+    char start[TEST_PATH_CAP], install[TEST_PATH_CAP];
+    assert(getcwd(start, sizeof(start)));
+    snprintf(install, sizeof(install), "%s.install", test_path);
+    const char *bundle_dir = ORIGINAL_BUNDLE_DIR "/first_bundle";
+    const char *bundle = ORIGINAL_BUNDLE_DIR "/first_bundle/" BUNDLE_FILE_PREFIX "first";
+    assert(MakeDirectory(install) == 0 && ChangeDirectory(install));
+    assert(!ResourceCacheInstalled());
+    assert(MakeDirectory(bundle_dir) == 0);
+    assert(!ResourceCacheInstalled());
+    assert(SaveFileText(bundle, "bundle"));
+    assert(ResourceCacheInstalled());
+    assert(ChangeDirectory(start));
+}
+
 int main(void) {
     SetTraceLogLevel(LOG_ERROR);
     const char *temporary = getenv("TMPDIR");
@@ -204,6 +219,7 @@ int main(void) {
     TestFetchingABatchPassesOverMissingFiles();
     TestAModelListsEachExternalImageBesideItOnce();
     TestAMissingModelListsNoImages();
+    TestTheCacheCountsAsInstalledFromItsFirstBundle();
 
     remove(test_path);
     printf("resource read tests passed\n");
