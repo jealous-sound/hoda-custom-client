@@ -9,6 +9,7 @@ from hoda_anim import Avatar, MuscleCurves, Xform, qnorm, qmul, qconj, qrot
 from muscle_solver import HumanSolver
 from bake_generic import promote_skeleton_joints
 import body_frame
+import extra_bones
 import glb_writer
 import human_muscles
 
@@ -165,9 +166,12 @@ def bake_humanoid(src, dst, avatar_json, clip_json, use_tos=False,
     root_local = avatar.default_local[root_a_node]
     hips_basis_fix, hips_basis = _promoted_hips_basis_fix(
         gltf, avatar, solver, hips_a_node)
+    muscle_nodes = {avatar.h_to_avatar[node] for node in solver.bone_node if node >= 0}
 
     def solve_raw(cj):
         curves = MuscleCurves(cj)
+        tracks = extra_bones.transform_tracks(
+            cj, avatar.a['m_AvatarSkeleton']['data']['m_ID'], muscle_nodes)
         stop = curves.stop_time
         n = int(round(stop * FPS)) + 1
         raw = []
@@ -181,7 +185,8 @@ def bake_humanoid(src, dst, avatar_json, clip_json, use_tos=False,
             node_q, hips_x = solver.solve_frame(human_muscles.muscles_for_rig(dof, solver.bone_node))
             hips_t, hips_q = body_frame.body_in_tpose_frame(
                 hips_x.t, hips_x.q, dof, solver.root_x.q, solver.scale * solver.units_per_meter)
-            raw.append((node_q, Xform(tuple(c / solver.units_per_meter for c in hips_t), hips_q, (1, 1, 1))))
+            hips_world = Xform(tuple(c / solver.units_per_meter for c in hips_t), hips_q, (1, 1, 1))
+            raw.append((node_q, hips_world, extra_bones.pose_at(curves, tracks, avatar, t)))
         return raw
 
     def shared_clip_fix(reference_raw):
@@ -192,8 +197,8 @@ def bake_humanoid(src, dst, avatar_json, clip_json, use_tos=False,
 
     def solve_clip(raw, fix):
         out = []
-        for node_q, hips_world in raw:
-            frame = {}
+        for node_q, hips_world, extra_pose in raw:
+            frame = dict(extra_pose)
             for hnode, q in node_q.items():
                 anode = avatar.h_to_avatar[hnode]
                 name = avatar.node_name[anode]

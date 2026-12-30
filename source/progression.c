@@ -768,12 +768,8 @@ static void NexusGrantEscrowUnits(Player *player, const int *escrow_units, const
     if (count > 0 && !PlayerRosterAppendDefinitions(player, definitions, count, &first))
         TraceLog(LOG_WARNING, "Nexus: could not grant %d escrowed unit(s)", count);
     for (int n = 0; first >= 0 && n < count; n++) {
-        int index = first + n;
-        bool owned = false;
-        for (int other = 0; other < index && !owned; other++)
-            owned = strcmp(player->roster[other].id, player->roster[index].id) == 0;
-        award->unit_roster[n] = index;
-        award->unit_newly_owned[n] = !owned;
+        award->unit_roster[n] = first + n;
+        award->unit_newly_owned[n] = PlayerUnitNewlyOwned(player, first + n);
         award->unit_count = n + 1;
     }
     cJSON_Delete(catalog_root);

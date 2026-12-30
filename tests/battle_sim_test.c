@@ -4202,6 +4202,62 @@ static void TestBattleClipAliases(void) {
     assert(BattleSquadClip(&squads, 0, 0, "death") == NULL);
 }
 
+static void TestDemonsAndRevenantsKnowTheirOriginalAttackClip(void) {
+    UnitAttackMotion horror = UnitAttackMotionFor("char_pack/c_arcanehorror/c_arcanehorror_t3_rl.glb");
+    assert(!strcmp(horror.clip, "attack2") && horror.speed == 1.0f);
+    assert(fabsf(horror.start - 0.089f) < 0.001f && fabsf(horror.launch - 0.4f) < 0.001f);
+    UnitAttackMotion revenant = UnitAttackMotionFor("char_pack/c_revenant/c_revenant_t1_rl.glb");
+    assert(!strcmp(revenant.clip, "attack2") && fabsf(revenant.launch - 0.25f) < 0.001f);
+    assert(!UnitAttackMotionFor("char_pack/c_desiredemon/c_desiredemon_t1_rl.glb").clip[0]);
+    assert(!UnitAttackMotionFor("char_pack/ef_bw_sera/ef_bw_sera_t1_rl.glb").clip[0]);
+}
+
+static void TestDesireDemonIdlesAtItsOriginalSlowTempo(void) {
+    UnitIdleTempo demon = UnitIdleTempoFor("char_pack/c_desiredemon/c_desiredemon_t2_rl.glb");
+    assert(fabsf(UnitIdleRate(demon, 0.0f) - 0.5f) < 0.001f);
+    assert(fabsf(UnitIdleRate(demon, 1.0f) - 0.85f) < 0.001f);
+    assert(UnitIdleRate(demon, 0.5f) > 0.5f && UnitIdleRate(demon, 0.5f) < 0.85f);
+    UnitIdleTempo others = UnitIdleTempoFor("char_pack/c_revenant/c_revenant_t1_rl.glb");
+    assert(UnitIdleRate(others, 0.0f) == 1.0f && UnitIdleRate(others, 1.0f) == 1.0f);
+}
+
+static void TestIdleTempoIsRolledAgainEveryTwoSeconds(void) {
+    HomeSquadUnit unit = {.idle_tempo = {0.5f, 0.5f}};
+    assert(fabsf(HomeSquadUnitIdleStep(&unit, 0.1f) - 0.1f * HOME_CLIP_FPS * 0.5f) < 0.001f);
+    unit.idle_tempo = (UnitIdleTempo){1.0f, 1.0f};
+    for (float played = 0.1f; played < UNIT_IDLE_TEMPO_SECONDS - 0.15f; played += 0.1f) {
+        HomeSquadUnitIdleStep(&unit, 0.1f);
+        assert(unit.idle_rate == 0.5f);
+    }
+    HomeSquadUnitIdleStep(&unit, 0.3f);
+    assert(unit.idle_rate == 1.0f);
+}
+
+static void TestBattleAttackUsesTheOriginalClipOnlyWhenItIsBaked(void) {
+    Battle *battle = MemAlloc(sizeof(*battle));
+    ModelAnimation clips[2] = {{.frameCount = 101}, {.frameCount = 101}};
+    StrCopy(clips[0].name, sizeof(clips[0].name), "attack");
+    StrCopy(clips[1].name, sizeof(clips[1].name), "attack2");
+    battle->squads.clips[0][0] = clips;
+    battle->squads.clip_counts[0][0] = 2;
+    battle->squads.units[0][0].attack = (UnitAttackMotion){"attack2", 0.9f, 0.1f, 0.25f};
+    Character demon = {.model_prefab[TIER_I] = "unit.c_demonsloth_t1_pre"};
+    BattlePlay *play = MemAlloc(sizeof(*play));
+    play->sim.units[0].ch = &demon;
+
+    BpUnit caster = {0};
+    BpBeginAttackClip(play, battle, &caster, 0);
+    assert(caster.clip == &clips[1] && caster.clip_speed == 0.9f && fabsf(caster.clip_time - 10.0f) < 0.001f);
+    assert(BpAttackMotion(battle, 0, &demon).launch == 0.25f);
+
+    battle->squads.clip_counts[0][0] = 1;
+    BpBeginAttackClip(play, battle, &caster, 0);
+    assert(caster.clip == &clips[0] && caster.clip_speed == 1.0f && caster.clip_time == 0.0f);
+    assert(BpAttackMotion(battle, 0, &demon).launch == BpGuessedLaunch(&demon));
+    MemFree(play);
+    MemFree(battle);
+}
+
 static void TestTierlessWispModelAlias(void) {
     char path[512];
     assert(HomeSquadModelPath(path, sizeof(path), HOD_CACHE "char_pack", "unit.c_wisp_common_pre"));
@@ -6210,6 +6266,70 @@ static void TestNexusAwardReadsTheServerReply(void) {
     assert(award.gold == 500 && award.potions == 2 && award.unit_count == 1);
     assert(award.unit_roster[0] == player.roster_count - 1);
     cJSON_Delete(reply);
+}
+
+static void TestOnlyAHeroMissingFromTheGalleryCountsAsNew(void) {
+    Character roster[] = {{.id = "UNIT_KEPT"}, {.id = "UNIT_FED_AWAY"}, {.id = "UNIT_NEW"}, {.id = "UNIT_NEW"}};
+    static Player player;
+    memset(&player, 0, sizeof(player));
+    player.roster = roster;
+    player.roster_count = 1;
+    PlayerGallerySync(&player);
+    GalleryRecordOwned(&player.gallery, "UNIT_FED_AWAY", TIER_II, false);
+    GalleryRecordBattleUnit(&player.gallery, "UNIT_NEW", true);
+    player.roster_count = (int)(sizeof(roster) / sizeof(roster[0]));
+    assert(!PlayerUnitNewlyOwned(&player, 0));
+    assert(!PlayerUnitNewlyOwned(&player, 1));
+    assert(PlayerUnitNewlyOwned(&player, 2));
+    assert(!PlayerUnitNewlyOwned(&player, 3));
+    PlayerGallerySync(&player);
+    assert(!PlayerUnitNewlyOwned(&player, 2));
+    GalleryFree(&player.gallery);
+}
+
+static void TestEventRewardsRememberHeroesTheGalleryKnows(void) {
+    static Player player;
+    memset(&player, 0, sizeof(player));
+    ProgressionInitializePlayerDefaults(&player);
+    PlayerLoadRoster(&player, HOD_CACHE "characters.json", HOD_CACHE "player_starter.json");
+    const Character *last = &player.roster[player.roster_count - 1];
+    cJSON *reply = cJSON_Parse(TextFormat(
+        "{\"granted\":{\"granted\":{\"heroes\":[{\"instance_id\":%llu}]}}}", (unsigned long long)last->instance_id
+    ));
+    GalleryFree(&player.gallery);
+    bool earlier_copy = false;
+    for (int i = 0; i < player.roster_count - 1; i++) earlier_copy |= !strcmp(player.roster[i].id, last->id);
+    assert(!earlier_copy);
+    assert(GameNexusAwardFromReply(&player, reply, 0).unit_newly_owned[0]);
+    GalleryRecordOwned(&player.gallery, last->id, TIER_I, false);
+    assert(!GameNexusAwardFromReply(&player, reply, 0).unit_newly_owned[0]);
+    cJSON_Delete(reply);
+    PlayerUnloadRoster(&player);
+}
+
+static void TestEventMapStaysUsableWhileTheRuneFlips(void) {
+    static Nexus nexus;
+    memset(&nexus, 0, sizeof(nexus));
+    NexusDifficulty *map = &nexus.events[0].difficulties[0];
+    nexus.event_count = 1;
+    nexus.events[0].difficulty_count = 1;
+    map->node_count = 3;
+    for (int i = 0; i < map->node_count; i++) map->nodes[i].x = (float)i * 10.0f;
+
+    NexusLaunchCoinFlight(&nexus, 0);
+    NexusBeginProgressionAnimation(&nexus, 1, 2);
+    assert(nexus.anim_active && nexus.selected_node == 1 && nexus.flyer_count > 0);
+    assert(NexusMapInteractive(&nexus) && !NexusHandleBack(&nexus));
+
+    NexusSettleForBattle(&nexus, map);
+    assert(!nexus.anim_active && nexus.flyer_count == 0 && nexus.selected_node == 1);
+    assert(nexus.scroll_x == nexus.focus_to && !nexus.focusing);
+
+    NexusOpenDialog(&nexus, NEXUS_DIALOG_QUIT);
+    assert(!NexusMapInteractive(&nexus));
+    nexus.dialog = NEXUS_DIALOG_NONE;
+    NexusBeginCompletion(&nexus);
+    assert(!NexusMapInteractive(&nexus));
 }
 
 static bool TestNexusRecapTap(NexusRecap *recap, int pressed_on, int released_on) {
@@ -15746,6 +15866,9 @@ int main(void) {
     TestRuneCrafting();
     TestServerActionsStayLocalWithoutABackend();
     TestNexusAwardReadsTheServerReply();
+    TestOnlyAHeroMissingFromTheGalleryCountsAsNew();
+    TestEventRewardsRememberHeroesTheGalleryKnows();
+    TestEventMapStaysUsableWhileTheRuneFlips();
     TestNexusAwardGrantsHeroesAtTheRarityTheyShow();
     TestAnUnclaimedLegendaryRollStillGrantsTheBestHeroTheEventHas();
     TestMissionsCountHeroesAtTheRarityTheyPlayAt();
@@ -15910,6 +16033,10 @@ int main(void) {
     TestEnvyTargetWeights();
     TestEnvyDamageAndEnemyDeathHeal();
     TestBattleClipAliases();
+    TestDemonsAndRevenantsKnowTheirOriginalAttackClip();
+    TestDesireDemonIdlesAtItsOriginalSlowTempo();
+    TestIdleTempoIsRolledAgainEveryTwoSeconds();
+    TestBattleAttackUsesTheOriginalClipOnlyWhenItIsBaked();
     TestTierlessWispModelAlias();
     TestExactTierModelResolution();
     TestDisplayScaleManifestIsFullyLoaded();

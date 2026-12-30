@@ -15,6 +15,11 @@
 #define UNIT_BASE_MARKERS_ART SQUAD_PAD_ART_DIR "unit_base_markers.json"
 #define UNIT_BASE_STANDARD_DROP 0.3848f
 #define UNIT_BASE_STANDARD_RISE 0.1172f
+#define UNIT_MODEL_SUFFIX "_rl"
+#define UNIT_ANIMATION_TABLE "data/unit_animations.json"
+#define UNIT_ATTACK_ROLE "attack"
+#define UNIT_IDLE_TEMPO_SECONDS 2.0f
+#define UNIT_IDLE_TEMPO_STEPS 1000
 
 typedef struct {
     float x, z, scale, yaw;
@@ -36,6 +41,15 @@ typedef struct {
 } UnitLeg;
 
 typedef struct {
+    char clip[16];
+    float speed, start, launch;
+} UnitAttackMotion;
+
+typedef struct {
+    float slow, fast;
+} UnitIdleTempo;
+
+typedef struct {
     char path[HOME_UNIT_PATH_MAX];
     bool active;
     bool anim_override;
@@ -46,6 +60,10 @@ typedef struct {
     ModelAnimation idle;
     ModelAnimation melee;
     ModelAnimation projectile;
+    UnitAttackMotion attack;
+    UnitIdleTempo idle_tempo;
+    float idle_rate;
+    float idle_tempo_left;
     float frame_time;
     float melee_frame;
     int phase;
@@ -279,6 +297,44 @@ static UnitBaseMarker UnitBaseMarkerFor(const char *prefab) {
     if (cJSON_IsNumber(drop)) marker.drop = (float)drop->valuedouble;
     if (cJSON_IsNumber(rise)) marker.rise = (float)rise->valuedouble;
     return marker;
+}
+
+static cJSON *unit_animations;
+static bool unit_animations_read;
+
+static const cJSON *UnitAnimationEntry(const char *model_path) {
+    if (!unit_animations_read) {
+        unit_animations_read = true;
+        if (FileExists(UNIT_ANIMATION_TABLE)) unit_animations = JsonLoadFile(UNIT_ANIMATION_TABLE);
+    }
+    char base[128], family[128];
+    StrCopy(base, sizeof(base), GetFileNameWithoutExt(model_path));
+    size_t length = strlen(base), suffix = strlen(UNIT_MODEL_SUFFIX);
+    if (length > suffix && !strcmp(base + length - suffix, UNIT_MODEL_SUFFIX)) base[length - suffix] = '\0';
+    HomeSquadFamilyName(family, sizeof(family), base);
+    return cJSON_GetObjectItemCaseSensitive(unit_animations, family);
+}
+
+static UnitAttackMotion UnitAttackMotionFor(const char *model_path) {
+    const cJSON *entry = cJSON_GetObjectItemCaseSensitive(UnitAnimationEntry(model_path), "attack");
+    UnitAttackMotion attack = {0};
+    if (!cJSON_IsObject(entry)) return attack;
+    StrCopy(attack.clip, sizeof(attack.clip), JsonStr(entry, "clip"));
+    attack.speed = JsonFloat(entry, "speed");
+    attack.start = JsonFloat(entry, "start");
+    attack.launch = JsonFloat(entry, "launch");
+    return attack;
+}
+
+static UnitIdleTempo UnitIdleTempoFor(const char *model_path) {
+    const cJSON *entry = cJSON_GetObjectItemCaseSensitive(UnitAnimationEntry(model_path), "idle");
+    UnitIdleTempo tempo = {JsonFloat(entry, "slow"), JsonFloat(entry, "fast")};
+    if (tempo.slow <= 0.0f || tempo.fast <= 0.0f) return (UnitIdleTempo){1.0f, 1.0f};
+    return tempo;
+}
+
+static float UnitIdleRate(UnitIdleTempo tempo, float blend) {
+    return 1.0f / Lerp(1.0f / tempo.slow, 1.0f / tempo.fast, blend);
 }
 
 static bool HomeSquadModelPath(char *out, int cap, const char *char_dir, const char *prefab) {
@@ -806,6 +862,9 @@ static void HomeSquadUnitDecode(HomeSquadUnit *unit, const char *path, int phase
 static void HomeSquadUnitLoad(HomeSquadUnit *unit, const char *path, Shader unit_shader, Matrix xform, int phase_seed) {
     if (!UnitPoolTake(unit, path)) HomeSquadUnitDecode(unit, path, phase_seed);
     HomeSquadUnitBindShader(unit, unit_shader);
+    unit->attack = UnitAttackMotionFor(path);
+    unit->idle_tempo = UnitIdleTempoFor(path);
+    unit->idle_tempo_left = 0.0f;
     unit->anim_override = false;
     unit->melee_playing = false;
     unit->projectile_playing = false;
@@ -912,6 +971,16 @@ static void HomeSquadUnitBeginAttackExit(HomeSquadUnit *unit, ModelAnimation cli
     unit->melee_exiting = true;
 }
 
+static float HomeSquadUnitIdleStep(HomeSquadUnit *unit, float dt) {
+    unit->idle_tempo_left -= dt;
+    if (unit->idle_tempo_left <= 0.0f) {
+        unit->idle_tempo_left = UNIT_IDLE_TEMPO_SECONDS;
+        float blend = (float)GetRandomValue(0, UNIT_IDLE_TEMPO_STEPS) / UNIT_IDLE_TEMPO_STEPS;
+        unit->idle_rate = UnitIdleRate(unit->idle_tempo, blend);
+    }
+    return dt * HOME_CLIP_FPS * unit->idle_rate;
+}
+
 static void HomeSquadUnitUpdate(HomeSquadUnit *unit, float dt) {
     if (!unit->active) return;
     if (unit->wisp_fx) unit->wisp_drift_time = fmodf(unit->wisp_drift_time + dt, WISP_DRIFT_CYCLE_SECONDS);
@@ -932,7 +1001,7 @@ static void HomeSquadUnitUpdate(HomeSquadUnit *unit, float dt) {
         }
     }
     if (unit->idle.frameCount <= 0) return;
-    unit->frame_time = fmodf(unit->frame_time + dt * HOME_CLIP_FPS, (float)unit->idle.frameCount);
+    unit->frame_time = fmodf(unit->frame_time + HomeSquadUnitIdleStep(unit, dt), (float)unit->idle.frameCount);
     HomeSquadUnitShowFrame(unit, unit->idle, ((int)unit->frame_time + unit->phase) % unit->idle.frameCount);
 }
 

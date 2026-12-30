@@ -667,6 +667,15 @@ void PlayerGallerySync(Player *p) {
     p->gallery.synced_roster_count = p->roster_count;
 }
 
+bool PlayerUnitNewlyOwned(const Player *p, int index) {
+    const char *id = p->roster[index].id;
+    const GalleryRecord *record = GalleryRecordFind(&p->gallery, id);
+    if (record && record->owned_tiers) return false;
+    for (int earlier = 0; earlier < index; earlier++)
+        if (!strcmp(p->roster[earlier].id, id)) return false;
+    return true;
+}
+
 void PlayerUnloadRoster(Player *p) {
     GalleryFree(&p->gallery);
     MemFree(p->roster);

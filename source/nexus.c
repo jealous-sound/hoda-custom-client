@@ -216,6 +216,7 @@ typedef struct {
     float focus_time, focus_from, focus_to;
     bool focusing;
     Vector2 press_pos;
+    bool map_pressed;
     bool dragged;
     int selected_node;
 
@@ -937,8 +938,15 @@ void NexusBeginProgressionAnimation(Nexus *n, int from_step, int to_step) {
     n->anim_to = Clamp(to_step - 1, 0, d->node_count - 1);
     n->anim_flip_sound_played = false;
     n->anim_sound_played = false;
+    n->map_pressed = false;
     NexusFocusNode(n, d, n->anim_from, true);
     n->selected_node = n->anim_to;
+}
+
+static void NexusSettleForBattle(Nexus *n, const NexusDifficulty *d) {
+    n->anim_active = false;
+    n->flyer_count = 0;
+    NexusFocusNode(n, d, n->selected_node, true);
 }
 
 void NexusBeginGauntletCompletion(Nexus *n, int difficulty) {
@@ -1523,7 +1531,6 @@ static NexusAction NexusDrawGauntletComplete(Nexus *n, const Player *player, con
 }
 
 bool NexusHandleBack(Nexus *n) {
-    if (n->anim_active) return true;
     if (n->dialog == NEXUS_DIALOG_NONE || n->dialog == NEXUS_DIALOG_GAUNTLET_COMPLETE) return false;
     if (n->revive_ticket != BACKEND_NO_TICKET) return true;
     GuiSoundPlay(SND_UI_POPUP_CLOSE);
@@ -1534,6 +1541,27 @@ bool NexusHandleBack(Nexus *n) {
     else
         NexusOpenDialog(n, NEXUS_DIALOG_REVIVE);
     return true;
+}
+
+static bool NexusMapInteractive(const Nexus *n) {
+    return !UiInputBlocked() && !n->final_complete && n->dialog == NEXUS_DIALOG_NONE;
+}
+
+static void NexusTrackPress(Nexus *n) {
+    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+        n->press_pos = UiMouse();
+        n->map_pressed = NexusMapInteractive(n);
+        n->dragged = false;
+    }
+    if (!n->map_pressed || !IsMouseButtonDown(MOUSE_BUTTON_LEFT)) return;
+    if (fabsf(UiMouse().x - n->press_pos.x) > NEXUS_TAP_SLOP) n->dragged = true;
+}
+
+static bool NexusMapTapped(Nexus *n) {
+    if (!IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) return false;
+    bool tapped = n->map_pressed && !n->dragged && NexusMapInteractive(n);
+    n->map_pressed = false;
+    return tapped;
 }
 
 static void NexusUpdateInput(Nexus *n, const NexusDifficulty *d, float dt) {
@@ -1550,10 +1578,8 @@ static void NexusUpdateInput(Nexus *n, const NexusDifficulty *d, float dt) {
         }
     }
 
-    bool blocked = UiInputBlocked() || n->anim_active || n->final_complete || n->dialog != NEXUS_DIALOG_NONE;
+    bool blocked = !NexusMapInteractive(n);
     if (!blocked && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
-        n->press_pos = UiMouse();
-        n->dragged = false;
         n->focusing = false;
         n->scroll_velocity = 0.0f;
     }
@@ -1561,7 +1587,6 @@ static void NexusUpdateInput(Nexus *n, const NexusDifficulty *d, float dt) {
         float delta = UiMouseDelta().x / UiWidth() * NEXUS_DRAG_GAIN;
         n->scroll_x += delta;
         n->scroll_velocity = Lerp(n->scroll_velocity, delta, 0.5f);
-        if (fabsf(UiMouse().x - n->press_pos.x) > NEXUS_TAP_SLOP) n->dragged = true;
     }
     if (!blocked && IsMouseButtonReleased(MOUSE_BUTTON_LEFT) && n->dragged) n->drift_time = NEXUS_DRIFT_MAX_TIME;
     if (!blocked) n->scroll_x += GetMouseWheelMove() * NEXUS_WHEEL_STEP * NEXUS_DRAG_GAIN;
@@ -1658,6 +1683,7 @@ NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
     int last_step = gauntlet && n->final_complete ? d->node_count + 1 : d->node_count;
     int current_step = Clamp(run->current_node_step, 1, last_step);
 
+    NexusTrackPress(n);
     if (n->anim_active) {
         n->anim_time += dt;
         if (!n->anim_flip_sound_played && n->anim_time >= 0.0f) {
@@ -1746,10 +1772,9 @@ NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
 
     if (run->reset && run->committed && !n->final_complete && !n->anim_active && n->dialog == NEXUS_DIALOG_NONE)
         NexusOpenDialog(n, NEXUS_DIALOG_REVIVE);
-    bool interactive = !UiInputBlocked() && !n->anim_active && !n->final_complete && n->dialog == NEXUS_DIALOG_NONE;
+    bool interactive = NexusMapInteractive(n);
     Vector2 mouse = UiMouse();
-    if (interactive && !n->dragged && IsMouseButtonReleased(MOUSE_BUTTON_LEFT) &&
-        !NexusPointerOverControls(n, mouse, screen_w, screen_h)) {
+    if (NexusMapTapped(n) && !NexusPointerOverControls(n, mouse, screen_w, screen_h)) {
         for (int i = 0; i < d->node_count; i++) {
             float scale = d->nodes[i].boss ? NEXUS_BOSS_SCALE : 1.0f;
             Rectangle hit = NexusNodeScreenRect(
@@ -1762,6 +1787,7 @@ NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
             if (!CheckCollisionPointRec(mouse, hit)) continue;
             GuiSoundPlay(SND_PVE_NODE_SELECTED);
             bool refight = i == n->selected_node && i == current_step - 1;
+            n->anim_active = false;
             NexusFocusNode(n, d, i, false);
             if (refight) action = run->reset ? NEXUS_REVIVE : NEXUS_ENTER;
             break;
@@ -1956,6 +1982,7 @@ NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
         n->dialog = NEXUS_DIALOG_NONE;
         action = NEXUS_EXPIRE;
     }
+    if (action == NEXUS_ENTER || action == NEXUS_REVIVE) NexusSettleForBattle(n, d);
 
     UiFrameEnd();
     return action;

@@ -949,11 +949,8 @@ NexusAward GameNexusAwardFromReply(const Player *player, const cJSON *reply, int
         for (int r = 0; r < player->roster_count && index < 0; r++)
             if (player->roster[r].instance_id == instance) index = r;
         if (index < 0) continue;
-        bool owned = false;
-        for (int other = 0; other < index && !owned; other++)
-            owned = strcmp(player->roster[other].id, player->roster[index].id) == 0;
         award.unit_roster[award.unit_count] = index;
-        award.unit_newly_owned[award.unit_count] = !owned;
+        award.unit_newly_owned[award.unit_count] = PlayerUnitNewlyOwned(player, index);
         award.unit_count++;
     }
     return award;

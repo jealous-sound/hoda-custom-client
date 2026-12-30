@@ -192,12 +192,19 @@ static const BattleSpot *BpSpot(int side, int slot) {
     return side == 0 ? &BATTLE_PLAYER_SPOTS[slot] : &BATTLE_ENEMY_SPOTS[slot];
 }
 
-static float BpLaunchPct(const Character *ch) {
+static float BpGuessedLaunch(const Character *ch) {
     const char *p = ch->model_prefab[ch->tier];
     if (strstr(p, "_dw_")) return 0.20f;
     if (strstr(p, "crossbow") || strstr(p, "bolter")) return 0.65f;
     if (strstr(p, "_sw_") || strstr(p, "_tw_")) return 0.35f;
     return 0.40f;
+}
+
+static UnitAttackMotion BpAttackMotion(const Battle *b, int actor, const Character *ch) {
+    int side = actor / SQUAD_SLOT_COUNT, slot = actor % SQUAD_SLOT_COUNT;
+    const UnitAttackMotion *original = &b->squads.units[side][slot].attack;
+    if (original->clip[0] && BattleSquadClip(&b->squads, side, slot, original->clip)) return *original;
+    return (UnitAttackMotion){.clip = UNIT_ATTACK_ROLE, .speed = 1.0f, .launch = BpGuessedLaunch(ch)};
 }
 
 static bool BpIsProjectile(const Character *ch, float *speed) {
@@ -898,10 +905,13 @@ static bool BpCastsFromHome(const BattlePlay *bp, const Battle *b, int actor) {
     return wire && wire->ability_type == BATTLE_ABILITY_TYPE_CONE_AOE;
 }
 
-static void BpBeginAttackClip(Battle *b, BpUnit *u, int actor) {
+static void BpBeginAttackClip(const BattlePlay *bp, Battle *b, BpUnit *u, int actor) {
     int side = actor / SQUAD_SLOT_COUNT, slot = actor % SQUAD_SLOT_COUNT;
     u->phase = BPU_WINDUP;
-    BpStartClip(u, BattleSquadClip(&b->squads, side, slot, "attack"), 1.0f, false);
+    UnitAttackMotion attack = BpAttackMotion(b, actor, bp->sim.units[actor].ch);
+    const ModelAnimation *clip = BattleSquadClip(&b->squads, side, slot, attack.clip);
+    BpStartClip(u, clip, attack.speed, false);
+    if (clip) u->clip_time = attack.start * (float)(clip->frameCount - 1);
     u->fired = false;
     BattleAudioPlayUnit(b, side, slot, UNIT_SFX_VOCAL);
     BattleAudioPlayUnit(b, side, slot, UNIT_SFX_ANIMATION);
@@ -1030,7 +1040,7 @@ static void BpAfterMessages(BattlePlay *bp, Battle *b) {
             BpUnstageAction(b);
             BpStageAction(bp, b, bp->action);
             bp->slowmo = next->crit && !BpCastsFromHome(bp, b, actor) ? BP_CRIT_TIMESCALE : 1.0f;
-            BpBeginAttackClip(b, BpUnitAt(bp, actor), actor);
+            BpBeginAttackClip(bp, b, BpUnitAt(bp, actor), actor);
             bp->state = BP_ACT_WINDUP;
             bp->t = 0.0f;
             return;
@@ -1134,7 +1144,7 @@ void BattlePlayUpdate(BattlePlay *bp, Battle *b, float raw_dt) {
             const BattleSimAction *a = &bp->sim.actions[bp->action];
             BpUnit *u = BpUnitAt(bp, a->actor);
             if (BpCastsFromHome(bp, b, a->actor)) {
-                BpBeginAttackClip(b, u, a->actor);
+                BpBeginAttackClip(bp, b, u, a->actor);
                 bp->state = BP_ACT_WINDUP;
                 bp->t = 0.0f;
                 break;
@@ -1153,7 +1163,7 @@ void BattlePlayUpdate(BattlePlay *bp, Battle *b, float raw_dt) {
                     b, BATTLE_FX[BATTLE_FX_UNIT_PLACED], (Vector3){BP_STAGE_X, BattleFeetY(1.0f), BP_STAGE_Z}
                 );
                 BattleAudioPlayUnit(b, a->actor / SQUAD_SLOT_COUNT, a->actor % SQUAD_SLOT_COUNT, UNIT_SFX_LAND);
-                BpBeginAttackClip(b, u, a->actor);
+                BpBeginAttackClip(bp, b, u, a->actor);
                 if (bp->sim.units[a->actor].ch->giant)
                     BpShakeCamera(bp, BP_GIANT_LANDING_SHAKE_AMOUNT, BP_GIANT_LANDING_SHAKE_TIME);
                 bp->slowmo = a->crit ? BP_CRIT_TIMESCALE : 1.0f;
@@ -1168,7 +1178,7 @@ void BattlePlayUpdate(BattlePlay *bp, Battle *b, float raw_dt) {
             bp->t += dt;
             if (!BpCastsFromHome(bp, b, a->actor))
                 BpMoveToward(u, (Vector3){BP_STAGE_X, u->home.y, BP_STAGE_Z}, dt, BP_ARRIVE_STAGE);
-            float launch = BpLaunchPct(bp->sim.units[a->actor].ch);
+            float launch = BpAttackMotion(b, a->actor, bp->sim.units[a->actor].ch).launch;
             float frac = u->clip && u->clip->frameCount > 1 ? u->clip_time / (float)(u->clip->frameCount - 1) : 1.0f;
             if (!u->clip) frac = 1.0f;
             if (!u->fired && frac >= launch) {
