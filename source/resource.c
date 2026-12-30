@@ -320,6 +320,35 @@ static bool ResourceWriteIndex(const char *path) {
     return written;
 }
 
+static FilePathList ResourceListBundleFiles(void) {
+    FilePathList bundle_dirs = LoadDirectoryFiles(ORIGINAL_BUNDLE_DIR);
+    FilePathList bundles = {
+        .capacity = bundle_dirs.count,
+        .paths = MemAlloc(sizeof(char *) * (bundle_dirs.count > 0 ? bundle_dirs.count : 1)),
+    };
+    for (unsigned int d = 0; d < bundle_dirs.count; d++) {
+        if (!DirectoryExists(bundle_dirs.paths[d])) continue;
+        FilePathList files = LoadDirectoryFiles(bundle_dirs.paths[d]);
+        for (unsigned int i = 0; i < files.count && bundles.count < bundles.capacity; i++) {
+            if (strncmp(GetFileName(files.paths[i]), BUNDLE_FILE_PREFIX, strlen(BUNDLE_FILE_PREFIX)) != 0) continue;
+            size_t length = strlen(files.paths[i]) + 1;
+            char *path = MemAlloc((unsigned int)length);
+            memcpy(path, files.paths[i], length);
+            bundles.paths[bundles.count++] = path;
+        }
+        UnloadDirectoryFiles(files);
+    }
+    UnloadDirectoryFiles(bundle_dirs);
+    return bundles;
+}
+
+bool ResourceCacheInstalled(void) {
+    FilePathList bundles = ResourceListBundleFiles();
+    bool installed = bundles.count > 0;
+    UnloadDirectoryFiles(bundles);
+    return installed;
+}
+
 static void ResourceIndexCache(void) {
     if (resource_cache.indexed) return;
     ResourceCatalogReset(&resource_cache);
@@ -334,24 +363,7 @@ static void ResourceIndexCache(void) {
         );
         return;
     }
-    FilePathList bundle_dirs = LoadDirectoryFiles(ORIGINAL_BUNDLE_DIR);
-    resource_bundle_files = (FilePathList){
-        .capacity = bundle_dirs.count,
-        .paths = MemAlloc(sizeof(char *) * (bundle_dirs.count > 0 ? bundle_dirs.count : 1)),
-    };
-    for (unsigned int d = 0; d < bundle_dirs.count; d++) {
-        if (!DirectoryExists(bundle_dirs.paths[d])) continue;
-        FilePathList files = LoadDirectoryFiles(bundle_dirs.paths[d]);
-        for (unsigned int i = 0; i < files.count && resource_bundle_files.count < resource_bundle_files.capacity; i++) {
-            if (strncmp(GetFileName(files.paths[i]), BUNDLE_FILE_PREFIX, strlen(BUNDLE_FILE_PREFIX)) != 0) continue;
-            size_t length = strlen(files.paths[i]) + 1;
-            char *path = MemAlloc((unsigned int)length);
-            memcpy(path, files.paths[i], length);
-            resource_bundle_files.paths[resource_bundle_files.count++] = path;
-        }
-        UnloadDirectoryFiles(files);
-    }
-    UnloadDirectoryFiles(bundle_dirs);
+    resource_bundle_files = ResourceListBundleFiles();
     if (resource_bundle_files.count == 0) TraceLog(LOG_FATAL, "Resource: no bundles in %s", ORIGINAL_BUNDLE_DIR);
     ResourceIndexBundles();
     TraceLog(
@@ -518,7 +530,8 @@ bool ResourceReadBundleObjects(const char *bundle, ResourceBundleObject *objects
         objects[i].size = found->size;
         objects[i].data = MemAlloc(found->size > 0 ? found->size : 1);
         owners[range_count] = i;
-        ranges[range_count++] = (PlatformFileRange){.offset = found->offset, .size = found->size, .out = objects[i].data};
+        ranges[range_count++] =
+            (PlatformFileRange){.offset = found->offset, .size = found->size, .out = objects[i].data};
     }
     bool all_read = PlatformReadFileRanges(path, ranges, range_count) && range_count == count;
     for (int i = 0; i < range_count; i++) {
