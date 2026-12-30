@@ -19,6 +19,7 @@ public final class GameActivity extends NativeActivity {
     private static final int LAYOUT_BEHIND_BARS = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
             | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
             | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+    private static final int FILLED_SCREEN = HIDDEN_BARS | LAYOUT_BEHIND_BARS;
 
     static {
         System.loadLibrary("hoda");
@@ -35,7 +36,7 @@ public final class GameActivity extends NativeActivity {
     }
 
     private static void fillScreen(Window window) {
-        window.getDecorView().setSystemUiVisibility(HIDDEN_BARS | LAYOUT_BEHIND_BARS);
+        window.getDecorView().setSystemUiVisibility(FILLED_SCREEN);
     }
 
     @Override
@@ -44,11 +45,12 @@ public final class GameActivity extends NativeActivity {
         textBar = new TextBar(this);
         super.onCreate(savedState);
         fillScreen(getWindow());
-        getWindow().getDecorView().setOnSystemUiVisibilityChangeListener(this::hideBarsShownBySystem);
+        getWindow().getDecorView().getViewTreeObserver().addOnPreDrawListener(this::fillScreenAgainIfSystemUndidIt);
     }
 
-    private void hideBarsShownBySystem(int hiddenBars) {
-        if (hasWindowFocus() && (hiddenBars & View.SYSTEM_UI_FLAG_HIDE_NAVIGATION) == 0) fillScreen(getWindow());
+    private boolean fillScreenAgainIfSystemUndidIt() {
+        if (getWindow().getDecorView().getSystemUiVisibility() != FILLED_SCREEN) fillScreen(getWindow());
+        return true;
     }
 
     @Override
