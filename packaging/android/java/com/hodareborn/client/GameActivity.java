@@ -44,6 +44,11 @@ public final class GameActivity extends NativeActivity {
         textBar = new TextBar(this);
         super.onCreate(savedState);
         fillScreen(getWindow());
+        getWindow().getDecorView().setOnSystemUiVisibilityChangeListener(this::hideBarsShownBySystem);
+    }
+
+    private void hideBarsShownBySystem(int hiddenBars) {
+        if (hasWindowFocus() && (hiddenBars & View.SYSTEM_UI_FLAG_HIDE_NAVIGATION) == 0) fillScreen(getWindow());
     }
 
     @Override
