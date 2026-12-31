@@ -43,6 +43,7 @@ typedef struct {
 #define STORE_DIALOG_TEXT_CAPACITY 512
 #define STORE_PURCHASE_ROUTE "store/purchases"
 #define STORE_NO_SERVER_PURCHASE (-1)
+#define STORE_NO_GLOWING_PACK (-1)
 #define STORE_DIALOG_TEXT_SIZE 26.0f
 #define STORE_GEM_CONFIRM_ASPECT 1.56f
 #define STORE_PLATE_TOP 76.0f
@@ -445,6 +446,7 @@ typedef struct {
     int awaiting_pack;
     int awaiting_ticket;
     int info_pack;
+    int glowing_pack;
     float scroll;
     bool dragging;
     bool drag_scrolled;
@@ -1241,6 +1243,7 @@ void StoreInitialize(Store *store, const char *config_path, const char *catalog_
     store->view = STORE_VIEW_LANDING;
     store->return_view = STORE_VIEW_HEROES;
     store->info_pack = -1;
+    store->glowing_pack = STORE_NO_GLOWING_PACK;
     store->awaiting_pack = STORE_NO_SERVER_PURCHASE;
     store->awaiting_ticket = BACKEND_NO_TICKET;
 }
@@ -1269,6 +1272,7 @@ void StoreOpen(Store *store) {
     store->dialog = STORE_DIALOG_NONE;
     store->gem_purchase = STORE_GEM_PURCHASE_IDLE;
     store->info_pack = -1;
+    store->glowing_pack = STORE_NO_GLOWING_PACK;
     PackHeroClear(&store->opening_hero);
     store->phase_time = 0.0f;
     store->reveal_hitch_guard_frames = 0;
@@ -1283,6 +1287,7 @@ static void StoreEnterPage(Store *store, StoreView target) {
     store->view = target;
     store->scroll = 0.0f;
     store->info_pack = -1;
+    store->glowing_pack = STORE_NO_GLOWING_PACK;
     store->dialog = STORE_DIALOG_NONE;
     store->gem_purchase = STORE_GEM_PURCHASE_IDLE;
     store->status_time = 0.0f;
@@ -2771,6 +2776,8 @@ static bool StoreDrawPackCard(
     Rectangle buy = StoreCellPart(cell, STORE_CELL_BUY);
     StorePublishTutorialAnchors(pack, cell, buy);
     bool clicked = ButtonDrawEx(&store->buy[pack_index], buy, !StoreInputBlocked(store) && in_viewport);
+    if (store->glowing_pack == pack_index)
+        UiDrawTexture(GuiTex(GUI_STORE_BUY_GLOW), UiRect(buy, 0.57f, 0.43f, 1.06f, 1.3f), WHITE);
     StoreDrawBuyPrice(store, StoreActiveOffer(pack, player), player, buy);
     if (StoreTutorialSpotlightsAnotherCard(pack)) TutorialDrawDim(cell);
 
@@ -3002,6 +3009,24 @@ static void StoreRefreshVisible(Store *store, StoreView page) {
         }
         store->visible[slot] = i;
     }
+}
+
+bool StoreShowVoucherPack(Store *store, int voucher) {
+    for (int i = 0; i < store->pack_count; i++) {
+        if (store->packs[i].voucher != voucher) continue;
+        StoreView page = store->packs[i].page;
+        StoreRefreshVisible(store, page);
+        for (int slot = 0; slot < store->visible_count; slot++) {
+            if (store->visible[slot] != i) continue;
+            StoreOpen(store);
+            StoreEnterPage(store, page);
+            float centred = slot * StoreCellStride() - (StoreListRect().width - StoreCellStride()) * 0.5f;
+            store->scroll = Clamp(centred, 0.0f, StoreMaxScroll(store));
+            store->glowing_pack = i;
+            return true;
+        }
+    }
+    return false;
 }
 
 static void StoreDrawScrollLine(const Store *store, Rectangle list) {

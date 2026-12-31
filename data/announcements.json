@@ -1,5 +1,15 @@
 [
   {
+    "id": "new_year_2027",
+    "starts_at": 1798761600,
+    "ends_at": 1800057600,
+    "title": "HODA_NEWS_NEW_YEAR_2027_TITLE",
+    "subtitle": "HODA_NEWS_NEW_YEAR_2027_SUBTITLE",
+    "summary": "HODA_NEWS_NEW_YEAR_2027_SUMMARY",
+    "message": "HODA_NEWS_NEW_YEAR_2027_MESSAGE",
+    "image": "gui/store/pack_wintersend.png"
+  },
+  {
     "id": "pvp_stakes",
     "starts_at": 1798070400,
     "ends_at": 1800489600,

@@ -1277,7 +1277,7 @@ static Texture2D PvpUnitPrizePortrait(FramedPortrait *held, const PvpPrize *priz
 }
 
 static Texture2D PvpItemPrizeTextureLoad(const PvpPrize *prize) {
-    Texture2D texture = ResourceLoadTexture(prize->icon);
+    Texture2D texture = ResourceLoadTexture(RuneIconPath(prize->icon));
     if (texture.id == 0) TraceLog(LOG_WARNING, "Pvp: missing prize icon %s", prize->icon);
     return texture;
 }

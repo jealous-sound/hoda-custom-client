@@ -176,6 +176,7 @@ typedef struct {
     PlayerTimedQuests timed_quests;
     PlayerRenown renown;
     PlayerVault vault;
+    PlayerNewsClaims news_claims;
 
     char name[PLAYER_NAME_CAPACITY];
     PlayerTutorial tutorial;

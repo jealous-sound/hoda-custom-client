@@ -584,12 +584,15 @@ typedef struct {
 static RuneIconEntry rune_icons[RUNE_ICON_CACHE_CAPACITY];
 static int rune_icon_count;
 
+const char *RuneIconPath(const char *ref) {
+    bool in_cache = strncmp(ref, RUNE_RESOURCE_CACHE_PREFIX, strlen(RUNE_RESOURCE_CACHE_PREFIX)) == 0;
+    return in_cache ? ref : TextFormat(EXTRA_ASSET_DIR "%s", ref);
+}
+
 Texture2D RuneIconLoad(const char *ref) {
     for (int i = 0; i < rune_icon_count; i++)
         if (!strcmp(rune_icons[i].ref, ref)) return rune_icons[i].texture;
-    const char *path = strncmp(ref, RUNE_RESOURCE_CACHE_PREFIX, strlen(RUNE_RESOURCE_CACHE_PREFIX)) == 0
-                           ? ref
-                           : TextFormat(EXTRA_ASSET_DIR "%s", ref);
+    const char *path = RuneIconPath(ref);
     Texture2D texture = ResourceExists(path) ? ResourceLoadTexture(path) : (Texture2D){0};
     if (texture.id == 0) TraceLog(LOG_WARNING, "Runes: missing icon %s", ref);
     if (texture.id != 0) {

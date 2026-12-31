@@ -13,3 +13,13 @@ HODA_NEWS_PVP_STAKES_MESSAGE|La Zona de entrenamiento y los eventos PvP ahora re
 HODA_PVP_EVENT_BUFF_CAP|En PvP, este bonus tiene un límite de +{0}%.
 HODA_NEWS_SECRET_COW_LEVEL_SUMMARY|La llave de El plano desterrado también abre un pasto secreto. ¡Derrota a la manada y gana vacas!
 HODA_NEWS_SECRET_COW_LEVEL_MESSAGE|La llave de El plano desterrado ahora también abre el nivel secreto de las vacas: seis batallas contra una manada cada vez más feroz, liderada por el gigantesco Señor de la Manada.\n\nNormal y Difícil otorgan Vacas de pastoreo, Cuernilargos de Brecilian y Vacas de lirio. Demencial y Pesadilla pueden otorgar las cuatro vacas legendarias: Novilla Cuernosol, Pezuña de Ceniza, Novilla del Velo y Madre de la Ruina. Alinea las cuatro juntas y cada una otorga a las demás una inmunidad propia.\n\nPesadilla está pensado para los escuadrones más fuertes, runas incluidas.
+HODA_NEWS_NEW_YEAR_2027_TITLE|¡Feliz Año Nuevo!
+HODA_NEWS_NEW_YEAR_2027_SUBTITLE|Un regalo para todos.
+HODA_NEWS_NEW_YEAR_2027_SUMMARY|Un héroe, 100 gemas y 3 paquetes gratis. Reclámalos en la lista de abajo.
+HODA_NEWS_NEW_YEAR_2027_MESSAGE|¡Feliz 2027, y gracias por jugar!\n\nTu regalo está en esta ventana, en la lista debajo de las imágenes. En línea y tras el tutorial, toca Reclamar en cada parte hasta el 15 de enero:\n- <color=orange>Wintersend Cullen</color>, un héroe Raro\n- <color=orange>100 gemas</color>\n- <color=orange>3 Paquetes de Primaveria gratis</color>, para abrir en la Tienda hasta el 15 de enero\n\nDel 1 al 7 de enero, la Tienda también tiene <color=orange>Paq. Volutas gratis</color>, con 4 volutas raras y 4 runas.
+HODA_NEWS_CLAIM_NEW_YEAR_2027_HERO_TITLE|¡Wintersend Cullen gratis!
+HODA_NEWS_CLAIM_NEW_YEAR_2027_HERO_SUBTITLE|Un héroe Raro para el Año Nuevo.
+HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_TITLE|¡100 gemas gratis!
+HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_SUBTITLE|Un regalo de Año Nuevo.
+HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_TITLE|¡3 Paquetes de Primaveria gratis!
+HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_SUBTITLE|Ábrelos en la Tienda hasta el 15 de enero.

@@ -1487,6 +1487,12 @@ char *ProgressionSerialize(const Player *player) {
         goto save_json_failed;
     }
 
+    cJSON *news_claims = NewsClaimsSave(&player->news_claims);
+    if (!news_claims || !cJSON_AddItemToObject(root, "news_claims", news_claims)) {
+        cJSON_Delete(news_claims);
+        goto save_json_failed;
+    }
+
     cJSON *gauntlet = GauntletSave(&player->gauntlet);
     if (!gauntlet || !cJSON_AddItemToObject(root, "gauntlet", gauntlet)) {
         cJSON_Delete(gauntlet);
@@ -2174,6 +2180,9 @@ bool ProgressionLoadFromText(Player *player, const char *text, const char *origi
     PlayerVault loaded_vault;
     VaultLoad(cJSON_GetObjectItemCaseSensitive(root, "vault"), &loaded_vault);
 
+    PlayerNewsClaims loaded_news_claims;
+    NewsClaimsLoad(cJSON_GetObjectItemCaseSensitive(root, "news_claims"), &loaded_news_claims);
+
     PlayerGauntlet loaded_gauntlet;
     GauntletLoad(cJSON_GetObjectItemCaseSensitive(root, "gauntlet"), &loaded_gauntlet);
 
@@ -2279,6 +2288,7 @@ bool ProgressionLoadFromText(Player *player, const char *text, const char *origi
     player->missions = loaded_missions;
     player->expeditions = loaded_expeditions;
     player->vault = loaded_vault;
+    player->news_claims = loaded_news_claims;
     player->gauntlet = loaded_gauntlet;
     player->timed_quests = loaded_timed_quests;
     player->pvp = loaded_pvp;
