@@ -70,6 +70,7 @@
 #include "pvp_state.c"
 #include "renown.c"
 #include "vault.c"
+#include "news_claims.c"
 #include "player.c"
 #include "fortify.c"
 #include "tutorial_hooks.c"

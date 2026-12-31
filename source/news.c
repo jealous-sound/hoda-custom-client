@@ -3,8 +3,11 @@
 #define NEWS_NO_ANNOUNCEMENT 0
 #define NEWS_ANNOUNCEMENT_RANK -1
 #define NEWS_ANNOUNCEMENT_IMAGE GUI_PVP_BANNER
+#define NEWS_CLAIM_CAPACITY 8
+#define NEWS_NO_CLAIM (-1)
 #define NEWS_MAX_MESSAGES (NEXUS_MAX_EVENTS + NEWS_ANNOUNCEMENT_CAPACITY)
 #define NEWS_LOC_KEY_SIZE 96
+#define NEWS_IMAGE_REF_SIZE 72
 #define NEWS_FRAME_X 160.0f
 #define NEWS_FRAME_Y 72.0f
 #define NEWS_FRAME_W 961.0f
@@ -25,6 +28,14 @@
 #define NEWS_ROW_TEXT_X 112.0f
 #define NEWS_ROW_TIMER_W 170.0f
 #define NEWS_ROW_LINE_H 6.0f
+#define NEWS_CLAIM_BUTTON_W 216.0f
+#define NEWS_CLAIM_BUTTON_H 72.0f
+#define NEWS_CLAIM_BUTTON_RIGHT_GAP 14.0f
+#define NEWS_CLAIM_TEXT_GAP 12.0f
+#define NEWS_AWARD_SECONDS 1.0f
+#define NEWS_AWARD_FADE_SECONDS 0.3f
+#define NEWS_AWARD_START_Y 0.12f
+#define NEWS_AWARD_END_Y -0.12f
 #define NEWS_ARROW_W 82.0f
 #define NEWS_ARROW_H 104.0f
 #define NEWS_ARROW_Y 232.0f
@@ -75,11 +86,18 @@ static const Color NEWS_TEXT = {235, 232, 220, 255};
 static const Color NEWS_TEXT_DIM = {180, 176, 166, 255};
 static const Color NEWS_TITLE_COLOR = {246, 226, 170, 255};
 static const Color NEWS_CHANGER_COLOR = {255, 165, 0, 255};
+static const Color NEWS_CLAIMED_TINT = {120, 120, 120, 255};
 
 typedef enum { NEWS_TIMING_ACTIVE = 0, NEWS_TIMING_NEXT, NEWS_TIMING_EXPIRED } NewsTiming;
-typedef enum { NEWS_NONE = 0, NEWS_OPEN_EVENT } NewsAction;
+typedef enum { NEWS_NONE = 0, NEWS_OPEN_EVENT, NEWS_CLAIM } NewsAction;
 typedef enum { NEWS_VIEW_CLOSED = 0, NEWS_VIEW_FEED, NEWS_VIEW_MESSAGE } NewsView;
 typedef enum { NEWS_ZOOM_NONE = 0, NEWS_ZOOM_OPENING, NEWS_ZOOM_CLOSING } NewsZoom;
+typedef enum {
+    NEWS_NOTICE_NONE = 0,
+    NEWS_NOTICE_ROSTER_FULL,
+    NEWS_NOTICE_ALREADY_CLAIMED,
+    NEWS_NOTICE_RETRY
+} NewsNotice;
 
 typedef struct {
     char title[NEWS_LOC_KEY_SIZE];
@@ -90,9 +108,19 @@ typedef struct {
 
 typedef struct {
     NewsText text;
+    char image[NEWS_IMAGE_REF_SIZE];
     long long starts_at;
     long long ends_at;
 } NewsAnnouncement;
+
+typedef struct {
+    char id[NEWS_CLAIM_ID_CAPACITY];
+    char title[NEWS_LOC_KEY_SIZE];
+    char subtitle[NEWS_LOC_KEY_SIZE];
+    long long starts_at;
+    long long ends_at;
+    PvpReward reward;
+} NewsClaim;
 
 typedef struct {
     int event;
@@ -106,6 +134,16 @@ typedef struct {
     NewsText text[NEXUS_MAX_EVENTS];
     NewsAnnouncement announcements[NEWS_ANNOUNCEMENT_CAPACITY];
     int announcement_count;
+    NewsClaim claims[NEWS_CLAIM_CAPACITY];
+    int claim_count;
+    bool claimed_since_opened[NEWS_CLAIM_CAPACITY];
+    int claim_rows[NEWS_CLAIM_CAPACITY];
+    int claim_row_count;
+    int waiting_claim;
+    int awarded_claim;
+    float award_time;
+    Vector2 claim_button_center;
+    NewsNotice notice;
     NewsMessage messages[NEWS_MAX_MESSAGES];
     int message_count;
     int featured_count;
@@ -127,6 +165,8 @@ typedef struct {
     bool scrim_armed;
     Button link;
     Button feed_button;
+    Button claim_button;
+    Button notice_ok;
 } News;
 
 static float NewsLeft(void) {
@@ -162,8 +202,33 @@ void NewsLoadAnnouncements(News *news, const char *path) {
         if (news->announcement_count == NEWS_ANNOUNCEMENT_CAPACITY) break;
         NewsAnnouncement *announcement = &news->announcements[news->announcement_count++];
         NewsTextLoad(&announcement->text, item);
+        StrCopy(announcement->image, sizeof(announcement->image), JsonStr(item, "image"));
         announcement->starts_at = NewsJsonTime(item, "starts_at");
         announcement->ends_at = NewsJsonTime(item, "ends_at");
+    }
+    cJSON_Delete(root);
+}
+
+void NewsLoadClaims(News *news, const char *path) {
+    news->claim_count = 0;
+    news->claim_row_count = 0;
+    news->waiting_claim = NEWS_NO_CLAIM;
+    news->awarded_claim = NEWS_NO_CLAIM;
+    if (!FileExists(path)) return;
+    cJSON *root = JsonLoadFile(path);
+    bool readable = JsonInt(root, "version") == NEWS_CLAIMS_VERSION;
+    if (!readable) TraceLog(LOG_WARNING, "News: %s is for another client version", path);
+    cJSON *claims = readable ? cJSON_GetObjectItemCaseSensitive(root, "claims") : NULL;
+    cJSON *item = NULL;
+    cJSON_ArrayForEach(item, claims) {
+        if (news->claim_count == NEWS_CLAIM_CAPACITY) break;
+        NewsClaim *claim = &news->claims[news->claim_count++];
+        StrCopy(claim->id, sizeof(claim->id), JsonStr(item, "id"));
+        StrCopy(claim->title, sizeof(claim->title), JsonStr(item, "title"));
+        StrCopy(claim->subtitle, sizeof(claim->subtitle), JsonStr(item, "subtitle"));
+        claim->starts_at = NewsJsonTime(item, "starts_at");
+        claim->ends_at = NewsJsonTime(item, "ends_at");
+        claim->reward = PvpRewardParse(cJSON_GetObjectItemCaseSensitive(item, "reward"));
     }
     cJSON_Delete(root);
 }
@@ -176,6 +241,10 @@ void NewsInitialize(News *news, const Nexus *nexus, const char *path) {
     news->link = ButtonLoadText(GUI_BTN_GOLD, GUI_BTN_GOLD_ON, "", font, (Vector2){0.5f, 0.5f}, 0.32f);
     news->feed_button = ButtonLoad(GUI_NEWS_BUTTON, GUI_NEWS_BUTTON);
     ButtonSetClickSound(&news->feed_button, SND_UI_BIG_BUTTON);
+    news->claim_button = ButtonLoadText(GUI_BTN_GOLD, GUI_BTN_GOLD_ON, "", font, (Vector2){0.5f, 0.5f}, 0.36f);
+    news->notice_ok = ButtonLoadText(
+        GUI_BTN_GOLD, GUI_BTN_GOLD_ON, LocGet("MAIN_MESSAGE_DIALOG_OK"), font, (Vector2){0.5f, 0.5f}, 0.34f
+    );
 
     cJSON *root = JsonLoadFile(path);
     if (!cJSON_IsArray(root)) TraceLog(LOG_FATAL, "News: %s is not an array", path);
@@ -191,6 +260,7 @@ void NewsInitialize(News *news, const Nexus *nexus, const char *path) {
     if (loaded != NexusEventCount(nexus))
         TraceLog(LOG_FATAL, "News: %d of %d events have text", loaded, NexusEventCount(nexus));
     NewsLoadAnnouncements(news, NEWS_ANNOUNCEMENTS_PATH);
+    NewsLoadClaims(news, NEWS_CLAIMS_PATH);
 }
 
 void NewsDescribeEvents(const News *news, const Nexus *nexus, Quests *quests) {
@@ -229,9 +299,26 @@ static void NewsInsert(News *news, const Nexus *nexus, NewsMessage message) {
     news->messages[at] = message;
 }
 
+static bool NewsClaimOpen(const NewsClaim *claim, const Player *player, long long now) {
+    bool tutorial_done = player->tutorial.main_complete && player->tutorial.consume_complete;
+    return tutorial_done && now >= claim->starts_at && now < claim->ends_at &&
+           !NewsClaimsHave(&player->news_claims, claim->id);
+}
+
+static int NewsCollectClaims(News *news, const Player *player, long long now) {
+    int unclaimed = 0;
+    news->claim_row_count = 0;
+    for (int i = 0; i < news->claim_count; i++) {
+        bool open = NewsClaimOpen(&news->claims[i], player, now);
+        if (open || news->claimed_since_opened[i]) news->claim_rows[news->claim_row_count++] = i;
+        unclaimed += open;
+    }
+    return unclaimed;
+}
+
 static void NewsCollect(News *news, const Nexus *nexus, const Player *player, long long now) {
     news->message_count = 0;
-    news->unseen_count = 0;
+    news->unseen_count = ServerActionsActive() ? NewsCollectClaims(news, player, now) : 0;
     for (int i = 0; i < news->announcement_count; i++) {
         const NewsAnnouncement *announcement = &news->announcements[i];
         if (now < announcement->starts_at || now >= announcement->ends_at) continue;
@@ -281,7 +368,48 @@ void NewsOpen(News *news, Player *player) {
     news->list_scroll = 0.0f;
     news->featured_scroll = 0;
     news->scrim_armed = false;
+    memset(news->claimed_since_opened, 0, sizeof(news->claimed_since_opened));
+    news->awarded_claim = NEWS_NO_CLAIM;
+    news->notice = NEWS_NOTICE_NONE;
     player->news_seen_at = ServerNow();
+}
+
+static bool NewsBeginClaim(News *news, const Player *player, int index) {
+    int heroes = PvpRewardUnitCount(&news->claims[index].reward);
+    if (heroes > 0 && !PlayerRosterHasCapacity(player, heroes)) {
+        news->notice = NEWS_NOTICE_ROSTER_FULL;
+        return false;
+    }
+    news->waiting_claim = index;
+    return true;
+}
+
+bool NewsClaimWaiting(const News *news) {
+    return news->waiting_claim != NEWS_NO_CLAIM;
+}
+
+cJSON *NewsClaimAction(const News *news) {
+    cJSON *fields = ServerActionCreate("news_claim");
+    if (fields) cJSON_AddStringToObject(fields, "claim", news->claims[news->waiting_claim].id);
+    return fields;
+}
+
+const PvpReward *NewsFinishClaim(News *news, const Player *player, bool paid) {
+    int index = news->waiting_claim;
+    news->waiting_claim = NEWS_NO_CLAIM;
+    if (!paid) {
+        bool claimed_before = NewsClaimsHave(&player->news_claims, news->claims[index].id);
+        news->notice = claimed_before ? NEWS_NOTICE_ALREADY_CLAIMED : NEWS_NOTICE_RETRY;
+        return NULL;
+    }
+    news->claimed_since_opened[index] = true;
+    return &news->claims[index].reward;
+}
+
+void NewsShowAward(News *news, const PvpReward *reward) {
+    for (int i = 0; i < news->claim_count; i++)
+        if (&news->claims[i].reward == reward) news->awarded_claim = i;
+    news->award_time = 0.0f;
 }
 
 bool NewsAutoShow(News *news, Player *player) {
@@ -322,6 +450,11 @@ static void NewsCloseCurrent(News *news) {
 bool NewsHandleBack(News *news) {
     if (!NewsIsOpen(news)) return false;
     if (news->zoom != NEWS_ZOOM_NONE) return true;
+    if (news->notice != NEWS_NOTICE_NONE) {
+        news->notice = NEWS_NOTICE_NONE;
+        GuiSoundPlay(SND_UI_POPUP_CLOSE);
+        return true;
+    }
     NewsCloseCurrent(news);
     GuiSoundPlay(SND_UI_POPUP_CLOSE);
     return true;
@@ -333,8 +466,10 @@ static const char *NewsTitle(const News *news, const Nexus *nexus, const NewsMes
     return NexusEventAt(nexus, message->event)->name;
 }
 
-static Texture2D NewsMessageImage(Quests *quests, const NewsMessage *message) {
-    return NewsIsAnnouncement(message) ? GuiTex(NEWS_ANNOUNCEMENT_IMAGE) : QuestsHubImage(quests, message->event);
+static Texture2D NewsMessageImage(const News *news, Quests *quests, const NewsMessage *message) {
+    if (!NewsIsAnnouncement(message)) return QuestsHubImage(quests, message->event);
+    const char *image = news->announcements[message->announcement - 1].image;
+    return image[0] ? RuneIconLoad(image) : GuiTex(NEWS_ANNOUNCEMENT_IMAGE);
 }
 
 static Color NewsMessageHighlight(const Nexus *nexus, const NewsMessage *message) {
@@ -483,7 +618,7 @@ static bool NewsDrawFeaturedCell(
         NEWS_FEATURED_IMAGE_SIZE,
         NEWS_FEATURED_IMAGE_SIZE
     };
-    NewsDrawImageFit(NewsMessageImage(quests, message), image, WHITE);
+    NewsDrawImageFit(NewsMessageImage(news, quests, message), image, WHITE);
     float text_x = image.x + image.width + 10.0f;
     float text_w = frame.x + frame.width - 10.0f - text_x;
     char title[256];
@@ -524,7 +659,7 @@ static void NewsDrawFeatured(News *news, Quests *quests, const Nexus *nexus, boo
 static void NewsDrawRow(News *news, Quests *quests, const Nexus *nexus, const NewsMessage *message, Rectangle row) {
     UiDrawTexture(GuiTex(GUI_NEWS_ROW_LINE), (Rectangle){row.x, row.y, row.width, NEWS_ROW_LINE_H}, WHITE);
     Rectangle icon = {row.x, row.y + 12.0f, NEWS_ROW_ICON_SIZE, NEWS_ROW_ICON_SIZE};
-    NewsDrawImageFit(NewsMessageImage(quests, message), icon, WHITE);
+    NewsDrawImageFit(NewsMessageImage(news, quests, message), icon, WHITE);
     bool timed = message->timing != NEWS_TIMING_ACTIVE;
     float text_w = row.width - NEWS_ROW_TEXT_X - (timed ? NEWS_ROW_TIMER_W : 0.0f);
     char title[256];
@@ -561,9 +696,51 @@ static void NewsUpdateListScroll(News *news, Rectangle viewport, float max_scrol
     news->list_scroll = Clamp(news->list_scroll, 0.0f, max_scroll);
 }
 
-static void NewsDrawList(News *news, Quests *quests, const Nexus *nexus, bool enabled) {
+static float NewsAwardOpacity(float time) {
+    float fading = time - (NEWS_AWARD_SECONDS - NEWS_AWARD_FADE_SECONDS);
+    return 1.0f - Clamp(fading / NEWS_AWARD_FADE_SECONDS, 0.0f, 1.0f);
+}
+
+static void NewsDrawAward(const News *news, Texture2D icon, Rectangle row) {
+    float progress = Clamp(news->award_time / NEWS_AWARD_SECONDS, 0.0f, 1.0f);
+    float rise = Lerp(NEWS_AWARD_START_Y, NEWS_AWARD_END_Y, progress * progress) * NEWS_ROW_H;
+    Rectangle image = {
+        row.x + row.width - NEWS_ROW_ICON_SIZE, row.y + 12.0f + rise, NEWS_ROW_ICON_SIZE, NEWS_ROW_ICON_SIZE
+    };
+    NewsDrawImageFit(icon, image, Fade(WHITE, NewsAwardOpacity(news->award_time)));
+}
+
+static bool NewsDrawClaimRow(News *news, int index, Rectangle row, bool enabled) {
+    const NewsClaim *claim = &news->claims[index];
+    bool claimed = news->claimed_since_opened[index];
+    UiDrawTexture(GuiTex(GUI_NEWS_ROW_LINE), (Rectangle){row.x, row.y, row.width, NEWS_ROW_LINE_H}, WHITE);
+    Texture2D reward = PvpRewardTexture(&claim->reward);
+    Rectangle icon = {row.x, row.y + 12.0f, NEWS_ROW_ICON_SIZE, NEWS_ROW_ICON_SIZE};
+    NewsDrawImageFit(reward, icon, WHITE);
+    Rectangle button = {
+        row.x + row.width - NEWS_CLAIM_BUTTON_RIGHT_GAP - NEWS_CLAIM_BUTTON_W,
+        icon.y + (icon.height - NEWS_CLAIM_BUTTON_H) * 0.5f,
+        NEWS_CLAIM_BUTTON_W,
+        NEWS_CLAIM_BUTTON_H
+    };
+    float text_x = row.x + NEWS_ROW_TEXT_X;
+    float text_w = button.x - NEWS_CLAIM_TEXT_GAP - text_x;
+    Rectangle title_box = {text_x, row.y + 12.0f, text_w, 40.0f};
+    NewsDrawRich(GuiFont(FNT_MENU), LocGet(claim->title), title_box, 18.0f, NEWS_TITLE_COLOR);
+    Rectangle subtitle_box = {text_x, row.y + 54.0f, text_w, row.height - 58.0f};
+    NewsDrawRich(GuiFont(FNT_MENU), LocGet(claim->subtitle), subtitle_box, 15.0f, NEWS_TEXT_DIM);
+    bool passive = claimed || NewsClaimWaiting(news);
+    news->claim_button.label = LocGet(claimed ? "BUTTON_CLAIMED_LOC_KEY" : "ALLY_CODE_INCENTIVE_CLAIM_BUTTON");
+    bool clicked =
+        ButtonDrawTinted(&news->claim_button, button, enabled && !passive, passive ? NEWS_CLAIMED_TINT : WHITE);
+    if (clicked) news->claim_button_center = (Vector2){button.x + button.width * 0.5f, button.y + button.height * 0.5f};
+    if (news->awarded_claim == index) NewsDrawAward(news, reward, row);
+    return clicked && !news->drag_moved;
+}
+
+static int NewsDrawList(News *news, Quests *quests, const Nexus *nexus, bool enabled) {
     Rectangle viewport = NewsDesignRect(NEWS_CONTENT_X, NEWS_LIST_Y, NEWS_CONTENT_W, NEWS_LIST_H);
-    int rows = news->message_count - news->featured_count;
+    int rows = news->claim_row_count + news->message_count - news->featured_count;
     float max_scroll = fmaxf(rows * NEWS_ROW_H - viewport.height, 0.0f);
     if (enabled) NewsUpdateListScroll(news, viewport, max_scroll);
     Vector2 clip_min = NewsZoomPoint(news, (Vector2){viewport.x, viewport.y});
@@ -576,29 +753,55 @@ static void NewsDrawList(News *news, Quests *quests, const Nexus *nexus, bool en
         (int)((clip_max.y - clip_min.y) * scale)
     );
     NewsMessage *tapped = NULL;
+    int claimed = NEWS_NO_CLAIM;
+    bool pointer_in_list = CheckCollisionPointRec(UiMouse(), viewport);
     for (int i = 0; i < rows; i++) {
         Rectangle row = {viewport.x, viewport.y + i * NEWS_ROW_H - news->list_scroll, viewport.width, NEWS_ROW_H};
         if (row.y + row.height < viewport.y || row.y > viewport.y + viewport.height) continue;
-        NewsMessage *message = &news->messages[news->featured_count + i];
+        if (i < news->claim_row_count) {
+            if (NewsDrawClaimRow(news, news->claim_rows[i], row, enabled && pointer_in_list))
+                claimed = news->claim_rows[i];
+            continue;
+        }
+        NewsMessage *message = &news->messages[news->featured_count + i - news->claim_row_count];
         NewsDrawRow(news, quests, nexus, message, row);
         Rectangle tappable = GetCollisionRec(row, viewport);
         if (enabled && NewsCellTapped(news, tappable)) tapped = message;
     }
     EndScissorMode();
     if (tapped) NewsOpenMessage(news, tapped, true);
+    return claimed;
 }
 
-static void NewsDrawFeed(News *news, Quests *quests, const Nexus *nexus) {
-    bool enabled = news->zoom == NEWS_ZOOM_NONE;
+static void NewsDrawNotice(News *news) {
+    const char *title =
+        LocGet(news->notice == NEWS_NOTICE_ROSTER_FULL ? "MESSAGE_TOO_MANY_HEADER" : "FAILED_TO_CLAIM_TITLE");
+    const char *message = LocGet(
+        news->notice == NEWS_NOTICE_ROSTER_FULL       ? "MESSAGE_TOO_MANY_BODY_NEW_CONSUME"
+        : news->notice == NEWS_NOTICE_ALREADY_CLAIMED ? "FAILED_TO_CLAIM_BODY"
+                                                      : "HODA_GUILD_PROFILE_CHANGED_MESSAGE"
+    );
+    if (MessagePopupDrawAlert(
+            GuiTex(GUI_STORE_OVERLAY), GuiFont(FNT_COOL), GuiFont(FNT_MENU), title, message, &news->notice_ok
+        ))
+        news->notice = NEWS_NOTICE_NONE;
+}
+
+static NewsAction NewsDrawFeed(News *news, Quests *quests, const Nexus *nexus, const Player *player) {
+    bool enabled = news->zoom == NEWS_ZOOM_NONE && news->notice == NEWS_NOTICE_NONE;
+    int claimed = NEWS_NO_CLAIM;
     NewsZoomBegin(news);
     NewsDrawFrame(LocGet("NEWSFEED_TITLE"));
     NewsDrawFeatured(news, quests, nexus, enabled);
-    if (news->view == NEWS_VIEW_FEED) NewsDrawList(news, quests, nexus, enabled);
+    if (news->view == NEWS_VIEW_FEED) claimed = NewsDrawList(news, quests, nexus, enabled);
     NewsZoomEnd();
+    if (news->notice != NEWS_NOTICE_NONE) NewsDrawNotice(news);
+    if (claimed != NEWS_NO_CLAIM) return NewsBeginClaim(news, player, claimed) ? NEWS_CLAIM : NEWS_NONE;
     if (enabled && news->view == NEWS_VIEW_FEED && NewsScrimClicked(news)) {
         GuiSoundPlay(SND_UI_POPUP_CLOSE);
         NewsCloseCurrent(news);
     }
+    return NEWS_NONE;
 }
 
 static NewsAction NewsDrawMessage(News *news, Quests *quests, const Nexus *nexus) {
@@ -620,7 +823,7 @@ static NewsAction NewsDrawMessage(News *news, Quests *quests, const Nexus *nexus
     }
     Rectangle image =
         NewsDesignRect(NEWS_POPUP_IMAGE_X, NEWS_POPUP_IMAGE_Y, NEWS_POPUP_IMAGE_SIZE, NEWS_POPUP_IMAGE_SIZE);
-    NewsDrawImageFit(NewsMessageImage(quests, message), image, WHITE);
+    NewsDrawImageFit(NewsMessageImage(news, quests, message), image, WHITE);
     Rectangle body =
         NewsDesignRect(NEWS_POPUP_MESSAGE_X, NEWS_POPUP_MESSAGE_Y, NEWS_POPUP_MESSAGE_W, NEWS_POPUP_MESSAGE_H);
     const BattleGameChanger *changer = announcement ? NULL : NexusEventGameChanger(nexus, message->event);
@@ -654,10 +857,9 @@ NewsAction NewsDrawOverlay(News *news, Quests *quests, const Nexus *nexus, const
     long long now = ServerNow();
     NewsCollect(news, nexus, player, now);
     NewsDrawScrim();
-    if (news->view == NEWS_VIEW_FEED) {
-        NewsDrawFeed(news, quests, nexus);
-        return NEWS_NONE;
-    }
+    news->award_time += GetFrameTime();
+    if (news->award_time >= NEWS_AWARD_SECONDS) news->awarded_claim = NEWS_NO_CLAIM;
+    if (news->view == NEWS_VIEW_FEED) return NewsDrawFeed(news, quests, nexus, player);
     return NewsDrawMessage(news, quests, nexus);
 }
 

@@ -13,3 +13,13 @@ HODA_NEWS_PVP_STAKES_MESSAGE|試練場とPvPイベントの報酬が、オリジ
 HODA_PVP_EVENT_BUFF_CAP|PvPでは、この強化は+{0}%が上限です。
 HODA_NEWS_SECRET_COW_LEVEL_SUMMARY|追放されし世界の 鍵で 秘密の 牧場も 開く。 群れを 倒して 牛を 手に入れよう！
 HODA_NEWS_SECRET_COW_LEVEL_MESSAGE|追放されし世界の 鍵で 秘密の牛レベルも 開けるように なった。 巨大な 群れの王が 率いる 群れとの 6連戦で、 ノードを 進むごとに 群れは 凶暴に なる。\n\nノーマルと ハードでは 牧場の牛、 ブレシリアンの長角牛、 リリウムの牛が 手に入る。 クレイジーと ナイトメアでは 4頭の レジェンダリー牛 (陽角の若牝牛、 灰燼の蹄、 フェイド生まれの若牝牛、 ブライトの母) が 手に入る ことも。 4頭 そろえて 出撃させれば、 それぞれが 他の牛に 固有の 免疫を 与える。\n\nナイトメアは ルーンを そろえた 最強の 部隊向け。
+HODA_NEWS_NEW_YEAR_2027_TITLE|あけましておめでとうございます！
+HODA_NEWS_NEW_YEAR_2027_SUBTITLE|すべての方へプレゼント。
+HODA_NEWS_NEW_YEAR_2027_SUMMARY|ヒーロー1体、ジェム100個、無料パック3個。下のリストで獲得できます。
+HODA_NEWS_NEW_YEAR_2027_MESSAGE|2027年もよろしくお願いします。いつもプレイありがとうございます！\n\nプレゼントはこのお知らせ画面、画像の下のリストにあります。チュートリアル完了後、オンラインで1月15日までにそれぞれの「獲得」をタップしてください：\n- <color=orange>Wintersend Cullen</color>（レアのヒーロー）\n- <color=orange>ジェム100個</color>\n- <color=orange>無料のウィンターセンドパック3個</color>（1月15日までにストアで開封）\n\n1月1日から7日まで、ストアには<color=orange>無料ウィスプパック</color>もあります。レアのウィスプ4体とルーン4個が手に入ります。
+HODA_NEWS_CLAIM_NEW_YEAR_2027_HERO_TITLE|Wintersend Cullenを無料で獲得！
+HODA_NEWS_CLAIM_NEW_YEAR_2027_HERO_SUBTITLE|新年を祝うレアのヒーロー。
+HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_TITLE|ジェム100個を無料で獲得！
+HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_SUBTITLE|新年の贈り物。
+HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_TITLE|ウィンターセンドパック3個を無料で獲得！
+HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_SUBTITLE|1月15日までにストアで開封してください。

@@ -13,3 +13,13 @@ HODA_NEWS_PVP_STAKES_MESSAGE|Het Oefenterrein en PvP-evenementen belonen gevecht
 HODA_PVP_EVENT_BUFF_CAP|In PvP is deze bonus begrensd op +{0}%.
 HODA_NEWS_SECRET_COW_LEVEL_SUMMARY|De sleutel van De verbannen dimensie opent ook een geheime weide. Versla de kudde en win koeien!
 HODA_NEWS_SECRET_COW_LEVEL_MESSAGE|De sleutel van De verbannen dimensie opent nu ook het geheime koeienlevel: zes gevechten tegen een kudde die bij elk knooppunt woester wordt, aangevoerd door de reusachtige Kuddeheer.\n\nGemiddeld en Moeilijk belonen met Weidekoeien, Breciliaanse langhoorns en Lyriumkoeien. Krankzinnig en Nachtmerrie kunnen de vier legendarische koeien opleveren: Zonnehoornvaars, Sintelhoef, Vervagingsvaars en Moeder der Plaag. Zet ze alle vier samen in en elk geeft de anderen een eigen immuniteit.\n\nNachtmerrie is bedoeld voor de sterkste squads, runen inbegrepen.
+HODA_NEWS_NEW_YEAR_2027_TITLE|Gelukkig nieuwjaar!
+HODA_NEWS_NEW_YEAR_2027_SUBTITLE|Een cadeau voor iedereen.
+HODA_NEWS_NEW_YEAR_2027_SUMMARY|Een held, 100 edelstenen en 3 gratis pakketten. Eis ze op in de lijst hieronder.
+HODA_NEWS_NEW_YEAR_2027_MESSAGE|Een gelukkig 2027, en bedankt voor het spelen!\n\nJe cadeau staat in dit venster, in de lijst onder de afbeeldingen. Tik online en na de tutorial tot en met 15 januari bij elk deel op Opeisen:\n- <color=orange>Wintersend Cullen</color>, een zeldzame held\n- <color=orange>100 edelstenen</color>\n- <color=orange>3 gratis Midwinterpakketten</color>, te openen in de Winkel tot en met 15 januari\n\nVan 1 tot en met 7 januari heeft de Winkel ook het <color=orange>Dwaallichtpakket</color> met 4 zeldzame dwaallichten en 4 runen.
+HODA_NEWS_CLAIM_NEW_YEAR_2027_HERO_TITLE|Gratis Wintersend Cullen!
+HODA_NEWS_CLAIM_NEW_YEAR_2027_HERO_SUBTITLE|Een zeldzame held voor het nieuwe jaar.
+HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_TITLE|100 gratis edelstenen!
+HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_SUBTITLE|Een nieuwjaarscadeau.
+HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_TITLE|3 gratis Midwinterpakketten!
+HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_SUBTITLE|Open ze tot en met 15 januari in de Winkel.

@@ -13,3 +13,13 @@ HODA_NEWS_PVP_STAKES_MESSAGE|The Proving Grounds and PvP events now reward fight
 HODA_PVP_EVENT_BUFF_CAP|In PvP this buff is capped at +{0}%.
 HODA_NEWS_SECRET_COW_LEVEL_SUMMARY|The Banished Plane key also opens a secret pasture. Beat the herd and win cows!
 HODA_NEWS_SECRET_COW_LEVEL_MESSAGE|The key that opens the Banished Plane now also opens the Secret Cow Level: six battles against a herd that grows fiercer at every node, led by the giant Herdlord.\n\nMedium and Hard award Pasture Cows, Brecilian Longhorns and Lyrium Cows. Insane and Nightmare can award the four Legendary cows: Sunhorn Heifer, Cinderhoof, Fadeborn Heifer and Blightmother. Field all four together and each grants the others an immunity of its own.\n\nNightmare is made for the strongest squads, runes included.
+HODA_NEWS_NEW_YEAR_2027_TITLE|Happy New Year!
+HODA_NEWS_NEW_YEAR_2027_SUBTITLE|A present for everyone.
+HODA_NEWS_NEW_YEAR_2027_SUMMARY|A hero, 100 gems and 3 free packs. Claim them in the list below.
+HODA_NEWS_NEW_YEAR_2027_MESSAGE|Happy 2027, and thank you for playing!\n\nYour present is in this news window, in the list below the pictures. Online and after the tutorial, tap Claim on each part by January 15:\n- <color=orange>Wintersend Cullen</color>, a Rare hero\n- <color=orange>100 gems</color>\n- <color=orange>3 free Wintersend Packs</color>, to open in the Store by January 15\n\nFrom January 1 to 7, the Store also has the <color=orange>Free Wisp Pack</color> with 4 Rare wisps and 4 runes.
+HODA_NEWS_CLAIM_NEW_YEAR_2027_HERO_TITLE|Free Wintersend Cullen!
+HODA_NEWS_CLAIM_NEW_YEAR_2027_HERO_SUBTITLE|A Rare hero for the New Year.
+HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_TITLE|100 free gems!
+HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_SUBTITLE|A New Year gift.
+HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_TITLE|3 free Wintersend Packs!
+HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_SUBTITLE|Open them in the Store by January 15.

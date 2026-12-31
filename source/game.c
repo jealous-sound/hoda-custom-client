@@ -2462,6 +2462,29 @@ static void GameCatchUpSettledBattle(Game *g) {
     g->battle_squad_index = g->player.current_squad;
 }
 
+static void GameBeginNewsClaim(Game *g) {
+    ProgressionSave(&g->player);
+    ServerActionSubmitTagged(NewsClaimAction(&g->news), SERVER_REPLY_NEWS_CLAIM);
+}
+
+static bool GameOpenClaimedPack(Game *g, const PvpReward *reward) {
+    if (reward->prize_count == 0 || reward->prizes[0].kind != PVP_PRIZE_VOUCHER) return false;
+    if (g->screen != SCREEN_HOME || !NewsIsOpen(&g->news)) return false;
+    if (!StoreShowVoucherPack(&g->store, reward->prizes[0].index)) return false;
+    g->store_return_screen = SCREEN_HOME;
+    g->screen = SCREEN_STORE;
+    return true;
+}
+
+static void GameFinishNewsClaim(Game *g, bool paid) {
+    const PvpReward *reward = NewsFinishClaim(&g->news, &g->player, paid);
+    if (!reward) return;
+    HudCurrencyCorrect(&g->hud, -reward->gold, -reward->gems);
+    if (reward->gold > 0) HudCurrencyComesFrom(&g->hud, false, g->news.claim_button_center);
+    if (reward->gems > 0) HudCurrencyComesFrom(&g->hud, true, g->news.claim_button_center);
+    if (reward->prize_count > 0 && !GameOpenClaimedPack(g, reward)) NewsShowAward(&g->news, reward);
+}
+
 static void GameSyncServerActions(Game *g) {
     ServerActionsPump();
     cJSON *dropped = NULL;
@@ -2489,6 +2512,10 @@ static void GameSyncServerActions(Game *g) {
     }
     if (g->missions.quests.chest_waiting && ServerActionsTakeReply(SERVER_REPLY_QUEST_CHEST, &reply)) {
         TimedQuestViewTakeChestReply(&g->missions.quests, &g->heroes, &g->player, reply);
+        cJSON_Delete(reply);
+    }
+    if (NewsClaimWaiting(&g->news) && ServerActionsTakeReply(SERVER_REPLY_NEWS_CLAIM, &reply)) {
+        GameFinishNewsClaim(g, reply != NULL);
         cJSON_Delete(reply);
     }
     GamePollPvpMatch(g);
@@ -2592,7 +2619,10 @@ void GameDraw(Game *g) {
             if (news_allowed) NewsDrawHome(&g->news, &g->nexus, &g->player, home_interactive && !resource_modal);
             if (NewsTakePvpEventRequest(&g->news)) GameOpenPvpEvent(g);
             if (!news_open && NewsIsOpen(&g->news)) ProgressionSave(&g->player);
-            if (news_allowed && NewsDrawOverlay(&g->news, &g->quests, &g->nexus, &g->player) == NEWS_OPEN_EVENT) {
+            NewsAction news_action =
+                news_allowed ? NewsDrawOverlay(&g->news, &g->quests, &g->nexus, &g->player) : NEWS_NONE;
+            if (news_action == NEWS_CLAIM) GameBeginNewsClaim(g);
+            if (news_action == NEWS_OPEN_EVENT) {
                 QuestsOpenEvent(&g->quests, &g->nexus, &g->player, NewsTargetEvent(&g->news));
                 g->screen = SCREEN_QUESTS;
             }

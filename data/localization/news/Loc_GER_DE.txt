@@ -13,3 +13,13 @@ HODA_NEWS_PVP_STAKES_MESSAGE|Das Tornei-Gelände und PvP-Ereignisse belohnen Kä
 HODA_PVP_EVENT_BUFF_CAP|Im PvP ist dieser Bonus auf +{0} % begrenzt.
 HODA_NEWS_SECRET_COW_LEVEL_SUMMARY|Der Schlüssel zur Ebene der Verbannung öffnet auch eine geheime Weide. Besiege die Herde und gewinne Kühe!
 HODA_NEWS_SECRET_COW_LEVEL_MESSAGE|Der Schlüssel zur Ebene der Verbannung öffnet jetzt auch das geheime Kuhlevel: sechs Kämpfe gegen eine Herde, die mit jedem Knoten wilder wird, angeführt vom riesigen Herdenfürsten.\n\nMittel und Schwer belohnen mit Weidekühen, Brecilianischen Langhörnern und Lyriumkühen. Wahnsinnig und Albtraum können die vier legendären Kühe vergeben: Sonnenhorn-Färse, Aschenhuf, Färse des Nichts und Mutter der Verderbnis. Stell alle vier zusammen auf, und jede verleiht den anderen eine eigene Immunität.\n\nAlbtraum ist für die stärksten Trupps gedacht, Runen inklusive.
+HODA_NEWS_NEW_YEAR_2027_TITLE|Frohes neues Jahr!
+HODA_NEWS_NEW_YEAR_2027_SUBTITLE|Ein Geschenk für alle.
+HODA_NEWS_NEW_YEAR_2027_SUMMARY|Ein Held, 100 Edelsteine und 3 Gratis-Packs. Hol sie dir in der Liste unten.
+HODA_NEWS_NEW_YEAR_2027_MESSAGE|Ein frohes Jahr 2027, und danke fürs Spielen!\n\nDein Geschenk liegt in diesem Fenster, in der Liste unter den Bildern. Tippe online und nach dem Tutorial bis zum 15. Januar bei jedem Teil auf Abholen:\n- <color=orange>Wintersend Cullen</color>, ein Seltener Held\n- <color=orange>100 Edelsteine</color>\n- <color=orange>3 kostenlose Wintersend-Packs</color>, im Laden bis zum 15. Januar zu öffnen\n\nVom 1. bis 7. Januar gibt es im Laden außerdem das <color=orange>Irrlicht-Gratispack</color> mit 4 Seltenen Irrlichtern und 4 Runen.
+HODA_NEWS_CLAIM_NEW_YEAR_2027_HERO_TITLE|Kostenloser Wintersend Cullen!
+HODA_NEWS_CLAIM_NEW_YEAR_2027_HERO_SUBTITLE|Ein Seltener Held zum neuen Jahr.
+HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_TITLE|100 kostenlose Edelsteine!
+HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_SUBTITLE|Ein Neujahrsgeschenk.
+HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_TITLE|3 kostenlose Wintersend-Packs!
+HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_SUBTITLE|Öffne sie bis zum 15. Januar im Laden.

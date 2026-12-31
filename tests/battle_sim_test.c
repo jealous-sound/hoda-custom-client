@@ -10659,6 +10659,115 @@ static void TestNewsFeedLeadsWithAnnouncementsWhileTheyRun(void) {
     assert(news.message_count == 0);
 }
 
+static void TestGiveRosterRoom(Player *player, int room) {
+    static Character roster[1];
+    static Ability abilities[1];
+    player->roster = roster;
+    player->roster_abilities = abilities;
+    player->roster_capacity = room;
+}
+
+static void TestNewsClaimsStayListedUntilThePlayerHasThem(void) {
+    static News news;
+    static Player player;
+    memset(&news, 0, sizeof(news));
+    memset(&player, 0, sizeof(player));
+    NewsLoadClaims(&news, "tests/no_such_claims.json");
+    assert(news.claim_count == 0 && !NewsClaimWaiting(&news));
+
+    NewsLoadClaims(&news, NEWS_CLAIMS_PATH);
+    assert(news.claim_count >= 1);
+    const NewsClaim *claim = &news.claims[0];
+    long long opens = claim->starts_at;
+    assert(opens > 0 && claim->ends_at > opens);
+    assert(NewsCollectClaims(&news, &player, opens) == 0 && news.claim_row_count == 0);
+
+    player.tutorial.main_complete = player.tutorial.consume_complete = true;
+    assert(!NewsClaimOpen(claim, &player, opens - 1) && !NewsClaimOpen(claim, &player, claim->ends_at));
+    int listed = NewsCollectClaims(&news, &player, opens);
+    assert(listed >= 1 && news.claim_row_count == listed && news.claim_rows[0] == 0);
+
+    TestGiveRosterRoom(&player, 1);
+    assert(NewsBeginClaim(&news, &player, 0) && NewsClaimWaiting(&news));
+    StrCopy(player.news_claims.claimed[player.news_claims.claimed_count++], NEWS_CLAIM_ID_CAPACITY, claim->id);
+    assert(NewsFinishClaim(&news, &player, true) == &claim->reward && !NewsClaimWaiting(&news));
+    assert(NewsCollectClaims(&news, &player, opens) == listed - 1 && news.claim_row_count == listed);
+    NewsOpen(&news, &player);
+    assert(NewsCollectClaims(&news, &player, opens) == listed - 1 && news.claim_row_count == listed - 1);
+}
+
+static void TestNewsPicturesExist(void) {
+    static News news;
+    memset(&news, 0, sizeof(news));
+    NewsLoadAnnouncements(&news, NEWS_ANNOUNCEMENTS_PATH);
+    NewsLoadClaims(&news, NEWS_CLAIMS_PATH);
+    for (int i = 0; i < news.announcement_count; i++) {
+        const char *image = news.announcements[i].image;
+        assert(!image[0] || ResourceExists(RuneIconPath(image)));
+    }
+    for (int i = 0; i < news.claim_count; i++) {
+        const PvpReward *reward = &news.claims[i].reward;
+        bool pictured = reward->prize_count > 0 && reward->prizes[0].kind == PVP_PRIZE_VOUCHER;
+        assert(!pictured || ResourceExists(RuneIconPath(reward->prizes[0].icon)));
+    }
+}
+
+static void TestAFailedNewsClaimSaysWhy(void) {
+    static News news;
+    static Player player;
+    memset(&news, 0, sizeof(news));
+    memset(&player, 0, sizeof(player));
+    NewsLoadClaims(&news, NEWS_CLAIMS_PATH);
+    int hero = 0;
+    while (PvpRewardUnitCount(&news.claims[hero].reward) == 0) hero++;
+    TestGiveRosterRoom(&player, 0);
+    assert(!NewsBeginClaim(&news, &player, hero) && news.notice == NEWS_NOTICE_ROSTER_FULL);
+    assert(!NewsClaimWaiting(&news));
+
+    TestGiveRosterRoom(&player, 1);
+    assert(NewsBeginClaim(&news, &player, hero));
+    assert(!NewsFinishClaim(&news, &player, false) && news.notice == NEWS_NOTICE_RETRY);
+    assert(NewsBeginClaim(&news, &player, hero));
+    StrCopy(player.news_claims.claimed[0], NEWS_CLAIM_ID_CAPACITY, news.claims[hero].id);
+    player.news_claims.claimed_count = 1;
+    assert(!NewsFinishClaim(&news, &player, false) && news.notice == NEWS_NOTICE_ALREADY_CLAIMED);
+}
+
+static void TestClaimedNewsSurviveASave(void) {
+    static PlayerNewsClaims claims, loaded;
+    memset(&claims, 0, sizeof(claims));
+    for (int i = 0; i < PLAYER_NEWS_CLAIM_CAPACITY; i++)
+        snprintf(claims.claimed[claims.claimed_count++], NEWS_CLAIM_ID_CAPACITY, "claim_%d", i);
+    cJSON *saved = NewsClaimsSave(&claims);
+    NewsClaimsLoad(saved, &loaded);
+    assert(!memcmp(&claims, &loaded, sizeof(claims)));
+
+    cJSON_AddItemToArray(cJSON_GetObjectItemCaseSensitive(saved, "claimed"), cJSON_CreateString("newest"));
+    NewsClaimsLoad(saved, &loaded);
+    assert(loaded.claimed_count == PLAYER_NEWS_CLAIM_CAPACITY);
+    assert(NewsClaimsHave(&loaded, "newest") && !NewsClaimsHave(&loaded, "claim_0"));
+    cJSON_Delete(saved);
+
+    NewsClaimsLoad(NULL, &loaded);
+    assert(loaded.claimed_count == 0);
+}
+
+static void TestAClaimedVoucherOpensTheStoreAtItsPack(void) {
+    static Store store;
+    memset(&store, 0, sizeof(store));
+    store.pack_count = 2;
+    for (int i = 0; i < store.pack_count; i++) {
+        store.packs[i].voucher = i;
+        store.packs[i].page = STORE_VIEW_HEROES;
+        store.packs[i].order = i;
+    }
+    assert(StoreShowVoucherPack(&store, 1));
+    assert(store.view == STORE_VIEW_HEROES && store.glowing_pack == 1);
+    assert(!StoreShowVoucherPack(&store, 7));
+    StoreShowHeroes(&store);
+    assert(store.glowing_pack == STORE_NO_GLOWING_PACK);
+}
+
 static void TestAnnouncementsAndTheEventBuffCapReadInEveryLanguage(void) {
     static const char *const languages[] = {
         "Loc_ENG_US.txt",
@@ -10677,6 +10786,7 @@ static void TestAnnouncementsAndTheEventBuffCapReadInEveryLanguage(void) {
     static News news;
     memset(&news, 0, sizeof(news));
     NewsLoadAnnouncements(&news, NEWS_ANNOUNCEMENTS_PATH);
+    NewsLoadClaims(&news, NEWS_CLAIMS_PATH);
     Loc saved = loc;
     PvpTableEnsure();
     StatBudgetEnsure();
@@ -10690,6 +10800,14 @@ static void TestAnnouncementsAndTheEventBuffCapReadInEveryLanguage(void) {
             assert(LocGet(text->title)[0] && LocGet(text->subtitle)[0]);
             assert(LocGet(text->summary)[0] && LocGet(text->message)[0]);
         }
+        for (int i = 0; i < news.claim_count; i++)
+            assert(LocGet(news.claims[i].title)[0] && LocGet(news.claims[i].subtitle)[0]);
+        assert(
+            LocGet("MESSAGE_TOO_MANY_HEADER")[0] && LocGet("MESSAGE_TOO_MANY_BODY_NEW_CONSUME")[0] &&
+            LocGet("HODA_GUILD_PROFILE_CHANGED_MESSAGE")[0]
+        );
+        assert(LocGet("FAILED_TO_CLAIM_TITLE")[0] && LocGet("FAILED_TO_CLAIM_BODY")[0]);
+        assert(LocGet("BUTTON_CLAIMED_LOC_KEY")[0]);
         char plain[PVP_EVENT_VIEW_RULE_CAPACITY * 2], capped[PVP_EVENT_VIEW_RULE_CAPACITY * 2];
         char original[PVP_EVENT_VIEW_RULE_CAPACITY * 2];
         pvp_table.rules.stat_budget = false;
@@ -15694,6 +15812,11 @@ int main(void) {
     TestPanelNamesTheRarityOnTheFrame();
     TestAscendedHeroesShowAsMythic();
     TestNewsFeedLeadsWithAnnouncementsWhileTheyRun();
+    TestNewsClaimsStayListedUntilThePlayerHasThem();
+    TestNewsPicturesExist();
+    TestAFailedNewsClaimSaysWhy();
+    TestClaimedNewsSurviveASave();
+    TestAClaimedVoucherOpensTheStoreAtItsPack();
     TestAnnouncementsAndTheEventBuffCapReadInEveryLanguage();
     TestPvpOpponentsFightUnderTheStatBudgetOnlyWhenTheRuleIsOn();
     TestPvpOpponentRunesApplyToTheEnemySide();

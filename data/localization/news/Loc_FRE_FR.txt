@@ -13,3 +13,13 @@ HODA_NEWS_PVP_STAKES_MESSAGE|La Lice d'entraînement et les événements PvP ré
 HODA_PVP_EVENT_BUFF_CAP|En PvP, ce bonus est plafonné à +{0} %.
 HODA_NEWS_SECRET_COW_LEVEL_SUMMARY|La clé de L'univers banni ouvre aussi un pâturage secret. Battez le troupeau et gagnez des vaches !
 HODA_NEWS_SECRET_COW_LEVEL_MESSAGE|La clé de L'univers banni ouvre désormais aussi le niveau secret des vaches : six combats contre un troupeau de plus en plus féroce, mené par le gigantesque Seigneur du troupeau.\n\nLes modes Intermédiaire et Difficile offrent des Vaches des pâturages, des Longhorns de Brecilian et des Vaches de lyrium. Les modes Critique et Cauchemar peuvent offrir les quatre vaches légendaires : Génisse Cornesoleil, Sabot-de-Cendre, Génisse de l'Immatériel et Mère de l'Enclin. Alignez-les toutes les quatre et chacune confère aux autres une immunité qui lui est propre.\n\nLe mode Cauchemar est réservé aux escouades les plus puissantes, runes comprises.
+HODA_NEWS_NEW_YEAR_2027_TITLE|Bonne année !
+HODA_NEWS_NEW_YEAR_2027_SUBTITLE|Un cadeau pour tout le monde.
+HODA_NEWS_NEW_YEAR_2027_SUMMARY|Un héros, 100 gemmes et 3 packs gratuits. Récupérez-les dans la liste ci-dessous.
+HODA_NEWS_NEW_YEAR_2027_MESSAGE|Bonne année 2027, et merci de jouer !\n\nVotre cadeau est dans cette fenêtre, dans la liste sous les images. En ligne et après le tutoriel, récupérez chaque partie avant le 15 janvier inclus :\n- <color=orange>Wintersend Cullen</color>, un héros Rare\n- <color=orange>100 gemmes</color>\n- <color=orange>3 Packs de l'Hivernale gratuits</color>, à ouvrir dans la Boutique avant le 15 janvier inclus\n\nDu 1er au 7 janvier, la Boutique propose aussi <color=orange>Feux follets offerts</color> : 4 feux follets rares et 4 runes.
+HODA_NEWS_CLAIM_NEW_YEAR_2027_HERO_TITLE|Wintersend Cullen gratuit !
+HODA_NEWS_CLAIM_NEW_YEAR_2027_HERO_SUBTITLE|Un héros Rare pour la nouvelle année.
+HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_TITLE|100 gemmes gratuites !
+HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_SUBTITLE|Un cadeau de nouvel an.
+HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_TITLE|3 Packs de l'Hivernale gratuits !
+HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_SUBTITLE|À ouvrir dans la Boutique avant le 15 janvier inclus.

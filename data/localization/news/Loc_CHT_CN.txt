@@ -13,3 +13,13 @@ HODA_NEWS_PVP_STAKES_MESSAGE|試煉之地和PvP活動現在按原版遊戲的方
 HODA_PVP_EVENT_BUFF_CAP|在PvP中，此增益上限為+{0}%。
 HODA_NEWS_SECRET_COW_LEVEL_SUMMARY|放逐之境的鑰匙也能開啟一片秘密牧場。擊敗牛群，贏取乳牛！
 HODA_NEWS_SECRET_COW_LEVEL_MESSAGE|開啟放逐之境的鑰匙現在也能開啟秘密乳牛關卡：與一群越戰越兇猛的牛群連戰六場，牛群由巨大的牛群之主率領。\n\n中等和困難難度會獎勵牧場乳牛、布雷西利安長角牛和Lyrium乳牛。瘋狂和噩夢難度可能獎勵四頭傳奇乳牛：日角小母牛、餘燼蹄、幽界小母牛和大災厄之母。讓四頭一起出戰，每一頭都會為其他三頭提供各自的免疫效果。\n\n噩夢難度專為最強的小隊準備，符文必不可少。
+HODA_NEWS_NEW_YEAR_2027_TITLE|新年快樂！
+HODA_NEWS_NEW_YEAR_2027_SUBTITLE|送給所有玩家的禮物。
+HODA_NEWS_NEW_YEAR_2027_SUMMARY|1名英雄、100顆寶石和3個免費獎勵包。請在下方列表中領取。
+HODA_NEWS_NEW_YEAR_2027_MESSAGE|2027年新年快樂，感謝你的遊玩！\n\n禮物就在這個消息視窗中，圖片下方的列表裡。完成教學後，請在1月15日前（含當天）線上點擊每一項的「領取」：\n- <color=orange>Wintersend Cullen</color>，稀有英雄\n- <color=orange>100顆寶石</color>\n- <color=orange>3個免費立春包</color>，請在1月15日前（含當天）到商店打開\n\n1月1日至7日，商店還有<color=orange>免費幽光包</color>，可獲得4個稀有幽光和4道符文。
+HODA_NEWS_CLAIM_NEW_YEAR_2027_HERO_TITLE|免費的Wintersend Cullen！
+HODA_NEWS_CLAIM_NEW_YEAR_2027_HERO_SUBTITLE|迎接新年的稀有英雄。
+HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_TITLE|免費的100顆寶石！
+HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_SUBTITLE|新年禮物。
+HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_TITLE|免費的3個立春包！
+HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_SUBTITLE|請在1月15日前（含當天）到商店打開。

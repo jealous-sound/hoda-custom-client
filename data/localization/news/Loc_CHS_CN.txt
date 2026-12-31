@@ -13,3 +13,13 @@ HODA_NEWS_PVP_STAKES_MESSAGE|试练场和PvP活动现在按原版游戏的方式
 HODA_PVP_EVENT_BUFF_CAP|在PvP中，此增益上限为+{0}%。
 HODA_NEWS_SECRET_COW_LEVEL_SUMMARY|放逐之地的钥匙也能开启一片秘密牧场。击败牛群，赢取奶牛！
 HODA_NEWS_SECRET_COW_LEVEL_MESSAGE|开启放逐之地的钥匙现在也能开启秘密奶牛关卡：与一群越战越凶猛的牛群连战六场，牛群由巨大的牛群之主率领。\n\n中等和困难难度会奖励牧场奶牛、布雷西利安长角牛和伊利姆奶牛。疯狂和噩梦难度可能奖励四头传奇奶牛：日角小母牛、余烬蹄、影界小母牛和荒疫之母。让四头一起出战，每一头都会为其他三头提供各自的免疫效果。\n\n噩梦难度专为最强的小队准备，符文必不可少。
+HODA_NEWS_NEW_YEAR_2027_TITLE|新年快乐！
+HODA_NEWS_NEW_YEAR_2027_SUBTITLE|送给所有玩家的礼物。
+HODA_NEWS_NEW_YEAR_2027_SUMMARY|1个英雄、100颗宝石和3个免费组合包。请在下方列表中领取。
+HODA_NEWS_NEW_YEAR_2027_MESSAGE|2027年新年快乐，感谢你的游玩！\n\n礼物就在这个消息窗口中，图片下方的列表里。完成教程后，请在1月15日前（含当天）在线点击每一项的“领取”：\n- <color=orange>Wintersend Cullen</color>，稀有英雄\n- <color=orange>100颗宝石</color>\n- <color=orange>3个免费立春组合包</color>，请在1月15日前（含当天）到商店打开\n\n1月1日至7日，商店还有<color=orange>免费魔光组合包</color>，可获得4个稀有魔光和4个符文。
+HODA_NEWS_CLAIM_NEW_YEAR_2027_HERO_TITLE|免费的Wintersend Cullen！
+HODA_NEWS_CLAIM_NEW_YEAR_2027_HERO_SUBTITLE|迎接新年的稀有英雄。
+HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_TITLE|免费的100颗宝石！
+HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_SUBTITLE|新年礼物。
+HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_TITLE|免费的3个立春组合包！
+HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_SUBTITLE|请在1月15日前（含当天）到商店打开。

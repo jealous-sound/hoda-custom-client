@@ -13,3 +13,13 @@ HODA_NEWS_PVP_STAKES_MESSAGE|Il Campo d'addestramento e gli eventi PvP ora premi
 HODA_PVP_EVENT_BUFF_CAP|In PvP questo bonus è limitato a +{0}%.
 HODA_NEWS_SECRET_COW_LEVEL_SUMMARY|La chiave del Piano bandito apre anche un pascolo segreto. Sconfiggi la mandria e vinci delle mucche!
 HODA_NEWS_SECRET_COW_LEVEL_MESSAGE|La chiave del Piano bandito ora apre anche il livello segreto delle mucche: sei battaglie contro una mandria sempre più feroce, guidata dal gigantesco Signore della Mandria.\n\nMedia e Difficile premiano con Mucche da pascolo, Lungacorna di Brecilian e Mucche di lyrium. Folle e Incubo possono premiare con le quattro mucche leggendarie: Giovenca Cornosole, Zoccolo di Cenere, Giovenca dell'Oblio e Madre del Flagello. Schierale tutte e quattro insieme e ognuna concede alle altre un'immunità tutta sua.\n\nIncubo è pensato per le squadre più forti, rune comprese.
+HODA_NEWS_NEW_YEAR_2027_TITLE|Buon anno!
+HODA_NEWS_NEW_YEAR_2027_SUBTITLE|Un regalo per tutti.
+HODA_NEWS_NEW_YEAR_2027_SUMMARY|Un eroe, 100 gemme e 3 pacchetti gratuiti. Ottienili nella lista qui sotto.
+HODA_NEWS_NEW_YEAR_2027_MESSAGE|Buon 2027, e grazie di giocare con noi!\n\nIl tuo regalo è in questa finestra, nella lista sotto le immagini. Online e dopo il tutorial, tocca Ottieni su ogni parte entro il 15 gennaio:\n- <color=orange>Wintersend Cullen</color>, un eroe Raro\n- <color=orange>100 gemme</color>\n- <color=orange>3 Pacchetti Tramonto dell'Inverno gratuiti</color>, da aprire nel Negozio entro il 15 gennaio\n\nDal 1° al 7 gennaio nel Negozio trovi anche <color=orange>P. Fuochi gratuiti</color>, con 4 Fuochi fatui Rari e 4 rune.
+HODA_NEWS_CLAIM_NEW_YEAR_2027_HERO_TITLE|Wintersend Cullen gratuito!
+HODA_NEWS_CLAIM_NEW_YEAR_2027_HERO_SUBTITLE|Un eroe Raro per il nuovo anno.
+HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_TITLE|100 gemme gratuite!
+HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_SUBTITLE|Un regalo di Capodanno.
+HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_TITLE|3 Pacchetti Tramonto dell'Inverno gratuiti!
+HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_SUBTITLE|Aprili nel Negozio entro il 15 gennaio.

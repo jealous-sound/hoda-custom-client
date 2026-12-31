@@ -13,3 +13,13 @@ HODA_NEWS_PVP_STAKES_MESSAGE|A Área de Prova e os eventos de PvP agora recompen
 HODA_PVP_EVENT_BUFF_CAP|No PvP, este bônus é limitado a +{0}%.
 HODA_NEWS_SECRET_COW_LEVEL_SUMMARY|A chave de A Planície do Exílio também abre um pasto secreto. Derrote o rebanho e ganhe vacas!
 HODA_NEWS_SECRET_COW_LEVEL_MESSAGE|A chave de A Planície do Exílio agora também abre a Fase Secreta das Vacas: seis batalhas contra um rebanho cada vez mais feroz, liderado pelo gigantesco Senhor do Rebanho.\n\nMédio e Difícil concedem Vacas do Pasto, Chifres-Longos de Brecilian e Vacas de Lyrium. Insano e Pesadelo podem conceder as quatro vacas lendárias: Novilha Chifre-Solar, Casco de Cinzas, Novilha do Imaterial e Mãe da Praga. Escale as quatro juntas e cada uma concede às outras uma imunidade própria.\n\nPesadelo foi feito para os esquadrões mais fortes, com runas.
+HODA_NEWS_NEW_YEAR_2027_TITLE|Feliz Ano-Novo!
+HODA_NEWS_NEW_YEAR_2027_SUBTITLE|Um presente para todos.
+HODA_NEWS_NEW_YEAR_2027_SUMMARY|Um herói, 100 gemas e 3 pacotes grátis. Resgate na lista abaixo.
+HODA_NEWS_NEW_YEAR_2027_MESSAGE|Feliz 2027, e obrigado por jogar!\n\nSeu presente está nesta janela, na lista abaixo das imagens. Online e após o tutorial, toque em Resgatar em cada parte até 15 de janeiro:\n- <color=orange>Wintersend Cullen</color>, um herói Raro\n- <color=orange>100 gemas</color>\n- <color=orange>3 Pacotes Wintersend grátis</color>, para abrir na Loja até 15 de janeiro\n\nDe 1 a 7 de janeiro, a Loja também tem o <color=orange>Pc Fogo-fátuo Grátis</color>, com 4 Fogos-fátuos Raros e 4 runas.
+HODA_NEWS_CLAIM_NEW_YEAR_2027_HERO_TITLE|Wintersend Cullen grátis!
+HODA_NEWS_CLAIM_NEW_YEAR_2027_HERO_SUBTITLE|Um herói Raro para o Ano-Novo.
+HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_TITLE|100 gemas grátis!
+HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_SUBTITLE|Um presente de Ano-Novo.
+HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_TITLE|3 Pacotes Wintersend grátis!
+HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_SUBTITLE|Abra na Loja até 15 de janeiro.
