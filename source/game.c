@@ -2272,15 +2272,21 @@ static void GameHandleRunesLeave(Game *g, RunesLeave leave) {
     }
 }
 
+static void GameShowActivatedRuneStats(Game *g) {
+    if (RunesTakeActivatedStats(&g->runes)) BattleUiShowSquads(&g->battle_ui, &g->player, &g->battle.enemy_roster);
+}
+
 static RunesLeave GameDrawBattleRunes(Game *g, HudAction *hud, float dt) {
     if (*hud == HUD_HOME) {
         RunesRequestLeave(&g->runes, RUNES_LEAVE_HOME, 0);
         *hud = HUD_NONE;
     }
+    BattleUiDrawPlatesBehindPopup(&g->battle_ui, &g->battle);
     RunesDrawPopupScrim(&g->runes);
     BattleUiDrawOpponentRuneSlots(&g->battle.enemy_roster);
     RunesLeave leave = RunesDraw(&g->runes, &g->heroes, &g->player, dt);
     while (RunesTakeActivationFx(&g->runes)) GamePlayBattleRuneActivationFx(g);
+    GameShowActivatedRuneStats(g);
     return leave;
 }
 

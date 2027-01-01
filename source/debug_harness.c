@@ -871,9 +871,13 @@ static void DebugOpenBattleRunes(Game *game, DebugShot *shot) {
         GameOpenBattleRunes(game);
         uint64_t sorted[RUNE_INVENTORY_CAPACITY];
         int count = RuneAvailableSorted(&player->runes, RuneNow(), true, sorted, RUNE_INVENTORY_CAPACITY);
-        if (strcmp(view, "open") != 0 && count > 2) game->runes.pending[0] = sorted[2];
+        for (int i = 0; i < count && !strcmp(view, "power"); i++)
+            if (RuneDefFor(RuneByUuidConst(&player->runes, sorted[i]))->buff == RUNE_BUFF_POWER)
+                game->runes.pending[0] = sorted[i];
+        if ((!strcmp(view, "fx") || !strcmp(view, "pending")) && count > 2) game->runes.pending[0] = sorted[2];
     }
-    if (!strcmp(view, "fx") && shot->frames_drawn == shot->battle_runes_opened_frame + DEBUG_RUNE_FX_START_FRAME)
+    bool activates = !strcmp(view, "fx") || !strcmp(view, "power");
+    if (activates && shot->frames_drawn == shot->battle_runes_opened_frame + DEBUG_RUNE_FX_START_FRAME)
         RunesBeginActivation(&game->runes, player);
 }
 

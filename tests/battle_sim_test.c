@@ -6980,6 +6980,39 @@ static void TestClosingTheBattleRunePopupShowsTheBoostedPower(void) {
     assert(power_pct > 0 && g->battle_ui.plates[0][0].power == RuneApplyPct(plain_power, power_pct));
 }
 
+static void TestActivatingARuneBeforeBattleUpdatesTheHeroPlates(void) {
+    Game *g = RunePopupTestBattle();
+    Character hero;
+    Ability ability;
+    TestCharacter(&hero, &ability, "rune-plate-hero", "test", TARGET_ONE, 100, 1000);
+    g->player.roster = &hero;
+    g->player.roster_abilities = &ability;
+    g->player.roster_count = 1;
+    g->player.squads[0][0] = 0;
+    BattleUiShowSquads(&g->battle_ui, &g->player, &g->battle.enemy_roster);
+    const BattlePlate *plate = &g->battle_ui.plates[0][0];
+    BattlePlate plain = *plate;
+
+    GameOpenBattleRunes(g);
+    g->runes.pending[0] = RuneGrantById(&g->player.runes, "rune-power-5", RuneNow());
+    g->runes.pending[1] = RuneGrantById(&g->player.runes, "rune-health-6", RuneNow());
+    GameShowActivatedRuneStats(g);
+    assert(plate->power == plain.power && plate->health == plain.health);
+
+    setenv("HOD_NO_SAVE", "1", 1);
+    RunesBeginActivation(&g->runes, &g->player);
+    unsetenv("HOD_NO_SAVE");
+    GameShowActivatedRuneStats(g);
+    assert(plate->power == plain.power && plate->health == plain.health);
+
+    g->runes.activation_time = RUNES_ACTIVATION_STATS_DELAY;
+    GameShowActivatedRuneStats(g);
+    RuneBonus bonus = RuneSquadBonus(&g->player.runes, 0, RuneNow());
+    assert(bonus.power_pct > 0 && plate->power == RuneApplyPct(plain.power, bonus.power_pct));
+    assert(bonus.health_pct > 0 && plate->health == RuneApplyPct(plain.health, bonus.health_pct));
+    assert(RunesPopupIsOpen(&g->runes) && !RunesTakeActivatedStats(&g->runes));
+}
+
 static void TestTheBattleRunePopupAsksBeforeDroppingAnUnusedRune(void) {
     Game *g = RunePopupTestBattle();
     uint64_t power = RuneGrantById(&g->player.runes, "rune-power-5", RuneNow());
@@ -16032,6 +16065,7 @@ int main(void) {
     TestPrestigeSlotCostsGems();
     TestTheBattleRunePopupClosesBackToTheSameBattle();
     TestClosingTheBattleRunePopupShowsTheBoostedPower();
+    TestActivatingARuneBeforeBattleUpdatesTheHeroPlates();
     TestTheBattleRunePopupAsksBeforeDroppingAnUnusedRune();
     TestTheBattleRunePopupKeepsTheSquadWhenTheOtherIsEmpty();
     TestRuneActivationFx();

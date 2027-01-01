@@ -1093,6 +1093,22 @@ static void BattleUiDrawTacticalNote(float cx, float y) {
     DrawTextEx(GuiFont(FNT_MENU), note, (Vector2){cx - nsz.x * 0.5f, y}, nfs, 1.0f, (Color){230, 230, 230, 255});
 }
 
+static const BattlePlate *BattleUiDrawPlates(const BattleUi *ui, const Battle *battle, bool interactive) {
+    DrawRectangle(0, 72, (int)UiWidth() + 1, (int)(UiHeight() - 72.0f) + 1, (Color){0, 0, 0, 127});
+    const BattlePlate *hovered = NULL;
+    for (int side = 0; side < 2; side++) {
+        for (int s = 0; s < SQUAD_SLOT_COUNT; s++) {
+            const BattlePlate *p = &ui->plates[side][s];
+            if (p->ch && BattleUiDrawPlate(p, &battle->cam, interactive)) hovered = p;
+        }
+    }
+    return hovered;
+}
+
+void BattleUiDrawPlatesBehindPopup(const BattleUi *ui, const Battle *battle) {
+    if (ui->tactical) BattleUiDrawPlates(ui, battle, false);
+}
+
 BattleUiAction BattleUiDraw(BattleUi *ui, const Player *player, Battle *battle, BattlePlay *bp) {
     Font font = GuiFont(FNT_COOL);
     Color off_white = {230, 230, 230, 255};
@@ -1110,14 +1126,7 @@ BattleUiAction BattleUiDraw(BattleUi *ui, const Player *player, Battle *battle, 
     }
 
     if (ui->tactical) {
-        DrawRectangle(0, 72, (int)right + 1, (int)(UiHeight() - 72.0f) + 1, (Color){0, 0, 0, 127});
-        const BattlePlate *hovered = NULL;
-        for (int side = 0; side < 2; side++) {
-            for (int s = 0; s < SQUAD_SLOT_COUNT; s++) {
-                const BattlePlate *p = &ui->plates[side][s];
-                if (p->ch && BattleUiDrawPlate(p, &battle->cam, input_ok)) hovered = p;
-            }
-        }
+        const BattlePlate *hovered = BattleUiDrawPlates(ui, battle, input_ok);
         if (!UiInputBlocked() && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) ui->plate_armed = hovered;
         const BattlePlate *tapped = NULL;
         if (!UiInputBlocked() && IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) {
