@@ -1,4 +1,12 @@
 
+#define RUNE_STATS_FADE_TIME 0.12f
+#define RUNE_STATS_WIDTH 190.0f
+#define RUNE_STATS_ROW 26.0f
+#define RUNE_STATS_HEIGHT 42.0f
+#define RUNE_STATS_TEXT_OF_ROW 0.8f
+#define RUNE_STATS_GAP_OF_ROW 0.25f
+#define RUNE_STATS_ARROW_OF_ROW 0.4f
+#define RUNE_STATS_RAISED_COLOR ((Color){176, 255, 120, 255})
 #define MM_SX (1280.0f / 1003.0f)
 #define MM_SY (648.0f / 564.0f)
 #define MM_X(v) ((v) * MM_SX)
@@ -807,6 +815,53 @@ static void BattleUiDrawIntroBanner(const BpIntroEvent *event, float cx, Font co
     UiDrawTexture(icon, (Rectangle){cx - 36.0f, 252.0f, 72.0f, 72.0f}, WHITE);
 }
 
+static void BattleUiDrawStatChange(Font font, GuiId icon, int before, int after, Rectangle row, unsigned char alpha) {
+    Color old_color = {230, 230, 230, alpha}, new_color = RUNE_STATS_RAISED_COLOR;
+    new_color.a = alpha;
+    char old_text[16], new_text[16];
+    snprintf(old_text, sizeof(old_text), "%d", before);
+    snprintf(new_text, sizeof(new_text), "%d", after);
+    float size = row.height * RUNE_STATS_TEXT_OF_ROW, gap = row.height * RUNE_STATS_GAP_OF_ROW;
+    float arrow = row.height * RUNE_STATS_ARROW_OF_ROW;
+    Vector2 old_size = MeasureTextEx(font, old_text, size, 1.0f), new_size = MeasureTextEx(font, new_text, size, 1.0f);
+    float x = row.x + (row.width - row.height - old_size.x - arrow - new_size.x - gap * 3.0f) * 0.5f;
+    float middle = row.y + row.height * 0.5f;
+    UiDrawTexture(GuiTex(icon), (Rectangle){x, row.y, row.height, row.height}, (Color){255, 255, 255, alpha});
+    x += row.height + gap;
+    DrawTextEx(font, old_text, (Vector2){x, middle - old_size.y * 0.5f}, size, 1.0f, old_color);
+    x += old_size.x + gap;
+    DrawTriangle(
+        (Vector2){x, middle - arrow * 0.5f},
+        (Vector2){x, middle + arrow * 0.5f},
+        (Vector2){x + arrow, middle},
+        new_color
+    );
+    x += arrow + gap;
+    DrawTextEx(font, new_text, (Vector2){x, middle - new_size.y * 0.5f}, size, 1.0f, new_color);
+}
+
+static void BattleUiDrawRuneStats(const BattlePlay *bp, const Camera3D *cam) {
+    if (bp->state != BP_INTRO_BANNER || bp->intro_event < 0 || bp->intro_event >= bp->intro_event_count) return;
+    const BpIntroEvent *event = &bp->intro_events[bp->intro_event];
+    if (event->rune_def < 0) return;
+    unsigned char alpha = (unsigned char)(255.0f * Clamp(bp->t / RUNE_STATS_FADE_TIME, 0.0f, 1.0f));
+    for (int slot = 0; slot < SQUAD_SLOT_COUNT; slot++) {
+        BpStats before = event->stats_before[slot], after = event->stats_after[slot];
+        bool power = before.power != after.power;
+        if (!power && before.health == after.health) continue;
+        Vector2 anchor = GetWorldToScreen(bp->units[event->side][slot].home, *cam);
+        Rectangle tag = {0.0f, 0.0f, RUNE_STATS_WIDTH, RUNE_STATS_HEIGHT};
+        tag.x = Clamp(anchor.x / UiScale() - tag.width * 0.5f, 0.0f, UiWidth() - tag.width);
+        tag.y = Clamp(anchor.y / UiScale() - tag.height * 0.5f, 0.0f, UiHeight() - tag.height);
+        UiDrawTexture(GuiTex(GUI_COMBAT_GOLD_BG), tag, (Color){255, 255, 255, alpha});
+        Rectangle row = {tag.x, tag.y + (tag.height - RUNE_STATS_ROW) * 0.5f, tag.width, RUNE_STATS_ROW};
+        if (power)
+            BattleUiDrawStatChange(GuiFont(FNT_MENU), GUI_DETAILS_POWER, before.power, after.power, row, alpha);
+        else
+            BattleUiDrawStatChange(GuiFont(FNT_MENU), GUI_MM_HEALTH, before.health, after.health, row, alpha);
+    }
+}
+
 static Rectangle BattleUiCombatMessageRect(float canvas_width, int slot, float rise) {
     float cx = canvas_width * 0.5f;
     float x = slot == 1 ? cx - 468.0f : slot == 0 ? cx - 216.0f : cx + 36.0f;
@@ -1106,6 +1161,7 @@ BattleUiAction BattleUiDraw(BattleUi *ui, const Player *player, Battle *battle, 
         if (ui->tactical) BattleUiSetTacticalEx(ui, battle, false, false);
         BattleUiDrawCombat(ui, bp);
         BattleUiDrawCombatRunes(bp, &battle->enemy_roster);
+        BattleUiDrawRuneStats(bp, &battle->cam);
         return BATTLE_UI_NONE;
     }
 

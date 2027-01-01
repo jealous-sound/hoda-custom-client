@@ -379,6 +379,45 @@ static void TestIntroQueueShowsBothFactionBonusesAfterBothSidesRunes(void) {
     assert(bp.intro_events[4].side == 1 && bp.intro_events[4].faction == 1u && bp.intro_events[4].rune_def < 0);
 }
 
+static int TestFirstRuneWithBuff(RuneBuff buff) {
+    for (int def = 0; def < RuneCatalogCount(); def++)
+        if (RuneDefAt(def)->buff == buff) return def;
+    assert(!"the rune catalog lacks this buff");
+    return -1;
+}
+
+static void TestEachRuneBannerShowsTheStatItRaises(void) {
+    static Player player;
+    static BattleRoster enemy;
+    static BattlePlay bp;
+    memset(&player, 0, sizeof(player));
+    memset(&enemy, 0, sizeof(enemy));
+    memset(&bp, 0, sizeof(bp));
+    for (int q = 0; q < PLAYER_MAX_SQUADS; q++)
+        for (int slot = 0; slot < SQUAD_SLOT_COUNT; slot++) player.squads[q][slot] = -1;
+    Ability ability = {0};
+    TestCharacter(&enemy.chars[2], &ability, "UNIT_A", "ABILITY_DAMAGE", TARGET_ONE, 100, 500);
+    enemy.present[2] = true;
+    const RuneBuff buffs[3] = {RUNE_BUFF_POWER, RUNE_BUFF_DAMAGE_SHIELD, RUNE_BUFF_HEALTH};
+    for (int i = 0; i < 3; i++) enemy.rune_defs[i] = TestFirstRuneWithBuff(buffs[i]);
+    enemy.rune_def_count = 3;
+
+    BattleSimSetup(&bp.sim, &player, &enemy);
+    BpBuildIntroEvents(&bp, &enemy);
+    BpMeasureRuneIntroEvents(&bp, &player, &enemy);
+
+    assert(bp.intro_event_count == 3);
+    const BpIntroEvent *power = &bp.intro_events[0], *shield = &bp.intro_events[1], *health = &bp.intro_events[2];
+    const SimUnit *fighter = &bp.sim.units[SQUAD_SLOT_COUNT + 2];
+    assert(power->stats_before[2].power == 100 && power->stats_after[2].power > 100);
+    assert(power->stats_before[2].health == 500 && power->stats_after[2].health == 500);
+    assert(memcmp(shield->stats_before, shield->stats_after, sizeof(shield->stats_before)) == 0);
+    assert(health->stats_before[2].health == 500 && health->stats_after[2].health > 500);
+    assert(health->stats_after[2].power == fighter->start_power);
+    assert(health->stats_after[2].health == fighter->max_health);
+    assert(power->stats_after[0].power == 0 && power->stats_after[0].health == 0);
+}
+
 static void TestProjectileTrailFollowsFlight(Battle *battle) {
     const Vector3 flight = {24, 0, 0};
     const FxEmitter *lance = &BattleFxFindPreset(battle, "vfx_sentinellance_pre")->em[1];
@@ -16048,6 +16087,7 @@ int main(void) {
     TestFormationBonusMetadata();
     TestFormationBonusRequiresSharedFaction();
     TestIntroQueueShowsBothFactionBonusesAfterBothSidesRunes();
+    TestEachRuneBannerShowsTheStatItRaises();
     TestFactionIntroAssetsAndText();
     TestFactionChargeLogoLiesOnItsBase();
     TestDoubledRigScaleCoversEveryTierOfTheFamily();

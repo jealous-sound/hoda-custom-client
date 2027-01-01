@@ -105,11 +105,16 @@ enum {
 #define BP_MAX_INTRO_EVENTS (2 * RUNE_SLOT_COUNT + 3)
 
 typedef struct {
+    int power, health;
+} BpStats;
+
+typedef struct {
     int side;
     float value;
     unsigned affected_slots;
     unsigned faction;
     int rune_def;
+    BpStats stats_before[SQUAD_SLOT_COUNT], stats_after[SQUAD_SLOT_COUNT];
     bool event_bonus;
     bool no_event_bonus;
 } BpIntroEvent;
@@ -750,6 +755,24 @@ static void BpBuildIntroEvents(BattlePlay *bp, const BattleRoster *enemy) {
             );
 }
 
+static void BpMeasureRuneIntroEvents(BattlePlay *bp, const Player *player, const BattleRoster *enemy) {
+    SimUnit units[SIM_UNIT_COUNT];
+    int announced[2] = {0};
+    for (int i = 0; i < bp->intro_event_count; i++) {
+        BpIntroEvent *event = &bp->intro_events[i];
+        if (event->rune_def < 0) continue;
+        BpStats *const stages[2] = {event->stats_before, event->stats_after};
+        for (int stage = 0; stage < 2; stage++) {
+            BattleSimPreviewWithRunes(units, player, enemy, announced);
+            for (int slot = 0; slot < SQUAD_SLOT_COUNT; slot++) {
+                const SimUnit *unit = &units[event->side * SQUAD_SLOT_COUNT + slot];
+                if (unit->present) stages[stage][slot] = (BpStats){unit->start_power, unit->max_health};
+            }
+            if (stage == 0) announced[event->side]++;
+        }
+    }
+}
+
 static void BpQueueGameChangerEvent(BattlePlay *bp, const BattleRoster *enemy) {
     if (!enemy->game_changer || bp->intro_event_count >= BP_MAX_INTRO_EVENTS) return;
     bool applied = BpAnyGameChangerApplied(&bp->sim);
@@ -775,6 +798,7 @@ void BattlePlayStart(BattlePlay *bp, Battle *b, const Player *player, unsigned s
     memset(bp, 0, sizeof(*bp));
     BattleSimRun(&bp->sim, player, &b->enemy_roster, seed);
     BpBuildIntroEvents(bp, &b->enemy_roster);
+    BpMeasureRuneIntroEvents(bp, player, &b->enemy_roster);
     BpQueueGameChangerEvent(bp, &b->enemy_roster);
     bp->state = BP_INTRO;
     bp->action = 0;
