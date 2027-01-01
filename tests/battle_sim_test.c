@@ -9783,6 +9783,51 @@ static void TestMergingEveryCopyMatchesMergingStarByStar(void) {
     cJSON_Delete(root);
 }
 
+static int StarTestSingleTierHero(const cJSON *catalog, Player *player, int *target) {
+    const cJSON *entry = NULL;
+    cJSON_ArrayForEach(entry, (cJSON *)catalog) {
+        if (cJSON_GetArraySize(cJSON_GetObjectItemCaseSensitive((cJSON *)entry, "tiers")) != 1) continue;
+        const Character *hero = ConsumeTestAdd(player, catalog, JsonStr(entry, "id"), target);
+        if (!HeroStarsEarnable(hero)) continue;
+        int copy;
+        ConsumeTestAdd(player, catalog, JsonStr(entry, "id"), &copy);
+        return copy;
+    }
+    assert(false);
+    return -1;
+}
+
+static void TestStarMergeKeepsCopiesRaisedToTheTopTier(void) {
+    GearTestReset();
+    cJSON *root = ProgressionLoadCharacterCatalog();
+    const cJSON *catalog = cJSON_GetObjectItemCaseSensitive(root, "characters");
+    Player player = {0};
+    ProgressionInitializePlayerDefaults(&player);
+    PlayerLoadRoster(&player, HOD_CACHE "characters.json", HOD_CACHE "player_starter.json");
+    const char *rare = StarTestUnownedRare(catalog, &player);
+    int target, trained, half_trained, fresh;
+    Character *hero = ConsumeTestAdd(&player, catalog, rare, &target);
+    hero->tier = hero->max_tier;
+    hero = ConsumeTestAdd(&player, catalog, rare, &trained);
+    hero->tier = hero->max_tier;
+    ConsumeTestAdd(&player, catalog, rare, &half_trained)->tier = TIER_III;
+    ConsumeTestAdd(&player, catalog, rare, &fresh);
+    player.gold = 1000;
+
+    int copies[HERO_STAR_COPIES_TO_MAX];
+    assert(!PlayerStarCopyAllowed(&player, target, trained));
+    assert(PlayerStarCopies(&player, target, copies, HERO_STAR_COPIES_TO_MAX) == 2);
+    assert(copies[0] == fresh && copies[1] == half_trained);
+    assert(PlayerStarMerge(&player, target, &trained, 1) == -1 && player.gold == 1000);
+
+    int single_tier_target;
+    int single_tier_copy = StarTestSingleTierHero(catalog, &player, &single_tier_target);
+    assert(player.roster[single_tier_copy].tier == player.roster[single_tier_copy].max_tier);
+    assert(PlayerStarCopyAllowed(&player, single_tier_target, single_tier_copy));
+    PlayerUnloadRoster(&player);
+    cJSON_Delete(root);
+}
+
 static void TestStarMergeTakesOnlySpareCopies(void) {
     GearTestReset();
     cJSON *root = ProgressionLoadCharacterCatalog();
@@ -15954,6 +15999,7 @@ int main(void) {
     TestHeroPanelRowsShareTheXpBarColumn();
     TestHeroStarRanksClimbBronzeSilverGold();
     TestStarMergeTakesOnlySpareCopies();
+    TestStarMergeKeepsCopiesRaisedToTheTopTier();
     TestSpareCopiesReachSeveralStarsAtOnce();
     TestStarsCostMoreGoldInEachTier();
     TestMergingEveryCopyMatchesMergingStarByStar();

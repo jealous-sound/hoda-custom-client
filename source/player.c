@@ -570,8 +570,8 @@ bool PlayerStarCopyAllowed(const Player *p, int target, int copy) {
     if (target < 0 || target >= p->roster_count || copy < 0 || copy >= p->roster_count || copy == target) return false;
     const Character *ch = &p->roster[copy];
     return !strcmp(ch->id, p->roster[target].id) && ch->star_rank == 0 && !ch->ascended && !GearHasEquipped(ch) &&
-           !ch->gear.prestige_unlocked && !FortifyHasChildren(ch) && !PlayerSquadsContain(p, copy) &&
-           !PlayerHeroAway(p, copy);
+           !ch->gear.prestige_unlocked && !FortifyHasChildren(ch) && !HeroStarsRaisedToTopTier(ch) &&
+           !PlayerSquadsContain(p, copy) && !PlayerHeroAway(p, copy);
 }
 
 static bool PlayerStarCopyCheaper(const Character *a, const Character *b) {

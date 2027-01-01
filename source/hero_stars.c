@@ -129,6 +129,13 @@ bool HeroStarsTargetReady(const Character *ch) {
     return HeroStarsEarnable(ch) && ch->tier == ch->max_tier && ch->star_rank < HERO_STAR_RANK_MAX;
 }
 
+bool HeroStarsRaisedToTopTier(const Character *ch) {
+    if (ch->tier != ch->max_tier) return false;
+    for (int lower = 0; lower < (int)ch->max_tier; lower++)
+        if (ch->has_tier[lower]) return true;
+    return false;
+}
+
 static Color HeroStarRecolor(Color pixel, HeroStarTint tint) {
     Vector3 hsv = ColorToHSV(pixel);
     float value = Clamp(hsv.z * tint.value_scale, 0.0f, 1.0f);

@@ -1547,7 +1547,7 @@ HODA_HERO_STARS_NEEDS_TOP_TIER|Estrellas desde el nivel {0}
 HODA_HERO_STARS_MAXED|Todas las estrellas obtenidas
 HODA_HERO_STARS_MERGE_COUNT|Fusionar {0}/{1}
 HODA_HERO_STARS_HELP_TITLE|Estrellas del héroe
-HODA_HERO_STARS_HELP|Copias sobrantes para la próxima estrella: {0}/{1}\n\nCada copia fusionada da su EXP y +1 al nivel máx. Las copias no cuentan si están en un pelotón, de expedición, llevan equipo o están fortificadas.
+HODA_HERO_STARS_HELP|Copias sobrantes para la próxima estrella: {0}/{1}\n\nCada copia fusionada da su EXP y +1 al nivel máx. Las copias no cuentan si están en un pelotón, de expedición, llevan equipo o están fortificadas. Las copias que subiste al nivel IV nunca se fusionan.
 HODA_HERO_STARS_KEPT|No puedes sacrificar a un héroe con estrellas.
 HODA_UNIT_WYCOMEBANDITTHUGI|Matón bandido de Wycome I
 HODA_UNIT_WYCOMEBANDITTHUGII|Matón bandido de Wycome II

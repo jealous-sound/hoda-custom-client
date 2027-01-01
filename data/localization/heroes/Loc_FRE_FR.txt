@@ -1547,7 +1547,7 @@ HODA_HERO_STARS_NEEDS_TOP_TIER|Étoiles dès le grade {0}
 HODA_HERO_STARS_MAXED|Toutes les étoiles obtenues
 HODA_HERO_STARS_MERGE_COUNT|Fusionner {0}/{1}
 HODA_HERO_STARS_HELP_TITLE|Étoiles du héros
-HODA_HERO_STARS_HELP|Copies en trop pour la prochaine étoile : {0}/{1}\n\nChaque copie fusionnée donne son XP et +1 niveau max. Les copies ne comptent pas si elles sont dans une équipe, en expédition, équipées ou consolidées.
+HODA_HERO_STARS_HELP|Copies en trop pour la prochaine étoile : {0}/{1}\n\nChaque copie fusionnée donne son XP et +1 niveau max. Les copies ne comptent pas si elles sont dans une équipe, en expédition, équipées ou consolidées. Les copies que vous avez amenées au grade IV ne sont jamais fusionnées.
 HODA_HERO_STARS_KEPT|Vous ne pouvez pas sacrifier un héros étoilé.
 HODA_UNIT_WYCOMEBANDITTHUGI|Voyou des bandits de Wycome I
 HODA_UNIT_WYCOMEBANDITTHUGII|Voyou des bandits de Wycome II

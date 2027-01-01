@@ -1547,7 +1547,7 @@ HODA_HERO_STARS_NEEDS_TOP_TIER|合成段階{0}で星を解放
 HODA_HERO_STARS_MAXED|すべての星を獲得
 HODA_HERO_STARS_MERGE_COUNT|融合 {0}/{1}
 HODA_HERO_STARS_HELP_TITLE|ユニットの星
-HODA_HERO_STARS_HELP|次の星に使える同じユニット：{0}/{1}\n\n融合した1体ごとに、そのXPを獲得し、最大レベルが1上がります。部隊に入っている、遠征中、装備中、強化済みのユニットは数に入りません。
+HODA_HERO_STARS_HELP|次の星に使える同じユニット：{0}/{1}\n\n融合した1体ごとに、そのXPを獲得し、最大レベルが1上がります。部隊に入っている、遠征中、装備中、強化済みのユニットは数に入りません。合成段階IVまで上げたユニットは融合されません。
 HODA_HERO_STARS_KEPT|星を持つユニットは生贄にできません
 HODA_UNIT_WYCOMEBANDITTHUGI|ｳｨｶﾑの盗賊のごろつき I
 HODA_UNIT_WYCOMEBANDITTHUGII|ｳｨｶﾑの盗賊のごろつき II
