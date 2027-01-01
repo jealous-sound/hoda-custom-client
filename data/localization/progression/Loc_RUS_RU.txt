@@ -23,3 +23,4 @@ HODA_LEVEL_PACE_ACCELERATED_BODY|Обычная скорость. Уровни �
 HODA_LEVEL_PACE_CLASSIC|Классическая
 HODA_LEVEL_PACE_CLASSIC_BODY|Намного медленнее, почти как в оригинальной игре. За каждый уровень дают золото, а за каждые 10 уровней — наборы.
 HODA_LEVEL_PACE_NOTE|Потом изменить выбор нельзя.
+HODA_NEXUS_EVENT_FRIDAY_ITEMS_TITLE|Событие пятницы: предметы

@@ -23,3 +23,5 @@ HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_TITLE|¡100 gemas gratis!
 HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_SUBTITLE|Un regalo de Año Nuevo.
 HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_TITLE|¡3 Paquetes de Primaveria gratis!
 HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_SUBTITLE|Ábrelos en la Tienda hasta el 15 de enero.
+HODA_NEWS_FRIDAY_ITEMS_SUMMARY|Hay muchas runas y equipo en tu camino. ¿Podrás superar las distintas tácticas de tus enemigos y conseguir un botín antes de que te aniquilen?
+HODA_NEWS_FRIDAY_ITEMS_MESSAGE|Hay muchas runas y equipo en tu camino. ¿Podrás superar las distintas tácticas de tus enemigos y conseguir un botín antes de que te aniquilen?\n\nRecompensas máximas:\n\n* Runa de Salud <color=orange>legendaria</color>\n* Runa de Fuerza <color=orange>legendaria</color>\n* Runa de Avaricia <color=orange>legendaria</color>\n* Runa de Velocidad <color=orange>legendaria</color>\n* Runa de Conocimiento <color=orange>legendaria</color>\n* Equipo <color=orange>épico</color>

@@ -234,8 +234,8 @@
     "event": "DailyFriday",
     "title": "",
     "subtitle": "",
-    "summary": "Nexus_Event_Friday_Daily_Desc_Key",
-    "message": "Nexus_Event_Friday_Daily_Desc_Long_Key"
+    "summary": "HODA_NEWS_FRIDAY_ITEMS_SUMMARY",
+    "message": "HODA_NEWS_FRIDAY_ITEMS_MESSAGE"
   },
   {
     "event": "DailySaturday",

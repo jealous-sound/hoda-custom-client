@@ -23,3 +23,5 @@ HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_TITLE|100 kostenlose Edelsteine!
 HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_SUBTITLE|Ein Neujahrsgeschenk.
 HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_TITLE|3 kostenlose Wintersend-Packs!
 HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_SUBTITLE|Öffne sie bis zum 15. Januar im Laden.
+HODA_NEWS_FRIDAY_ITEMS_SUMMARY|Runen und Ausrüstung gibt es auf deinem Weg in Hülle und Fülle. Kannst du die unterschiedlichen Fähigkeiten deiner Gegner überwinden und Beute machen, bevor dich deine Feinde vernichten?
+HODA_NEWS_FRIDAY_ITEMS_MESSAGE|Runen und Ausrüstung gibt es auf deinem Weg in Hülle und Fülle. Kannst du die unterschiedlichen Fähigkeiten deiner Gegner überwinden und Beute machen, bevor dich deine Feinde vernichten?\n\nTop-Belohnungen:\n\n* <color=orange>Legendäre</color> Rune der Gesundheit\n* <color=orange>Legendäre</color> Rune der Stärke\n* <color=orange>Legendäre</color> Rune der Gier\n* <color=orange>Legendäre</color> Rune der Geschwindigkeit\n* <color=orange>Legendäre</color> Rune des Wissens\n* <color=orange>Epische</color> Ausrüstung

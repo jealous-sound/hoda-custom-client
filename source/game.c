@@ -939,20 +939,20 @@ NexusAward GameNexusAwardFromReply(const Player *player, const cJSON *reply, int
     const cJSON *result = cJSON_GetObjectItemCaseSensitive(reply, "granted");
     const cJSON *gold = cJSON_GetObjectItemCaseSensitive(result, "gold");
     award.gold = cJSON_IsNumber(gold) ? gold->valueint : 0;
-    const cJSON *heroes =
-        cJSON_GetObjectItemCaseSensitive(cJSON_GetObjectItemCaseSensitive(result, "granted"), "heroes");
+    const cJSON *granted = cJSON_GetObjectItemCaseSensitive(result, "granted");
     const cJSON *hero = NULL;
-    cJSON_ArrayForEach(hero, heroes) {
-        if (award.unit_count >= NEXUS_MAX_NODES) break;
+    cJSON_ArrayForEach(hero, cJSON_GetObjectItemCaseSensitive(granted, "heroes")) {
         uint64_t instance = (uint64_t)JsonFloat(hero, "instance_id");
         int index = -1;
         for (int r = 0; r < player->roster_count && index < 0; r++)
             if (player->roster[r].instance_id == instance) index = r;
-        if (index < 0) continue;
-        award.unit_roster[award.unit_count] = index;
-        award.unit_newly_owned[award.unit_count] = PlayerUnitNewlyOwned(player, index);
-        award.unit_count++;
+        if (index >= 0) NexusAwardAdd(&award, NEXUS_DROP_HERO, index);
     }
+    for (int i = 0; i < cJSON_GetArraySize(cJSON_GetObjectItemCaseSensitive(granted, "runes")); i++)
+        NexusAwardAdd(&award, NEXUS_DROP_RUNE, StoreGrantedDef(granted, "runes", i, true));
+    for (int i = 0; i < cJSON_GetArraySize(cJSON_GetObjectItemCaseSensitive(granted, "gear")); i++)
+        NexusAwardAdd(&award, NEXUS_DROP_GEAR, StoreGrantedDef(granted, "gear", i, false));
+    NexusAwardMarkNewlyOwned(&award, player);
     return award;
 }
 

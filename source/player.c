@@ -62,6 +62,13 @@ typedef struct {
     int previous_wins;
 } PlayerNexusNode;
 
+typedef enum {
+    NEXUS_DROP_HERO,
+    NEXUS_DROP_RUNE,
+    NEXUS_DROP_GEAR,
+    NEXUS_DROP_KINDS,
+} NexusDropKind;
+
 typedef struct {
     char map_id[80];
     int event_index;
@@ -72,7 +79,7 @@ typedef struct {
     bool reset;
     PlayerNexusNode nodes[NEXUS_MAX_NODES];
     int escrow_gold, escrow_xp, escrow_potions;
-    int escrow_units[7];
+    int escrow_drops[NEXUS_DROP_KINDS][RARITY_MYTHIC + 1];
     bool pending_animation;
     int pending_from_step, pending_to_step;
 } PlayerNexusRun;

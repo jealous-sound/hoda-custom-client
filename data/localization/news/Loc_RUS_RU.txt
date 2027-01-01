@@ -23,3 +23,5 @@ HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_TITLE|100 самоцветов в подар�
 HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_SUBTITLE|Новогодний подарок.
 HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_TITLE|3 Набора Венца зимы в подарок!
 HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_SUBTITLE|Откройте их в Магазине до 15 января включительно.
+HODA_NEWS_FRIDAY_ITEMS_SUMMARY|В пути вам попадется много рун и снаряжения. Успеете ли вы собрать добычу, преодолев разнообразные способности врагов, прежде чем те вас уничтожат?
+HODA_NEWS_FRIDAY_ITEMS_MESSAGE|В пути вам попадется много рун и снаряжения. Успеете ли вы собрать добычу, преодолев разнообразные способности врагов, прежде чем те вас уничтожат?\n\nГлавные награды:\n\n* <color=orange>Легендарная</color> руна здоровья\n* <color=orange>Легендарная</color> руна силы\n* <color=orange>Легендарная</color> руна жадности\n* <color=orange>Легендарная</color> руна скорости\n* <color=orange>Легендарная</color> руна знания\n* <color=orange>Эпическое</color> снаряжение

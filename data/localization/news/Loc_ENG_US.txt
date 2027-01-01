@@ -23,3 +23,5 @@ HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_TITLE|100 free gems!
 HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_SUBTITLE|A New Year gift.
 HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_TITLE|3 free Wintersend Packs!
 HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_SUBTITLE|Open them in the Store by January 15.
+HODA_NEWS_FRIDAY_ITEMS_SUMMARY|Runes and gear are aplenty along your path. Can you overcome the enemies' diverse abilities and earn some loot before they annihilate you?
+HODA_NEWS_FRIDAY_ITEMS_MESSAGE|Runes and gear are aplenty along your path. Can you overcome the enemies' diverse abilities and earn some loot before they annihilate you?\n\nTop Rewards:\n\n* <color=orange>Legendary</color> Health Rune\n* <color=orange>Legendary</color> Power Rune\n* <color=orange>Legendary</color> Greed Rune\n* <color=orange>Legendary</color> Speed Rune\n* <color=orange>Legendary</color> Knowledge Rune\n* <color=orange>Epic</color> Gear

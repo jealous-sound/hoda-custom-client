@@ -23,3 +23,4 @@ HODA_LEVEL_PACE_ACCELERATED_BODY|The usual speed. Levels come quickly.
 HODA_LEVEL_PACE_CLASSIC|Classic
 HODA_LEVEL_PACE_CLASSIC_BODY|Much slower, close to the original game. Every level gives gold and every 10 levels gives packs.
 HODA_LEVEL_PACE_NOTE|You can't change this later.
+HODA_NEXUS_EVENT_FRIDAY_ITEMS_TITLE|Friday Event: Items

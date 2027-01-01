@@ -24,10 +24,15 @@
 #define NEXUS_RECAP_NO_TILE (-1)
 
 typedef struct {
+    NexusDropKind kind;
+    int index;
+    bool newly_owned;
+} NexusAwardDrop;
+
+typedef struct {
     int gold, potions;
-    int unit_count;
-    int unit_roster[NEXUS_MAX_NODES];
-    bool unit_newly_owned[NEXUS_MAX_NODES];
+    int drop_count;
+    NexusAwardDrop drops[NEXUS_MAX_NODES];
 } NexusAward;
 
 typedef enum {
@@ -56,13 +61,51 @@ typedef struct {
     float next_tile_time;
     float tile_start[NEXUS_MAX_NODES];
     bool tile_finished[NEXUS_MAX_NODES];
-    int detail_card;
+    int detail_tile;
     bool detail_pressed;
     int pressed_tile;
     bool navigation_visible;
     float navigation_time;
     Button replay, leave;
 } NexusRecap;
+
+bool NexusAwardFull(const NexusAward *award) {
+    return award->drop_count == NEXUS_MAX_NODES;
+}
+
+void NexusAwardAdd(NexusAward *award, NexusDropKind kind, int index) {
+    if (index < 0 || NexusAwardFull(award)) return;
+    award->drops[award->drop_count++] = (NexusAwardDrop){.kind = kind, .index = index};
+}
+
+static int NexusOwnedCopies(const Player *player, NexusDropKind kind, int def) {
+    int copies = 0;
+    if (kind == NEXUS_DROP_RUNE) {
+        for (int i = 0; i < player->runes.count; i++) copies += player->runes.items[i].def == def;
+        return copies;
+    }
+    for (int i = 0; i < player->roster_count; i++) copies += GearUnitIsWearing(&player->roster[i], def, GEAR_NO_SLOT);
+    return copies + player->gear.counts[def];
+}
+
+static bool NexusAwardItemNewlyOwned(const NexusAward *award, const Player *player, int tile) {
+    const NexusAwardDrop *drop = &award->drops[tile];
+    int awarded = 0;
+    for (int i = 0; i < award->drop_count; i++) {
+        if (award->drops[i].kind != drop->kind || award->drops[i].index != drop->index) continue;
+        if (i < tile) return false;
+        awarded++;
+    }
+    return NexusOwnedCopies(player, drop->kind, drop->index) <= awarded;
+}
+
+void NexusAwardMarkNewlyOwned(NexusAward *award, const Player *player) {
+    for (int i = 0; i < award->drop_count; i++) {
+        NexusAwardDrop *drop = &award->drops[i];
+        drop->newly_owned = drop->kind == NEXUS_DROP_HERO ? PlayerUnitNewlyOwned(player, drop->index)
+                                                          : NexusAwardItemNewlyOwned(award, player, i);
+    }
+}
 
 static float NexusRecapScale(void) {
     return fminf(UiFullScaleWidth() / NEXUS_RECAP_DESIGN_WIDTH, UI_DESIGN_H / NEXUS_RECAP_DESIGN_HEIGHT);
@@ -81,7 +124,7 @@ static Color NexusRecapFade(Color color, float alpha) {
 }
 
 void NexusRecapInitialize(NexusRecap *recap) {
-    *recap = (NexusRecap){.detail_card = -1, .pressed_tile = NEXUS_RECAP_NO_TILE};
+    *recap = (NexusRecap){.detail_tile = -1, .pressed_tile = NEXUS_RECAP_NO_TILE};
     Font font = GuiFont(FNT_COOL);
     recap->replay = ButtonLoadText(
         GUI_BTN_GOLD, GUI_BTN_GOLD_ON, LocGet("NEXUS_REWARD_REPLAY_MAP"), font, (Vector2){0.5f, 0.5f}, 0.32f
@@ -104,7 +147,7 @@ void NexusRecapOpen(NexusRecap *recap, const NexusAward *award) {
     recap->tiles_started = 0;
     recap->tiles_finished = 0;
     recap->next_tile_time = 0.0f;
-    recap->detail_card = -1;
+    recap->detail_tile = -1;
     recap->detail_pressed = false;
     recap->pressed_tile = NEXUS_RECAP_NO_TILE;
     recap->navigation_visible = false;
@@ -123,8 +166,8 @@ static void NexusRecapClose(NexusRecap *recap) {
 
 bool NexusRecapHandleBack(NexusRecap *recap) {
     if (!recap->open) return false;
-    if (recap->detail_card >= 0) {
-        recap->detail_card = -1;
+    if (recap->detail_tile >= 0) {
+        recap->detail_tile = -1;
     } else if (recap->navigation_visible) {
         NexusRecapClose(recap);
         GuiClickSoundPlay();
@@ -133,7 +176,7 @@ bool NexusRecapHandleBack(NexusRecap *recap) {
 }
 
 static const NexusRecapFanfare *NexusRecapTileFanfare(const NexusRecap *recap, int index) {
-    return recap->award.unit_newly_owned[index] ? &NEXUS_RECAP_NEWLY_OWNED_FANFARE : &NEXUS_RECAP_NORMAL_FANFARE;
+    return recap->award.drops[index].newly_owned ? &NEXUS_RECAP_NEWLY_OWNED_FANFARE : &NEXUS_RECAP_NORMAL_FANFARE;
 }
 
 static float NexusRecapBurstTime(const NexusRecapFanfare *fanfare) {
@@ -145,11 +188,17 @@ static float NexusRecapTileTime(const NexusRecapFanfare *fanfare) {
 }
 
 static Rarity NexusRecapTileRarity(const NexusRecap *recap, const Player *player, int index) {
-    return CharacterShownRarity(&player->roster[recap->award.unit_roster[index]]);
+    const NexusAwardDrop *drop = &recap->award.drops[index];
+    if (drop->kind == NEXUS_DROP_RUNE) return (Rarity)RuneDefAt(drop->index)->rarity;
+    if (drop->kind == NEXUS_DROP_GEAR) return (Rarity)GearDefAt(drop->index)->rarity;
+    return CharacterShownRarity(&player->roster[drop->index]);
 }
 
-static Rarity NexusRecapTileFrameRarity(const NexusRecap *recap, const Player *player, int index) {
-    return PortraitFrame(PortraitRarityOf(&player->roster[recap->award.unit_roster[index]]));
+static Texture2D NexusRecapHiddenTile(const NexusRecap *recap, const Player *player, int index) {
+    const NexusAwardDrop *drop = &recap->award.drops[index];
+    if (drop->kind == NEXUS_DROP_HERO)
+        return GuiTex(PortraitHiddenTile(PortraitFrame(PortraitRarityOf(&player->roster[drop->index]))));
+    return NexusDropTile((NexusDrop){drop->kind, NexusRecapTileRarity(recap, player, index)});
 }
 
 static void NexusRecapStartTile(NexusRecap *recap, const Player *player) {
@@ -166,19 +215,19 @@ static void NexusRecapFinishTiles(NexusRecap *recap) {
         if (age < NexusRecapTileTime(NexusRecapTileFanfare(recap, i))) continue;
         recap->tile_finished[i] = true;
         recap->tiles_finished++;
-        if (recap->award.unit_newly_owned[i]) recap->detail_card = recap->award.unit_roster[i];
+        if (recap->award.drops[i].newly_owned) recap->detail_tile = i;
     }
 }
 
 static bool NexusRecapDetailPending(const NexusRecap *recap) {
-    if (recap->detail_card >= 0) return true;
+    if (recap->detail_tile >= 0) return true;
     for (int i = 0; i < recap->tiles_started; i++)
-        if (recap->award.unit_newly_owned[i] && !recap->tile_finished[i]) return true;
+        if (recap->award.drops[i].newly_owned && !recap->tile_finished[i]) return true;
     return false;
 }
 
 static void NexusRecapUpdate(NexusRecap *recap, const Player *player, float dt) {
-    if (recap->detail_card >= 0) return;
+    if (recap->detail_tile >= 0) return;
     recap->time += fminf(dt, 0.1f);
 
     int currency_count = NexusRecapCurrencyCount(recap);
@@ -189,13 +238,13 @@ static void NexusRecapUpdate(NexusRecap *recap, const Player *player, float dt) 
     }
     if (recap->currency_landed == currency_count) recap->currency_released = true;
 
-    if (recap->tiles_started < recap->award.unit_count && recap->time >= recap->next_tile_time &&
+    if (recap->tiles_started < recap->award.drop_count && recap->time >= recap->next_tile_time &&
         !NexusRecapDetailPending(recap))
         NexusRecapStartTile(recap, player);
     NexusRecapFinishTiles(recap);
 
-    bool revealed = recap->tiles_finished == recap->award.unit_count;
-    if (revealed && recap->currency_released && recap->detail_card < 0) {
+    bool revealed = recap->tiles_finished == recap->award.drop_count;
+    if (revealed && recap->currency_released && recap->detail_tile < 0) {
         recap->navigation_visible = true;
         recap->navigation_time += dt;
     }
@@ -244,8 +293,8 @@ static Rectangle NexusRecapTileRect(int index, int count) {
 }
 
 static int NexusRecapTileAt(const NexusRecap *recap, Vector2 point) {
-    for (int i = 0; i < recap->award.unit_count; i++)
-        if (CheckCollisionPointRec(point, NexusRecapTileRect(i, recap->award.unit_count))) return i;
+    for (int i = 0; i < recap->award.drop_count; i++)
+        if (CheckCollisionPointRec(point, NexusRecapTileRect(i, recap->award.drop_count))) return i;
     return NEXUS_RECAP_NO_TILE;
 }
 
@@ -253,7 +302,7 @@ static void NexusRecapTouchDetail(NexusRecap *recap, ButtonPointer pointer) {
     if (pointer.pressed) recap->detail_pressed = true;
     if (!pointer.released || !recap->detail_pressed) return;
     recap->detail_pressed = false;
-    recap->detail_card = -1;
+    recap->detail_tile = -1;
     recap->next_tile_time = recap->time + NEXUS_RECAP_REVEAL_GAP;
 }
 
@@ -263,12 +312,12 @@ static bool NexusRecapTouchTiles(NexusRecap *recap, int tile, ButtonPointer poin
     if (!pointer.released) return false;
     bool tapped = recap->pressed_tile != NEXUS_RECAP_NO_TILE && recap->pressed_tile == tile;
     recap->pressed_tile = NEXUS_RECAP_NO_TILE;
-    if (tapped) recap->detail_card = recap->award.unit_roster[tile];
+    if (tapped) recap->detail_tile = tile;
     return tapped;
 }
 
 static bool NexusRecapTouch(NexusRecap *recap, int tile, ButtonPointer pointer) {
-    if (recap->detail_card >= 0) {
+    if (recap->detail_tile >= 0) {
         recap->pressed_tile = NEXUS_RECAP_NO_TILE;
         NexusRecapTouchDetail(recap, pointer);
         return false;
@@ -310,14 +359,21 @@ static void NexusRecapDrawBurst(const NexusRecapFanfare *fanfare, Rectangle tile
     );
 }
 
+static void NexusRecapDrawItem(const NexusAwardDrop *drop, Rectangle image) {
+    if (drop->kind == NEXUS_DROP_RUNE)
+        RunesDrawTile(RuneDefAt(drop->index), image, false);
+    else
+        GearDrawTile(GearDefAt(drop->index), image, false);
+}
+
 static void NexusRecapDrawTile(const NexusRecap *recap, const Heroes *heroes, const Player *player, int index) {
-    int card = recap->award.unit_roster[index];
-    if (card < 0 || card >= heroes->card_count) return;
+    const NexusAwardDrop *drop = &recap->award.drops[index];
+    if (drop->kind == NEXUS_DROP_HERO && drop->index >= heroes->card_count) return;
 
     const NexusRecapFanfare *fanfare = NexusRecapTileFanfare(recap, index);
     bool started = index < recap->tiles_started;
     float age = started ? recap->time - recap->tile_start[index] : 0.0f;
-    Rectangle tile = NexusRecapTileRect(index, recap->award.unit_count);
+    Rectangle tile = NexusRecapTileRect(index, recap->award.drop_count);
     if (started) NexusRecapDrawBurst(fanfare, tile, age);
 
     bool revealed = started && age >= fanfare->image_down;
@@ -326,9 +382,13 @@ static void NexusRecapDrawTile(const NexusRecap *recap, const Heroes *heroes, co
         scale = revealed ? Clamp((age - fanfare->image_down) / fanfare->image_up, 0.0f, 1.0f)
                          : 1.0f - age / fanfare->image_down;
     }
-    Texture2D texture = revealed ? HeroCardPortrait(&heroes->cards[card])
-                                 : GuiTex(PortraitHiddenTile(NexusRecapTileFrameRarity(recap, player, index)));
-    UiDrawTexture(texture, NexusRecapScaled(tile, NEXUS_RECAP_TILE_IMAGE_SCALE * scale), WHITE);
+    Rectangle image = NexusRecapScaled(tile, NEXUS_RECAP_TILE_IMAGE_SCALE * scale);
+    if (!revealed)
+        UiDrawTexture(NexusRecapHiddenTile(recap, player, index), image, WHITE);
+    else if (drop->kind == NEXUS_DROP_HERO)
+        UiDrawTexture(HeroCardPortrait(&heroes->cards[drop->index]), image, WHITE);
+    else if (scale >= STORE_REVEAL_MIN_VISIBLE_SCALE)
+        NexusRecapDrawItem(drop, image);
 }
 
 static void NexusRecapDrawWindow(const NexusRecap *recap) {
@@ -362,12 +422,25 @@ static void NexusRecapDrawWindow(const NexusRecap *recap) {
 
 static NexusRecapAction NexusRecapDrawNavigation(NexusRecap *recap) {
     if (!recap->navigation_visible) return NEXUS_RECAP_NONE;
-    bool interactive = recap->detail_card < 0 && recap->navigation_time >= NEXUS_RECAP_NAVIGATION_FADE_TIME;
+    bool interactive = recap->detail_tile < 0 && recap->navigation_time >= NEXUS_RECAP_NAVIGATION_FADE_TIME;
     if (ButtonDrawEx(&recap->replay, NexusRecapRect(782.0f, 602.0f, 272.0f, 68.0f), interactive))
         return NEXUS_RECAP_REPLAY;
     if (ButtonDrawEx(&recap->leave, NexusRecapRect(514.0f, 602.0f, 272.0f, 68.0f), interactive))
         return NEXUS_RECAP_RETURN;
     return NEXUS_RECAP_NONE;
+}
+
+static void NexusRecapDrawDetails(const NexusRecap *recap, Heroes *heroes) {
+    if (recap->detail_tile < 0) return;
+    const NexusAwardDrop *drop = &recap->award.drops[recap->detail_tile];
+    if (drop->kind == NEXUS_DROP_HERO && drop->index >= heroes->card_count) return;
+    DrawRectangleRec(UiRoot(), (Color){0, 0, 0, 128});
+    if (drop->kind == NEXUS_DROP_HERO)
+        HeroesDrawDetailsAt(&heroes->cards[drop->index], NexusRecapRect(397.0f, 91.0f, 487.0f, 613.0f));
+    else if (drop->kind == NEXUS_DROP_RUNE)
+        RunesDrawCard(RuneDefAt(drop->index), NULL, NexusRecapRect(453.0f, 130.0f, 374.0f, 480.0f), 0);
+    else
+        GearDrawRevealCard(GearDefAt(drop->index), NexusRecapRect(420.0f, 150.0f, 440.0f, 440.0f));
 }
 
 NexusRecapAction NexusRecapDraw(NexusRecap *recap, Heroes *heroes, Hud *hud, const Player *player) {
@@ -401,14 +474,11 @@ NexusRecapAction NexusRecapDraw(NexusRecap *recap, Heroes *heroes, Hud *hud, con
             NEXUS_RECAP_POTION_LABEL_SHARE
         );
     }
-    for (int i = 0; i < recap->award.unit_count; i++) NexusRecapDrawTile(recap, heroes, player, i);
+    for (int i = 0; i < recap->award.drop_count; i++) NexusRecapDrawTile(recap, heroes, player, i);
 
     NexusRecapAction action = NexusRecapDrawNavigation(recap);
     if (action != NEXUS_RECAP_NONE) NexusRecapClose(recap);
 
-    if (recap->detail_card >= 0 && recap->detail_card < heroes->card_count) {
-        DrawRectangleRec(UiRoot(), (Color){0, 0, 0, 128});
-        HeroesDrawDetailsAt(&heroes->cards[recap->detail_card], NexusRecapRect(397.0f, 91.0f, 487.0f, 613.0f));
-    }
+    NexusRecapDrawDetails(recap, heroes);
     return action;
 }

@@ -20,7 +20,7 @@ typedef struct {
 #define STORE_VOUCHER_BULLETS 2
 #define STORE_VOUCHER_WIN_DROP_PCT 5
 #define STORE_RUNE_PACK_SLOTS 3
-#define STORE_RUNE_SLOT_FAMILIES 4
+#define STORE_RUNE_SLOT_FAMILIES 8
 #define STORE_POOL_TAG_CAPACITY 16
 #define STORE_ROTATION_GROUP_CAPACITY 16
 #define STORE_UNIQUE_HERO_REROLLS 32
@@ -2504,6 +2504,14 @@ static const char *StorePackOddsHeading(const StorePackDef *pack) {
     return LocGet(StorePackGuaranteedSlots(pack) > 0 ? "HODA_STORE_ODDS_OTHER_HEROES" : "HODA_STORE_ODDS_EACH_HERO");
 }
 
+static void StoreInfoRarityName(Font font, const char *text, Rectangle box, float size) {
+    Color color = STORE_INFO_TEXT_COLOR;
+    float width = MessagePopupRichWidth(font, text, size);
+    if (width > box.width) size *= box.width / width;
+    Vector2 at = {box.x, box.y + (box.height - size) * 0.5f};
+    MessagePopupRichRun(font, text, at, size, STORE_INFO_TEXT_COLOR, &color, true);
+}
+
 static float StoreInfoOddsRows(const Store *store, const StorePackDef *pack, Rectangle area, float size, bool draw) {
     float row_height = size * STORE_INFO_ROW_OF_TEXT;
     float icon = size * STORE_INFO_ICON_OF_TEXT;
@@ -2518,20 +2526,12 @@ static float StoreInfoOddsRows(const Store *store, const StorePackDef *pack, Rec
         StoreDrawRarityIcon(
             pack->kind, (Rectangle){row.x, row.y + (row_height - icon) * 0.5f, icon, icon}, rarity, WHITE
         );
-        Vector2 name = {row.x + icon + gap, row.y + (row_height - size) * 0.5f};
-        Color name_color = STORE_INFO_TEXT_COLOR;
-        MessagePopupRichRun(
-            store->body_font,
-            StorePackRarityName(pack->kind, rarity),
-            name,
-            size,
-            STORE_INFO_TEXT_COLOR,
-            &name_color,
-            true
-        );
         char odds[STORE_ODDS_TEXT_CAPACITY];
         StoreFormatOdds(table.weights[rarity], odds, sizeof(odds));
         UiDrawTextRight(store->body_font, odds, row, size, STORE_INFO_TEXT_COLOR);
+        float odds_width = MeasureTextEx(store->body_font, odds, size, 1.0f).x;
+        Rectangle name = {row.x + icon + gap, row.y, row.width - icon - gap * 2.0f - odds_width, row_height};
+        StoreInfoRarityName(store->body_font, StorePackRarityName(pack->kind, rarity), name, size);
     }
     return height;
 }

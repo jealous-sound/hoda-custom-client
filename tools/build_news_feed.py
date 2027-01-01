@@ -99,7 +99,7 @@ NEWS = {
     "DailyTuesday": faction_daily("Tuesday_Blue_Faction_Daily"),
     "DailyWednesday": faction_daily("Wednesday_Black_Faction_Daily"),
     "DailyThursday": faction_daily("Thursday_White_Faction_Daily"),
-    "DailyFriday": daily("Friday_Daily"),
+    "DailyFriday": desc("HODA_NEWS_FRIDAY_ITEMS_SUMMARY", "HODA_NEWS_FRIDAY_ITEMS_MESSAGE"),
     "DailySaturday": daily("Saturday_Wisp_Daily"),
     "DailySunday": daily("Sunday_GoldXP_Daily"),
 }

@@ -23,3 +23,5 @@ HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_TITLE|免费的100颗宝石！
 HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_SUBTITLE|新年礼物。
 HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_TITLE|免费的3个立春组合包！
 HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_SUBTITLE|请在1月15日前（含当天）到商店打开。
+HODA_NEWS_FRIDAY_ITEMS_SUMMARY|您的前行之路上不缺符文和装备。您能够在敌人取胜前压制住他们的各种能力并赢取一些战利品吗？
+HODA_NEWS_FRIDAY_ITEMS_MESSAGE|您的前行之路上不缺符文和装备。您能够在敌人取胜前压制住他们的各种能力并赢取一些战利品吗？\n\n最高奖励：\n\n* <color=orange>传奇</color>生命符文\n* <color=orange>传奇</color>力量符文\n* <color=orange>传奇</color>贪婪符文\n* <color=orange>传奇</color>速度符文\n* <color=orange>传奇</color>知识符文\n* <color=orange>史诗</color>装备

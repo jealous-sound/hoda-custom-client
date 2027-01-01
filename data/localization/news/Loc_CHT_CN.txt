@@ -23,3 +23,5 @@ HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_TITLE|免費的100顆寶石！
 HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_SUBTITLE|新年禮物。
 HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_TITLE|免費的3個立春包！
 HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_SUBTITLE|請在1月15日前（含當天）到商店打開。
+HODA_NEWS_FRIDAY_ITEMS_SUMMARY|沿路上符文與裝備充斥。你能在被殲滅之前戰勝敵人的各種能力並獲得一些戰利品嗎？
+HODA_NEWS_FRIDAY_ITEMS_MESSAGE|沿路上符文與裝備充斥。你能在被殲滅之前戰勝敵人的各種能力並獲得一些戰利品嗎？\n\n頂級獎勵：\n\n* <color=orange>傳奇</color>生命力符文\n* <color=orange>傳奇</color>力量符文\n* <color=orange>傳奇</color>貪婪符文\n* <color=orange>傳奇</color>速度符文\n* <color=orange>傳奇</color>知識符文\n* <color=orange>史詩</color>裝備

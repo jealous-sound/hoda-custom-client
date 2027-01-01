@@ -23,3 +23,4 @@ HODA_LEVEL_PACE_ACCELERATED_BODY|通常の速さです。レベルがすぐに�
 HODA_LEVEL_PACE_CLASSIC|クラシック
 HODA_LEVEL_PACE_CLASSIC_BODY|オリジナル版に近い、とてもゆっくりした速さです。レベルごとにゴールド、10レベルごとにパックがもらえます。
 HODA_LEVEL_PACE_NOTE|後から変更することはできません。
+HODA_NEXUS_EVENT_FRIDAY_ITEMS_TITLE|金曜イベント: アイテム

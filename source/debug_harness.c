@@ -14,6 +14,7 @@ typedef struct {
 
 #define DEBUG_SHOT_DEFAULT_FRAMES 90
 #define DEBUG_NEXUS_SCENE_SETTLE_SECONDS 3.0f
+#define DEBUG_NEXUS_DROP_STRIDE 2
 #define DEBUG_EXPEDITION_LEVEL 30
 #define DEBUG_EXPEDITION_LONG_AGO 3600
 #define DEBUG_EXPEDITION_HALF_WAY 7200
@@ -375,8 +376,10 @@ static void DebugPrepareNexus(Game *game, DebugShot *shot) {
         game->player.nexus_run.nodes[i].wins = 1;
         game->player.nexus_run.escrow_gold += d->nodes[i].gold;
         game->player.nexus_run.escrow_xp += d->nodes[i].xp;
-        if (d->nodes[i].reward_rarity_count > 0)
-            game->player.nexus_run.escrow_units[d->nodes[i].reward_rarity[i % d->nodes[i].reward_rarity_count]]++;
+        if (d->nodes[i].drop_count > 0) {
+            NexusDrop drop = d->nodes[i].drops[(i * DEBUG_NEXUS_DROP_STRIDE) % d->nodes[i].drop_count];
+            game->player.nexus_run.escrow_drops[drop.kind][drop.rarity]++;
+        }
     }
     if (EnvFlag("HOD_NEXUS_COMPLETE")) {
         game->player.nexus_run.committed = true;
@@ -384,7 +387,9 @@ static void DebugPrepareNexus(Game *game, DebugShot *shot) {
         game->player.nexus_run.escrow_gold += d->nodes[step - 1].gold;
         game->player.nexus_run.escrow_xp += d->nodes[step - 1].xp;
         game->player.nexus_run.escrow_potions = EnvInt("HOD_NEXUS_POTIONS", 2);
-        game->player.nexus_run.escrow_units[EnvInt("HOD_NEXUS_RARITY", RARITY_RARE)] = EnvInt("HOD_NEXUS_UNITS", 3);
+        int kind = Clamp(EnvInt("HOD_NEXUS_DROP_KIND", NEXUS_DROP_HERO), NEXUS_DROP_HERO, NEXUS_DROP_KINDS - 1);
+        game->player.nexus_run.escrow_drops[kind][EnvInt("HOD_NEXUS_RARITY", RARITY_RARE)] =
+            EnvInt("HOD_NEXUS_UNITS", 3);
     }
     if (EnvFlag("HOD_NEXUS_REVIVE")) {
         game->player.nexus_run.committed = true;
@@ -395,6 +400,7 @@ static void DebugPrepareNexus(Game *game, DebugShot *shot) {
     if (EnvFlag("HOD_NODE_WON") && step > 1) NexusBeginProgressionAnimation(&game->nexus, step - 1, step);
     if (EnvFlag("HOD_NEXUS_QUIT")) game->nexus.dialog = NEXUS_DIALOG_QUIT;
     if (EnvFlag("HOD_NEXUS_DIALOG")) game->nexus.dialog = (NexusDialog)EnvInt("HOD_NEXUS_DIALOG", 0);
+    if (EnvFlag("HOD_NEXUS_RECAP")) GameOpenNexusRecap(game);
     shot->flow_started = true;
 }
 

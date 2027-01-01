@@ -269,7 +269,6 @@ PACK_COVERS = {
 }
 NEXUS_EVENT_PICTURES = {
     'banished_plane': UnnamedPicture('tex_167', '61a93dd1da86a7ae'),
-    'friday_multifaction': UnnamedPicture('tex_265', 'd06226f05193160f'),
     'nature_nexus': UnnamedPicture('tex_330', '826fb444b2a8ea2c'),
 }
 UNNAMED_PICTURES = {

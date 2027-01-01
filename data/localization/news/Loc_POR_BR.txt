@@ -23,3 +23,5 @@ HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_TITLE|100 gemas grátis!
 HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_SUBTITLE|Um presente de Ano-Novo.
 HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_TITLE|3 Pacotes Wintersend grátis!
 HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_SUBTITLE|Abra na Loja até 15 de janeiro.
+HODA_NEWS_FRIDAY_ITEMS_SUMMARY|Runas e equipamentos são abundantes pelo caminho. Você é capaz de superar as habilidades diversificadas do inimigo e ganhar recompensas antes de ser aniquilado?
+HODA_NEWS_FRIDAY_ITEMS_MESSAGE|Runas e equipamentos são abundantes pelo caminho. Você é capaz de superar as habilidades diversificadas do inimigo e ganhar recompensas antes de ser aniquilado?\n\nPrincipais Recompensas:\n\n* Runa da Saúde <color=orange>Lendária</color>\n* Runa da Força <color=orange>Lendária</color>\n* Runa da Ganância <color=orange>Lendária</color>\n* Runa da Velocidade <color=orange>Lendária</color>\n* Runa do Conhecimento <color=orange>Lendária</color>\n* Equipamento <color=orange>Épico</color>
