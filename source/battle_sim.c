@@ -2515,21 +2515,12 @@ void BattleSimSetup(BattleSim *s, const Player *player, const BattleRoster *enem
     BattleSimSetupSides(s, &player_side, &enemy_side, &rules);
 }
 
-void BattleSimPreviewWithRunes(
-    SimUnit units[SIM_UNIT_COUNT], const Player *player, const BattleRoster *enemy, const int rune_counts[2]
-) {
+void BattleSimPreview(SimUnit units[SIM_UNIT_COUNT], const Player *player, const BattleRoster *enemy) {
     unsigned faction[2] = {0};
     float bonus_pct[2] = {0};
     BattleSimSide player_side = SimPlayerSide(player), enemy_side = SimRosterSide(enemy);
-    if (rune_counts[0] < player_side.rune_def_count) player_side.rune_def_count = rune_counts[0];
-    if (rune_counts[1] < enemy_side.rune_def_count) enemy_side.rune_def_count = rune_counts[1];
     BattleSimRules rules = SimRosterRules(enemy);
     SimUnitsSetup(units, faction, bonus_pct, &player_side, &enemy_side, &rules);
-}
-
-void BattleSimPreview(SimUnit units[SIM_UNIT_COUNT], const Player *player, const BattleRoster *enemy) {
-    static const int every_rune[2] = {RUNE_SLOT_COUNT, RUNE_SLOT_COUNT};
-    BattleSimPreviewWithRunes(units, player, enemy, every_rune);
 }
 
 static void BattleSimRunSides(
