@@ -23,3 +23,5 @@ HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_TITLE|ジェム100個を無料で獲得！
 HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_SUBTITLE|新年の贈り物。
 HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_TITLE|ウィンターセンドパック3個を無料で獲得！
 HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_SUBTITLE|1月15日までにストアで開封してください。
+HODA_NEWS_FRIDAY_ITEMS_SUMMARY|行く手には 大量の ルーンと 装備が 待っています。 敵の 多彩な 能力に 立ち向かい、 倒れる 前に できるだけ 多くの 戦利品を 手に 入れましょう！
+HODA_NEWS_FRIDAY_ITEMS_MESSAGE|行く手には 大量の ルーンと 装備が 待っています。 敵の 多彩な 能力に 立ち向かい、 倒れる 前に できるだけ 多くの 戦利品を 手に 入れましょう！\n\nトップ報酬:\n\n* <color=orange>レジェンド</color>の 体力のルーン\n* <color=orange>レジェンド</color>の パワーのルーン\n* <color=orange>レジェンド</color>の 貪欲のルーン\n* <color=orange>レジェンド</color>の スピードのルーン\n* <color=orange>レジェンド</color>の 知識のルーン\n* <color=orange>エピック</color>の 装備

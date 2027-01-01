@@ -9,6 +9,9 @@
 #define TEST_GEAR_PACK_ID "journeyman"
 #define TEST_GEAR_RARITY_UNCOMMON 2
 #define TEST_GEAR_RARITY_RARE 3
+#define TEST_GEAR_RARITY_EPIC 4
+#define TEST_GEAR_RARITY_LEGENDARY 5
+#define TEST_GEAR_RARITY_MYTHIC 6
 #define TEST_RUNE_RARITY_RARE 3
 #define TEST_RUNE_RARITY_LEGENDARY 5
 
@@ -103,11 +106,25 @@ static int TestGearPack(const char *id) {
 static void TestAGearPackShowsTheWeightsItRollsWith(void) {
     StorePackDef pack = {.kind = STORE_KIND_GEAR, .gear_pack = TestGearPack(TEST_GEAR_PACK_ID)};
     const GearPackDef *gear = GearPackAt(pack.gear_pack);
-    assert(gear->min_rarity == TEST_GEAR_RARITY_UNCOMMON && gear->max_rarity == TEST_GEAR_RARITY_RARE);
+    assert(gear->min_rarity == TEST_GEAR_RARITY_UNCOMMON && gear->max_rarity == TEST_GEAR_RARITY_EPIC);
     assert(StorePackRollsRarities(&pack));
     StoreDropTable table = StorePackDropTable(&pack);
-    assert(table.weights[TEST_GEAR_RARITY_UNCOMMON] == 6667);
-    assert(table.weights[TEST_GEAR_RARITY_RARE] == 3333);
+    assert(table.weights[TEST_GEAR_RARITY_UNCOMMON] == 5714);
+    assert(table.weights[TEST_GEAR_RARITY_RARE] == 2857);
+    assert(table.weights[TEST_GEAR_RARITY_EPIC] == 1429);
+    assert(TestDropTotal(table) == TEST_EVERY_DROP);
+}
+
+static void TestAWeightedGearPackShowsItsCatalogWeights(void) {
+    StorePackDef warrior = {.kind = STORE_KIND_GEAR, .gear_pack = TestGearPack("warrior")};
+    StoreDropTable table = StorePackDropTable(&warrior);
+    assert(table.weights[TEST_GEAR_RARITY_RARE] == 9000 && table.weights[TEST_GEAR_RARITY_EPIC] == 1000);
+    assert(TestDropTotal(table) == TEST_EVERY_DROP);
+    StorePackDef veteran = {.kind = STORE_KIND_GEAR, .gear_pack = TestGearPack("veteran")};
+    table = StorePackDropTable(&veteran);
+    assert(table.weights[TEST_GEAR_RARITY_EPIC] == 9000);
+    assert(table.weights[TEST_GEAR_RARITY_LEGENDARY] == 800);
+    assert(table.weights[TEST_GEAR_RARITY_MYTHIC] == 200);
     assert(TestDropTotal(table) == TEST_EVERY_DROP);
 }
 
@@ -149,6 +166,7 @@ int main(void) {
     TestAHeroPackShowsItsCatalogWeights();
     TestAPackOfGuaranteedHeroesHasNoOddsToShow();
     TestAGearPackShowsTheWeightsItRollsWith();
+    TestAWeightedGearPackShowsItsCatalogWeights();
     TestARunePackAveragesTheSharesOfItsSlots();
     TestARuneSlotSharesFollowHowManyRunesItCanRoll();
     printf("store listing tests passed\n");

@@ -8,7 +8,9 @@
 #define NEXUS_PREVIEW_FADE_TIME 0.25f
 #define NEXUS_PREVIEW_FADE_OUT_AT 1.75f
 #define NEXUS_PREVIEW_PERIOD 2.25f
-#define NEXUS_PREVIEW_CAPACITY (RARITY_MYTHIC + 2)
+#define NEXUS_PREVIEW_CAPACITY (NEXUS_DROP_KINDS * RARITY_MYTHIC + 1)
+#define NEXUS_NODE_DROP_CAPACITY 12
+#define NEXUS_RUNE_FAMILY_CAPACITY 32
 #define NEXUS_LOOT_AREA_TOP 166.0f
 #define NEXUS_LOOT_AREA_BOTTOM 302.0f
 #define NEXUS_LOOT_ROW_STEP 40.0f
@@ -122,12 +124,17 @@ typedef enum {
 } NexusDialog;
 
 typedef struct {
+    NexusDropKind kind;
+    int rarity;
+} NexusDrop;
+
+typedef struct {
     int step;
     float x, z;
     int gold, xp;
     bool boss;
-    int reward_rarity[6];
-    int reward_rarity_count;
+    NexusDrop drops[NEXUS_NODE_DROP_CAPACITY];
+    int drop_count;
     int potion_reward;
 } NexusNode;
 
@@ -159,6 +166,8 @@ typedef struct {
     char reward_pool[NEXUS_REWARD_POOL_CAPACITY];
     char reward_heroes[NEXUS_REWARD_HERO_CAPACITY][NEXUS_REWARD_HERO_ID_CAPACITY];
     int reward_hero_count;
+    char reward_rune_families[STORE_RUNE_SLOT_FAMILIES][NEXUS_RUNE_FAMILY_CAPACITY];
+    int reward_rune_family_count;
     long long duration;
     long long unlock_duration;
     int node_count;
@@ -167,14 +176,14 @@ typedef struct {
 } NexusEvent;
 
 typedef enum {
-    NEXUS_LOOT_HEROES,
+    NEXUS_LOOT_DROPS,
     NEXUS_LOOT_POTIONS,
     NEXUS_LOOT_GOLD,
 } NexusLootKind;
 
 typedef struct {
     NexusLootKind kind;
-    int rarity;
+    NexusDrop drop;
     float delay;
     float duration;
     float start_scale;
@@ -182,7 +191,7 @@ typedef struct {
 } NexusLootFlyer;
 
 typedef struct {
-    int rows, heroes, potions, gold, xp;
+    int rows, drops, potions, gold, xp;
 } NexusLootRows;
 
 typedef struct {
@@ -231,7 +240,7 @@ typedef struct {
     bool anim_flip_sound_played;
     bool anim_sound_played;
 
-    int loot_before_units[RARITY_MYTHIC + 1];
+    int loot_before_drops[NEXUS_DROP_KINDS][RARITY_MYTHIC + 1];
     int loot_before_gold, loot_before_potions;
     bool loot_before_known;
     NexusLootFlyer flyers[NEXUS_LOOT_FLY_MAX];
@@ -274,7 +283,7 @@ bool NexusEventIsGauntlet(int event) {
 static void NexusNodeListRarities(NexusNode *node, const GauntletNode *loot) {
     for (int rarity = RARITY_COMMON; rarity <= RARITY_MYTHIC; rarity++)
         if (GauntletLootOfRarity(loot->heroes, loot->hero_count, rarity) > 0)
-            node->reward_rarity[node->reward_rarity_count++] = rarity;
+            node->drops[node->drop_count++] = (NexusDrop){NEXUS_DROP_HERO, rarity};
 }
 
 static void NexusGauntletMapLoad(NexusDifficulty *d, const GauntletMap *map) {
@@ -345,6 +354,41 @@ static void NexusEventLoadRewardPool(NexusEvent *e, const cJSON *event_json) {
         }
         StrCopy(e->reward_heroes[e->reward_hero_count++], NEXUS_REWARD_HERO_ID_CAPACITY, id);
     }
+    const cJSON *family = NULL;
+    cJSON_ArrayForEach(family, cJSON_GetObjectItemCaseSensitive(event_json, "reward_rune_families")) {
+        const char *id = cJSON_GetStringValue(family);
+        if (!id || strlen(id) >= NEXUS_RUNE_FAMILY_CAPACITY || e->reward_rune_family_count == STORE_RUNE_SLOT_FAMILIES)
+            TraceLog(LOG_FATAL, "Nexus: %s lists a rune family this client cannot hold", e->id);
+        StrCopy(e->reward_rune_families[e->reward_rune_family_count++], NEXUS_RUNE_FAMILY_CAPACITY, id);
+    }
+}
+
+static void NexusNodeLoadDrops(NexusNode *node, const cJSON *node_json) {
+    static const char *const keys[NEXUS_DROP_KINDS] = {
+        [NEXUS_DROP_HERO] = "reward_rarity",
+        [NEXUS_DROP_RUNE] = "reward_rune_rarity",
+        [NEXUS_DROP_GEAR] = "reward_gear_rarity",
+    };
+    for (int kind = 0; kind < NEXUS_DROP_KINDS; kind++) {
+        const cJSON *rarity = NULL;
+        cJSON_ArrayForEach(rarity, cJSON_GetObjectItemCaseSensitive(node_json, keys[kind])) {
+            if (rarity->valueint < RARITY_COMMON || rarity->valueint > RARITY_MYTHIC)
+                TraceLog(LOG_FATAL, "Nexus: %s lists rarity %d", keys[kind], rarity->valueint);
+            if (node->drop_count == NEXUS_NODE_DROP_CAPACITY)
+                TraceLog(LOG_FATAL, "Nexus: a node has more than %d drops", NEXUS_NODE_DROP_CAPACITY);
+            node->drops[node->drop_count++] = (NexusDrop){(NexusDropKind)kind, rarity->valueint};
+        }
+    }
+}
+
+StoreRuneSlot NexusEventRuneSlot(const NexusEvent *e, int rarity) {
+    StoreRuneSlot slot = {
+        .family_count = e->reward_rune_family_count,
+        .min_rarity = rarity,
+        .max_rarity = rarity,
+    };
+    for (int i = 0; i < e->reward_rune_family_count; i++) slot.families[i] = e->reward_rune_families[i];
+    return slot;
 }
 
 bool NexusEventListsRewardHero(const NexusEvent *e, const char *id) {
@@ -525,11 +569,7 @@ void NexusInitialize(Nexus *n, const char *maps_path) {
                 node->xp = JsonInt(node_json, "xp");
                 node->boss = JsonBool(node_json, "boss");
                 node->potion_reward = JsonInt(node_json, "potion_reward");
-                cJSON *rarity = NULL;
-                cJSON_ArrayForEach(rarity, cJSON_GetObjectItemCaseSensitive(node_json, "reward_rarity")) {
-                    if (node->reward_rarity_count >= 6) break;
-                    node->reward_rarity[node->reward_rarity_count++] = rarity->valueint;
-                }
+                NexusNodeLoadDrops(node, node_json);
                 for (int i = 0; i < local_count; i++) {
                     if (local[i].step != node->step) continue;
                     node->x = local[i].x;
@@ -974,7 +1014,7 @@ void NexusBeginCompletion(Nexus *n) {
 }
 
 void NexusRememberLoot(Nexus *n, const PlayerNexusRun *run) {
-    for (int rarity = 0; rarity <= RARITY_MYTHIC; rarity++) n->loot_before_units[rarity] = run->escrow_units[rarity];
+    memcpy(n->loot_before_drops, run->escrow_drops, sizeof(n->loot_before_drops));
     n->loot_before_gold = run->escrow_gold;
     n->loot_before_potions = run->escrow_potions;
     n->loot_before_known = true;
@@ -984,13 +1024,13 @@ static float NexusLootFlyRandom(float lo, float hi) {
     return lo + (hi - lo) * (float)GetRandomValue(0, NEXUS_LOOT_FLY_RANDOM_STEPS) / NEXUS_LOOT_FLY_RANDOM_STEPS;
 }
 
-static void NexusAddLootFlyer(Nexus *n, NexusLootKind kind, int rarity, int index) {
+static void NexusAddLootFlyer(Nexus *n, NexusLootKind kind, NexusDrop drop, int index) {
     if (n->flyer_count == NEXUS_LOOT_FLY_MAX) return;
     bool coin = kind == NEXUS_LOOT_GOLD;
     float jitter = coin ? NEXUS_LOOT_FLY_COIN_JITTER * UiHeight() : 0.0f;
     n->flyers[n->flyer_count++] = (NexusLootFlyer){
         .kind = kind,
-        .rarity = rarity,
+        .drop = drop,
         .delay = (float)index * NEXUS_LOOT_FLY_STAGGER,
         .duration = coin ? NEXUS_LOOT_FLY_COIN_TIME : NEXUS_LOOT_FLY_ITEM_TIME,
         .start_scale = NexusLootFlyRandom(1.0f, coin ? NEXUS_LOOT_FLY_COIN_SCALE : NEXUS_LOOT_FLY_ITEM_SCALE),
@@ -1012,15 +1052,19 @@ int NexusLaunchLootFlight(Nexus *n, const PlayerNexusRun *run, int from_node) {
     n->fly_node = from_node;
     if (!n->loot_before_known) return 0;
     n->loot_before_known = false;
-    int heroes = 0;
-    for (int rarity = RARITY_COMMON; rarity <= RARITY_MYTHIC; rarity++) {
-        for (int won = run->escrow_units[rarity] - n->loot_before_units[rarity]; won > 0; won--)
-            NexusAddLootFlyer(n, NEXUS_LOOT_HEROES, rarity, heroes++);
+    int drops = 0;
+    for (int kind = 0; kind < NEXUS_DROP_KINDS; kind++) {
+        for (int rarity = RARITY_COMMON; rarity <= RARITY_MYTHIC; rarity++) {
+            NexusDrop drop = {(NexusDropKind)kind, rarity};
+            for (int won = run->escrow_drops[kind][rarity] - n->loot_before_drops[kind][rarity]; won > 0; won--)
+                NexusAddLootFlyer(n, NEXUS_LOOT_DROPS, drop, drops++);
+        }
     }
     for (int potion = 0; potion < run->escrow_potions - n->loot_before_potions; potion++)
-        NexusAddLootFlyer(n, NEXUS_LOOT_POTIONS, 0, potion);
+        NexusAddLootFlyer(n, NEXUS_LOOT_POTIONS, (NexusDrop){0}, potion);
     if (run->escrow_gold > n->loot_before_gold) {
-        for (int coin = 0; coin < NEXUS_LOOT_FLY_COINS; coin++) NexusAddLootFlyer(n, NEXUS_LOOT_GOLD, 0, coin);
+        for (int coin = 0; coin < NEXUS_LOOT_FLY_COINS; coin++)
+            NexusAddLootFlyer(n, NEXUS_LOOT_GOLD, (NexusDrop){0}, coin);
         NexusPlayCoinBurst(n);
     }
     return n->flyer_count;
@@ -1030,7 +1074,7 @@ void NexusLaunchCoinFlight(Nexus *n, int from_node) {
     n->flyer_count = 0;
     n->fly_time = 0.0f;
     n->fly_node = from_node;
-    for (int coin = 0; coin < NEXUS_LOOT_FLY_COINS; coin++) NexusAddLootFlyer(n, NEXUS_LOOT_GOLD, 0, coin);
+    for (int coin = 0; coin < NEXUS_LOOT_FLY_COINS; coin++) NexusAddLootFlyer(n, NEXUS_LOOT_GOLD, (NexusDrop){0}, coin);
     NexusPlayCoinBurst(n);
 }
 
@@ -1046,10 +1090,16 @@ bool NexusCompletionActive(const Nexus *n) {
     return n->final_complete;
 }
 
+static int NexusRunDropCount(const PlayerNexusRun *run) {
+    int drops = 0;
+    for (int kind = 0; kind < NEXUS_DROP_KINDS; kind++)
+        for (int rarity = RARITY_COMMON; rarity <= RARITY_MYTHIC; rarity++) drops += run->escrow_drops[kind][rarity];
+    return drops;
+}
+
 static float NexusCompleteBannerDelay(const PlayerNexusRun *run) {
-    int units = 0;
-    for (int rarity = RARITY_COMMON; rarity <= RARITY_MYTHIC; rarity++) units += run->escrow_units[rarity];
-    int items = units > run->escrow_potions ? units : run->escrow_potions;
+    int drops = NexusRunDropCount(run);
+    int items = drops > run->escrow_potions ? drops : run->escrow_potions;
     return NEXUS_COMPLETE_BANNER_DELAY + (float)items * NEXUS_COMPLETE_LOOT_DELAY_PER_ITEM;
 }
 
@@ -1134,24 +1184,38 @@ static void NexusPreviewsAdd(NexusPreviews *previews, Texture2D texture, int cou
     previews->counts[previews->count++] = count;
 }
 
+static Texture2D NexusDropTile(NexusDrop drop) {
+    switch (drop.kind) {
+        case NEXUS_DROP_RUNE:
+            return RuneRarityTile(drop.rarity);
+        case NEXUS_DROP_GEAR:
+            return GearRarityTile(drop.rarity);
+        default:
+            return HeroRarityTile(drop.rarity);
+    }
+}
+
 static NexusPreviews NexusNodeChancePreviews(const Nexus *n, const NexusNode *node) {
     NexusPreviews previews = {0};
-    bool listed[RARITY_MYTHIC + 1] = {0};
-    for (int i = 0; i < node->reward_rarity_count; i++) {
-        int rarity = node->reward_rarity[i];
-        if (rarity < RARITY_COMMON || rarity > RARITY_MYTHIC || listed[rarity]) continue;
-        listed[rarity] = true;
-        NexusPreviewsAdd(&previews, HeroRarityTile(rarity), 0);
+    bool listed[NEXUS_DROP_KINDS][RARITY_MYTHIC + 1] = {0};
+    for (int i = 0; i < node->drop_count; i++) {
+        NexusDrop drop = node->drops[i];
+        if (listed[drop.kind][drop.rarity]) continue;
+        listed[drop.kind][drop.rarity] = true;
+        NexusPreviewsAdd(&previews, NexusDropTile(drop), 0);
     }
     if (previews.count > 0 && node->potion_reward > 0) NexusPreviewsAdd(&previews, n->potion_icon, 0);
     return previews;
 }
 
-static NexusPreviews NexusEscrowUnitPreviews(const PlayerNexusRun *run) {
+static NexusPreviews NexusEscrowDropPreviews(const PlayerNexusRun *run) {
     NexusPreviews previews = {0};
-    for (int rarity = RARITY_COMMON; rarity <= RARITY_MYTHIC; rarity++)
-        if (run->escrow_units[rarity] > 0)
-            NexusPreviewsAdd(&previews, HeroRarityTile(rarity), run->escrow_units[rarity]);
+    for (int kind = 0; kind < NEXUS_DROP_KINDS; kind++)
+        for (int rarity = RARITY_COMMON; rarity <= RARITY_MYTHIC; rarity++)
+            if (run->escrow_drops[kind][rarity] > 0)
+                NexusPreviewsAdd(
+                    &previews, NexusDropTile((NexusDrop){(NexusDropKind)kind, rarity}), run->escrow_drops[kind][rarity]
+                );
     return previews;
 }
 
@@ -1175,11 +1239,9 @@ Rectangle NexusLootIconRect(Rectangle lore, int row, int rows) {
 }
 
 static NexusLootRows NexusLootRowsOf(const PlayerNexusRun *run) {
-    bool heroes = false;
-    for (int rarity = RARITY_COMMON; rarity <= RARITY_MYTHIC; rarity++)
-        heroes = heroes || run->escrow_units[rarity] > 0;
-    NexusLootRows rows = {.heroes = heroes ? 0 : -1};
-    int row = heroes ? 1 : 0;
+    bool drops = NexusRunDropCount(run) > 0;
+    NexusLootRows rows = {.drops = drops ? 0 : -1};
+    int row = drops ? 1 : 0;
     rows.potions = run->escrow_potions > 0 ? row++ : -1;
     rows.gold = row++;
     rows.xp = row++;
@@ -1204,11 +1266,11 @@ static void NexusDrawLootFlight(const Nexus *n, const PlayerNexusRun *run, Recta
     for (int i = 0; i < n->flyer_count; i++) {
         const NexusLootFlyer *flyer = &n->flyers[i];
         float t = n->fly_time - flyer->delay;
-        int row = flyer->kind == NEXUS_LOOT_HEROES    ? rows.heroes
+        int row = flyer->kind == NEXUS_LOOT_DROPS     ? rows.drops
                   : flyer->kind == NEXUS_LOOT_POTIONS ? rows.potions
                                                       : rows.gold;
         if (t < 0.0f || t > flyer->duration || row < 0) continue;
-        Texture2D icon = flyer->kind == NEXUS_LOOT_HEROES    ? HeroRarityTile(flyer->rarity)
+        Texture2D icon = flyer->kind == NEXUS_LOOT_DROPS     ? NexusDropTile(flyer->drop)
                          : flyer->kind == NEXUS_LOOT_POTIONS ? n->potion_icon
                                                              : n->coin_icon;
         Rectangle target = gold_to_hud ? NexusHudGoldRect() : NexusLootIconRect(lore, row, rows.rows);
@@ -1238,9 +1300,7 @@ static void NexusDrawLootRow(const Nexus *n, Rectangle icon_rect, Texture2D icon
 }
 
 static bool NexusRunHasLoot(const PlayerNexusRun *run) {
-    bool loot = run->escrow_gold > 0 || run->escrow_xp > 0 || run->escrow_potions > 0;
-    for (int rarity = RARITY_COMMON; rarity <= RARITY_MYTHIC; rarity++) loot = loot || run->escrow_units[rarity] > 0;
-    return loot;
+    return run->escrow_gold > 0 || run->escrow_xp > 0 || run->escrow_potions > 0 || NexusRunDropCount(run) > 0;
 }
 
 bool NexusDialogLocksHud(const Nexus *n) {
@@ -1345,10 +1405,10 @@ static void NexusQuitLootAdd(NexusQuitLoot *loot, Texture2D icon, int value, flo
 
 static NexusQuitLoot NexusQuitLootOf(const PlayerNexusRun *run, float time) {
     NexusQuitLoot loot = {0};
-    NexusPreviews heroes = NexusEscrowUnitPreviews(run);
-    if (heroes.count > 0) {
-        int shown = NexusPreviewShown(time, heroes.count);
-        NexusQuitLootAdd(&loot, heroes.textures[shown], heroes.counts[shown], NexusPreviewAlpha(time, heroes.count));
+    NexusPreviews drops = NexusEscrowDropPreviews(run);
+    if (drops.count > 0) {
+        int shown = NexusPreviewShown(time, drops.count);
+        NexusQuitLootAdd(&loot, drops.textures[shown], drops.counts[shown], NexusPreviewAlpha(time, drops.count));
     }
     NexusQuitLootAdd(&loot, GuiTex(GUI_NEXUS_POTION), run->escrow_potions, 1.0f);
     NexusQuitLootAdd(&loot, GuiTex(GUI_HUD_GOLD), run->escrow_gold, 1.0f);
@@ -1859,12 +1919,12 @@ NexusAction NexusDraw(Nexus *n, Player *player, PlayerNexusRun *run) {
         if (ButtonDrawEx(&n->info, NexusInfoButtonRect(lore), interactive)) NexusOpenDialog(n, NEXUS_DIALOG_MAP_INFO);
     } else if (NexusRunHasLoot(run)) {
         NexusLootRows rows = NexusLootRowsOf(run);
-        if (rows.heroes >= 0) {
-            NexusPreviews heroes = NexusEscrowUnitPreviews(run);
-            int shown = NexusPreviewShown(n->loot_time, heroes.count);
-            float alpha = NexusPreviewAlpha(n->loot_time, heroes.count);
+        if (rows.drops >= 0) {
+            NexusPreviews drops = NexusEscrowDropPreviews(run);
+            int shown = NexusPreviewShown(n->loot_time, drops.count);
+            float alpha = NexusPreviewAlpha(n->loot_time, drops.count);
             NexusDrawLootRow(
-                n, NexusLootIconRect(lore, rows.heroes, rows.rows), heroes.textures[shown], heroes.counts[shown], alpha
+                n, NexusLootIconRect(lore, rows.drops, rows.rows), drops.textures[shown], drops.counts[shown], alpha
             );
         }
         if (rows.potions >= 0)

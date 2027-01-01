@@ -23,3 +23,5 @@ HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_TITLE|무료 보석 100개!
 HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_SUBTITLE|새해 선물.
 HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_TITLE|무료 윈터샌드 팩 3개!
 HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_SUBTITLE|1월 15일까지 상점에서 여세요.
+HODA_NEWS_FRIDAY_ITEMS_SUMMARY|앞길에 룬과 장비가 풍부하게 있습니다. 다양한 능력의 적에게 전멸당하기 전에 적을 이기고 전리품을 얻을 수 있을까요?
+HODA_NEWS_FRIDAY_ITEMS_MESSAGE|앞길에 룬과 장비가 풍부하게 있습니다. 다양한 능력의 적에게 전멸당하기 전에 적을 이기고 전리품을 얻을 수 있을까요?\n\n최고 보상:\n\n* <color=orange>전설의</color> 체력 룬\n* <color=orange>전설의</color> 파워 룬\n* <color=orange>전설의</color> 탐욕 룬\n* <color=orange>전설의</color> 속도 룬\n* <color=orange>전설의</color> 지식 룬\n* <color=orange>에픽</color> 장비

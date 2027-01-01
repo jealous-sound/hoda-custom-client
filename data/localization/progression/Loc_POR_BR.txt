@@ -23,3 +23,4 @@ HODA_LEVEL_PACE_ACCELERATED_BODY|A velocidade normal. Você sobe de nível rápi
 HODA_LEVEL_PACE_CLASSIC|Clássica
 HODA_LEVEL_PACE_CLASSIC_BODY|Bem mais lenta, parecida com o jogo original. Cada nível dá ouro e a cada 10 níveis você ganha pacotes.
 HODA_LEVEL_PACE_NOTE|Não será possível mudar depois.
+HODA_NEXUS_EVENT_FRIDAY_ITEMS_TITLE|Evento da Sexta: Itens

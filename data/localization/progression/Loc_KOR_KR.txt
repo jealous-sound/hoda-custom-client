@@ -23,3 +23,4 @@ HODA_LEVEL_PACE_ACCELERATED_BODY|기본 속도입니다. 레벨이 빠르게 오
 HODA_LEVEL_PACE_CLASSIC|클래식
 HODA_LEVEL_PACE_CLASSIC_BODY|원작에 가까운 훨씬 느린 속도입니다. 레벨마다 골드를, 10레벨마다 팩을 받습니다.
 HODA_LEVEL_PACE_NOTE|나중에 변경할 수 없습니다.
+HODA_NEXUS_EVENT_FRIDAY_ITEMS_TITLE|금요일 이벤트: 아이템

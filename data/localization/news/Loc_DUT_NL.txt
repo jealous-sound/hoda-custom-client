@@ -23,3 +23,5 @@ HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_TITLE|100 gratis edelstenen!
 HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_SUBTITLE|Een nieuwjaarscadeau.
 HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_TITLE|3 gratis Midwinterpakketten!
 HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_SUBTITLE|Open ze tot en met 15 januari in de Winkel.
+HODA_NEWS_FRIDAY_ITEMS_SUMMARY|Je vindt talloze runen en uitrusting op je pad. Kun jij de diverse vaardigheden van de vijand overwinnen en buit verdienen, voordat ze je vernietigen?
+HODA_NEWS_FRIDAY_ITEMS_MESSAGE|Je vindt talloze runen en uitrusting op je pad. Kun jij de diverse vaardigheden van de vijand overwinnen en buit verdienen, voordat ze je vernietigen?\n\nGeweldige prijzen:\n\n* <color=orange>Legendarische</color> rune van energie\n* <color=orange>Legendarische</color> rune van kracht\n* <color=orange>Legendarische</color> rune van hebzucht\n* <color=orange>Legendarische</color> rune van snelheid\n* <color=orange>Legendarische</color> rune van kennis\n* <color=orange>Epische</color> uitrusting

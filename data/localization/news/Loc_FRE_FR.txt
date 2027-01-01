@@ -23,3 +23,5 @@ HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_TITLE|100 gemmes gratuites !
 HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_SUBTITLE|Un cadeau de nouvel an.
 HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_TITLE|3 Packs de l'Hivernale gratuits !
 HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_SUBTITLE|À ouvrir dans la Boutique avant le 15 janvier inclus.
+HODA_NEWS_FRIDAY_ITEMS_SUMMARY|Les runes et l'équipement jalonnent votre chemin. Saurez-vous déjouer les nombreux talents des ennemis et gagner du butin avant qu'ils ne vous éliminent ?
+HODA_NEWS_FRIDAY_ITEMS_MESSAGE|Les runes et l'équipement jalonnent votre chemin. Saurez-vous déjouer les nombreux talents des ennemis et gagner du butin avant qu'ils ne vous éliminent ?\n\nPremiers prix :\n\n* Rune de santé <color=orange>légendaire</color>\n* Rune de puissance <color=orange>légendaire</color>\n* Rune de cupidité <color=orange>légendaire</color>\n* Rune de vitesse <color=orange>légendaire</color>\n* Rune de connaissance <color=orange>légendaire</color>\n* Équipement <color=orange>épique</color>

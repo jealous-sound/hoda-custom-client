@@ -23,3 +23,4 @@ HODA_LEVEL_PACE_ACCELERATED_BODY|Das übliche Tempo. Du steigst schnell auf.
 HODA_LEVEL_PACE_CLASSIC|Klassisch
 HODA_LEVEL_PACE_CLASSIC_BODY|Viel langsamer, fast wie im Originalspiel. Jede Stufe bringt Gold und alle 10 Stufen gibt es Packs.
 HODA_LEVEL_PACE_NOTE|Du kannst das später nicht ändern.
+HODA_NEXUS_EVENT_FRIDAY_ITEMS_TITLE|Freitagsereignis: Objekte

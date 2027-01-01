@@ -23,3 +23,4 @@ HODA_LEVEL_PACE_ACCELERATED_BODY|De gewone snelheid. Je stijgt snel in level.
 HODA_LEVEL_PACE_CLASSIC|Klassiek
 HODA_LEVEL_PACE_CLASSIC_BODY|Veel langzamer, bijna zoals in het oorspronkelijke spel. Elk level geeft goud en elke 10 levels geven pakketten.
 HODA_LEVEL_PACE_NOTE|Je kunt dit later niet wijzigen.
+HODA_NEXUS_EVENT_FRIDAY_ITEMS_TITLE|Vrijdagevenement: Voorwerpen

@@ -48,8 +48,8 @@ HODA_FLASH_STOCKING_STUFFERS_PACK_NAME|Lembrancinhas de Fim de Ano
 HODA_FLASH_UNIVERSITY_SUPPLIES_PACK_NAME|Material Universitário
 HODA_FLASH_VALENTINES_GIFTS_PACK_NAME|Presentes do Dia dos Namorados
 HODA_PRESTIGE_RUNE_PACK_NAME|Pacote Runa de Prestígio
-HODA_PEASANT_GEAR_PACK_NAME|Pacote Equip. de Aldeão
-HODA_NOVICE_GEAR_PACK_NAME|Pacote Equip. de Novato
+HODA_WARRIOR_GEAR_PACK_NAME|Pacote Equip. de Guerreiro
+HODA_VETERAN_GEAR_PACK_NAME|Pacote Equip. de Veterano
 HODA_JOURNEYMAN_GEAR_PACK_NAME|Pacote Equip. de Artesão
 HODA_MERCHANT_GEAR_PACK_NAME|Pacote Equip. de Mercador
 HODA_MASTERWORK_GEAR_PACK_NAME|Pacote Equip. Primoroso

@@ -23,3 +23,5 @@ HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_TITLE|100 gemme gratuite!
 HODA_NEWS_CLAIM_NEW_YEAR_2027_GEMS_SUBTITLE|Un regalo di Capodanno.
 HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_TITLE|3 Pacchetti Tramonto dell'Inverno gratuiti!
 HODA_NEWS_CLAIM_NEW_YEAR_2027_PACKS_SUBTITLE|Aprili nel Negozio entro il 15 gennaio.
+HODA_NEWS_FRIDAY_ITEMS_SUMMARY|Rune ed equipaggiamento costellano il tuo cammino. Riuscirai a dominare le abilità degli avversari e a ottenere un bottino prima che ti abbattano?
+HODA_NEWS_FRIDAY_ITEMS_MESSAGE|Rune ed equipaggiamento costellano il tuo cammino. Riuscirai a dominare le abilità degli avversari e a ottenere un bottino prima che ti abbattano?\n\nRicompense principali:\n\n* Runa della Salute <color=orange>Leggendaria</color>\n* Runa del Potere <color=orange>Leggendaria</color>\n* Runa della Bramosia <color=orange>Leggendaria</color>\n* Runa della Velocità <color=orange>Leggendaria</color>\n* Runa della Conoscenza <color=orange>Leggendaria</color>\n* Equipaggiamento <color=orange>Epico</color>

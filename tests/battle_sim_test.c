@@ -6263,8 +6263,8 @@ static void TestNexusAwardReadsTheServerReply(void) {
     );
     cJSON *reply = cJSON_Parse(text);
     NexusAward award = GameNexusAwardFromReply(&player, reply, 2);
-    assert(award.gold == 500 && award.potions == 2 && award.unit_count == 1);
-    assert(award.unit_roster[0] == player.roster_count - 1);
+    assert(award.gold == 500 && award.potions == 2 && award.drop_count == 1);
+    assert(award.drops[0].index == player.roster_count - 1);
     cJSON_Delete(reply);
 }
 
@@ -6300,9 +6300,9 @@ static void TestEventRewardsRememberHeroesTheGalleryKnows(void) {
     bool earlier_copy = false;
     for (int i = 0; i < player.roster_count - 1; i++) earlier_copy |= !strcmp(player.roster[i].id, last->id);
     assert(!earlier_copy);
-    assert(GameNexusAwardFromReply(&player, reply, 0).unit_newly_owned[0]);
+    assert(GameNexusAwardFromReply(&player, reply, 0).drops[0].newly_owned);
     GalleryRecordOwned(&player.gallery, last->id, TIER_I, false);
-    assert(!GameNexusAwardFromReply(&player, reply, 0).unit_newly_owned[0]);
+    assert(!GameNexusAwardFromReply(&player, reply, 0).drops[0].newly_owned);
     cJSON_Delete(reply);
     PlayerUnloadRoster(&player);
 }
@@ -6340,23 +6340,23 @@ static bool TestNexusRecapTap(NexusRecap *recap, int pressed_on, int released_on
 
 static void TestNexusRecapTapOpensOnlyARevealedHeroCard(void) {
     NexusRecap recap = {
-        .award = {.unit_count = 3, .unit_roster = {5, 7, 9}},
+        .award = {.drop_count = 3, .drops = {{.index = 5}, {.index = 7}, {.index = 9}}},
         .tile_finished = {true, true, false},
-        .detail_card = -1,
+        .detail_tile = -1,
         .pressed_tile = NEXUS_RECAP_NO_TILE,
     };
-    assert(TestNexusRecapTap(&recap, 1, 1) && recap.detail_card == 7);
-    assert(!TestNexusRecapTap(&recap, 1, 1) && recap.detail_card == -1);
-    assert(!TestNexusRecapTap(&recap, 2, 2) && recap.detail_card == -1);
-    assert(!TestNexusRecapTap(&recap, 0, 1) && recap.detail_card == -1);
-    assert(!TestNexusRecapTap(&recap, NEXUS_RECAP_NO_TILE, 0) && recap.detail_card == -1);
-    assert(TestNexusRecapTap(&recap, 0, 0) && recap.detail_card == 5);
-    assert(!TestNexusRecapTap(&recap, NEXUS_RECAP_NO_TILE, NEXUS_RECAP_NO_TILE) && recap.detail_card == -1);
+    assert(TestNexusRecapTap(&recap, 1, 1) && recap.detail_tile == 1);
+    assert(!TestNexusRecapTap(&recap, 1, 1) && recap.detail_tile == -1);
+    assert(!TestNexusRecapTap(&recap, 2, 2) && recap.detail_tile == -1);
+    assert(!TestNexusRecapTap(&recap, 0, 1) && recap.detail_tile == -1);
+    assert(!TestNexusRecapTap(&recap, NEXUS_RECAP_NO_TILE, 0) && recap.detail_tile == -1);
+    assert(TestNexusRecapTap(&recap, 0, 0) && recap.detail_tile == 0);
+    assert(!TestNexusRecapTap(&recap, NEXUS_RECAP_NO_TILE, NEXUS_RECAP_NO_TILE) && recap.detail_tile == -1);
 
     NexusRecapTouch(&recap, 0, (ButtonPointer){.pressed = true, .down = true});
-    recap.detail_card = 9;
+    recap.detail_tile = 2;
     NexusRecapTouch(&recap, 0, (ButtonPointer){.released = true});
-    assert(recap.detail_card == 9);
+    assert(recap.detail_tile == 2);
 }
 
 static void TestMessagePopupBackArrowStraddlesTheTopLeftCorner(void) {
@@ -6450,11 +6450,11 @@ static void TestNexusAwardGrantsHeroesAtTheRarityTheyShow(void) {
         int roster_before = player.roster_count;
         player.store_rng_state = seed;
         player.nexus_run = (PlayerNexusRun){.committed = true};
-        for (int n = 0; n < escrowed_count; n++) player.nexus_run.escrow_units[escrowed[n]]++;
+        for (int n = 0; n < escrowed_count; n++) player.nexus_run.escrow_drops[NEXUS_DROP_HERO][escrowed[n]]++;
         NexusAward award = NexusAwardEscrow(&player, NULL);
-        assert(award.unit_count == escrowed_count && player.roster_count == roster_before + escrowed_count);
-        for (int n = 0; n < award.unit_count; n++) {
-            const Character *hero = &player.roster[award.unit_roster[n]];
+        assert(award.drop_count == escrowed_count && player.roster_count == roster_before + escrowed_count);
+        for (int n = 0; n < award.drop_count; n++) {
+            const Character *hero = &player.roster[award.drops[n].index];
             assert(hero->rarity == escrowed[n]);
         }
     }
@@ -6466,10 +6466,10 @@ static void TestAnUnclaimedLegendaryRollStillGrantsTheBestHeroTheEventHas(void) 
     ProgressionInitializePlayerDefaults(&player);
     PlayerLoadRoster(&player, HOD_CACHE "characters.json", HOD_CACHE "player_starter.json");
     player.nexus_run = (PlayerNexusRun){.committed = true};
-    player.nexus_run.escrow_units[RARITY_LEGENDARY] = 2;
+    player.nexus_run.escrow_drops[NEXUS_DROP_HERO][RARITY_LEGENDARY] = 2;
     NexusAward award = NexusAwardEscrow(&player, NULL);
-    assert(award.unit_count == 2);
-    for (int n = 0; n < award.unit_count; n++) assert(player.roster[award.unit_roster[n]].rarity == RARITY_EPIC);
+    assert(award.drop_count == 2);
+    for (int n = 0; n < award.drop_count; n++) assert(player.roster[award.drops[n].index].rarity == RARITY_EPIC);
 }
 
 static void TestMissionsCountHeroesAtTheRarityTheyPlayAt(void) {
@@ -6535,11 +6535,11 @@ static void TestFactionDailiesOnlyAwardHeroesOfTheirFaction(void) {
             player.store_rng_state = seed;
             player.nexus_run = (PlayerNexusRun){.committed = true};
             for (int rarity = RARITY_COMMON; rarity <= RARITY_LEGENDARY; rarity++)
-                player.nexus_run.escrow_units[rarity] = 1;
+                player.nexus_run.escrow_drops[NEXUS_DROP_HERO][rarity] = 1;
             NexusAward award = NexusAwardEscrow(&player, &event);
-            assert(award.unit_count == RARITY_LEGENDARY - RARITY_COMMON + 1);
-            for (int n = 0; n < award.unit_count; n++) {
-                const Character *hero = &player.roster[award.unit_roster[n]];
+            assert(award.drop_count == RARITY_LEGENDARY - RARITY_COMMON + 1);
+            for (int n = 0; n < award.drop_count; n++) {
+                const Character *hero = &player.roster[award.drops[n].index];
                 assert(!hero->giant && FactionsOverlap(hero->faction, expected));
             }
         }
@@ -6573,17 +6573,144 @@ static void TestTheWispDailyAwardsOnlyWispsLegendaryIncluded(void) {
         player.store_rng_state = seed;
         player.nexus_run = (PlayerNexusRun){.committed = true};
         for (int rarity = RARITY_COMMON; rarity <= RARITY_LEGENDARY; rarity++)
-            player.nexus_run.escrow_units[rarity] = 1;
+            player.nexus_run.escrow_drops[NEXUS_DROP_HERO][rarity] = 1;
         NexusAward award = NexusAwardEscrow(&player, &saturday);
-        assert(award.unit_count == RARITY_LEGENDARY - RARITY_COMMON + 1);
-        for (int n = 0; n < award.unit_count; n++) {
-            const Character *hero = &player.roster[award.unit_roster[n]];
+        assert(award.drop_count == RARITY_LEGENDARY - RARITY_COMMON + 1);
+        for (int n = 0; n < award.drop_count; n++) {
+            const Character *hero = &player.roster[award.drops[n].index];
             assert(strstr(hero->id, NEXUS_WISP_ID_TAG));
             assert(hero->rarity == RARITY_COMMON + n);
             legendary_seen = legendary_seen || hero->rarity == RARITY_LEGENDARY;
         }
     }
     assert(legendary_seen);
+}
+
+static NexusEvent FridayItemsEvent(void) {
+    cJSON *maps = JsonLoadFile("data/nexus_maps.json");
+    NexusEvent friday = {0};
+    const cJSON *map = NULL;
+    cJSON_ArrayForEach(map, maps) {
+        if (strcmp(JsonStr(map, "id"), "DailyFriday")) continue;
+        StrCopy(friday.id, sizeof(friday.id), "DailyFriday");
+        NexusEventLoadRewardPool(&friday, map);
+        const cJSON *difficulty = NULL;
+        cJSON_ArrayForEach(difficulty, cJSON_GetObjectItemCaseSensitive(map, "difficulties")) {
+            NexusDifficulty *loaded = &friday.difficulties[friday.difficulty_count++];
+            const cJSON *node = NULL;
+            cJSON_ArrayForEach(node, cJSON_GetObjectItemCaseSensitive(difficulty, "nodes"))
+                NexusNodeLoadDrops(&loaded->nodes[loaded->node_count++], node);
+        }
+    }
+    cJSON_Delete(maps);
+    return friday;
+}
+
+static void TestEveryFridayNodeDropsRunesAndGearButNoHeroes(void) {
+    static NexusEvent friday;
+    friday = FridayItemsEvent();
+    assert(friday.difficulty_count == 3);
+    uint32_t rng = 1;
+    for (int d = 0; d < friday.difficulty_count; d++) {
+        for (int i = 0; i < friday.difficulties[d].node_count; i++) {
+            const NexusNode *node = &friday.difficulties[d].nodes[i];
+            int drops[NEXUS_DROP_KINDS] = {0};
+            for (int n = 0; n < node->drop_count; n++) {
+                NexusDrop drop = node->drops[n];
+                StoreRuneSlot runes = NexusEventRuneSlot(&friday, drop.rarity);
+                GearPackDef gear = {.min_rarity = drop.rarity, .max_rarity = drop.rarity};
+                drops[drop.kind]++;
+                assert(
+                    (drop.kind == NEXUS_DROP_RUNE ? StoreRollRune(&runes, &rng) : GearRollFromPack(&gear, &rng)) >= 0
+                );
+            }
+            assert(drops[NEXUS_DROP_HERO] == 0 && drops[NEXUS_DROP_RUNE] > 0 && drops[NEXUS_DROP_GEAR] > 0);
+        }
+    }
+}
+
+static void TestTheFridayAwardGrantsTheEscrowedRunesAndGear(void) {
+    static Player player;
+    static NexusEvent friday;
+    friday = FridayItemsEvent();
+    bool greed_seen = false;
+    for (uint32_t seed = 1; seed <= 40; seed++) {
+        memset(&player, 0, sizeof(player));
+        ProgressionInitializePlayerDefaults(&player);
+        player.store_rng_state = seed;
+        player.nexus_run = (PlayerNexusRun){.committed = true};
+        player.nexus_run.escrow_drops[NEXUS_DROP_RUNE][RARITY_LEGENDARY] = 2;
+        player.nexus_run.escrow_drops[NEXUS_DROP_GEAR][RARITY_EPIC] = 1;
+        int runes_before = player.runes.count;
+        NexusAward award = NexusAwardEscrow(&player, &friday);
+        assert(award.drop_count == 3 && player.runes.count == runes_before + 2);
+        for (int n = 0; n < 2; n++) {
+            const RuneDef *rune = RuneDefAt(award.drops[n].index);
+            bool listed = false;
+            for (int f = 0; f < friday.reward_rune_family_count; f++)
+                listed |= !strcmp(rune->family, friday.reward_rune_families[f]);
+            assert(award.drops[n].kind == NEXUS_DROP_RUNE && listed && rune->rarity == RARITY_LEGENDARY);
+            greed_seen |= !strcmp(rune->family, "rune-greed");
+        }
+        int gear = award.drops[2].index;
+        assert(award.drops[2].kind == NEXUS_DROP_GEAR && GearDefAt(gear)->rarity == RARITY_EPIC);
+        assert(player.gear.counts[gear] == 1 && award.drops[2].newly_owned);
+        assert(NexusRunDropCount(&player.nexus_run) == 0);
+    }
+    assert(greed_seen);
+}
+
+static void TestTheEventAwardReadsGrantedRunesAndGear(void) {
+    static Player player;
+    memset(&player, 0, sizeof(player));
+    int power = RuneDefIndex("rune-power-3"), greed = RuneDefIndex("rune-greed-3"), gear = 0;
+    RuneGrant(&player.runes, power, 1);
+    RuneGrant(&player.runes, power, 1);
+    RuneGrant(&player.runes, greed, 1);
+    RuneGrant(&player.runes, greed, 1);
+    GearGrant(&player.gear, gear);
+    cJSON *reply = cJSON_Parse(TextFormat(
+        "{\"granted\":{\"granted\":{\"runes\":[\"rune-power-3\",\"rune-greed-3\",\"rune-greed-3\",\"rune-none\"],"
+        "\"gear\":[\"%s\"]}}}",
+        GearDefAt(gear)->id
+    ));
+    NexusAward award = GameNexusAwardFromReply(&player, reply, 0);
+    cJSON_Delete(reply);
+    const NexusAwardDrop expected[] = {
+        {NEXUS_DROP_RUNE, power, false},
+        {NEXUS_DROP_RUNE, greed, true},
+        {NEXUS_DROP_RUNE, greed, false},
+        {NEXUS_DROP_GEAR, gear, true},
+    };
+    assert(award.drop_count == (int)(sizeof(expected) / sizeof(expected[0])));
+    for (int i = 0; i < award.drop_count; i++) {
+        assert(award.drops[i].kind == expected[i].kind && award.drops[i].index == expected[i].index);
+        assert(award.drops[i].newly_owned == expected[i].newly_owned);
+    }
+}
+
+static void TestEscrowedItemsSurviveASaveAndOlderSavesLackThem(void) {
+    Player source = SquadTestLoadedStarter(), loaded = SquadTestLoadedStarter();
+    source.nexus_run.escrow_drops[NEXUS_DROP_HERO][RARITY_RARE] = 1;
+    source.nexus_run.escrow_drops[NEXUS_DROP_RUNE][RARITY_LEGENDARY] = 2;
+    source.nexus_run.escrow_drops[NEXUS_DROP_GEAR][RARITY_EPIC] = 3;
+    char *json = ProgressionSerialize(&source);
+    assert(ProgressionLoadFromText(&loaded, json, "escrowed items"));
+    const int (*escrowed)[RARITY_MYTHIC + 1] = loaded.nexus_run.escrow_drops;
+    assert(memcmp(escrowed, source.nexus_run.escrow_drops, sizeof(source.nexus_run.escrow_drops)) == 0);
+
+    cJSON *root = cJSON_Parse(json);
+    cJSON *run = cJSON_GetObjectItemCaseSensitive(cJSON_GetObjectItemCaseSensitive(root, "nexus"), "run");
+    cJSON_DeleteItemFromObjectCaseSensitive(run, "escrow_runes");
+    cJSON_DeleteItemFromObjectCaseSensitive(run, "escrow_gear");
+    char *older = cJSON_Print(root);
+    assert(ProgressionLoadFromText(&loaded, older, "a save without escrowed items"));
+    assert(escrowed[NEXUS_DROP_HERO][RARITY_RARE] == 1 && NexusRunDropCount(&loaded.nexus_run) == 1);
+    cJSON_free(older);
+    cJSON_free(json);
+    cJSON_Delete(root);
+    PlayerUnloadRoster(&loaded);
+    PlayerUnloadRoster(&source);
 }
 
 static int NexusRollsOf(const cJSON *node, Rarity rarity) {
@@ -6647,11 +6774,11 @@ static void TestTheCowLevelAwardsOnlyCowsLegendaryIncluded(void) {
         PlayerLoadRoster(&player, HOD_CACHE "characters.json", HOD_CACHE "player_starter.json");
         player.store_rng_state = seed;
         player.nexus_run = (PlayerNexusRun){.committed = true};
-        for (int n = 0; n < cow_rarity_count; n++) player.nexus_run.escrow_units[cow_rarities[n]] = 1;
+        for (int n = 0; n < cow_rarity_count; n++) player.nexus_run.escrow_drops[NEXUS_DROP_HERO][cow_rarities[n]] = 1;
         NexusAward award = NexusAwardEscrow(&player, &cow_level);
-        assert(award.unit_count == cow_rarity_count);
-        for (int n = 0; n < award.unit_count; n++) {
-            const Character *hero = &player.roster[award.unit_roster[n]];
+        assert(award.drop_count == cow_rarity_count);
+        for (int n = 0; n < award.drop_count; n++) {
+            const Character *hero = &player.roster[award.drops[n].index];
             assert(CharacterInGroup(hero, "Cow") && !hero->giant);
             assert(hero->rarity == cow_rarities[n]);
             legendary_seen = legendary_seen || hero->rarity == RARITY_LEGENDARY;
@@ -6664,10 +6791,11 @@ static void TestTheCowLevelAwardsOnlyCowsLegendaryIncluded(void) {
         PlayerLoadRoster(&player, HOD_CACHE "characters.json", HOD_CACHE "player_starter.json");
         player.store_rng_state = seed;
         player.nexus_run = (PlayerNexusRun){.committed = true};
-        for (int n = 0; n < cow_rarity_count - 1; n++) player.nexus_run.escrow_units[cow_rarities[n]] = 1;
+        for (int n = 0; n < cow_rarity_count - 1; n++)
+            player.nexus_run.escrow_drops[NEXUS_DROP_HERO][cow_rarities[n]] = 1;
         NexusAward award = NexusAwardEscrow(&player, NULL);
-        for (int n = 0; n < award.unit_count; n++)
-            assert(!CharacterInGroup(&player.roster[award.unit_roster[n]], "Cow"));
+        for (int n = 0; n < award.drop_count; n++)
+            assert(!CharacterInGroup(&player.roster[award.drops[n].index], "Cow"));
     }
 }
 
@@ -6712,11 +6840,11 @@ static void TestKeyedEventsAwardOnlyTheHeroesTheyList(void) {
             player.store_rng_state = seed;
             player.nexus_run = (PlayerNexusRun){.committed = true};
             for (int rarity = RARITY_COMMON; rarity <= RARITY_MYTHIC; rarity++)
-                player.nexus_run.escrow_units[rarity] = rolls[rarity];
+                player.nexus_run.escrow_drops[NEXUS_DROP_HERO][rarity] = rolls[rarity];
             NexusAward award = NexusAwardEscrow(&player, &event);
-            assert(award.unit_count == wanted);
-            for (int n = 0; n < award.unit_count; n++)
-                assert(NexusEventListsRewardHero(&event, player.roster[award.unit_roster[n]].id));
+            assert(award.drop_count == wanted);
+            for (int n = 0; n < award.drop_count; n++)
+                assert(NexusEventListsRewardHero(&event, player.roster[award.drops[n].index].id));
         }
     }
     cJSON_Delete(maps);
@@ -6747,20 +6875,20 @@ static void TestNexusLootFliesOnlyWhatTheBattleWon(void) {
     static Nexus nexus;
     memset(&nexus, 0, sizeof(nexus));
     PlayerNexusRun run = {.escrow_gold = 1400, .escrow_xp = 400};
-    run.escrow_units[RARITY_RARE] = 1;
+    run.escrow_drops[NEXUS_DROP_HERO][RARITY_RARE] = 1;
     assert(NexusLaunchLootFlight(&nexus, &run, 1) == 0);
 
     NexusRememberLoot(&nexus, &run);
     run.escrow_gold += 1400;
     run.escrow_xp += 400;
-    run.escrow_units[RARITY_RARE]++;
-    run.escrow_units[RARITY_EPIC]++;
+    run.escrow_drops[NEXUS_DROP_HERO][RARITY_RARE]++;
+    run.escrow_drops[NEXUS_DROP_HERO][RARITY_EPIC]++;
     run.escrow_potions = 2;
     assert(NexusLaunchLootFlight(&nexus, &run, 1) == 2 + 2 + NEXUS_LOOT_FLY_COINS);
-    assert(TestNexusFlyersOfKind(&nexus, NEXUS_LOOT_HEROES) == 2);
+    assert(TestNexusFlyersOfKind(&nexus, NEXUS_LOOT_DROPS) == 2);
     assert(TestNexusFlyersOfKind(&nexus, NEXUS_LOOT_POTIONS) == 2);
     assert(TestNexusFlyersOfKind(&nexus, NEXUS_LOOT_GOLD) == NEXUS_LOOT_FLY_COINS);
-    assert(nexus.flyers[0].rarity == RARITY_RARE && nexus.flyers[1].rarity == RARITY_EPIC);
+    assert(nexus.flyers[0].drop.rarity == RARITY_RARE && nexus.flyers[1].drop.rarity == RARITY_EPIC);
     assert(nexus.flyers[1].delay == NEXUS_LOOT_FLY_STAGGER);
 
     float longest = NEXUS_LOOT_FLY_ITEM_TIME + NEXUS_LOOT_FLY_STAGGER;
@@ -6781,8 +6909,8 @@ static void TestNexusQuitScreenListsWonLootInOrder(void) {
 
     run.escrow_gold = 2800;
     run.escrow_xp = 800;
-    run.escrow_units[RARITY_RARE] = 1;
-    run.escrow_units[RARITY_EPIC] = 2;
+    run.escrow_drops[NEXUS_DROP_HERO][RARITY_RARE] = 1;
+    run.escrow_drops[NEXUS_DROP_HERO][RARITY_EPIC] = 2;
     NexusQuitLoot loot = NexusQuitLootOf(&run, 0.0f);
     assert(loot.count == 3 && loot.counts[0] == 1 && loot.counts[1] == 2800 && loot.counts[2] == 800);
     loot = NexusQuitLootOf(&run, NEXUS_PREVIEW_PERIOD + NEXUS_PREVIEW_FADE_TIME);
@@ -7837,6 +7965,38 @@ static void TestGuaranteedGearPacksAlwaysGiveALegendary(void) {
     assert(
         journeyman && journeyman->guaranteed_rarity == 0 && !GearPackItemGuaranteed(journeyman, journeyman->count - 1)
     );
+}
+
+static void TestWeightedGearPacksRollTheirCatalogWeights(void) {
+    GearTestReset();
+    enum { ROLLS = 20000, SLACK = ROLLS / 100 };
+    const char *packs[] = {"warrior", "veteran"};
+    for (int i = 0; i < (int)(sizeof(packs) / sizeof(*packs)); i++) {
+        const GearPackDef *pack = GearTestPack(packs[i]);
+        assert(pack && pack->has_rarity_weights && pack->count == 3 && !pack->gems);
+        int seen[GEAR_RARITY_COUNT + 1] = {0}, total = 0;
+        uint32_t rng = 77;
+        for (int roll = 0; roll < ROLLS; roll++)
+            seen[GearDefAt(GearRollPackItem(pack, roll % pack->count, &rng))->rarity]++;
+        for (int rarity = 1; rarity <= GEAR_RARITY_COUNT; rarity++) total += pack->rarity_weights[rarity];
+        for (int rarity = 1; rarity <= GEAR_RARITY_COUNT; rarity++)
+            assert(abs(seen[rarity] - ROLLS * pack->rarity_weights[rarity] / total) <= SLACK);
+    }
+}
+
+static void TestSellingAGearPackNeverPaysForIt(void) {
+    GearTestReset();
+    for (int p = 0; p < GearPackCount(); p++) {
+        const GearPackDef *pack = GearPackAt(p);
+        if (pack->gems) continue;
+        long long weighted_value = 0, total = 0;
+        for (int rarity = 1; rarity <= GEAR_RARITY_COUNT; rarity++) {
+            int weight = GearPackItemRarityWeight(pack, 0, rarity);
+            weighted_value += (long long)weight * GearSellValue(&(GearDef){.rarity = rarity});
+            total += weight;
+        }
+        assert(total > 0 && weighted_value * pack->count / total < pack->price / 2);
+    }
 }
 
 static void TestGearStatAurasAddThenMultiply(void) {
@@ -15924,6 +16084,8 @@ int main(void) {
     TestGearSellValueAndPrestigeUnlock();
     TestGearPacksRollInsideTheirRarityRange();
     TestGuaranteedGearPacksAlwaysGiveALegendary();
+    TestWeightedGearPacksRollTheirCatalogWeights();
+    TestSellingAGearPackNeverPaysForIt();
     TestGearStatAurasAddThenMultiply();
     TestGearAuraRespectsGroupAndWearerFilters();
     TestGearDamageMitigationAndVersus();
@@ -16039,6 +16201,10 @@ int main(void) {
     TestEventRewardsRememberHeroesTheGalleryKnows();
     TestEventMapStaysUsableWhileTheRuneFlips();
     TestNexusAwardGrantsHeroesAtTheRarityTheyShow();
+    TestEveryFridayNodeDropsRunesAndGearButNoHeroes();
+    TestTheFridayAwardGrantsTheEscrowedRunesAndGear();
+    TestTheEventAwardReadsGrantedRunesAndGear();
+    TestEscrowedItemsSurviveASaveAndOlderSavesLackThem();
     TestAnUnclaimedLegendaryRollStillGrantsTheBestHeroTheEventHas();
     TestMissionsCountHeroesAtTheRarityTheyPlayAt();
     TestExpeditionRarityNeedsReadThePanel();

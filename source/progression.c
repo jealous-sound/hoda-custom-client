@@ -553,7 +553,7 @@ void NexusResetRun(Player *player) {
     run->escrow_gold = 0;
     run->escrow_xp = 0;
     run->escrow_potions = 0;
-    memset(run->escrow_units, 0, sizeof(run->escrow_units));
+    memset(run->escrow_drops, 0, sizeof(run->escrow_drops));
     for (int index = 0; index < NEXUS_MAX_NODES; index++) {
         PlayerNexusNode *node = &run->nodes[index];
         if (node->wins > node->previous_wins) node->previous_wins = node->wins;
@@ -696,10 +696,10 @@ BattleRewardResult NexusResolveBattle(Player *player, const Nexus *nexus, int st
     run->escrow_gold = ProgressionSaturatingAdd(run->escrow_gold, result.gold_reward);
     run->escrow_xp = ProgressionSaturatingAdd(run->escrow_xp, result.xp_reward);
     run->escrow_potions = ProgressionSaturatingAdd(run->escrow_potions, node->potion_reward);
-    if (node->reward_rarity_count > 0) {
-        int rarity = node->reward_rarity[StoreRngRange(&player->store_rng_state, node->reward_rarity_count)];
-        if (rarity >= RARITY_COMMON && rarity <= RARITY_MYTHIC)
-            run->escrow_units[rarity] = ProgressionSaturatingAdd(run->escrow_units[rarity], 1);
+    if (node->drop_count > 0) {
+        NexusDrop drop = node->drops[StoreRngRange(&player->store_rng_state, node->drop_count)];
+        int *escrowed = &run->escrow_drops[drop.kind][drop.rarity];
+        *escrowed = ProgressionSaturatingAdd(*escrowed, 1);
     }
 
     ProgressionAwardBattleXp(player, result.xp_reward);
@@ -767,12 +767,27 @@ static void NexusGrantEscrowUnits(Player *player, const int *escrow_units, const
     int first = -1;
     if (count > 0 && !PlayerRosterAppendDefinitions(player, definitions, count, &first))
         TraceLog(LOG_WARNING, "Nexus: could not grant %d escrowed unit(s)", count);
-    for (int n = 0; first >= 0 && n < count; n++) {
-        award->unit_roster[n] = first + n;
-        award->unit_newly_owned[n] = PlayerUnitNewlyOwned(player, first + n);
-        award->unit_count = n + 1;
-    }
+    for (int n = 0; first >= 0 && n < count; n++) NexusAwardAdd(award, NEXUS_DROP_HERO, first + n);
     cJSON_Delete(catalog_root);
+}
+
+static void
+NexusGrantEscrowItems(Player *player, const PlayerNexusRun *run, const NexusEvent *event, NexusAward *award) {
+    uint32_t *rng = &player->store_rng_state;
+    for (int rarity = RARITY_COMMON; rarity <= RARITY_MYTHIC; rarity++) {
+        StoreRuneSlot slot = NexusEventRuneSlot(event, rarity);
+        for (int n = 0; n < run->escrow_drops[NEXUS_DROP_RUNE][rarity] && !NexusAwardFull(award); n++) {
+            int def = StoreRollRune(&slot, rng);
+            if (RuneGrant(&player->runes, def, RuneNow())) NexusAwardAdd(award, NEXUS_DROP_RUNE, def);
+        }
+    }
+    for (int rarity = RARITY_COMMON; rarity <= RARITY_MYTHIC; rarity++) {
+        GearPackDef roll = {.min_rarity = rarity, .max_rarity = rarity};
+        for (int n = 0; n < run->escrow_drops[NEXUS_DROP_GEAR][rarity] && !NexusAwardFull(award); n++) {
+            int def = GearRollFromPack(&roll, rng);
+            if (GearGrant(&player->gear, def)) NexusAwardAdd(award, NEXUS_DROP_GEAR, def);
+        }
+    }
 }
 
 NexusAward NexusAwardEscrow(Player *player, const NexusEvent *run_event) {
@@ -783,7 +798,9 @@ NexusAward NexusAwardEscrow(Player *player, const NexusEvent *run_event) {
     award.potions = run->escrow_potions;
     player->gold = ProgressionSaturatingAdd(player->gold, run->escrow_gold);
     PlayerAddPotions(player, run->escrow_potions);
-    NexusGrantEscrowUnits(player, run->escrow_units, run_event, &award);
+    NexusGrantEscrowUnits(player, run->escrow_drops[NEXUS_DROP_HERO], run_event, &award);
+    if (run_event) NexusGrantEscrowItems(player, run, run_event, &award);
+    NexusAwardMarkNewlyOwned(&award, player);
 
     int event = run->event_index, difficulty = run->difficulty_index;
     if (event >= 0 && event < NEXUS_MAX_EVENTS && difficulty >= 0 && difficulty < NEXUS_MAX_DIFFICULTIES &&
@@ -1168,6 +1185,42 @@ static cJSON *ProgressionSaveGallery(const PlayerGallery *gallery) {
     return NULL;
 }
 
+static bool ProgressionJsonArrayInt(const cJSON *array, int index, int min, int max, int *out) {
+    cJSON *item = cJSON_GetArrayItem((cJSON *)array, index);
+    if (!cJSON_IsNumber(item) || item->valuedouble < min || item->valuedouble > max ||
+        floor(item->valuedouble) != item->valuedouble)
+        return false;
+    *out = (int)item->valuedouble;
+    return true;
+}
+
+static const char *const PROGRESSION_ESCROW_KEYS[NEXUS_DROP_KINDS] = {
+    [NEXUS_DROP_HERO] = "escrow_units",
+    [NEXUS_DROP_RUNE] = "escrow_runes",
+    [NEXUS_DROP_GEAR] = "escrow_gear",
+};
+
+static bool ProgressionSaveEscrowDrops(cJSON *run, const PlayerNexusRun *nexus_run) {
+    for (int kind = 0; kind < NEXUS_DROP_KINDS; kind++) {
+        cJSON *counts = cJSON_AddArrayToObject(run, PROGRESSION_ESCROW_KEYS[kind]);
+        for (int rarity = 0; rarity <= RARITY_MYTHIC; rarity++)
+            if (!counts || !ProgressionJsonAddArrayNumber(counts, nexus_run->escrow_drops[kind][rarity])) return false;
+    }
+    return true;
+}
+
+static bool ProgressionLoadEscrowDrops(const cJSON *run, PlayerNexusRun *loaded) {
+    for (int kind = 0; kind < NEXUS_DROP_KINDS; kind++) {
+        cJSON *counts = cJSON_GetObjectItemCaseSensitive(run, PROGRESSION_ESCROW_KEYS[kind]);
+        bool saved_by_every_client = kind == NEXUS_DROP_HERO;
+        if (!counts && !saved_by_every_client) continue;
+        if (!cJSON_IsArray(counts) || cJSON_GetArraySize(counts) != RARITY_MYTHIC + 1) return false;
+        for (int rarity = 0; rarity <= RARITY_MYTHIC; rarity++)
+            if (!ProgressionJsonArrayInt(counts, rarity, 0, INT_MAX, &loaded->escrow_drops[kind][rarity])) return false;
+    }
+    return true;
+}
+
 char *ProgressionSerialize(const Player *player) {
     if (!player) return NULL;
     bool managed_roster = player->roster && player->roster_abilities && player->roster_capacity > 0;
@@ -1204,7 +1257,6 @@ char *ProgressionSerialize(const Player *player) {
     cJSON *nexus_keys_owner = cJSON_CreateArray();
     cJSON *run_owner = cJSON_CreateObject();
     cJSON *run_nodes_owner = cJSON_CreateArray();
-    cJSON *escrow_units_owner = cJSON_CreateArray();
     cJSON *events_owner = cJSON_CreateObject();
     cJSON *event_completions_owner = cJSON_CreateArray();
     cJSON *unlocked_at_owner = cJSON_CreateArray();
@@ -1224,15 +1276,14 @@ char *ProgressionSerialize(const Player *player) {
     cJSON *nexus_keys = nexus_keys_owner;
     cJSON *run = run_owner;
     cJSON *run_nodes = run_nodes_owner;
-    cJSON *escrow_units = escrow_units_owner;
     cJSON *events = events_owner;
     cJSON *event_completions = event_completions_owner;
     cJSON *unlocked_at = unlocked_at_owner;
     cJSON *remaining_runs = remaining_runs_owner;
     char *serialized = NULL;
     if (!root || !account || !campaign || !completions || !pending || !store || !opened || !roster || !starters ||
-        !additions || !squads || !extra_squads || !nexus || !nexus_keys || !run || !run_nodes || !escrow_units ||
-        !events || !event_completions || !unlocked_at || !remaining_runs)
+        !additions || !squads || !extra_squads || !nexus || !nexus_keys || !run || !run_nodes || !events ||
+        !event_completions || !unlocked_at || !remaining_runs)
         goto save_json_failed;
 
     if (!ProgressionJsonTakeObject(root, "account", &account_owner) ||
@@ -1250,7 +1301,6 @@ char *ProgressionSerialize(const Player *player) {
         !ProgressionJsonTakeObject(nexus, "keys", &nexus_keys_owner) ||
         !ProgressionJsonTakeObject(nexus, "run", &run_owner) ||
         !ProgressionJsonTakeObject(run, "nodes", &run_nodes_owner) ||
-        !ProgressionJsonTakeObject(run, "escrow_units", &escrow_units_owner) ||
         !ProgressionJsonTakeObject(nexus, "events", &events_owner) ||
         !ProgressionJsonTakeObject(events, "completions", &event_completions_owner) ||
         !ProgressionJsonTakeObject(events, "unlocked_at", &unlocked_at_owner) ||
@@ -1404,8 +1454,7 @@ char *ProgressionSerialize(const Player *player) {
     PROGRESSION_SAVE_NUMBER(run, "escrow_potions", nexus_run->escrow_potions);
     PROGRESSION_SAVE_NUMBER(run, "pending_from_step", nexus_run->pending_from_step);
     PROGRESSION_SAVE_NUMBER(run, "pending_to_step", nexus_run->pending_to_step);
-    for (int rarity = 0; rarity <= RARITY_MYTHIC; rarity++)
-        if (!ProgressionJsonAddArrayNumber(escrow_units, nexus_run->escrow_units[rarity])) goto save_json_failed;
+    if (!ProgressionSaveEscrowDrops(run, nexus_run)) goto save_json_failed;
     for (int index = 0; index < NEXUS_MAX_NODES; index++) {
         const PlayerNexusNode *node = &nexus_run->nodes[index];
         cJSON *entry = cJSON_CreateObject();
@@ -1534,7 +1583,6 @@ save_json_failed:
     cJSON_Delete(nexus_keys_owner);
     cJSON_Delete(run_owner);
     cJSON_Delete(run_nodes_owner);
-    cJSON_Delete(escrow_units_owner);
     cJSON_Delete(events_owner);
     cJSON_Delete(event_completions_owner);
     cJSON_Delete(unlocked_at_owner);
@@ -1561,15 +1609,6 @@ typedef struct {
     Character character;
     Ability ability;
 } ProgressionRosterAddition;
-
-static bool ProgressionJsonArrayInt(const cJSON *array, int index, int min, int max, int *out) {
-    cJSON *item = cJSON_GetArrayItem((cJSON *)array, index);
-    if (!cJSON_IsNumber(item) || item->valuedouble < min || item->valuedouble > max ||
-        floor(item->valuedouble) != item->valuedouble)
-        return false;
-    *out = (int)item->valuedouble;
-    return true;
-}
 
 static bool ProgressionJsonItemU64(const cJSON *item, uint64_t min, uint64_t max, uint64_t *out) {
     if (!cJSON_IsNumber(item) || !isfinite(item->valuedouble) || item->valuedouble < (double)min ||
@@ -2100,7 +2139,6 @@ bool ProgressionLoadFromText(Player *player, const char *text, const char *origi
         cJSON *nexus_keys = cJSON_GetObjectItemCaseSensitive(nexus, "keys");
         cJSON *run = cJSON_GetObjectItemCaseSensitive(nexus, "run");
         cJSON *run_nodes = cJSON_GetObjectItemCaseSensitive(run, "nodes");
-        cJSON *escrow_units = cJSON_GetObjectItemCaseSensitive(run, "escrow_units");
         cJSON *events = cJSON_GetObjectItemCaseSensitive(nexus, "events");
         cJSON *event_completions = cJSON_GetObjectItemCaseSensitive(events, "completions");
         cJSON *unlocked_at = cJSON_GetObjectItemCaseSensitive(events, "unlocked_at");
@@ -2126,7 +2164,6 @@ bool ProgressionLoadFromText(Player *player, const char *text, const char *origi
             ProgressionJsonInt(run, "pending_from_step", 0, NEXUS_MAX_NODES, &loaded_run.pending_from_step) &&
             ProgressionJsonInt(run, "pending_to_step", 0, NEXUS_MAX_NODES, &loaded_run.pending_to_step) &&
             cJSON_IsArray(nexus_keys) && cJSON_GetArraySize(nexus_keys) == NEXUS_KEY_COUNT &&
-            cJSON_IsArray(escrow_units) && cJSON_GetArraySize(escrow_units) == RARITY_MYTHIC + 1 &&
             cJSON_IsArray(run_nodes) && cJSON_GetArraySize(run_nodes) == NEXUS_MAX_NODES &&
             cJSON_IsArray(event_completions) && cJSON_GetArraySize(event_completions) == NEXUS_MAX_EVENTS &&
             cJSON_IsArray(unlocked_at) && cJSON_GetArraySize(unlocked_at) == NEXUS_MAX_EVENTS &&
@@ -2139,8 +2176,7 @@ bool ProgressionLoadFromText(Player *player, const char *text, const char *origi
         }
         for (int key = 0; key < NEXUS_KEY_COUNT && valid; key++)
             valid = ProgressionJsonArrayInt(nexus_keys, key, 0, NEXUS_KEY_MAX, &loaded_keys[key]);
-        for (int rarity = 0; rarity <= RARITY_MYTHIC && valid; rarity++)
-            valid = ProgressionJsonArrayInt(escrow_units, rarity, 0, INT_MAX, &loaded_run.escrow_units[rarity]);
+        valid = valid && ProgressionLoadEscrowDrops(run, &loaded_run);
         for (int index = 0; index < NEXUS_MAX_NODES && valid; index++) {
             cJSON *entry = cJSON_GetArrayItem(run_nodes, index);
             PlayerNexusNode *node = &loaded_run.nodes[index];
