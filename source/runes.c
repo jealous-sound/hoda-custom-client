@@ -23,6 +23,7 @@ static void CampaignDrawWrapped(
 #define RUNES_SCROLL_STEP 50.0f
 #define RUNES_ICON_ASPECT 0.781f
 #define RUNES_ACTIVATION_TIME 2.0f
+#define RUNES_ACTIVATION_STATS_DELAY 0.5f
 #define RUNES_ACTION_Y 654.0f
 #define RUNES_BUTTON_W 236.0f
 #define RUNES_BUTTON_H 59.0f
@@ -94,6 +95,7 @@ typedef struct {
     int activation_fx_requests;
     int activation_index;
     float activation_time;
+    bool activation_stats_pending;
 
     Button assign, craft_mode, activate, cancel, close, sort, store;
     Button craft_one, craft_many;
@@ -178,6 +180,7 @@ void RunesOpen(RunesScreen *r, Player *p) {
     r->details_uuid = 0;
     r->activation_count = 0;
     r->activation_fx_requests = 0;
+    r->activation_stats_pending = false;
     r->scroll = 0.0f;
     RunesClearPending(r);
     RunesClearCraft(r);
@@ -248,6 +251,14 @@ bool RunesTakeActivationFx(RunesScreen *r) {
     return true;
 }
 
+bool RunesTakeActivatedStats(RunesScreen *r) {
+    if (!r->activation_stats_pending) return false;
+    bool first_rune_playing = r->activation_count > 0 && r->activation_index == 0;
+    if (first_rune_playing && r->activation_time < RUNES_ACTIVATION_STATS_DELAY) return false;
+    r->activation_stats_pending = false;
+    return true;
+}
+
 static void RunesBeginActivation(RunesScreen *r, Player *p) {
     long long now = RuneNow();
     r->activation_count = 0;
@@ -268,7 +279,9 @@ static void RunesBeginActivation(RunesScreen *r, Player *p) {
     RuneMarkSeen(&p->runes, now);
     ProgressionSave(p);
     if (expired) RunesShowMessage(r, LocGet("EXPIRED_RUNE_MESSAGE"));
-    if (r->activation_count > 0) RunesPlayActivationStep(r);
+    if (r->activation_count <= 0) return;
+    r->activation_stats_pending = true;
+    RunesPlayActivationStep(r);
 }
 
 static void RunesFinishLeave(RunesScreen *r) {
