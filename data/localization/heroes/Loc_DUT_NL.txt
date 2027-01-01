@@ -1547,7 +1547,7 @@ HODA_HERO_STARS_NEEDS_TOP_TIER|Sterren vanaf niveau {0}
 HODA_HERO_STARS_MAXED|Alle sterren verdiend
 HODA_HERO_STARS_MERGE_COUNT|Samenvoegen {0}/{1}
 HODA_HERO_STARS_HELP_TITLE|Heldensterren
-HODA_HERO_STARS_HELP|Extra kopieën voor de volgende ster: {0}/{1}\n\nElke samengevoegde kopie geeft zijn XP en +1 max. level. Kopieën tellen niet als ze in een team zitten, op expeditie zijn, uitrusting dragen of versterkt zijn.
+HODA_HERO_STARS_HELP|Extra kopieën voor de volgende ster: {0}/{1}\n\nElke samengevoegde kopie geeft zijn XP en +1 max. level. Kopieën tellen niet als ze in een team zitten, op expeditie zijn, uitrusting dragen of versterkt zijn. Kopieën die je naar niveau IV hebt gebracht, worden nooit samengevoegd.
 HODA_HERO_STARS_KEPT|Je kunt geen held met sterren opofferen.
 HODA_UNIT_WYCOMEBANDITTHUGI|Wycomese bandietenschurk I
 HODA_UNIT_WYCOMEBANDITTHUGII|Wycomese bandietenschurk II

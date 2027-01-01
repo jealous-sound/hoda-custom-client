@@ -1547,7 +1547,7 @@ HODA_HERO_STARS_NEEDS_TOP_TIER|Estrelas a partir do Nível {0}
 HODA_HERO_STARS_MAXED|Todas as estrelas obtidas
 HODA_HERO_STARS_MERGE_COUNT|Fundir {0}/{1}
 HODA_HERO_STARS_HELP_TITLE|Estrelas do herói
-HODA_HERO_STARS_HELP|Cópias extras para a próxima estrela: {0}/{1}\n\nCada cópia fundida dá seu XP e +1 no nível máx. Cópias não contam se estiverem em um esquadrão, em expedição, com equipamento ou melhoradas.
+HODA_HERO_STARS_HELP|Cópias extras para a próxima estrela: {0}/{1}\n\nCada cópia fundida dá seu XP e +1 no nível máx. Cópias não contam se estiverem em um esquadrão, em expedição, com equipamento ou melhoradas. Cópias que você levou ao Nível IV nunca são fundidas.
 HODA_HERO_STARS_KEPT|Você não pode sacrificar um herói com estrelas.
 HODA_UNIT_WYCOMEBANDITTHUGI|Capanga Bandido de Wycome I
 HODA_UNIT_WYCOMEBANDITTHUGII|Capanga Bandido de Wycome II
