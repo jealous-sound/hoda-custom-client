@@ -123,6 +123,8 @@ typedef struct {
     int min_rarity, max_rarity;
     int guaranteed_rarity;
     int tome_chance_pct;
+    bool has_rarity_weights;
+    int rarity_weights[GEAR_RARITY_COUNT + 1];
 } GearPackDef;
 
 typedef struct {
@@ -415,6 +417,36 @@ int GearDefIndex(const char *id) {
     return -1;
 }
 
+static int GearRarityWeight(const GearPackDef *pack, int min_rarity, int rarity) {
+    if (rarity < min_rarity || rarity > pack->max_rarity) return 0;
+    return pack->has_rarity_weights ? pack->rarity_weights[rarity] : 1 << (pack->max_rarity - rarity);
+}
+
+static int GearRarityWeightTotal(const GearPackDef *pack, int min_rarity) {
+    int total = 0;
+    for (int rarity = min_rarity; rarity <= pack->max_rarity; rarity++)
+        total += GearRarityWeight(pack, min_rarity, rarity);
+    return total;
+}
+
+bool GearPackItemGuaranteed(const GearPackDef *pack, int item) {
+    return pack->guaranteed_rarity > 0 && item == pack->count - 1;
+}
+
+static int GearPackItemMinRarity(const GearPackDef *pack, int item) {
+    return GearPackItemGuaranteed(pack, item) ? pack->guaranteed_rarity : pack->min_rarity;
+}
+
+static bool GearLoadRarityWeights(GearPackDef *pack, const cJSON *row) {
+    const cJSON *weights = cJSON_GetObjectItemCaseSensitive((cJSON *)row, "rarity_weights");
+    pack->has_rarity_weights = cJSON_IsObject(weights);
+    for (int rarity = 1; pack->has_rarity_weights && rarity <= GEAR_RARITY_COUNT; rarity++) {
+        pack->rarity_weights[rarity] = JsonInt(weights, TextFormat("%d", rarity));
+        if (pack->rarity_weights[rarity] < 0) return false;
+    }
+    return GearRarityWeightTotal(pack, GearPackItemMinRarity(pack, pack->count - 1)) > 0;
+}
+
 static void GearLoadPacks(void) {
     cJSON *root = JsonLoadFile(GEAR_STORE_CATALOG_PATH);
     const cJSON *row = NULL;
@@ -433,7 +465,9 @@ static void GearLoadPacks(void) {
         pack->tome_chance_pct = JsonInt(row, "tome_chance_pct");
         bool guarantee_fits = pack->guaranteed_rarity == 0 || (pack->guaranteed_rarity >= pack->min_rarity &&
                                                                pack->guaranteed_rarity <= pack->max_rarity);
-        if (pack->count <= 0 || pack->count > GEAR_PACK_MAX_ITEMS || !guarantee_fits)
+        bool rarities_fit = pack->min_rarity >= 1 && pack->max_rarity <= GEAR_RARITY_COUNT;
+        if (pack->count <= 0 || pack->count > GEAR_PACK_MAX_ITEMS || !guarantee_fits || !rarities_fit ||
+            !GearLoadRarityWeights(pack, row))
             TraceLog(LOG_FATAL, "Gear: invalid pack %s", pack->id);
     }
     cJSON_Delete(root);
@@ -592,33 +626,17 @@ static uint32_t GearNextRandom(uint32_t *rng) {
     return *rng >> 8;
 }
 
-static int GearRarityWeight(int min_rarity, int max_rarity, int rarity) {
-    if (rarity < min_rarity || rarity > max_rarity) return 0;
-    return 1 << (max_rarity - rarity);
-}
-
-bool GearPackItemGuaranteed(const GearPackDef *pack, int item) {
-    return pack->guaranteed_rarity > 0 && item == pack->count - 1;
-}
-
-static int GearPackItemMinRarity(const GearPackDef *pack, int item) {
-    return GearPackItemGuaranteed(pack, item) ? pack->guaranteed_rarity : pack->min_rarity;
-}
-
 int GearPackItemRarityWeight(const GearPackDef *pack, int item, int rarity) {
-    return GearRarityWeight(GearPackItemMinRarity(pack, item), pack->max_rarity, rarity);
+    return GearRarityWeight(pack, GearPackItemMinRarity(pack, item), rarity);
 }
 
-static int GearRollRarity(int min_rarity, int max_rarity, uint32_t *rng) {
-    int total = 0;
-    for (int rarity = min_rarity; rarity <= max_rarity; rarity++)
-        total += GearRarityWeight(min_rarity, max_rarity, rarity);
-    int roll = (int)(GearNextRandom(rng) % (uint32_t)total);
-    for (int rarity = min_rarity; rarity <= max_rarity; rarity++) {
-        roll -= GearRarityWeight(min_rarity, max_rarity, rarity);
+static int GearRollRarity(const GearPackDef *pack, int min_rarity, uint32_t *rng) {
+    int roll = (int)(GearNextRandom(rng) % (uint32_t)GearRarityWeightTotal(pack, min_rarity));
+    for (int rarity = min_rarity; rarity <= pack->max_rarity; rarity++) {
+        roll -= GearRarityWeight(pack, min_rarity, rarity);
         if (roll < 0) return rarity;
     }
-    return max_rarity;
+    return pack->max_rarity;
 }
 
 bool GearRollTome(const GearPackDef *pack, uint32_t *rng) {
@@ -637,11 +655,11 @@ static int GearRollOfRarity(int rarity, uint32_t *rng) {
 }
 
 int GearRollFromPack(const GearPackDef *pack, uint32_t *rng) {
-    return GearRollOfRarity(GearRollRarity(pack->min_rarity, pack->max_rarity, rng), rng);
+    return GearRollOfRarity(GearRollRarity(pack, pack->min_rarity, rng), rng);
 }
 
 int GearRollPackItem(const GearPackDef *pack, int item, uint32_t *rng) {
-    return GearRollOfRarity(GearRollRarity(GearPackItemMinRarity(pack, item), pack->max_rarity, rng), rng);
+    return GearRollOfRarity(GearRollRarity(pack, GearPackItemMinRarity(pack, item), rng), rng);
 }
 
 static struct {

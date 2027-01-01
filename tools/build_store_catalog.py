@@ -92,7 +92,10 @@ MINIMUM = {id(COMMON_TIER): 'Common', id(UNCOMMON_TIER): 'Uncommon', id(RARE_TIE
            id(EPIC_TIER): 'Epic', id(LEGENDARY_TIER): 'Legendary', id(UNCOMMON_ONLY_TIER): 'Uncommon',
            id(RARE_ONLY_TIER): 'Rare'}
 
-RARITY_NUMBER = {'Common': 1, 'Uncommon': 2, 'Rare': 3, 'Epic': 4, 'Legendary': 5}
+RARITY_NUMBER = {'Common': 1, 'Uncommon': 2, 'Rare': 3, 'Epic': 4, 'Legendary': 5, 'Mythic': 6}
+
+WARRIOR_GEAR = {'Rare': 9000, 'Epic': 1000}
+VETERAN_GEAR = {'Epic': 9000, 'Legendary': 800, 'Mythic': 200}
 
 LEGENDARY_STARS = ('1', '2', '3')
 STAR_GUARANTEE_TIERS = ('2', '3')
@@ -208,15 +211,22 @@ def rune(key, loc, order, header, icon, offers, slots, bullets, info=None, sched
     }
 
 
-def gear(key, loc, order, header, icon, offers, count, rarity, bullets, tome_pct=0, header_tint=None,
-         header_art=None):
+def gear(key, loc, order, header, icon, offers, count, rarity, bullets, tome_pct=0, rarity_weights=None,
+         header_tint=None, header_art=None):
     return {
         'id': key, 'kind': 'gear', **pack_text(loc, gear_info(count)), 'category': 'ITEMS', 'order': order,
         'header': header, 'icon': icon, 'offers': offers, 'bullets': bullets, 'schedule': None, 'rotation': None,
         'count': count,
         'min_rarity': rarity[0], 'max_rarity': rarity[1], 'guaranteed_rarity': guaranteed_rarity(bullets),
-        'tome_chance_pct': tome_pct, **header_look(header_tint, header_art),
+        'tome_chance_pct': tome_pct,
+        **({'rarity_weights': rarity_weights} if rarity_weights else {}), **header_look(header_tint, header_art),
     }
+
+
+def weighted_gear(key, loc, order, header, icon, offers, count, weights, bullets):
+    rarities = sorted(RARITY_NUMBER[name] for name in weights)
+    return gear(key, loc, order, header, icon, offers, count, (rarities[0], rarities[-1]), bullets,
+                rarity_weights={str(RARITY_NUMBER[name]): weight for name, weight in weights.items()})
 
 
 def guaranteed_rarity(bullets):
@@ -375,12 +385,12 @@ def rune_packs():
 
 def gear_packs():
     return [
-        gear('peasant', 'PEASANT_GEAR', 710, GOLD, cover('peasant'), [offer('gold', 2000)], 1, (1, 2),
-             [bullet(CHANCE_AT, 2)]),
-        gear('novice', 'NOVICE_GEAR', 690, CHAMPION_GREEN, cover('novice'), [offer('gold', 30000)], 1, (1, 3),
-             [bullet(CHANCE_AT, 3)]),
+        weighted_gear('warrior', 'WARRIOR_GEAR', 710, GOLD, cover('peasant'), [offer('gold', 30000)], 3, WARRIOR_GEAR,
+                      [bullet(CHANCE_AT, RARITY_NUMBER['Epic'])]),
+        weighted_gear('veteran', 'VETERAN_GEAR', 690, CHAMPION_GREEN, cover('novice'), [offer('gold', 150000)], 3,
+                      VETERAN_GEAR, [bullet(CHANCE_AT, RARITY_NUMBER['Mythic'])]),
         gear('journeyman', 'JOURNEYMAN_GEAR', 650, SILVER, cover('journeyman'), [offer('gems', 22)], 2,
-             (2, 3), [bullet(CHANCE_AT, 4)], tome_pct=2, **PURPLE_HEADER),
+             (2, 4), [bullet(CHANCE_AT, 4)], tome_pct=2, **PURPLE_HEADER),
         gear('merchant', 'MERCHANT_GEAR', 700, FEATURED, 'gui/gear/tex.Ico_Gear_TomeOfRifts.png', [offer('gems', 35)], 3,
              (2, 4), [bullet(CHANCE_AT, 4)], tome_pct=5),
         gear('masterwork', 'MASTERWORK_GEAR', 640, SILVER, cover('masterwork'), [offer('gems', 55)], 3,
@@ -446,10 +456,40 @@ def star_guarantee_errors(pack):
     return errors
 
 
+def gear_weight_errors(pack):
+    weights = pack.get('rarity_weights')
+    if not weights:
+        return []
+    rarities = sorted(int(rarity) for rarity, weight in weights.items() if weight > 0)
+    if sum(weights.values()) != WEIGHT_TOTAL:
+        return [f"{pack['id']}: gear rarity weights do not total {WEIGHT_TOTAL}"]
+    if (rarities[0], rarities[-1]) != (pack['min_rarity'], pack['max_rarity']):
+        return [f"{pack['id']}: gear rarity weights do not span the rarities the pack names"]
+    return []
+
+
+def highest_rarity(pack, hero_rarities):
+    if pack['kind'] == 'rune':
+        return max(row['max_rarity'] for row in pack['slots'])
+    if pack['kind'] == 'gear':
+        return pack['max_rarity']
+    reachable = [RARITY_NUMBER[name] for name, weight in pack['weights'].items() if weight > 0]
+    reachable += [RARITY_NUMBER[hero_rarities[unit]] for unit in pack.get('fixed_heroes', []) if unit in hero_rarities]
+    reachable += [RARITY_NUMBER[name] for name in ('Legendary', 'Epic', 'Rare')
+                  if pack.get(f'guaranteed_{name.lower()}')]
+    return max(reachable)
+
+
+def promise_errors(pack, hero_rarities):
+    highest = highest_rarity(pack, hero_rarities)
+    return [f"{pack['id']}: promises rarity {row['rarity']} but drops at most {highest}" for row in pack['bullets']
+            if row['text_key'] in (CHANCE_AT, GUARANTEED) and row['rarity'] > highest]
+
+
 def validate(catalog):
     errors = []
     characters = json.loads(CHARACTERS.read_text(encoding='utf-8'))['characters']
-    heroes = {row['id'] for row in characters}
+    heroes = {row['id']: row['rarity'] for row in characters}
     pool_stars = open_legendary_stars(characters)
     tickets = {row['id'] for row in catalog['vouchers']}
     seen = set()
@@ -474,6 +514,9 @@ def validate(catalog):
         if pack['kind'] == 'gear' and pack['guaranteed_rarity'] and not (
                 pack['min_rarity'] <= pack['guaranteed_rarity'] <= pack['max_rarity']):
             errors.append(f"{pack['id']}: its guaranteed rarity is outside the rarities it rolls")
+        if pack['kind'] == 'gear':
+            errors += gear_weight_errors(pack)
+        errors += promise_errors(pack, heroes)
         if not pack['bullets'] and 'description_key' not in pack:
             errors.append(f"{pack['id']}: needs a description or a bullet")
     for group in {pack['rotation']['group'] for pack in catalog['packs'] if pack['rotation']}:

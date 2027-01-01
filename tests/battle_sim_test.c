@@ -7839,6 +7839,38 @@ static void TestGuaranteedGearPacksAlwaysGiveALegendary(void) {
     );
 }
 
+static void TestWeightedGearPacksRollTheirCatalogWeights(void) {
+    GearTestReset();
+    enum { ROLLS = 20000, SLACK = ROLLS / 100 };
+    const char *packs[] = {"warrior", "veteran"};
+    for (int i = 0; i < (int)(sizeof(packs) / sizeof(*packs)); i++) {
+        const GearPackDef *pack = GearTestPack(packs[i]);
+        assert(pack && pack->has_rarity_weights && pack->count == 3 && !pack->gems);
+        int seen[GEAR_RARITY_COUNT + 1] = {0}, total = 0;
+        uint32_t rng = 77;
+        for (int roll = 0; roll < ROLLS; roll++)
+            seen[GearDefAt(GearRollPackItem(pack, roll % pack->count, &rng))->rarity]++;
+        for (int rarity = 1; rarity <= GEAR_RARITY_COUNT; rarity++) total += pack->rarity_weights[rarity];
+        for (int rarity = 1; rarity <= GEAR_RARITY_COUNT; rarity++)
+            assert(abs(seen[rarity] - ROLLS * pack->rarity_weights[rarity] / total) <= SLACK);
+    }
+}
+
+static void TestSellingAGearPackNeverPaysForIt(void) {
+    GearTestReset();
+    for (int p = 0; p < GearPackCount(); p++) {
+        const GearPackDef *pack = GearPackAt(p);
+        if (pack->gems) continue;
+        long long weighted_value = 0, total = 0;
+        for (int rarity = 1; rarity <= GEAR_RARITY_COUNT; rarity++) {
+            int weight = GearPackItemRarityWeight(pack, 0, rarity);
+            weighted_value += (long long)weight * GearSellValue(&(GearDef){.rarity = rarity});
+            total += weight;
+        }
+        assert(total > 0 && weighted_value * pack->count / total < pack->price / 2);
+    }
+}
+
 static void TestGearStatAurasAddThenMultiply(void) {
     GearTestReset();
     int a = GearTestDef(GEAR_STAT_POWER, 10, GEAR_ON_BATTLE, PASSIVE_SCOPE_SELF, GEAR_BASIS_BASE);
@@ -15879,6 +15911,8 @@ int main(void) {
     TestGearSellValueAndPrestigeUnlock();
     TestGearPacksRollInsideTheirRarityRange();
     TestGuaranteedGearPacksAlwaysGiveALegendary();
+    TestWeightedGearPacksRollTheirCatalogWeights();
+    TestSellingAGearPackNeverPaysForIt();
     TestGearStatAurasAddThenMultiply();
     TestGearAuraRespectsGroupAndWearerFilters();
     TestGearDamageMitigationAndVersus();
