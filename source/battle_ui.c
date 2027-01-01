@@ -1,7 +1,6 @@
 
 #define RUNE_STATS_FADE_TIME 0.12f
-#define RUNE_STATS_WIDTH 172.0f
-#define RUNE_STATS_TEXT_OF_PLATE 0.76f
+#define RUNE_STATS_WIDTH 190.0f
 #define RUNE_STATS_ROW 26.0f
 #define RUNE_STATS_HEIGHT 42.0f
 #define RUNE_STATS_TEXT_OF_ROW 0.8f
@@ -816,28 +815,20 @@ static void BattleUiDrawIntroBanner(const BpIntroEvent *event, float cx, Font co
     UiDrawTexture(icon, (Rectangle){cx - 36.0f, 252.0f, 72.0f, 72.0f}, WHITE);
 }
 
-static void BattleUiDrawStatChange(Font font, GuiId icon, int before, int after, Rectangle plate, unsigned char alpha) {
+static void BattleUiDrawStatChange(Font font, GuiId icon, int before, int after, Rectangle row, unsigned char alpha) {
     Color old_color = {230, 230, 230, alpha}, new_color = RUNE_STATS_RAISED_COLOR;
     new_color.a = alpha;
     char old_text[16], new_text[16];
     snprintf(old_text, sizeof(old_text), "%d", before);
     snprintf(new_text, sizeof(new_text), "%d", after);
-    float row = RUNE_STATS_ROW, room = plate.width * RUNE_STATS_TEXT_OF_PLATE;
-    Vector2 old_size = MeasureTextEx(font, old_text, row * RUNE_STATS_TEXT_OF_ROW, 1.0f);
-    Vector2 new_size = MeasureTextEx(font, new_text, row * RUNE_STATS_TEXT_OF_ROW, 1.0f);
-    float marks = row * (1.0f + RUNE_STATS_ARROW_OF_ROW + RUNE_STATS_GAP_OF_ROW * 3.0f);
-    float width = marks + old_size.x + new_size.x;
-    float fit = fminf(1.0f, room / width);
-    row *= fit;
-    old_size = Vector2Scale(old_size, fit);
-    new_size = Vector2Scale(new_size, fit);
-
-    float size = row * RUNE_STATS_TEXT_OF_ROW, gap = row * RUNE_STATS_GAP_OF_ROW, arrow = row * RUNE_STATS_ARROW_OF_ROW;
-    float x = plate.x + (plate.width - width * fit) * 0.5f;
-    float middle = plate.y + plate.height * 0.5f;
-    UiDrawTexture(GuiTex(icon), (Rectangle){x, middle - row * 0.5f, row, row}, (Color){255, 255, 255, alpha});
-    x += row + gap;
-    DrawTextEx(font, old_text, (Vector2){x, middle - old_size.y * 0.5f}, size, fit, old_color);
+    float size = row.height * RUNE_STATS_TEXT_OF_ROW, gap = row.height * RUNE_STATS_GAP_OF_ROW;
+    float arrow = row.height * RUNE_STATS_ARROW_OF_ROW;
+    Vector2 old_size = MeasureTextEx(font, old_text, size, 1.0f), new_size = MeasureTextEx(font, new_text, size, 1.0f);
+    float x = row.x + (row.width - row.height - old_size.x - arrow - new_size.x - gap * 3.0f) * 0.5f;
+    float middle = row.y + row.height * 0.5f;
+    UiDrawTexture(GuiTex(icon), (Rectangle){x, row.y, row.height, row.height}, (Color){255, 255, 255, alpha});
+    x += row.height + gap;
+    DrawTextEx(font, old_text, (Vector2){x, middle - old_size.y * 0.5f}, size, 1.0f, old_color);
     x += old_size.x + gap;
     DrawTriangle(
         (Vector2){x, middle - arrow * 0.5f},
@@ -846,7 +837,7 @@ static void BattleUiDrawStatChange(Font font, GuiId icon, int before, int after,
         new_color
     );
     x += arrow + gap;
-    DrawTextEx(font, new_text, (Vector2){x, middle - new_size.y * 0.5f}, size, fit, new_color);
+    DrawTextEx(font, new_text, (Vector2){x, middle - new_size.y * 0.5f}, size, 1.0f, new_color);
 }
 
 static void BattleUiDrawRuneStats(const BattlePlay *bp, const Camera3D *cam) {
@@ -863,10 +854,11 @@ static void BattleUiDrawRuneStats(const BattlePlay *bp, const Camera3D *cam) {
         tag.x = Clamp(anchor.x / UiScale() - tag.width * 0.5f, 0.0f, UiWidth() - tag.width);
         tag.y = Clamp(anchor.y / UiScale() - tag.height * 0.5f, 0.0f, UiHeight() - tag.height);
         UiDrawTexture(GuiTex(GUI_COMBAT_GOLD_BG), tag, (Color){255, 255, 255, alpha});
+        Rectangle row = {tag.x, tag.y + (tag.height - RUNE_STATS_ROW) * 0.5f, tag.width, RUNE_STATS_ROW};
         if (power)
-            BattleUiDrawStatChange(GuiFont(FNT_MENU), GUI_DETAILS_POWER, before.power, after.power, tag, alpha);
+            BattleUiDrawStatChange(GuiFont(FNT_MENU), GUI_DETAILS_POWER, before.power, after.power, row, alpha);
         else
-            BattleUiDrawStatChange(GuiFont(FNT_MENU), GUI_MM_HEALTH, before.health, after.health, tag, alpha);
+            BattleUiDrawStatChange(GuiFont(FNT_MENU), GUI_MM_HEALTH, before.health, after.health, row, alpha);
     }
 }
 
