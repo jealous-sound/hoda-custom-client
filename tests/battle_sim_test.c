@@ -8256,6 +8256,92 @@ static void TestAnAttackerKilledByReflectedDamageStaysDown(void) {
     GearTestReset();
 }
 
+enum { OWN_SIDE_ACTOR = 2, OWN_SIDE_ALLY = 3, OWN_SIDE_ENEMY = SQUAD_SLOT_COUNT + 2 };
+
+typedef struct {
+    BattleSim sim;
+    Character actor, ally, enemy;
+    Ability abilities[3];
+} OwnSideHitTest;
+
+static void OwnSideHitTestAttack(OwnSideHitTest *t, SecondaryEffects fx) {
+    t->sim.rng = 5;
+    GearTestUnit(&t->sim, &t->actor, &t->abilities[0], 0, OWN_SIDE_ACTOR, 100000);
+    GearTestUnit(&t->sim, &t->ally, &t->abilities[1], 0, OWN_SIDE_ALLY, 100000);
+    GearTestUnit(&t->sim, &t->enemy, &t->abilities[2], 1, OWN_SIDE_ENEMY - SQUAD_SLOT_COUNT, 100000);
+    SimUnitsBattleStartPassives(t->sim.units, NULL);
+    t->sim.units[OWN_SIDE_ACTOR].crit_pct = 0.0f;
+    AbilityRecipe recipe = {.fx = fx};
+    SimAttack(&t->sim, OWN_SIDE_ACTOR, &recipe, &(AttackRecipe){.target = RECIPE_TARGET_ONE}, true, true);
+}
+
+static int OwnSideHealthLost(const OwnSideHitTest *t, int idx) {
+    return t->sim.units[idx].max_health - t->sim.units[idx].health;
+}
+
+static void TestAttackingSelfFiresTheAttackersWhenHitEffects(void) {
+    GearTestReset();
+    int rally = GearTestDef(GEAR_STAT_POWER, 10, GEAR_ON_SELF_HIT, PASSIVE_SCOPE_ALLIES, GEAR_BASIS_BASE);
+    int revert = GearTestDef(GEAR_STAT_DAMAGE, 50, GEAR_ON_SELF_HIT, PASSIVE_SCOPE_ENEMIES, GEAR_BASIS_DAMAGE);
+    OwnSideHitTest t = {0};
+    t.actor.gear.defs[0] = (short)(rally + 1);
+    t.actor.gear.defs[1] = (short)(revert + 1);
+    OwnSideHitTestAttack(&t, (SecondaryEffects){.self_damage_pct = -5});
+    const SimUnit *units = t.sim.units;
+    assert(OwnSideHealthLost(&t, OWN_SIDE_ACTOR) == 50);
+    assert(units[OWN_SIDE_ACTOR].power == 1100 && units[OWN_SIDE_ALLY].power == 1100);
+    assert(OwnSideHealthLost(&t, OWN_SIDE_ENEMY) == 1000 + 25);
+    GearTestReset();
+}
+
+static void TestAttackingAlliesFiresEachAllysWhenHitEffects(void) {
+    GearTestReset();
+    int rally = GearTestDef(GEAR_STAT_POWER, 10, GEAR_ON_SELF_HIT, PASSIVE_SCOPE_ALLIES, GEAR_BASIS_BASE);
+    int vengeance = GearTestDef(GEAR_STAT_BONUS_DAMAGE, 3, GEAR_ON_ENEMY_HIT, PASSIVE_SCOPE_SELF, GEAR_BASIS_BASE);
+    OwnSideHitTest t = {0};
+    t.actor.gear.defs[0] = (short)(rally + 1);
+    t.ally.gear.defs[0] = (short)(rally + 1);
+    t.enemy.gear.defs[0] = (short)(vengeance + 1);
+    OwnSideHitTestAttack(&t, (SecondaryEffects){.ally_damage_pct = -5});
+    const SimUnit *units = t.sim.units;
+    assert(OwnSideHealthLost(&t, OWN_SIDE_ACTOR) == 0 && OwnSideHealthLost(&t, OWN_SIDE_ALLY) == 50);
+    assert(units[OWN_SIDE_ACTOR].power == 1100 && units[OWN_SIDE_ALLY].power == 1100);
+    assert(units[OWN_SIDE_ENEMY].damage_bonus_pct == 3.0f);
+    GearTestReset();
+}
+
+static void TestAnAllyAttackInsideAHealStillCountsAsAHit(void) {
+    GearTestReset();
+    int convert = GearTestDef(GEAR_STAT_POWER, 100, GEAR_ON_SELF_HIT, PASSIVE_SCOPE_SELF, GEAR_BASIS_DAMAGE);
+    OwnSideHitTest t = {0};
+    t.ally.gear.defs[0] = (short)(convert + 1);
+    OwnSideHitTestAttack(&t, (SecondaryEffects){.ally_heal_pct = 40, .ally_damage_pct = -5});
+    assert(t.sim.units[OWN_SIDE_ALLY].power == 1050);
+    GearTestReset();
+}
+
+static void TestAttackingTheOwnSideFiresNoSecondWhenAttackingEffect(void) {
+    GearTestReset();
+    int fervor = GearTestDef(GEAR_STAT_POWER, 10, GEAR_ON_SELF_ATTACK, PASSIVE_SCOPE_SELF, GEAR_BASIS_BASE);
+    OwnSideHitTest t = {0};
+    t.actor.gear.defs[0] = (short)(fervor + 1);
+    OwnSideHitTestAttack(&t, (SecondaryEffects){.self_damage_pct = -5, .ally_damage_pct = -5});
+    assert(t.sim.units[OWN_SIDE_ACTOR].power == 1100);
+    GearTestReset();
+}
+
+static void TestStealthDoesNotHideAHitOnTheOwnSide(void) {
+    GearTestReset();
+    int stealth = GearTestDef(GEAR_STAT_STEALTH, 1, GEAR_ON_BATTLE, PASSIVE_SCOPE_SELF, GEAR_BASIS_BASE);
+    int rally = GearTestDef(GEAR_STAT_POWER, 10, GEAR_ON_SELF_HIT, PASSIVE_SCOPE_SELF, GEAR_BASIS_BASE);
+    OwnSideHitTest t = {0};
+    t.actor.gear.defs[0] = (short)(stealth + 1);
+    t.actor.gear.defs[1] = (short)(rally + 1);
+    OwnSideHitTestAttack(&t, (SecondaryEffects){.self_damage_pct = -5});
+    assert(t.sim.units[OWN_SIDE_ACTOR].power == 1100);
+    GearTestReset();
+}
+
 typedef struct {
     int stun, slow, drain;
 } EffectResists;
@@ -16131,6 +16217,11 @@ int main(void) {
     TestResistCutsFromHitsStopAtTheFloor();
     TestGearOnHitReactionsAndStealth();
     TestAnAttackerKilledByReflectedDamageStaysDown();
+    TestAttackingSelfFiresTheAttackersWhenHitEffects();
+    TestAttackingAlliesFiresEachAllysWhenHitEffects();
+    TestAnAllyAttackInsideAHealStillCountsAsAHit();
+    TestAttackingTheOwnSideFiresNoSecondWhenAttackingEffect();
+    TestStealthDoesNotHideAHitOnTheOwnSide();
     TestHeroAuraTriggersFireWhenHit();
     TestHeroAuraDefenderAbsorbsItsStatedShare();
     TestAshaBellanarAnswersWitherfangsHit();

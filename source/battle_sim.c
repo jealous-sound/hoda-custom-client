@@ -1928,10 +1928,9 @@ static void SimGearResolveDeaths(BattleSim *s, int actor_idx) {
     s->gear_pending_deaths = 0;
 }
 
-static void SimGearReactToAttack(BattleSim *s, int actor_idx, const BattleSimTarget *hits, int hit_count) {
-    if (!SimGearCanReact(s)) return;
-    const SimUnit *actor = &s->units[actor_idx];
-    SimGearReaction reaction = {0};
+static int SimGearFireHitTriggers(
+    BattleSim *s, SimGearReaction *reaction, const SimUnit *actor, const BattleSimTarget *hits, int hit_count
+) {
     int dealt_total = 0;
     for (int h = 0; h < hit_count; h++) {
         const SimUnit *target = &s->units[hits[h].unit];
@@ -1943,17 +1942,25 @@ static void SimGearReactToAttack(BattleSim *s, int actor_idx, const BattleSimTar
             SimUnit *wearer = &s->units[idx];
             if (!wearer->alive) continue;
             if (wearer->side != target->side)
-                SimGearFireTrigger(s, &reaction, wearer, GEAR_ON_ENEMY_HIT, target, dealt);
+                SimGearFireTrigger(s, reaction, wearer, GEAR_ON_ENEMY_HIT, target, dealt);
             else if (hidden)
                 continue;
             else {
-                if (wearer == target) SimGearFireTrigger(s, &reaction, wearer, GEAR_ON_SELF_HIT, target, dealt);
-                SimGearFireTrigger(s, &reaction, wearer, GEAR_ON_ALLY_HIT, target, dealt);
+                if (wearer == target) SimGearFireTrigger(s, reaction, wearer, GEAR_ON_SELF_HIT, target, dealt);
+                SimGearFireTrigger(s, reaction, wearer, GEAR_ON_ALLY_HIT, target, dealt);
             }
         }
     }
+    if (dealt_total > 0) s->gear_last_damage = dealt_total;
+    return dealt_total;
+}
+
+static void SimGearReactToAttack(BattleSim *s, int actor_idx, const BattleSimTarget *hits, int hit_count) {
+    if (!SimGearCanReact(s)) return;
+    const SimUnit *actor = &s->units[actor_idx];
+    SimGearReaction reaction = {0};
+    int dealt_total = SimGearFireHitTriggers(s, &reaction, actor, hits, hit_count);
     if (dealt_total > 0) {
-        s->gear_last_damage = dealt_total;
         for (int idx = 0; idx < SIM_UNIT_COUNT; idx++) {
             SimUnit *wearer = &s->units[idx];
             if (!wearer->alive || wearer->side != actor->side) continue;
@@ -1963,6 +1970,25 @@ static void SimGearReactToAttack(BattleSim *s, int actor_idx, const BattleSimTar
             if (idx == actor_idx) SimGearFireTrigger(s, &reaction, wearer, GEAR_ON_ALLY_ATTACK, actor, dealt_total);
         }
     }
+    SimGearEmitReaction(s, actor_idx, &reaction);
+    SimGearResolveDeaths(s, actor_idx);
+}
+
+typedef struct {
+    BattleSimTarget targets[SQUAD_SLOT_COUNT];
+    int count;
+} SimOwnSideHits;
+
+static void SimHitOwnSide(SimOwnSideHits *hits, BattleSimTarget *target, int power, int damage_pct) {
+    int damage = (int)lroundf(power * (damage_pct / 100.0f));
+    target->health_delta += damage;
+    if (damage < 0) hits->targets[hits->count++] = (BattleSimTarget){.unit = target->unit, .health_delta = damage};
+}
+
+static void SimGearReactToOwnSideHits(BattleSim *s, int actor_idx, const SimOwnSideHits *hits) {
+    if (hits->count == 0 || !SimGearCanReact(s)) return;
+    SimGearReaction reaction = {0};
+    SimGearFireHitTriggers(s, &reaction, &s->units[actor_idx], hits->targets, hits->count);
     SimGearEmitReaction(s, actor_idx, &reaction);
     SimGearResolveDeaths(s, actor_idx);
 }
@@ -2177,13 +2203,14 @@ static void SimAttack(
         BattleSimAction *sec = SimEmit(s, actor_idx);
         if (!sec) return;
         sec->replay_attack = false;
+        SimOwnSideHits own_hits = {0};
         BattleSimTarget st = {.unit = actor_idx};
         if (self_power) st.power_delta += (int)lroundf(actor->start_power * (fx->self_power_pct / 100.0f));
         if (actor->curse_power && st.power_delta > 0) st.power_delta = 0;
         if (self_heal && !actor->curse_health)
             st.health_delta += (int)lroundf(actor->max_health * (fx->self_heal_pct / 100.0f));
         if (fx->self_damage_bonus_pct) st.damage_bonus_delta += fx->self_damage_bonus_pct;
-        if (fx->self_damage_pct) st.health_delta += (int)lroundf(actor->power * (fx->self_damage_pct / 100.0f));
+        if (actor->alive) SimHitOwnSide(&own_hits, &st, actor->power, fx->self_damage_pct);
         bool gains = st.power_delta || st.health_delta || st.damage_bonus_delta;
         if (actor->alive && gains) SimApplyTarget(s, sec, &st);
         if (has_ally) {
@@ -2201,12 +2228,13 @@ static void SimAttack(
                 if (fx->ally_slow_amt) at.initiative_delta += fx->ally_slow_amt;
                 if (fx->ally_crit_pct) at.crit_delta += fx->ally_crit_pct;
                 if (fx->ally_damage_bonus_pct) at.damage_bonus_delta += fx->ally_damage_bonus_pct;
-                if (fx->ally_damage_pct) at.health_delta += (int)lroundf(actor->power * (fx->ally_damage_pct / 100.0f));
+                SimHitOwnSide(&own_hits, &at, actor->power, fx->ally_damage_pct);
                 if (at.health_delta || at.power_delta || at.initiative_delta || at.crit_delta || at.damage_bonus_delta)
                     SimApplyTarget(s, sec, &at);
             }
         }
         if (sec->target_count == 0) s->action_count--;
+        SimGearReactToOwnSideHits(s, actor_idx, &own_hits);
     }
     SimApplyRuneRetaliation(s, actor_idx, reflected);
 }
